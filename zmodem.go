@@ -35,6 +35,15 @@ const (
 	zmodemDownloadPatience = 50 * time.Second
 )
 
+// 取消会话后等对端真正退出再交还终端：本地发完取消序列就撤会话时，远端 rz/sz 还在
+// 退出中（实测本机回环约数十毫秒，跨网络更久），这期间的键盘输入会被对端当协议
+// 数据吞掉。判据是流量安静：对端退出时还会发最后一批输出（退出消息、shell 提示符），
+// 之后不再发数据；安静超过 quiet 窗口即认为已退出，总等待以 max 兜底防对端不退。
+const (
+	cancelDrainQuiet = 500 * time.Millisecond
+	cancelDrainMax   = 3 * time.Second
+)
+
 // maxZmodemQueue 是会话来不及处理时最多缓存的数据，超过后暂停读取 shell（SSH 的流控会让对端等）。
 const maxZmodemQueue = 4 << 20
 
@@ -261,6 +270,41 @@ func (z *zmodemConn) finish(s *zmodemSession, leftover []byte) {
 	}
 }
 
+// finishAbandoned 在会话以失败/取消告终（已向对端发过取消序列）时结束会话：先把对端
+// 剩余输出读到安静为止再 finish，让这期间的键盘输入仍走会话（不发给 shell 被对端吞掉），
+// 等对端真退出后才恢复键盘。读到的输出拼在 leftover 之后一并交还终端，保持顺序。
+func (z *zmodemConn) finishAbandoned(s *zmodemSession, leftover []byte) {
+	go func() {
+		z.finish(s, append(leftover, z.drainUntilQuiet(s)...))
+	}()
+}
+
+// drainUntilQuiet 消费会话队列直到对端安静（quiet 窗口内无新数据）、shell 出错或超过
+// 总上限，返回读到的全部数据。
+func (z *zmodemConn) drainUntilQuiet(s *zmodemSession) []byte {
+	stream := z.stream(s)
+	deadline := time.Now().Add(cancelDrainMax)
+	var drained []byte
+	for {
+		remain := time.Until(deadline)
+		if remain <= 0 {
+			break
+		}
+		quiet := cancelDrainQuiet
+		if remain < quiet {
+			quiet = remain
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), quiet)
+		chunk, err := stream.Recv(ctx)
+		cancel()
+		if err != nil {
+			break
+		}
+		drained = append(drained, chunk...)
+	}
+	return drained
+}
+
 // zmodemTransfer 是窗格上正在进行的 rz/sz，供界面显示进度。进度字段在传输 goroutine 里写、
 // 界面上读，用原子操作。
 type zmodemTransfer struct {
@@ -358,9 +402,10 @@ func (a *app) startZmodemUpload(t *tab, p *pane, z *zmodemConn, s *zmodemSession
 		a.toast(ui.Toast{Title: locales.ZmRzNoFolders(), Description: locales.ZmSkippedNames(strings.Join(folders, locales.FileListSeparator())), Type: "error"})
 	}
 	if err != nil || len(files) == 0 {
-		// 告诉 rz 不传了，让它退出，回到命令提示符。
+		// 告诉 rz 不传了，让它退出，回到命令提示符。等它真退出再交还键盘，
+		// 否则用户紧接着的按键会被还在退出的 rz 吃掉。
 		zmodem.Cancel(z.shell)
-		z.finish(s, nil)
+		z.finishAbandoned(s, nil)
 		if err != nil && !errors.Is(err, errZmodemDeclined) {
 			a.toast(ui.Toast{Title: locales.FileCannotUpload(), Description: err.Error(), Type: "error"})
 		}
@@ -385,7 +430,11 @@ func (a *app) startZmodemUpload(t *tab, p *pane, z *zmodemConn, s *zmodemSession
 	go func() {
 		leftover, err := sender.Run(ctx, z.stream(s), s.prefix, files)
 		cancel()
-		z.finish(s, leftover)
+		if err != nil {
+			z.finishAbandoned(s, leftover)
+		} else {
+			z.finish(s, leftover)
+		}
 		a.post(func() {
 			if p.zmodem == tr {
 				p.setZmodem(nil)
@@ -434,7 +483,11 @@ func (a *app) startZmodemDownload(t *tab, p *pane, z *zmodemConn, s *zmodemSessi
 	go func() {
 		leftover, err := receiver.Run(ctx, z.stream(s), s.prefix)
 		cancel()
-		z.finish(s, leftover)
+		if err != nil {
+			z.finishAbandoned(s, leftover)
+		} else {
+			z.finish(s, leftover)
+		}
 		a.post(func() {
 			if p.zmodem == tr {
 				p.setZmodem(nil)

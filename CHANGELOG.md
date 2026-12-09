@@ -2,6 +2,12 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed · 修复
+
+- **rz/sz 取消后键盘输入被吞 / Input Eaten After Cancelling rz/sz**：在文件选择框里取消上传（以及传输出错）时，此前本地一发完取消序列就结束会话、恢复键盘，远端 rz/sz 进程还没退出，紧接着输入的按键会被它当协议数据吞掉。现改为等对端流量安静（已退出）后再交还终端，期间的输出仍按序显示。Previously the local session ended as soon as the cancel sequence was sent, so keystrokes typed right after cancelling an upload were swallowed by the still-exiting remote rz/sz process; the session now ends only after the peer goes quiet, with its remaining output still shown in order.
+
 ## [0.10.0] - 2026-12-09
 
 ### Added · 新增
