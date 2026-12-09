@@ -248,12 +248,19 @@ func (s *Server) handleRPC(w http.ResponseWriter, r *http.Request) {
 		}
 		out, isErr := s.handler(r.Context(), params.Name, params.Arguments)
 		// 若文本本身是 JSON 对象/数组，同步填入 structuredContent 方便客户端免解析；
-		// 纯文本结果不受影响。
+		// 纯文本结果不受影响。structuredContent 在 MCP 规范中必须是 JSON 对象，
+		// 部分客户端（如 OpenCode 按 record 校验）会因数组而整条拒绝工具结果，
+		// 因此顶层数组包进 {"items": [...]}；文本内容保持原样，兼容按文本解析的客户端。
 		var structured any
 		if trimmed := strings.TrimSpace(out); strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") {
 			var v any
 			if json.Unmarshal([]byte(trimmed), &v) == nil {
-				structured = v
+				switch v.(type) {
+				case map[string]any:
+					structured = v
+				case []any:
+					structured = map[string]any{"items": v}
+				}
 			}
 		}
 		writeRPC(w, rpcResponse{

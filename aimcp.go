@@ -277,6 +277,42 @@ func (a *app) stopAIMCPServer() {
 	}
 }
 
+// withMCPCallTabContext 给显式指定目标标签的工具结果加上归属信息，方便多标签时分清来源。
+// JSON 对象把 tab_id/host_name 注入字段、JSON 数组包成带 items 的对象，保持结果仍是
+// 合法 JSON（否则文本前缀会让 MCP Server 无法同步填充 structuredContent）；
+// 纯文本沿用行首前缀。用 UseNumber 解码，避免大整数（磁盘字节数等）在 float64 中丢精度。
+func withMCPCallTabContext(out string, tabID int, hostName string) string {
+	trimmed := strings.TrimSpace(out)
+	switch {
+	case strings.HasPrefix(trimmed, "{"):
+		dec := json.NewDecoder(strings.NewReader(trimmed))
+		dec.UseNumber()
+		var obj map[string]any
+		if dec.Decode(&obj) == nil {
+			obj["tab_id"] = json.Number(strconv.Itoa(tabID))
+			obj["host_name"] = hostName
+			if b, err := json.MarshalIndent(obj, "", "  "); err == nil {
+				return string(b)
+			}
+		}
+	case strings.HasPrefix(trimmed, "["):
+		dec := json.NewDecoder(strings.NewReader(trimmed))
+		dec.UseNumber()
+		var arr []any
+		if dec.Decode(&arr) == nil {
+			wrapped := map[string]any{
+				"tab_id":    json.Number(strconv.Itoa(tabID)),
+				"host_name": hostName,
+				"items":     arr,
+			}
+			if b, err := json.MarshalIndent(wrapped, "", "  "); err == nil {
+				return string(b)
+			}
+		}
+	}
+	return fmt.Sprintf("[tab_id=%d host_name=%s]\n%s", tabID, hostName, out)
+}
+
 func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args json.RawMessage) (string, bool) {
 	if !a.vaultOpen() {
 		return "vault_locked: Serval 保险库已锁定，无法访问会话", true
@@ -390,7 +426,7 @@ func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args js
 		Outcome:    outcome,
 	})
 	if hasTabArg && !isErr && name != "sessions_list" {
-		out = fmt.Sprintf("[tab_id=%d host_name=%s]\n%s", tabID, snap.hostName, out)
+		out = withMCPCallTabContext(out, tabID, snap.hostName)
 	}
 	return out, isErr
 }

@@ -2,6 +2,13 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed · 修复
+
+- **内置 MCP 数组结果被严格客户端整条拒绝 / Array MCP Results Rejected by Strict Clients**：`hosts_list`、`sessions_list`、`forward_list` 等返回顶层 JSON 数组的工具，此前把数组直接填入 `structuredContent`；按 MCP 规范该字段必须是 JSON 对象，部分客户端（如 OpenCode 按 record 校验）会因此整条拒绝工具结果，连文本内容也拿不到。现由内置 MCP Server 统一把数组包成 `{"items": [...]}` 再填入，文本内容保持不变，兼容按文本解析的客户端。Tools returning a top-level JSON array (`hosts_list`, `sessions_list`, `forward_list`) previously copied the array straight into `structuredContent`, which must be a JSON object per the MCP spec; strict clients (e.g. OpenCode's record validation) rejected the whole tool result, text included. The built-in MCP Server now wraps arrays as `{"items": [...]}` while leaving the text content unchanged, staying compatible with text-parsing clients.
+- **带 tab_id 的 JSON 工具结果被文本前缀破坏 / Prefixed JSON Results Broke structuredContent**：显式指定 `tab_id` 调用 `host_info` 等 JSON 工具时，结果前添加的 `[tab_id=...]` 文本前缀使结果不再是合法 JSON，MCP Server 因此无法同步填充 `structuredContent`。现改为把 `tab_id`/`host_name` 注入 JSON 字段（数组包成带 `items` 的对象），纯文本工具保持原行首前缀；解码使用 `UseNumber` 避免大整数（磁盘字节数等）丢精度。Calling a JSON tool like `host_info` with an explicit `tab_id` used to prepend a `[tab_id=...]` text line, making the result invalid JSON so the MCP Server could not populate `structuredContent`; the tab context is now injected as JSON fields (arrays wrapped with `items`), text tools keep the line prefix, and decoding uses `UseNumber` to avoid float64 precision loss on large integers.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added · 新增

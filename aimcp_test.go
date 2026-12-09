@@ -142,6 +142,63 @@ func TestMCPHandlerExplicitTabTargetsNonActive(t *testing.T) {
 	}
 }
 
+func TestMCPHandlerExplicitTabJSONToolKeepsTabContext(t *testing.T) {
+	h := newHarness(t)
+	devTab := h.connectDev()
+	h.a.openLocalTerminal()
+	h.pump("本地标签建立", func() bool { return len(h.a.tabs) == 2 })
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	args := json.RawMessage(`{"tab_id":` + strconv.Itoa(devTab.id) + `}`)
+	out, isErr := runMCPHandlerAsync(t, h, func() (string, bool) {
+		return h.a.handleBuiltinMCPToolCall(ctx, "host_info", args)
+	})
+	if isErr {
+		t.Fatalf("显式 tab_id 调用 host_info 不应失败: %s", out)
+	}
+	// JSON 工具结果必须保持合法 JSON（此前加文本前缀会破坏 JSON，
+	// 使 MCP Server 无法填充 structuredContent），归属信息注入 tab_id/host_name 字段。
+	var info map[string]any
+	if err := json.Unmarshal([]byte(out), &info); err != nil {
+		t.Fatalf("带 tab_id 的 JSON 工具结果应保持合法 JSON，err=%v out=%q", err, out)
+	}
+	if info["tab_id"] != float64(devTab.id) {
+		t.Fatalf("结果应带 tab_id=%d 字段，got %v", devTab.id, info["tab_id"])
+	}
+	if info["host_name"] != "dev" {
+		t.Fatalf("结果 host_name 应为 dev，got %v", info["host_name"])
+	}
+}
+
+func TestWithMCPCallTabContext(t *testing.T) {
+	// JSON 对象：注入字段，且大整数不经 float64 丢精度。
+	objOut := withMCPCallTabContext("{\"disk_total_bytes\":1995218165760,\"host_name\":\"old\"}", 7, "dev")
+	if !strings.Contains(objOut, "1995218165760") {
+		t.Fatalf("大整数应原样保留，got %s", objOut)
+	}
+	var obj map[string]any
+	if err := json.Unmarshal([]byte(objOut), &obj); err != nil || obj["tab_id"] != float64(7) || obj["host_name"] != "dev" {
+		t.Fatalf("对象应注入 tab_id/host_name，got err=%v %v", err, obj)
+	}
+	// JSON 数组：包成带 items 的对象。
+	arrOut := withMCPCallTabContext(`[{"id":1}]`, 7, "dev")
+	var wrapped map[string]any
+	if err := json.Unmarshal([]byte(arrOut), &wrapped); err != nil || wrapped["tab_id"] != float64(7) {
+		t.Fatalf("数组应包成对象并注入 tab_id，got err=%v %v", err, wrapped)
+	}
+	if items, _ := wrapped["items"].([]any); len(items) != 1 {
+		t.Fatalf("items 应保留原数组元素，got %v", wrapped)
+	}
+	// 纯文本：沿用行首前缀。
+	if got := withMCPCallTabContext("命令输出", 7, "dev"); !strings.HasPrefix(got, "[tab_id=7 host_name=dev]\n命令输出") {
+		t.Fatalf("纯文本应带行首前缀，got %q", got)
+	}
+	// 形似 JSON 但无效：回退行首前缀，不断言结构化。
+	if got := withMCPCallTabContext("{不是合法JSON", 7, "dev"); !strings.HasPrefix(got, "[tab_id=7 host_name=dev]\n") {
+		t.Fatalf("无效 JSON 应回退行首前缀，got %q", got)
+	}
+}
+
 func TestMCPCapabilityTierMatrix(t *testing.T) {
 	if normalizeMCPCapabilityTier("") != mcpTierStandard {
 		t.Fatalf("空档位应回退 standard（兼容旧配置）")
