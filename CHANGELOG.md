@@ -8,6 +8,10 @@ All notable changes to Serval will be documented in this file. The format follow
 
 - **内置 MCP Server 固定监听端口 / Fixed Built-in MCP Listen Port**：端口不再每次启动随机分配，默认为固定端口 `18765`（设置 → AI → MCP 集成可修改，留空恢复默认，修改后即时重启监听、重启应用仍生效），外部 MCP 客户端配置（URL + Bearer 令牌）写一次即可长期使用；端口被占用时设置页显示启动失败原因。The built-in MCP Server now listens on a fixed port by default (18765, configurable in Settings → AI → MCP Integration, applied immediately and persisted across restarts) instead of a random port per launch, so external MCP client configs stay valid across restarts; bind failures are surfaced in the settings page.
 
+### Fixed · 修复
+
+- **rz/sz 取消后键盘输入被吞 / Input Eaten After Cancelling rz/sz**：在文件选择框里取消上传（以及传输出错）时，此前本地一发完取消序列就结束会话、恢复键盘，远端 rz/sz 进程还没退出，紧接着输入的按键会被它当协议数据吞掉。现改为等对端流量安静（已退出）后再交还终端，期间的输出仍按序显示。Previously the local session ended as soon as the cancel sequence was sent, so keystrokes typed right after cancelling an upload were swallowed by the still-exiting remote rz/sz process; the session now ends only after the peer goes quiet, with its remaining output still shown in order.
+
 ## [0.10.0] - 2026-12-09
 
 ### Added · 新增
