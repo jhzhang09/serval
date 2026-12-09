@@ -772,7 +772,7 @@ func TestAIAgentPermissionModes(t *testing.T) {
 			// 确认执行模式：发起 ssh_exec，等待用户点击“允许执行”
 			msg = map[string]any{
 				"tool_calls": []map[string]any{
-					{"id": "c_confirm_exec", "type": "function", "function": map[string]string{"name": "ssh_exec", "arguments": `{"command":"echo CONFIRM_PASS","reason":"验证确认模式"}`}},
+					{"id": "c_confirm_exec", "type": "function", "function": map[string]string{"name": "ssh_exec", "arguments": `{"command":"touch /tmp/serval_confirm_pass && echo CONFIRM_PASS","reason":"验证确认模式"}`}},
 				},
 			}
 		case 4:
@@ -2048,6 +2048,7 @@ func TestAIAgentSFTPWriteEditDiffApproval(t *testing.T) {
 }
 
 func TestAIAgentApprovalEditAndSessionAllow(t *testing.T) {
+	dir := t.TempDir()
 	var seenOutputs []string
 	step := 0
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -2073,7 +2074,7 @@ func TestAIAgentApprovalEditAndSessionAllow(t *testing.T) {
 							"type": "function",
 							"function": map[string]string{
 								"name":      "ssh_exec",
-								"arguments": `{"command":"echo ORIG_OUT","reason":"测试编辑与会话授权"}`,
+								"arguments": fmt.Sprintf(`{"command":"touch %s/orig","reason":"测试编辑与会话授权"}`, dir),
 							},
 						}},
 					},
@@ -2089,7 +2090,7 @@ func TestAIAgentApprovalEditAndSessionAllow(t *testing.T) {
 							"type": "function",
 							"function": map[string]string{
 								"name":      "ssh_exec",
-								"arguments": `{"command":"echo SECOND_AUTO","reason":"验证会话级授权免审批"}`,
+								"arguments": fmt.Sprintf(`{"command":"touch %s/second","reason":"验证会话级授权免审批"}`, dir),
 							},
 						}},
 					},
@@ -2116,19 +2117,75 @@ func TestAIAgentApprovalEditAndSessionAllow(t *testing.T) {
 	h.a.runAIGenerate()
 
 	h.pump("出现确认卡片", func() bool {
-		return h.a.ai.pendingApproval != nil && h.tt.HasText("本会话允许 echo")
+		return h.a.ai.pendingApproval != nil && h.tt.HasText("本会话允许 touch")
 	})
 	h.click("编辑")
 	h.tt.Frame()
-	h.a.ai.pendingApproval.commandSig.Set("echo EDITED_OUT")
-	h.click("本会话允许 echo")
+	h.a.ai.pendingApproval.commandSig.Set("touch " + dir + "/edited")
+	h.click("本会话允许 touch")
 
-	h.pump("第二次 echo 应免审批自动完成", func() bool {
+	h.pump("第二次 touch 应免审批自动完成", func() bool {
 		return !h.a.ai.loading && len(h.a.ai.turns) == 1 && !h.a.ai.turns[0].running
 	})
-	joined := strings.Join(seenOutputs, "\n")
-	if !strings.Contains(joined, "EDITED_OUT") || !strings.Contains(joined, "SECOND_AUTO") {
-		t.Fatalf("期望执行编辑后的命令并自动放行第二次同类命令，实际=%q", joined)
+	if _, err := os.Stat(filepath.Join(dir, "edited")); err != nil {
+		t.Fatalf("期望执行编辑后的命令，edited 文件不存在: %v（seenOutputs=%q）", err, seenOutputs)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "second")); err != nil {
+		t.Fatalf("期望会话授权后第二次同类命令自动执行，second 文件不存在: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "orig")); !os.IsNotExist(err) {
+		t.Fatalf("原命令不应执行，orig 文件不应存在: err=%v", err)
+	}
+}
+
+// TestSSHExecReadOnlyProbeAutoPassInConfirmMode 验证非生产主机上、确认模式下
+// 纯只读探针命令（含多行简单命令组合）自动放行、不再逐条弹窗；
+// 写操作仍走审批由 TestAIAgentApprovalEditAndSessionAllow 及模式矩阵测试覆盖。
+func TestSSHExecReadOnlyProbeAutoPassInConfirmMode(t *testing.T) {
+	h := newHarness(t)
+	h.connectDev()
+	tab := h.a.current()
+	h.a.openAI()
+	h.tt.Frame()
+	snap := snapshotFromTab(tab)
+	if snap.production {
+		t.Fatal("前置条件异常：dev 主机不应为生产环境")
+	}
+	done := make(chan struct {
+		out   string
+		isErr bool
+	}, 1)
+	go func() {
+		o, e := h.a.executeAgentTool(context.Background(), h.a.ai.convID, h.a.ai.reqSeq, snap, aiModeConfirm, nil, ai.ToolCall{
+			ID:       "readonly_autopass",
+			Function: ai.ToolCallFunction{Name: "ssh_exec", Arguments: `{"command":"uname -s; free -h | head -2","reason":"只读探针巡检"}`},
+		})
+		done <- struct {
+			out   string
+			isErr bool
+		}{o, e}
+	}()
+	var res struct {
+		out   string
+		isErr bool
+	}
+	var sawApproval atomic.Bool
+	h.pump("只读探针自动放行完成", func() bool {
+		if h.a.ai.pendingApproval != nil {
+			sawApproval.Store(true)
+		}
+		select {
+		case res = <-done:
+			return true
+		default:
+			return false
+		}
+	})
+	if sawApproval.Load() {
+		t.Fatalf("确认模式下纯只读探针命令不应触发审批卡片，out=%q", res.out)
+	}
+	if res.isErr || !strings.Contains(res.out, "exit_code: 0") {
+		t.Fatalf("只读探针命令应自动执行成功: isErr=%v out=%q", res.isErr, res.out)
 	}
 }
 
@@ -2698,7 +2755,7 @@ func TestAIPhase2ApprovalFeedbackDiffAndFileRollback(t *testing.T) {
 							"type": "function",
 							"function": map[string]string{
 								"name":      "ssh_exec",
-								"arguments": `{"command":"echo restart","reason":"重启服务"}`,
+								"arguments": `{"command":"touch /tmp/serval_deny_feedback_target","reason":"重启服务"}`,
 							},
 						}},
 					},
@@ -3225,7 +3282,7 @@ func TestAIP0SafetyAndP1OperatorWorkflow(t *testing.T) {
 		o, e := h.a.executeAgentTool(context.Background(), h.a.ai.convID, h.a.ai.reqSeq, snap, aiModeConfirm, nil, ai.ToolCall{
 			ID:       "call_edit_block",
 			Type:     "function",
-			Function: ai.ToolCallFunction{Name: "ssh_exec", Arguments: `{"command":"echo safe"}`},
+			Function: ai.ToolCallFunction{Name: "ssh_exec", Arguments: `{"command":"touch /tmp/serval-edit-block-target"}`},
 		})
 		editOut, editErr = o, e
 		editDone.Store(true)
