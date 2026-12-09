@@ -62,8 +62,14 @@ func TestMCPServerAuthListCallAndClose(t *testing.T) {
 
 func TestMCPProtocolNegotiationAndStructuredContent(t *testing.T) {
 	srv := NewServer("tok", nil, func(_ context.Context, name string, _ json.RawMessage) (string, bool) {
-		if name == "json_tool" {
+		switch name {
+		case "json_tool":
 			return `{"ok":true,"n":3}`, false
+		case "array_tool":
+			// hosts_list / sessions_list / forward_list 等列表类工具返回顶层 JSON 数组，
+			// structuredContent 必须是对象（部分客户端按 record 校验、数组会被整条拒绝），
+			// 服务端应把数组包进 {"items": [...]}，同时保留原始文本不变。
+			return `[{"id":1},{"id":2}]`, false
 		}
 		return "plain text", false
 	})
@@ -110,5 +116,23 @@ func TestMCPProtocolNegotiationAndStructuredContent(t *testing.T) {
 	cres2, _ := call2["result"].(map[string]any)
 	if _, has := cres2["structuredContent"]; has {
 		t.Fatalf("纯文本结果不应填 structuredContent，got %v", cres2)
+	}
+
+	call3 := post(`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"array_tool","arguments":{}}}`)
+	cres3, _ := call3["result"].(map[string]any)
+	sc3, isObj := cres3["structuredContent"].(map[string]any)
+	if !isObj {
+		t.Fatalf("数组结果的 structuredContent 必须是 JSON 对象（被包进 items），got %T %v", cres3["structuredContent"], cres3["structuredContent"])
+	}
+	items, _ := sc3["items"].([]any)
+	if len(items) != 2 {
+		t.Fatalf("structuredContent.items 应有 2 项，got %v", sc3)
+	}
+	// 原始文本内容保持顶层数组不变，兼容按文本解析的客户端。
+	content3, _ := cres3["content"].([]any)
+	text3, _ := content3[0].(map[string]any)["text"].(string)
+	var arr []any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(text3)), &arr); err != nil || len(arr) != 2 {
+		t.Fatalf("文本内容应保持原始 JSON 数组，got %q err=%v", text3, err)
 	}
 }

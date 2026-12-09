@@ -2,6 +2,12 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed · 修复
+
+- **内置 MCP 数组结果被严格客户端整条拒绝 / Array MCP Results Rejected by Strict Clients**：`hosts_list`、`sessions_list`、`forward_list` 等返回顶层 JSON 数组的工具，此前把数组直接填入 `structuredContent`；按 MCP 规范该字段必须是 JSON 对象，部分客户端（如 OpenCode 按 record 校验）会因此整条拒绝工具结果，连文本内容也拿不到。现由内置 MCP Server 统一把数组包成 `{"items": [...]}` 再填入，文本内容保持不变，兼容按文本解析的客户端。Tools returning a top-level JSON array (`hosts_list`, `sessions_list`, `forward_list`) previously copied the array straight into `structuredContent`, which must be a JSON object per the MCP spec; strict clients (e.g. OpenCode's record validation) rejected the whole tool result, text included. The built-in MCP Server now wraps arrays as `{"items": [...]}` while leaving the text content unchanged, staying compatible with text-parsing clients.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added · 新增
