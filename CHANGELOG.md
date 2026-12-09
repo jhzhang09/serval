@@ -2,6 +2,12 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added · 新增
+
+- **内置 MCP Server 固定监听端口 / Fixed Built-in MCP Listen Port**：端口不再每次启动随机分配，默认为固定端口 `18765`（设置 → AI → MCP 集成可修改，留空恢复默认，修改后即时重启监听、重启应用仍生效），外部 MCP 客户端配置（URL + Bearer 令牌）写一次即可长期使用；端口被占用时设置页显示启动失败原因。The built-in MCP Server now listens on a fixed port by default (18765, configurable in Settings → AI → MCP Integration, applied immediately and persisted across restarts) instead of a random port per launch, so external MCP client configs stay valid across restarts; bind failures are surfaced in the settings page.
+
 ## [0.10.0] - 2026-12-09
 
 ### Added · 新增

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +18,56 @@ import (
 )
 
 const aiMCPTokenSecretKey = "ai-mcp-token"
+
+// defaultAIMCPPort 是内置 MCP Server 的默认固定监听端口。固定端口让外部客户端
+// 配置（URL + Bearer 令牌）重启应用后无需重抄；服务仍只监听回环并校验令牌，
+// 端口可预测不降低安全性。0 仅表示未设置，加载本机设置时规范化为此端口。
+const defaultAIMCPPort = 18765
+
+// effectiveAIMCPPort 把端口规范化为可用值：合法端口原样返回，0 或越界值回退默认端口。
+func effectiveAIMCPPort(port int) int {
+	if port >= 1 && port <= 65535 {
+		return port
+	}
+	return defaultAIMCPPort
+}
+
+// parseAIMCPPort 解析设置页输入的监听端口：空文本恢复默认端口，其余必须在 1–65535 内。
+func parseAIMCPPort(text string) (int, error) {
+	t := strings.TrimSpace(text)
+	if t == "" {
+		return defaultAIMCPPort, nil
+	}
+	n, err := strconv.Atoi(t)
+	if err != nil || n < 1 || n > 65535 {
+		return 0, fmt.Errorf("MCP 监听端口无效：%q 不是 1–65535 之间的整数", t)
+	}
+	return n, nil
+}
+
+// applyAIMCPPort 保存新监听端口并即时重启内置 MCP Server。
+// 校验失败或保存失败时返回中文原因且不改动当前监听；端口未变化时不重启。
+func (a *app) applyAIMCPPort(text string) (int, bool, error) {
+	port, err := parseAIMCPPort(text)
+	if err != nil {
+		return 0, false, err
+	}
+	if port == a.local.AIMCPPort {
+		return port, false, nil
+	}
+	next := a.local
+	next.AIMCPPort = port
+	if err := a.saveLocal(next); err != nil {
+		return port, false, fmt.Errorf("保存 MCP 监听端口失败：%w", err)
+	}
+	a.syncAIMCPServer()
+	if a.local.AIMCPServerOn && a.vaultOpen() {
+		if msg := a.aiMCPLastErr(); msg != "" {
+			return port, true, fmt.Errorf("端口已保存，但监听启动失败（端口可能被占用）：%s", msg)
+		}
+	}
+	return port, true, nil
+}
 
 type aiMCPExternalTool struct {
 	Server   aimcp.ServerConfig

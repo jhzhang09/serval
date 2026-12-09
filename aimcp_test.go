@@ -3,6 +3,10 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"net"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -327,4 +331,137 @@ func TestMCPTabLockSerializes(t *testing.T) {
 		t.Fatal("释放后第二次加锁应成功")
 	}
 	<-done
+}
+
+func TestAIMCPPortParsingAndEffective(t *testing.T) {
+	cases := []struct {
+		input string
+		want  int
+	}{
+		{"", defaultAIMCPPort},
+		{"  ", defaultAIMCPPort},
+		{"18766", 18766},
+		{" 19001 ", 19001},
+		{"1", 1},
+		{"65535", 65535},
+	}
+	for _, tc := range cases {
+		got, err := parseAIMCPPort(tc.input)
+		if err != nil || got != tc.want {
+			t.Fatalf("parseAIMCPPort(%q) = %d, %v，期望 %d", tc.input, got, err, tc.want)
+		}
+	}
+	for _, bad := range []string{"0", "-1", "65536", "99999", "abc", "18765.5"} {
+		if _, err := parseAIMCPPort(bad); err == nil {
+			t.Fatalf("parseAIMCPPort(%q) 应报错", bad)
+		}
+	}
+	if got := effectiveAIMCPPort(0); got != defaultAIMCPPort {
+		t.Fatalf("effectiveAIMCPPort(0) = %d，期望默认端口 %d", got, defaultAIMCPPort)
+	}
+	if got := effectiveAIMCPPort(70000); got != defaultAIMCPPort {
+		t.Fatalf("effectiveAIMCPPort(70000) = %d，期望默认端口 %d", got, defaultAIMCPPort)
+	}
+	if got := effectiveAIMCPPort(19002); got != 19002 {
+		t.Fatalf("effectiveAIMCPPort(19002) = %d，期望 19002", got)
+	}
+}
+
+func TestLoadDeviceSettingsNormalizesAIMCPPort(t *testing.T) {
+	dir := t.TempDir()
+	// 文件不存在：默认固定端口。
+	d, err := loadDeviceSettings(filepath.Join(dir, "device.json"))
+	if err != nil || d.AIMCPPort != defaultAIMCPPort {
+		t.Fatalf("缺失文件应得到默认端口，got=%d err=%v", d.AIMCPPort, err)
+	}
+	// 存量配置无端口字段：规范化为默认端口。
+	path := filepath.Join(dir, "device.json")
+	if err := os.WriteFile(path, []byte(`{}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d, err = loadDeviceSettings(path)
+	if err != nil || d.AIMCPPort != defaultAIMCPPort {
+		t.Fatalf("无端口字段应规范化为默认端口，got=%d err=%v", d.AIMCPPort, err)
+	}
+	// 已保存的合法端口保持不变。
+	if err := os.WriteFile(path, []byte(`{"aiMCPPort":19003}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d, err = loadDeviceSettings(path)
+	if err != nil || d.AIMCPPort != 19003 {
+		t.Fatalf("合法端口应保持，got=%d err=%v", d.AIMCPPort, err)
+	}
+	// 手改出界值回退默认端口。
+	if err := os.WriteFile(path, []byte(`{"aiMCPPort":99999}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d, err = loadDeviceSettings(path)
+	if err != nil || d.AIMCPPort != defaultAIMCPPort {
+		t.Fatalf("越界端口应回退默认端口，got=%d err=%v", d.AIMCPPort, err)
+	}
+}
+
+// TestMCPSettingsFixedPortApply 走设置页真实入口：填新端口点「应用端口」后应保存到
+// 本机设置、监听地址切换到固定端口、客户端配置 URL 指向该端口；非法输入不改动现值。
+func TestMCPSettingsFixedPortApply(t *testing.T) {
+	h := newHarness(t)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	freePort := ln.Addr().(*net.TCPAddr).Port
+	_ = ln.Close()
+
+	// 先以自动分配端口启动内置 Server（程序内 0 的语义），再从设置页改成固定端口。
+	h.a.local.AIMCPServerOn = true
+	h.a.local.AIMCPPort = 0
+	h.a.syncAIMCPServer()
+	defer h.a.stopAIMCPServer()
+	if h.a.aiMCPServerAddr() == "" {
+		t.Fatalf("内置 MCP Server 启动失败: %s", h.a.aiMCPLastErr())
+	}
+
+	h.click("设置")
+	h.tt.Frame()
+	h.click("AI")
+	h.tt.Frame()
+	h.click("▸ MCP 集成（内置 Server 与外部 MCP）")
+	h.tt.Frame()
+	// 展开时草稿应填当前生效端口（0 规范化为默认端口）。
+	if got := h.a.settingsPanel.aiMCPPortText.Peek(); got != strconv.Itoa(defaultAIMCPPort) {
+		t.Fatalf("展开时端口草稿应为默认端口 %d，got=%q", defaultAIMCPPort, got)
+	}
+
+	// 非法端口：不改动当前设置，草稿回滚。
+	h.a.settingsPanel.aiMCPPortText.Set("99999")
+	h.tt.Frame()
+	h.click("应用端口")
+	h.tt.Frame()
+	if h.a.local.AIMCPPort != 0 {
+		t.Fatalf("非法端口不应改动当前设置，got=%d", h.a.local.AIMCPPort)
+	}
+	if got := h.a.settingsPanel.aiMCPPortText.Peek(); got != strconv.Itoa(defaultAIMCPPort) {
+		t.Fatalf("非法输入后草稿应回滚为生效端口，got=%q", got)
+	}
+
+	// 合法固定端口：保存、重启监听到该端口、客户端配置指向该端口。
+	h.a.settingsPanel.aiMCPPortText.Set(strconv.Itoa(freePort))
+	h.tt.Frame()
+	h.click("应用端口")
+	h.tt.Frame()
+	if h.a.local.AIMCPPort != freePort {
+		t.Fatalf("端口应更新为 %d，got=%d", freePort, h.a.local.AIMCPPort)
+	}
+	wantAddr := fmt.Sprintf("127.0.0.1:%d", freePort)
+	if addr := h.a.aiMCPServerAddr(); addr != wantAddr {
+		t.Fatalf("监听地址应为 %s，got=%s（lastErr=%s）", wantAddr, addr, h.a.aiMCPLastErr())
+	}
+	saved, err := loadDeviceSettings(h.a.devicePath)
+	if err != nil || saved.AIMCPPort != freePort {
+		t.Fatalf("本机设置应已持久化端口 %d，got=%d err=%v", freePort, saved.AIMCPPort, err)
+	}
+	if cfg := h.a.aiMCPClientConfigJSON(); !strings.Contains(cfg, "http://"+wantAddr+"/mcp") {
+		t.Fatalf("客户端配置应指向固定端口，got=%s", cfg)
+	}
 }
