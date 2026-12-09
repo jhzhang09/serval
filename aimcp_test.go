@@ -199,6 +199,18 @@ func TestWithMCPCallTabContext(t *testing.T) {
 	}
 }
 
+func TestAISessionForTabZeroResolvesToActiveTab(t *testing.T) {
+	h := newHarness(t)
+	devTab := h.connectDev()
+	// tabID=0 表示“当前活动标签的 AI 会话”（外部 MCP 打开新会话审批的归属）；
+	// 若落到键 0 的孤儿会话，审批卡片无处渲染、调用方无限等待（sessions_open 卡死复现点）。
+	got := h.a.aiSessionForTab(0)
+	want := h.a.aiSessionForTab(devTab.id)
+	if got != want {
+		t.Fatalf("aiSessionForTab(0) 应解析到活动标签 %d 的会话，got %p want %p", devTab.id, got, want)
+	}
+}
+
 func TestMCPCapabilityTierMatrix(t *testing.T) {
 	if normalizeMCPCapabilityTier("") != mcpTierStandard {
 		t.Fatalf("空档位应回退 standard（兼容旧配置）")

@@ -2,6 +2,12 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed · 修复
+
+- **MCP 打开会话审批卡片不显示、调用无限等待 / MCP Session-Open Approval Never Rendered**：外部 MCP 调用 `sessions_open` 时，审批以 `tab_id=0` 归属到键为 0 的孤儿 AI 会话，审批卡片无处渲染，客户端长时间无响应且界面上看不到任何提示。现 `aiSessionForTab(0)` 在无重定向时解析到当前活动标签的 AI 会话，审批卡片正常显示在活动标签的 AI 面板。When an external MCP client called `sessions_open`, the approval was attached to an orphan AI session keyed by 0, so the approval card never rendered anywhere and the caller waited until interrupted with no sign on screen; `aiSessionForTab(0)` now resolves to the active tab's AI session when no redirect exists.
+
 ## [0.11.1] - 2026-12-10
 
 ### Fixed · 修复
