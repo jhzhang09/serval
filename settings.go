@@ -183,7 +183,9 @@ type deviceSettings struct {
 	AIAuditFile bool `json:"aiAuditFile,omitempty"`
 	// AIMCPServerOn 为真时在本机 127.0.0.1 开启 Serval 内置 MCP Server。
 	AIMCPServerOn bool `json:"aiMCPServerOn,omitempty"`
-	// AIMCPPort 指定内置 MCP Server 监听端口（0 表示自动分配）。
+	// AIMCPPort 指定内置 MCP Server 监听端口，保存在本机设置里，重启应用仍生效。
+	// 0 表示未设置，加载时规范化为默认固定端口（见 defaultAIMCPPort）；端口可在
+	// 设置页 MCP 集成区修改，修改后即时重启监听。
 	AIMCPPort int `json:"aiMCPPort,omitempty"`
 	// AIMCPCapability 是内置 MCP Server 的能力档位："readonly"/"standard"/"full"。
 	// 空值按 standard 处理（兼容旧配置）。完整档位才会开放 sessions_open 等建连工具。
@@ -327,6 +329,7 @@ type settingsPanel struct {
 	aiRedactDraft      *ui.Signal[string]
 	aiMCPNewName       *ui.Signal[string]
 	aiMCPNewURL        *ui.Signal[string]
+	aiMCPPortText      *ui.Signal[string]
 	aiMCPStatusMsg     *ui.Signal[string]
 	showAIKey          *ui.Signal[bool]
 	aiModels           *ui.Signal[[]string]
@@ -447,6 +450,7 @@ func (p *settingsPanel) init() {
 	p.aiRedactDraft = ui.NewSignal("")
 	p.aiMCPNewName = ui.NewSignal("")
 	p.aiMCPNewURL = ui.NewSignal("")
+	p.aiMCPPortText = ui.NewSignal(strconv.Itoa(defaultAIMCPPort))
 	p.aiMCPStatusMsg = ui.NewSignal("")
 	p.showAIKey = ui.NewSignal(false)
 	p.aiModels = ui.NewSignalFunc[[]string](nil, slices.Equal)
@@ -521,6 +525,7 @@ func (p *settingsPanel) reset() {
 	p.aiRedactDraft.Set("")
 	p.aiMCPNewName.Set("")
 	p.aiMCPNewURL.Set("")
+	p.aiMCPPortText.Set(strconv.Itoa(defaultAIMCPPort))
 	p.aiMCPStatusMsg.Set("")
 	p.showAIKey.Set(false)
 	p.aiModels.Set(nil)
@@ -3165,7 +3170,11 @@ func (a *app) aiRulesAndMCPSection() {
 		}
 		return "▸ MCP 集成（内置 Server 与外部 MCP）"
 	}).Key("aiMCPToggleBtn").Style(style.Height(28), style.Padding(0, 10)).OnClick(func() {
-		p.aiShowMCP.Set(!p.aiShowMCP.Peek())
+		nextShow := !p.aiShowMCP.Peek()
+		p.aiShowMCP.Set(nextShow)
+		if nextShow {
+			p.aiMCPPortText.Set(strconv.Itoa(effectiveAIMCPPort(a.local.AIMCPPort)))
+		}
 	})
 	ui.Show(p.aiShowMCP, func() {
 		type mcpServerRow struct {
@@ -3211,6 +3220,29 @@ func (a *app) aiRulesAndMCPSection() {
 				})
 			})
 			ui.Text("能力档位：readonly=只读查询；standard=只读+执行/写入（走审批，默认）；full=再开放打开/关闭会话、批量执行与转发创建").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+			applyPort := func() {
+				port, changed, err := a.applyAIMCPPort(p.aiMCPPortText.Peek())
+				if err != nil {
+					a.toast(ui.Toast{Title: err.Error()})
+					p.aiMCPPortText.Set(strconv.Itoa(effectiveAIMCPPort(a.local.AIMCPPort)))
+					return
+				}
+				if !changed {
+					a.toast(ui.Toast{Title: "MCP 监听端口未变化"})
+					return
+				}
+				a.toast(ui.Toast{Title: fmt.Sprintf("MCP 监听端口已更新：%d", port)})
+			}
+			ui.Field("监听端口（仅 127.0.0.1）", func() {
+				ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+					ui.TextInput(p.aiMCPPortText).Placeholder(strconv.Itoa(defaultAIMCPPort)).
+						OnSubmit(func() { applyPort() }).
+						Key("aiMCPPortInput").
+						Style(style.Width(120))
+					ui.Button("应用端口").Key("aiMCPPortApplyBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() { applyPort() })
+				})
+			})
+			ui.Text("固定端口重启应用后仍生效，客户端配置无需重抄；留空恢复默认端口。改端口会即时重启监听，端口被占用时设置页会提示。").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 			ui.Show(func() bool {
 				return a.localSig.Get().AIMCPServerOn && a.aiMCPServerAddr() == ""
 			}, func() {

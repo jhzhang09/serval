@@ -189,7 +189,7 @@ hostKeyDialog → authDialog → challengeDialog → hostDialog → proxiesDialo
 - **窗格固定、实时权限同步与跨服务商隔离（`aiagent.go`、`aipanel.go`）**：`aiSessionSnapshot` 绑定发起时的 `paneID` 与 `pinnedClient`，防止分屏切换或 SSH 重连导致目标漂移；每次工具调用实时同步收紧的权限模式、撤销会话授权与“人工接管”状态，审批卡片编辑命令后强制重跑 AST 与保险库检查；切换模型服务商时自动开启新会话隔离旧历史（可选迁入脱敏摘要），最小上下文模式默认隐藏 IP/跳板/转发拓扑。
 - **能力探测与断连安全（`core/ai/client.go`）**：`ProbeCapabilities` 独立探测对话、流式与工具调用三项能力，不支持工具的模型自动降级为纯聊天模式；非只读命令或文件写入发生连接中断/超时时标记 `toolUnknown`（“结果未知”），区分“仅重生成解释”与“先检查远端状态”。
 - **后台长任务与多机协同（`aiagent_jobs.go`、`aiagent_tools.go`）**：`exec_start` / `exec_poll` / `exec_stop` 绑定 `a.vaultCtx` 并在关闭标签或锁定时自动取消；Windows 本地命令通过 Job Object 清理进程树；`multi_host_exec` 采用金丝雀首台试跑与逐批确认机制。
-- **操作审计与双向 MCP（`aiaudit.go`、`core/aimcp/`、`aimcp.go`）**：所有命令执行、文件修改与 MCP 调用记录脱敏后的审计条目（内存 200 条 + 可选 `0600` `ai-audit.jsonl`）；内置 MCP Server 仅监听 `127.0.0.1` 并校验 `mygo.Secrets` 中的 Bearer 令牌，外部调用写/执行类工具强制降级为原生确认卡片审批。
+- **操作审计与双向 MCP（`aiaudit.go`、`core/aimcp/`、`aimcp.go`）**：所有命令执行、文件修改与 MCP 调用记录脱敏后的审计条目（内存 200 条 + 可选 `0600` `ai-audit.jsonl`）；内置 MCP Server 仅监听 `127.0.0.1` 并校验 `mygo.Secrets` 中的 Bearer 令牌，默认监听本机设置中的固定端口（默认 `18765`，可在设置页 MCP 集成区修改，修改即时重启监听，重启应用仍是同一端口、不再随机），外部调用写/执行类工具强制降级为原生确认卡片审批。
 
 ## 测试架构
 
