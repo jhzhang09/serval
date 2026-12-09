@@ -2,6 +2,12 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed · 修复
+
+- **只读探针命令自动放行，减少确认模式打扰 / Read-Only Probe Commands Auto-Approved**：确认模式下，风险引擎判定为纯只读探针（AST 白名单、无写重定向、无命令替换，单行 `;`/`&&`/管道复合亦可）的 `ssh_exec` 命令在非生产主机上直接放行、不再逐条弹窗，审计记为 `rule_readonly` 留痕；内部 AI 面板与外部 MCP 调用均适用。生产主机维持全确认，危险命令与普通写操作审批不变，多行/循环脚本不给只读资格仍需确认。In Confirm mode, `ssh_exec` commands classified by the risk analyzer as pure read-only probes (AST whitelist, no write redirects, no command substitution, single-line `;`/`&&`/pipe compounds included) now execute without a per-command prompt on non-production hosts, logged as `rule_readonly`; applies to both the built-in AI panel and external MCP calls. Production hosts remain fully confirmed, and dangerous/write commands are unchanged.
+
 ## [0.11.2] - 2026-12-10
 
 ### Fixed · 修复

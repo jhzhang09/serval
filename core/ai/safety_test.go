@@ -154,6 +154,26 @@ func TestSafetyASTCompoundAndQuotes(t *testing.T) {
 		t.Fatal("expected stderr /dev/null redirect in read-only probe to be allowed")
 	}
 
+	// 单行复合只读命令（; / && / 管道连接）同样给只读资格；
+	// 多行脚本不给（IsDangerousCommand 对多行一律判危险的口径不变，含 CRLF 与
+	// 行连接符混淆写法），任一段含写重定向/命令替换/敏感路径读取/循环也整表拒绝。
+	if !IsReadOnlyProbeCommand("uname -a; df -h; free -h") {
+		t.Fatal("expected single-line compound read-only probe to be allowed")
+	}
+	for _, cmd := range []string{
+		"uname -a\ndf -h",
+		"uname -a\r\ndf -h",
+		"uname -a \\\n && df -h",
+		"uname -a; echo x > /tmp/x",
+		"uname -a; cat $(id)",
+		"uname -a; cat ~/.ssh/id_rsa",
+		"for i in a b; do echo $i; done",
+	} {
+		if IsReadOnlyProbeCommand(cmd) {
+			t.Errorf("expected non-read-only command to be rejected: %q", cmd)
+		}
+	}
+
 	// Bash 专有语法（函数、非引号 heredoc 替换、引号 heredoc 字面量、[[ ... ]]）
 	if !IsDangerousCommand("f() { rm -rf /; }; f") {
 		t.Fatal("expected Bash function wrapping rm -rf / to be blocked")

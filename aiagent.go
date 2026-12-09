@@ -1460,8 +1460,15 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		dangerous := risk.Level == ai.RiskDangerous
 		allowScope := risk.AllowScope
 		sessionGranted := allowScope != "" && !snap.production && !highLoadBrake && !softEscalate && turnState.isAllowedProg(allowScope) && (snap.liveSessionAllowed == nil || snap.liveSessionAllowed[allowScope])
-		needConfirm := dangerous || softEscalate || highLoadBrake || (!sessionGranted && (mode == aiModeConfirm || (snap.production && risk.Level != ai.RiskReadOnly)))
+		// 纯只读探针在非生产主机上自动放行：风险引擎已按 AST 白名单证明无写操作、无替换
+		//（见 IsReadOnlyProbeCommand），确认模式下逐条弹窗纯属噪音；审计以 rule_readonly 留痕。
+		// 生产主机、危险命令、软拦截升级与高负载重型扫描维持强制确认不变。
+		readonlyAutoPass := risk.Level == ai.RiskReadOnly && !snap.production && !highLoadBrake && !softEscalate
+		needConfirm := dangerous || softEscalate || highLoadBrake || (!sessionGranted && !readonlyAutoPass && (mode == aiModeConfirm || (snap.production && risk.Level != ai.RiskReadOnly)))
 		approvedBy := "auto"
+		if readonlyAutoPass && mode == aiModeConfirm {
+			approvedBy = "rule_readonly"
+		}
 		if needConfirm {
 			approvedBy = "user"
 			reasons := append([]string(nil), risk.Reasons...)
