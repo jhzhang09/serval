@@ -1018,6 +1018,10 @@ func (a *app) aiSessionForTab(tabID int) *aiPanel {
 	if tabID == 0 {
 		if redir, ok := a.aiTabRedirects[0]; ok && redir > 0 {
 			tabID = redir
+		} else {
+			// 无重定向时 0 表示“当前活动标签的 AI 会话”（如外部 MCP 打开新会话的审批归属）；
+			// 落到键 0 的孤儿会话上，审批卡片将无处渲染、调用方无限等待。
+			tabID = a.aiActiveTabID
 		}
 	}
 	if tabID == a.aiActiveTabID {
