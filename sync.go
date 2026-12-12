@@ -235,33 +235,14 @@ type s3FieldKeys struct {
 	vendor, region, bucket, accessID, secret, endpoint, subDir string
 }
 
-var (
-	guideStepBtnStyle = style.Of(style.Background(design.ColorChip), style.Hover(style.Background(style.Palette.Accent.Alpha(0.12))))
-	guideLinkBtnStyle = style.Of(style.Background(style.Palette.Accent.Alpha(0.12)), style.Hover(style.Background(style.Palette.Accent.Alpha(0.20))))
-)
+var guideLinkBtnStyle = style.Of(style.Background(style.Palette.Accent.Alpha(0.12)), style.Hover(style.Background(style.Palette.Accent.Alpha(0.20))))
 
 func (a *app) syncGuideCard(keyPrefix, summary string, expanded *ui.Signal[bool], steps []string, links []syncGuideLink) {
-	ui.Column().Style(
-		style.Padding(8, 10), style.Gap(6), style.Radius(design.RadiusRow),
-		style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline),
-	).Children(func() {
-		ui.Text(summary).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-		if len(steps) > 0 || len(links) > 0 {
+	// 摘要与服务商链接始终可用，展开只影响操作步骤。
+	ui.Column().Style(style.Gap(6)).Children(func() {
+		ui.Text(summary).Style(design.TextSmallStyle, design.TextMutedStyle)
+		if len(links) > 0 {
 			ui.Row().Style(style.Gap(6), style.Wrap(true), style.Align(style.Center)).Children(func() {
-				if len(steps) > 0 && expanded != nil {
-					label := func() string {
-						if expanded.Get() {
-							return "收起配置步骤"
-						}
-						return "查看配置步骤"
-					}
-					ui.ButtonBase().Key(keyPrefix+"GuideToggle").Label(label).
-						Style(style.Height(22), style.Padding(0, 8), style.Radius(design.RadiusRow), style.Align(style.Center), design.Hover, guideStepBtnStyle).
-						Children(func() {
-							ui.Text(label).Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.TextColor(style.Palette.Text), style.NoWrap(true))
-						}).
-						OnClick(func() { expanded.Set(!expanded.Peek()) })
-				}
 				for i, item := range links {
 					link := item
 					ui.ButtonBase().Key(fmt.Sprintf("%sGuideLink:%d", keyPrefix, i)).
@@ -280,9 +261,9 @@ func (a *app) syncGuideCard(keyPrefix, summary string, expanded *ui.Signal[bool]
 			})
 		}
 		if len(steps) > 0 && expanded != nil {
-			ui.Show(expanded, func() {
+			configDisclosure(nil, keyPrefix+"GuideToggle", "info", "配置步骤", expanded, func() {
 				for _, step := range steps {
-					ui.Text(step).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+					ui.Text(step).Style(design.TextSmallStyle, design.TextMutedStyle)
 				}
 			})
 		}
@@ -291,7 +272,7 @@ func (a *app) syncGuideCard(keyPrefix, summary string, expanded *ui.Signal[bool]
 
 func webdavGuideForVendor(vendor string) (placeholder, summary string, steps []string, links []syncGuideLink) {
 	placeholder = "https://example.com/dav/"
-	summary = "填写 WebDAV 目录地址与账号密码即可，无需手动写 /vault.json。"
+
 	switch vendor {
 	case "坚果云":
 		placeholder = "https://dav.jianguoyun.com/dav/"
@@ -810,7 +791,7 @@ func (a *app) restoreDialog() {
 	ui.Show(func() bool { return !a.setup.open.Get() }, func() {
 		showSheetBase(p.open, []style.Attr{style.Width(520), style.Padding(22)}, func() {
 			ui.Column().Style(style.Gap(12)).Children(func() {
-				ui.Text("恢复保险库").Style(style.FontSize(design.TextHeading), style.FontWeight(600))
+				panelTitle("cloud", "恢复保险库")
 				ui.Text("选择你在原设备使用的同步服务；下载后输入原来的主密码即可解锁全部主机与密钥。").
 					Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 				ui.Field("同步方式", func() {
@@ -820,8 +801,8 @@ func (a *app) restoreDialog() {
 						}
 					})
 				})
-				ui.ScrollView().Key("restoreScroll").Style(style.MaxHeight(maxH)).Children(func() {
-					ui.Column().Style(style.Gap(10)).Children(func() {
+				panelScroll().Key("restoreScroll").Style(style.MaxHeight(maxH)).Children(func() {
+					ui.Column().Style(design.ConfigGroup).Children(func() {
 						ui.DynamicOn(func() bool { return p.syncKind.Get() == "S3 兼容存储" }, func(isS3 bool) {
 							if isS3 {
 								a.s3ConfigFields(s3FieldKeys{
@@ -852,10 +833,10 @@ func (a *app) restoreDialog() {
 					ui.Text(p.err).Key("restoreError").Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger)).Selectable()
 				})
 				ui.Row().Style(style.Justify(style.End), style.Gap(8)).Children(func() {
-					ui.Button("取消").Key("restoreCancel").Disabled(p.busy).OnClick(func() {
+					design.Button("取消").Key("restoreCancel").Disabled(p.busy).OnClick(func() {
 						p.reset()
 					})
-					ui.PrimaryButton(func() string {
+					design.PrimaryButton(func() string {
 						if p.busy.Get() {
 							return "正在恢复…"
 						}

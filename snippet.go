@@ -438,6 +438,7 @@ func (a *app) snippetListPage() {
 	}, slices.Equal)
 
 	listSheet(listSheetConfig{
+		icon:       "code",
 		title:      "代码片段",
 		addKey:     "snippetAdd",
 		addLabel:   "新建片段",
@@ -447,11 +448,13 @@ func (a *app) snippetListPage() {
 		emptyBody:  "把常用命令存下来，之后在命令面板里搜索，发到当前终端。",
 		topContent: func() {
 			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-				ui.TextInput(p.filter).Placeholder(locales.SnippetSearchPlaceholder()).
+				input := filterInput(p.filter).Placeholder(locales.SnippetSearchPlaceholder())
+				input.
 					Key("snippetFilter").Label(locales.SnippetSearchLabel()).Style(style.Grow(1))
 				ui.Show(func() bool { return p.filter.Get() != "" }, func() {
-					ui.Button(locales.SnippetClearFilter()).Key("snippetFilterClear").Style(style.Height(28)).OnClick(func() {
+					design.Button(locales.SnippetClearFilter()).Key("snippetFilterClear").Style(style.Height(28)).KeepFocus().OnClick(func() {
 						p.filter.Set("")
+						input.Focus()
 					})
 				})
 			})
@@ -495,7 +498,7 @@ func (a *app) snippetRow(s snippet) {
 		})
 	}
 	ui.Row().Key("snippetline:"+s.ID).Style(
-		style.Align(style.Center), style.Gap(6), style.Padding(0, 4, 0, 0), style.Radius(design.RadiusRow),
+		style.Align(style.Center), style.Gap(6), style.Radius(design.RadiusRow),
 		design.Hover, style.Hover(style.Background(design.ColorHover)),
 	).Children(func() {
 		ui.ButtonBase().Key("snippet:"+s.ID).Label(s.Name).
@@ -509,7 +512,7 @@ func (a *app) snippetRow(s snippet) {
 					}
 				})
 			}).OnClick(func() { a.editSnippet(s) }).PopoverMenu(menu)
-		ui.Button("执行").Key("snippetSendRow:" + s.ID).Label("发送片段 " + s.Name).
+		design.Button("执行").Key("snippetSendRow:" + s.ID).Label("发送片段 " + s.Name).
 			Tooltip("发送到当前终端").
 			Disabled(func() bool { return !canSendFn() }).
 			OnClick(func() { a.sendSnippet(s) })
@@ -539,31 +542,36 @@ func (a *app) snippetEditPage() {
 		return "新建片段"
 	}
 	ui.Column().Style(style.Gap(12)).Children(func() {
-		ui.Text(titleFn).Style(style.FontSize(design.TextHeading), style.FontWeight(600))
-		ui.Field("名称", func() {
-			ui.TextInput(p.name).Placeholder("例如 查看磁盘").OnSubmit(a.saveSnippet).Key("snippetName").AutoFocus()
+		panelTitle("code", titleFn)
+		size := ui.Current().Size()
+		panelScroll().Key("snippetEditScroll").Style(style.MaxHeight(func() float32 { return max(size.Get().Height-180, 120) })).Children(func() {
+			ui.Column().Style(design.ConfigGroup).Children(func() {
+				ui.Field("名称", func() {
+					ui.TextInput(p.name).Placeholder("例如 查看磁盘").OnSubmit(a.saveSnippet).Key("snippetName").AutoFocus()
+				})
+				ui.Field("内容", func() {
+					ui.TextArea(p.body).
+						Placeholder("要发送的命令。变量可写成 {{name}} 或 {{name=默认值}}，发送时再确认。").
+						Key("snippetBody").
+						Style(style.Height(120), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
+				}).Description("变量名用英文字母、数字和下划线，支持 {{name=默认值}}。多行内容发送前会再确认一次。")
+			})
 		})
-		ui.Field("内容", func() {
-			ui.TextArea(p.body).
-				Placeholder("要发送的命令。变量可写成 {{name}} 或 {{name=默认值}}，发送时再确认。").
-				Key("snippetBody").
-				Style(style.Height(120), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
-		}).Description("变量名用英文字母、数字和下划线，支持 {{name=默认值}}。多行内容发送前会再确认一次。")
 		ui.Show(func() bool { return p.err.Get() != "" }, func() {
 			ui.Text(p.err).Key("snippetError").Style(style.TextColor(style.Palette.Danger))
 		})
 		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 			ui.Show(savedFn, func() {
-				ui.Button("删除片段").Key("snippetDelete").OnClick(func() {
+				design.Button("删除片段").Key("snippetDelete").OnClick(func() {
 					if s, ok := a.snippetByID(p.id.Peek()); ok {
 						p.deleting.Set(&s)
 					}
 				})
 			})
 			ui.Spacer()
-			ui.Button("返回").Key("snippetBack").OnClick(a.closeSnippetEdit)
-			ui.Button("发送到当前窗格").Key("snippetSend").OnClick(func() { a.beginSend(p.body.Peek()) })
-			ui.PrimaryButton("保存片段").Key("snippetSave").OnClick(a.saveSnippet)
+			design.Button("返回").Key("snippetBack").OnClick(a.closeSnippetEdit)
+			design.Button("发送到当前窗格").Key("snippetSend").OnClick(func() { a.beginSend(p.body.Peek()) })
+			design.PrimaryButton("保存片段").Key("snippetSave").OnClick(a.saveSnippet)
 		})
 	})
 }
@@ -593,11 +601,11 @@ func (a *app) snippetFillPage() {
 		return items
 	}
 	ui.Column().Style(style.Gap(12)).Children(func() {
-		ui.Text("填写变量").Style(style.FontSize(design.TextHeading), style.FontWeight(600))
+		panelTitle("code", "填写变量")
 		ui.Text("填好后发到当前终端。这些值只用于这一次发送，不会保存。").
 			Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-		ui.ScrollView().Key("snippetFillScroll").Style(style.MaxHeight(maxBodyH)).Children(func() {
-			ui.Column().Style(style.Gap(10), style.Padding(0, 4, 0, 0)).Children(func() {
+		panelScroll().Key("snippetFillScroll").Style(style.MaxHeight(maxBodyH)).Children(func() {
+			ui.Column().Style(design.ConfigGroup).Children(func() {
 				ui.For(varItemsFn, func(it snippetVarItem) string { return it.name }, func(it snippetVarItem) {
 					ui.Field(it.name, func() {
 						el := ui.TextInput(it.value).OnSubmit(a.submitSnippetFill).Key("snippetVar:" + it.name)
@@ -612,8 +620,8 @@ func (a *app) snippetFillPage() {
 			ui.Text(p.err).Key("snippetError").Style(style.TextColor(style.Palette.Danger))
 		})
 		ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
-			ui.Button("返回").Key("snippetFillBack").OnClick(a.cancelSnippetFill)
-			ui.PrimaryButton("填好并发送").Key("snippetFillSubmit").OnClick(a.submitSnippetFill)
+			design.Button("返回").Key("snippetFillBack").OnClick(a.cancelSnippetFill)
+			design.PrimaryButton("填好并发送").Key("snippetFillSubmit").OnClick(a.submitSnippetFill)
 		})
 	})
 }

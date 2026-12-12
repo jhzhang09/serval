@@ -2,8 +2,10 @@ package main
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"serval/core/hosts"
 	"serval/core/vault"
@@ -81,8 +83,6 @@ func (a *app) moveHostOrder(draggedID, targetHostID, targetGroup string) error {
 		}
 	}
 
-	dragged.Group = targetGroupFinal
-
 	// 计算插入位置：同组从上往下拖放到 target 身上时落在 target 之后；其余情况落在 target 之前
 	insertIdx := len(filtered)
 	if targetHostID != "" {
@@ -99,22 +99,65 @@ func (a *app) moveHostOrder(draggedID, targetHostID, targetGroup string) error {
 
 	reordered := slices.Insert(filtered, insertIdx, dragged)
 
-	// 为重排后的列表依次赋予严格递增的排序权重（步长 1000，方便未来插值）
-	var changes []vault.Change
-	for i, h := range reordered {
-		desiredOrder := (i + 1) * 1000
-		desiredGroup := targetGroupFinal
-		if h.SortOrder != desiredOrder || h.Group != desiredGroup {
-			h.SortOrder = desiredOrder
-			h.Group = desiredGroup
-			changes = append(changes, hostChange(h))
+	return a.saveHostOrder(reordered, targetGroupFinal)
+}
+
+const hostOrderToast = "host-order"
+
+// 撤销只保存位置，不让提示回调持有主机密码或覆盖后来编辑的其他字段。
+type hostPosition struct {
+	Group     string `json:"group,omitempty"`
+	SortOrder int    `json:"sortOrder,omitempty"`
+}
+
+func (a *app) groupPositions(groups map[string]bool) map[string]hostPosition {
+	positions := make(map[string]hostPosition)
+	for _, h := range a.hosts {
+		if groups[h.Group] {
+			positions[h.ID] = hostPosition{h.Group, h.SortOrder}
 		}
 	}
+	return positions
+}
 
+func (a *app) saveHostOrder(ordered []hosts.Host, group string) error {
+	var changes, undo []vault.Change
+	groups := map[string]bool{group: true}
+	message := "已调整主机顺序"
+	for i, h := range ordered {
+		before, after := hostPosition{h.Group, h.SortOrder}, hostPosition{group, (i + 1) * 1000}
+		if before == after {
+			continue
+		}
+		if h.Group != group {
+			groups[h.Group] = true
+			message = "已移动主机到「" + group + "」"
+		}
+		changes = append(changes, mustJSONChange(kindHost, h.ID, after))
+		undo = append(undo, mustJSONChange(kindHost, h.ID, before))
+	}
 	if len(changes) == 0 {
 		return nil
 	}
-	return a.apply(changes...)
+	if err := a.apply(changes...); err != nil {
+		return err
+	}
+	expected := a.groupPositions(groups)
+	ctx := a.vaultContext()
+	a.toast(ui.Toast{ID: hostOrderToast, Title: message, Action: "撤销", Timeout: 8 * time.Second, OnAction: func() {
+		if ctx.Err() != nil || !a.vaultOpen() {
+			return
+		}
+		// 同步或后续编辑改变了相关分组时，不能只撤回其中几行。
+		if !maps.Equal(expected, a.groupPositions(groups)) {
+			a.toast(ui.Toast{Title: "分组或顺序已变化，无法撤销上次移动"})
+			return
+		}
+		if err := a.apply(undo...); err != nil {
+			a.notice.Set("撤销主机移动失败：" + err.Error())
+		}
+	}})
+	return nil
 }
 
 // moveHostStep 在当前分组内将主机向上（delta < 0）或向下（delta > 0）移动一位。
@@ -129,18 +172,7 @@ func (a *app) moveHostStep(h hosts.Host, delta int) error {
 		return nil
 	}
 	list[idx], list[targetIdx] = list[targetIdx], list[idx]
-	var changes []vault.Change
-	for i, item := range list {
-		desired := (i + 1) * 1000
-		if item.SortOrder != desired {
-			item.SortOrder = desired
-			changes = append(changes, hostChange(item))
-		}
-	}
-	if len(changes) == 0 {
-		return nil
-	}
-	return a.apply(changes...)
+	return a.saveHostOrder(list, h.Group)
 }
 
 // moveHostToGroup 将主机移动到目标分组末尾。

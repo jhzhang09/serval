@@ -25,7 +25,7 @@ Connect via SSH, Telnet, Serial, or Local Shell with multi-tab and split-pane te
 
 - **True native desktop UI, zero web view.** Built with [MyGo](https://github.com/egoist/mygo): pure Go, GPU-rendered native controls, no Electron, no WebView, no Node.js, and no external runtime dependencies. Ships as a ~5.7 MB macOS installer and idles at ~100 MB RAM across multiple live sessions with near-0% CPU.
 - **End-to-end encrypted vault with conflict-free sync.** Every host, private key, password, passphrase, TOTP secret, proxy, port-forwarding rule, and snippet is encrypted per record with **XChaCha20-Poly1305** under a vault key wrapped by **Argon2id** (even hostnames and IP addresses are never stored in plaintext on disk). Built-in Hybrid Logical Clock (HLC) per-record merging syncs seamlessly across devices via **WebDAV**, **S3-compatible object storage** (AWS S3, Cloudflare R2, MinIO, Alibaba OSS, Tencent COS), or a **local sync folder** (iCloud Drive, Dropbox, Syncthing).
-- **Cool glass aesthetic & host safety guards.** Translucent native sidebar and titlebar vibrancy (supporting macOS Liquid Glass), deterministic geometric host coats and detected OS/distro badges, explicit red borders and broadcast confirmation guards for **Production** hosts, and a subtle dim veil on inactive split panes.
+- **Appearance and host identification.** A sky-blue sidebar frames the white workspace, with soft gray fields and near-black primary buttons. Dark mode pairs a navy sidebar with graphite panels and light actions. Host IDs determine the icon patterns. Production hosts keep their red warnings and inactive panes are dimmed.
 - **Jitter-free terminal, SFTP, and ZMODEM workflow.** Toggling the sidebar or dual-pane SFTP drawer commits geometry in a single step — never triggering dozens of `SIGWINCH` reflow storms on remote servers. The resizable dual-pane SFTP drawer tracks the active terminal directory (`OSC 7`), supports bidirectional file/folder drag-and-drop, inline remote UTF-8 editing, and clean-room pure-Go `rz` / `sz` (ZMODEM).
 - **Strict host-key and credential security.** First-time connections require explicit fingerprint confirmation (encrypted in the vault and synced across devices, while `~/.ssh/known_hosts` is consulted read-only). Changed host keys are always rejected without an insecure "continue anyway" bypass.
 
@@ -34,6 +34,7 @@ Connect via SSH, Telnet, Serial, or Local Shell with multi-tab and split-pane te
 | Area | Capabilities |
 |---|---|
 | **Encrypted Vault & Sync** | Per-record XChaCha20-Poly1305 encryption with Argon2id key derivation; guided master-password setup on first secret save; dedicated **Security** settings tab for idle auto-lock, OS keychain remember toggle, master-password rotation, Known Hosts, and encrypted local backup export / adopt / cross-vault merge; global password/secret reveal toggles (auto-cleared on close or lock); multi-device sync via **WebDAV**, **S3-compatible storage**, or **local sync folder** with ETag optimistic locking, draft auto-save, and one-click **Sync Now**. |
+| **Home** | Add a host, open a local terminal, or search hosts and actions. Reconnect to up to five recent hosts. Names and addresses appear on separate lines with full details on hover. Scroll to reach every row in a short window. |
 | **Hosts, Groups & Palette** | Resizable host sidebar (persisted locally); add, edit, duplicate, delete, and reorder hosts via drag-and-drop across persistent empty or populated custom groups (with live green dot & count when collapsed); `#tag` chips on host rows, multi-tag horizontal filter pills, and instant search clear; paste `user@host[:port]` auto-split, collapsible advanced form sections, and in-form **Test Connection** (SSH/Telnet/Serial); async SSH-banner & proxy-tunneled connectivity probing reflected directly on host icons (full color when reachable, muted gray when unreachable) while reserving the green dot strictly for open sessions; double-click an open host to launch additional tabs; **Production** host red borders and broadcast guards; `⌘K` Command Palette for quick connect and actions. |
 | **Authentication, MFA & Keys** | Auto (private key → `ssh-agent` → password with optional pre-saved password), Password-only, or Key-only modes; built-in Key Manager supporting **Ed25519**, post-quantum hybrid **ML-DSA-44 + Ed25519**, pure **ML-DSA-87** (NIST L5), and **RSA 4096** generation/import, host-form inline key import, master-password re-verified private key & passphrase inspection (60s auto-hide, 30s auto-clearing clipboard, atomic `0600`/`0644` export), and multi-host batch public-key deployment (`ssh-copy-id` with search/group filters, live progress, cancel/retry, and optional key binding); post-quantum hybrid KEX (`mlkem768x25519-sha256` default) status indicator; `keyboard-interactive` (PAM / OTP) + **RFC 6238 TOTP** (`otpauth://` or Base32); optional `ssh-agent` forwarding and automatic logon scripts. |
 | **Jump Hosts & Proxies** | Chain up to **8 jump hosts** with address summaries, route previews, and automatic cycle detection, plus per-hop fingerprint and secret prompts; manage **SOCKS5** and **HTTP** proxies (with encrypted proxy passwords) reusable across hosts. |
@@ -46,9 +47,13 @@ Connect via SSH, Telnet, Serial, or Local Shell with multi-tab and split-pane te
 
 ## Screenshots
 
-| Welcome & Host Sidebar | Split Terminal & AI Agent |
+| Welcome & Host Sidebar ([dark mode](docs/screenshots/welcome-dark.png)) | SSH session and AI Agent |
 |---|---|
 | ![Welcome and Host Sidebar](docs/screenshots/welcome.png) | ![AI Agent Drawer](docs/screenshots/ai-agent.png) |
+
+| [Terminal settings](docs/screenshots/settings-terminal.png) | [Security and known hosts](docs/screenshots/settings-known.png) |
+|---|---|
+| Use the arrow keys to change the font size, line height, cursor or theme. | With more than five entries, filter by host, address or port. The scroll bar stays clear of row actions. |
 
 ## Installation
 
@@ -117,9 +122,17 @@ go tool mygo build    # package native desktop app into build/ (.app and .dmg on
 go run ./cmd/genicon  # regenerate application icon
 ```
 
+## Search, switch and undo
+
+- Combine terms in the sidebar or [Command Palette](docs/screenshots/palette.png). For example, `staging #ci` matches hosts with “staging” in their details and the exact tag “ci”. Filtering temporarily expands groups. Use ↑ ↓ and Enter to open a result. Press ⌘K in the sidebar field to carry the current filters into the palette.
+- Filter the palette by host, session, snippet or action. Escape clears the query first, then closes the palette. With multiple tabs open, the down arrow in the tab bar opens the session list. Numbered names distinguish duplicate sessions. Edit a host or snippet directly without connecting or sending it.
+- After moving a host, choose Undo within eight seconds to restore the last move. If group membership or order has changed, the app leaves the newer arrangement in place. Closing the AI or files drawer returns focus to the terminal pane.
+
 ## Themes, Appearance & Shortcuts
 
-Open **Settings** from the bottom of the sidebar, press `⌘,` (`Ctrl+Shift+,` on Windows/Linux), or use the Command Palette (`⌘K`) to configure **General**, **Security**, **Terminal**, **Sync**, and **AI** preferences:
+- **Expandable settings**　Click the header or press Enter or Space. Use ↑ ↓ to navigate between the security rules and MCP headers in AI settings. Both can stay open. Drafts survive collapsing or switching pages. Save rules or apply the port before closing Settings. [Light](docs/screenshots/settings-mcp.png) · [Dark](docs/screenshots/settings-mcp-dark.png)
+
+Open **Settings** from the bottom of the sidebar, press `⌘,` (`Ctrl+Shift+,` on Windows/Linux), or use the Command Palette (`⌘K`) to configure **General**, **Security**, **Terminal**, **Sync**, **AI**, and **About**.
 
 - **Appearance & Languages**: **Light**, **Dark**, or **System** appearance (with translucent vibrancy), plus **English** and **简体中文** interface localization matching OS language preferences.
 - **Terminal Themes**: System default plus **Dracula**, **Nord**, **Tokyo Night**, **Catppuccin Mocha**, **Catppuccin Latte**, **GitHub**, and **One Light**, applied live with customizable font size, line height, cursor style, copy-on-select, right-click behavior, and scrollback limit.
@@ -129,7 +142,9 @@ macOS uses `⌘`; Windows and Linux use `Ctrl+Shift` so terminal control keys (`
 | Action | macOS | Windows / Linux |
 |---|---|---|
 | Open Settings | `⌘,` | `Ctrl+Shift+,` |
-| Command Palette (search hosts, quick connect, actions) | `⌘K` | `Ctrl+Shift+K` |
+| Open Command Palette, including from a terminal | `⌘K` | `Ctrl+Shift+K` |
+| Select All, Hosts, Sessions, Snippets or Actions in palette search | `⌘1`–`⌘5` | `Ctrl+Shift+1`–`5` |
+| Edit the selected host or snippet in palette search | `⌘E` | `Ctrl+Shift+E` |
 | Add new host | `⌘N` | `Ctrl+Shift+N` |
 | New local terminal | `⌘T` | `Ctrl+Shift+T` |
 | Find in active terminal pane | `⌘F` | `Ctrl+Shift+F` |
@@ -170,7 +185,9 @@ All hosts, private keys, passwords, passphrases, TOTP secrets, proxies, port-for
 | Vault & key security | Encrypted key import, Argon2id KDF, XChaCha20-Poly1305 storage; zero plaintext hosts/IPs/secrets in `vault.json` |
 | Jump hosts, proxies & tunnels | Verified multi-hop prompts, SOCKS5/HTTP proxies, and Local/Remote/Dynamic forwarding round-trips |
 
-> **MyGo 1.0 (`v1.0.0-beta.7`, upgraded from `v1.0.0-beta.4` baseline)**: In the v1.0.0-beta.4 retained reactive UI migration (headless Linux amd64 VM), switching to retained reactive trees (`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`), adaptive color tokens, declarative `style`, native `Menu` styling, and native `ui/markdown` improved `BenchmarkUIFrameRender` (50 hosts, steady-state UI frame render) from ~**1.30 ms/op, 101,661 B/op, 1,563 allocs/op** (v0.11.1 immediate rebuilds) to **9,123–9,190 ns/op (~9.2 µs), 0 B/op, 0 allocs/op**, with zero `go tool mygo vet .` diagnostics and zero reactive leak counters. `v1.0.0-beta.7` adopts `ui.ZStack`, CSS Grid (`Columns`/`RepeatAutoFit`), and `Size`/`Insets` shorthands alongside `golang.org/x/crypto v0.60.0` post-quantum KEX and `ML-DSA` keys.
+> **MyGo 1.0 (`v1.0.0-beta.11`, upgraded from `v1.0.0-beta.4` baseline)**: In the v1.0.0-beta.4 retained reactive UI migration (headless Linux amd64 VM), switching to retained reactive trees (`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`), adaptive color tokens, declarative `style`, native `Menu` styling, and native `ui/markdown` improved `BenchmarkUIFrameRender` (50 hosts, steady-state UI frame render) from ~**1.30 ms/op, 101,661 B/op, 1,563 allocs/op** (v0.11.1 immediate rebuilds) to **9,123–9,190 ns/op (~9.2 µs), 0 B/op, 0 allocs/op**, with zero `go tool mygo vet .` diagnostics and zero reactive leak counters. `v1.0.0-beta.7` introduced `ui.ZStack`, CSS Grid (`Columns`/`RepeatAutoFit`), and `Size`/`Insets` shorthands alongside `golang.org/x/crypto v0.60.0` post-quantum KEX and `ML-DSA` keys.
+
+With `beta.11`, AI replies stay in view as output grows or the window shrinks. Scroll up to pause and return to the bottom to resume. Host, proxy and forwarding forms request alphanumeric or numeric input for addresses and ports.
 
 ## Documentation
 

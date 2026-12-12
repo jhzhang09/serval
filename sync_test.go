@@ -678,7 +678,7 @@ func TestS3VendorGuidanceAndGuidedRestore(t *testing.T) {
 	if !h.tt.HasText("S3 私有桶 + IAM 子用户读写密钥；Endpoint 可留空。") {
 		t.Fatalf("AWS S3 应展示清晰的新手摘要引导: %q", h.tt.Texts())
 	}
-	h.click("查看配置步骤")
+	h.click("配置步骤")
 	h.tt.Frame()
 	if !h.tt.HasText("1. 在 S3 控制台新建私有 Bucket，记下桶名和所在 Region（如 ap-southeast-1）。") {
 		t.Fatalf("点击查看配置步骤应展开详细 1-2-3 步引导: %q", h.tt.Texts())

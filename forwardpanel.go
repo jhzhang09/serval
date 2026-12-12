@@ -545,6 +545,7 @@ func (a *app) forwardsDialog() {
 func (a *app) forwardListPage() {
 	p := &a.forwardPanel
 	listSheet(listSheetConfig{
+		icon:       "arrow-left-right",
 		title:      "端口转发",
 		addKey:     "forwardsAdd",
 		addLabel:   "添加转发",
@@ -612,7 +613,7 @@ func (a *app) forwardRow(f hosts.Forward) {
 	}
 
 	ui.Row().Key("forwardline:"+f.ID).Style(
-		style.Align(style.Center), style.Gap(6), style.Padding(0, 4, 0, 0), style.Radius(design.RadiusRow),
+		style.Align(style.Center), style.Gap(6), style.Radius(design.RadiusRow),
 		design.Hover, style.Hover(style.Background(design.ColorHover)),
 	).Children(func() {
 		ui.ButtonBase().Key("forward:"+f.ID).Label(f.Name).
@@ -632,7 +633,7 @@ func (a *app) forwardRow(f hosts.Forward) {
 					)
 				})
 			}).OnClick(func() { a.editForward(f) })
-		ui.Button(actionTextFn).Key("forwardRun:" + f.ID).Label(actionLabelFn).Style(style.NoShrink(true)).OnClick(func() { a.toggleForward(f) })
+		design.Button(actionTextFn).Key("forwardRun:" + f.ID).Label(actionLabelFn).Style(style.NoShrink(true)).OnClick(func() { a.toggleForward(f) })
 		ui.ButtonBase().Key("forwardDelete:"+f.ID).Label("删除 "+f.Name).Tooltip("删除 "+f.Name).Style(
 			style.Width(26), style.Height(26), style.Align(style.Center), style.Justify(style.Center), style.Radius(6), style.NoShrink(true),
 			design.Hover, style.Hover(style.Background(design.ColorHover)),
@@ -675,11 +676,11 @@ func (a *app) forwardEditPage() {
 		return "添加转发"
 	}
 	ui.Column().Style(style.Gap(12)).Children(func() {
-		ui.Text(titleFn).Style(style.FontSize(design.TextHeading), style.FontWeight(600))
-		ui.ScrollView().Key("forwardEditScroll").Style(style.MaxHeight(maxBodyH)).Children(func() {
-			ui.Column().Style(style.Gap(12), style.Padding(0, 4, 0, 0)).Children(func() {
+		panelTitle("arrow-left-right", titleFn)
+		panelScroll().Key("forwardEditScroll").Style(style.MaxHeight(maxBodyH)).Children(func() {
+			ui.Column().Style(design.ConfigGroup).Children(func() {
 				ui.Field("类型", func() {
-					ui.Segmented(p.kind, "本地转发", "远程转发", "动态转发").Key("forwardKind")
+					configChoice(p.kind, "本地转发", "远程转发", "动态转发").Key("forwardKind")
 				}).Description("本地转发把本机端口接到服务器能访问的地址。远程转发在服务器上监听，接到本机。动态转发是本机的 SOCKS5，流量经这台服务器出去。")
 				ui.Field("名称", func() {
 					ui.TextInput(p.name).Placeholder("留空时按类型和端口生成").OnSubmit(a.saveForward).Key("forwardName").AutoFocus()
@@ -687,12 +688,12 @@ func (a *app) forwardEditPage() {
 				ui.Row().Style(style.Gap(10)).Children(func() {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 						ui.Field("监听地址", func() {
-							ui.TextInput(p.bindHost).Placeholder("127.0.0.1").OnSubmit(a.saveForward).Key("forwardBindHost")
+							ui.TextInput(p.bindHost).Keyboard(ui.KeyboardASCII).Placeholder("127.0.0.1").OnSubmit(a.saveForward).Key("forwardBindHost")
 						})
 					})
 					ui.Column().Style(style.Width(110)).Children(func() {
 						ui.Field("监听端口", func() {
-							ui.TextInput(p.bindPort).Placeholder("8080").OnSubmit(a.saveForward).Key("forwardBindPort")
+							ui.TextInput(p.bindPort).Keyboard(ui.KeyboardNumber).Placeholder("8080").OnSubmit(a.saveForward).Key("forwardBindPort")
 						})
 					})
 				})
@@ -703,12 +704,12 @@ func (a *app) forwardEditPage() {
 					ui.Row().Style(style.Gap(10)).Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 							ui.Field("目标地址", func() {
-								ui.TextInput(p.targetHost).Placeholder("127.0.0.1").OnSubmit(a.saveForward).Key("forwardTargetHost")
+								ui.TextInput(p.targetHost).Keyboard(ui.KeyboardASCII).Placeholder("127.0.0.1").OnSubmit(a.saveForward).Key("forwardTargetHost")
 							})
 						})
 						ui.Column().Style(style.Width(110)).Children(func() {
 							ui.Field("目标端口", func() {
-								ui.TextInput(p.targetPort).Placeholder("5432").OnSubmit(a.saveForward).Key("forwardTargetPort")
+								ui.TextInput(p.targetPort).Keyboard(ui.KeyboardNumber).Placeholder("5432").OnSubmit(a.saveForward).Key("forwardTargetPort")
 							})
 						})
 					})
@@ -766,11 +767,11 @@ func (a *app) forwardEditPage() {
 			ui.Text(p.err).Key("forwardError").Style(style.TextColor(style.Palette.Danger))
 		})
 		ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
-			ui.Button("返回").Key("forwardBack").OnClick(func() {
+			design.Button("返回").Key("forwardBack").OnClick(func() {
 				p.editing.Set(false)
 				p.err.Set("")
 			})
-			ui.PrimaryButton("保存转发").Key("forwardSubmit").OnClick(a.saveForward)
+			design.PrimaryButton("保存转发").Key("forwardSubmit").OnClick(a.saveForward)
 		})
 	})
 }

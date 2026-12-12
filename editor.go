@@ -581,7 +581,7 @@ func (a *app) editorDialog() {
 						ui.Show(ed.dirty, func() {
 							chip("未保存", s.Palette.Accent, s.Palette.Accent.Alpha(0.14))
 						})
-						ui.Button("AI 审查").Key("editorAIReviewBtn").Style(s.Height(24), s.Padding(0, 8), s.NoShrink(true)).OnClick(func() {
+						design.Button("AI 审查").Key("editorAIReviewBtn").Style(s.Height(24), s.Padding(0, 8), s.NoShrink(true)).OnClick(func() {
 							path := ed.path.Peek()
 							content := ""
 							if ed.buf != nil {
@@ -641,8 +641,8 @@ func (a *app) editorDialog() {
 							_ = a.saveLocal(a.local)
 						}
 					})
-					ui.Button("关闭").Key("editorClose").Disabled(ed.busy).OnClick(a.requestCloseEditor)
-					ui.PrimaryButton(saveText).Key("editorSave").Disabled(ed.busy).OnClick(triggerManualSave)
+					design.Button("关闭").Key("editorClose").Disabled(ed.busy).OnClick(a.requestCloseEditor)
+					design.PrimaryButton(saveText).Key("editorSave").Disabled(ed.busy).OnClick(triggerManualSave)
 				})
 			})
 		})

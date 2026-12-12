@@ -2907,13 +2907,19 @@ func TestAIPhase2ToolGroupingQueuePinForkExportAndInline(t *testing.T) {
 
 	// 2. 导出排查报告 Markdown
 	h.a.exportAIConversationMarkdown()
+	// 文件创建早于内容写完。等后台写入的完成回调，避免读到尚未写入的空文件。
 	h.pump("等待报告导出写盘", func() bool {
-		_, err := os.Stat(exportPath)
-		return err == nil
+		return h.tt.HasText("排查报告已导出") || h.tt.HasText("导出失败")
 	})
-	mdBytes, _ := os.ReadFile(exportPath)
-	if !strings.Contains(string(mdBytes), "检查当前状态") {
-		t.Fatalf("导出报告缺少对话内容: %s", string(mdBytes))
+	if !h.tt.HasText("排查报告已导出") {
+		t.Fatal("排查报告导出失败")
+	}
+	mdBytes, err := os.ReadFile(exportPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(mdBytes), "检查当前状态") || !strings.Contains(string(mdBytes), "接着总结") {
+		t.Fatal("导出报告未包含两轮对话")
 	}
 
 	// 3. 置顶与分叉会话
@@ -3433,4 +3439,50 @@ func TestAIResourceGuardrailsSoftBounceSandboxAndHighLoadBrake(t *testing.T) {
 	}
 	h.click("拒绝")
 	h.pump("等待高负载拒绝完成", func() bool { return done3.Load() })
+}
+
+func TestAIStreamFollowsEndUntilScrolledAway(t *testing.T) {
+	h := newHarness(t)
+	h.a.openAI()
+	p := &h.a.ai
+	step := &aiStepRecord{Step: 1, Content: strings.Repeat("第一段内容\n\n", 40)}
+	p.turns = []aiTurn{{query: "检查", running: true, steps: []*aiStepRecord{step}}}
+	p.touchStream()
+	h.tt.Frame()
+	p.scrollToBottom()
+	h.tt.Frame()
+	prev := p.scroll.MaxY()
+	h.tt.Resize(960, 440)
+	h.tt.Frame()
+	if p.scroll.MaxY() <= prev || p.scroll.Y() != p.scroll.MaxY() {
+		t.Fatalf("缩小窗口时应跟随末尾，之前上限 %v，当前 %v/%v", prev, p.scroll.Y(), p.scroll.MaxY())
+	}
+	y := p.scroll.Y() - 12
+	p.scroll.ScrollTo(0, y)
+	h.tt.Frame()
+	step.Content += strings.Repeat("新增内容\n\n", 10)
+	step.syncContent(false)
+	h.tt.Frame()
+	if p.scroll.Y() != y {
+		t.Fatalf("回看时阅读位置发生变化 %v -> %v", y, p.scroll.Y())
+	}
+	h.click("回到底部")
+	h.tt.Frame()
+	prev = p.scroll.MaxY()
+	step.Content += strings.Repeat("继续输出\n\n", 10)
+	step.syncContent(true)
+	h.tt.Frame()
+	if p.scroll.MaxY() <= prev || p.scroll.Y() != p.scroll.MaxY() {
+		t.Fatalf("回到底部后应继续跟随输出，当前 %v/%v", p.scroll.Y(), p.scroll.MaxY())
+	}
+	// 位于第一行时，切到历史列表再返回也要保留阅读位置。
+	p.scroll.ScrollTo(0, 0)
+	h.tt.Frame()
+	p.showHistory.Set(true)
+	h.tt.Frame()
+	p.showHistory.Set(false)
+	h.tt.Frame()
+	if p.scroll.Y() != 0 {
+		t.Fatalf("从历史列表返回后跳离首行，当前位置 %v", p.scroll.Y())
+	}
 }

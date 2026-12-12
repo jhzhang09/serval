@@ -115,13 +115,13 @@ func (a *app) routeFields(f *hostForm) {
 	ui.Show(func() bool { return !f.showJumps.Get() || !f.showProxy.Get() }, func() {
 		ui.Row().Style(s.Gap(8)).Children(func() {
 			ui.Show(func() bool { return !f.showJumps.Get() }, func() {
-				ui.Button(locales.RouteAddJump()).Key("addJumps").OnClick(func() {
+				design.Button(locales.RouteAddJump()).Key("addJumps").OnClick(func() {
 					f.jumps.Set([]string{pickHost()})
 					f.showJumps.Set(true)
 				})
 			})
 			ui.Show(func() bool { return !f.showProxy.Get() }, func() {
-				ui.Button(locales.RouteUseProxy()).Key("addProxy").OnClick(func() {
+				design.Button(locales.RouteUseProxy()).Key("addProxy").OnClick(func() {
 					f.showProxy.Set(true)
 					if f.proxyName.Peek() == "" && len(a.proxies) > 0 {
 						f.proxyName.Set(a.proxies[0].Name)
@@ -238,7 +238,7 @@ func (a *app) routeFields(f *hostForm) {
 					})
 				})
 				ui.Row().Children(func() {
-					ui.Button(locales.RouteAddAnother()).Key("addJumpMore").OnClick(func() {
+					design.Button(locales.RouteAddAnother()).Key("addJumpMore").OnClick(func() {
 						f.jumps.Set(append(slices.Clone(f.jumps.Peek()), pickHost()))
 					})
 				})
@@ -284,8 +284,8 @@ func (a *app) routeFields(f *hostForm) {
 						ui.Text(locales.RouteNoProxyYet()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.Grow(1))
 					}
 				})
-				ui.Button(locales.RouteNewProxy()).Key("addProxyNew").OnClick(func() { a.openProxyAdd(true) })
-				ui.Button(locales.RouteDontUseProxy()).Key("addProxyRemove").OnClick(func() {
+				design.Button(locales.RouteNewProxy()).Key("addProxyNew").OnClick(func() { a.openProxyAdd(true) })
+				design.Button(locales.RouteDontUseProxy()).Key("addProxyRemove").OnClick(func() {
 					f.showProxy.Set(false)
 					f.proxyName.Set("")
 					f.legacyProxy = ""

@@ -115,7 +115,7 @@ func (a *app) aiAuditModal() {
 			ui.Column().Style(s.Gap(10)).Children(func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
 					ui.Textf("AI 操作审计记录（%d）", len(entries)).Style(s.FontSize(design.TextHeading), s.FontWeight(600), s.Grow(1))
-					ui.Button("复制 JSONL").Key("aiAuditCopyBtn").Style(s.Height(26), s.Padding(0, 10)).OnClick(func() {
+					design.Button("复制 JSONL").Key("aiAuditCopyBtn").Style(s.Height(26), s.Padding(0, 10)).OnClick(func() {
 						var sb strings.Builder
 						for _, e := range entries {
 							if b, err := json.Marshal(e); err == nil {
@@ -137,7 +137,7 @@ func (a *app) aiAuditModal() {
 					return 380
 				}), s.Radius(8), s.Background(design.ColorCard), s.BorderWidth(1), s.BorderColor(design.ColorCardBorder), s.Overflow(s.Clip)).Children(func() {
 					ui.ScrollView().Key("aiAuditScroll").Style(s.Width(s.Fill), s.Height(s.Fill)).TrackScroll(a.ai.auditScroll).Children(func() {
-						ui.Column().Style(s.Padding(10), s.Gap(6)).Children(func() {
+						ui.Column().Style(s.Padding(10, design.ScrollGutter, 10, 10), s.Gap(6)).Children(func() {
 							if len(entries) == 0 {
 								ui.Text("当前会话暂无 AI 工具执行或文件变更审计记录。").Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
 								return

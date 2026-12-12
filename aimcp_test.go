@@ -495,7 +495,7 @@ func TestMCPSettingsFixedPortApply(t *testing.T) {
 	h.tt.Frame()
 	h.click("AI")
 	h.tt.Frame()
-	h.click("▸ MCP 集成（内置 Server 与外部 MCP）")
+	h.click("MCP 集成（内置 Server 与外部 MCP）")
 	h.tt.Frame()
 	// 展开时草稿应填当前生效端口（0 规范化为默认端口）。
 	if got := h.a.settingsPanel.aiMCPPortText.Peek(); got != strconv.Itoa(defaultAIMCPPort) {

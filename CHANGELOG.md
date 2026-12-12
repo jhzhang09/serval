@@ -2,6 +2,21 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added · 新增
+
+- **首页快捷入口与最近连接 / Home Shortcuts and Recent Hosts**：没有打开标签时，首页提供添加主机、本地终端和命令面板，并列出最多五台最近主机。名称与地址分行显示，悬停可看全文；窗口较矮时可以滚动到最后一行。The empty workspace offers add-host, local terminal, and command palette actions plus up to five recent hosts, with names and addresses on separate lines and scrolling when the window is short.
+- **命令面板范围、编辑与会话定位 / Palette Scopes, Edit, and Session Targeting**：搜索框可用 `⌘1`–`⌘5`（Windows / Linux 为 `Ctrl+Shift+1`–`5`）只看全部、主机、会话、片段或操作；选中主机或片段后 `⌘E` 直接编辑。侧栏筛选可带入面板，同名会话按标签编号区分，会话列表保持搜索框位置。Palette search can limit results to all, hosts, sessions, snippets, or actions, edit the selected host or snippet, carry the sidebar filter in, and distinguish same-named sessions by tab.
+- **主机移动撤销 / Undo Host Moves**：拖动或用菜单跨组移动后，8 秒内可撤销最近一次位置调整；相关分组顺序已经变化，或保险库已锁定时，不恢复。A host drag or menu move can be undone within 8 seconds unless the affected group order changed or the vault is locked.
+
+### Changed · 变更
+
+- **明暗外观与操作按钮 / Light and Dark Appearance and Action Buttons**：浅色为天蓝侧栏、白色工作区、雾灰输入框和墨黑主按钮；深色为夜蓝侧栏、石墨面板和浅色主按钮。终端主题、生产环境红色和离线灰度保持不变，常规按钮改走 `design.Button`。Light mode uses a sky-blue sidebar, white workspace, gray fields, and near-black primary buttons; dark mode uses a navy sidebar, graphite panels, and light actions. Terminal themes, production red, and offline gray stay as they were.
+- **设置与配置表单 / Settings and Config Forms**：六个设置页与主机、密钥、代理、转发、片段表单共用分组、滚动避让和折叠配置。标题、导航和操作区保持固定，短窗正文独立滚动。安全规则、MCP、高级选项、串口和同步步骤可折叠，草稿在折叠和切换分页后保留。Settings and the host, key, proxy, forward, and snippet forms share grouped scrolling and disclosures. Titles and actions stay fixed, and drafts survive collapsing and page switches.
+- **搜索、焦点与 AI 跟随 / Search, Focus, and AI Follow**：侧栏和命令面板支持多词与精确标签组合筛选。关闭 AI 或文件抽屉后，焦点回到原终端。AI 回复随输出增长和窗口变化跟到底部，向上滚动后保留位置。Sidebar and palette search combine terms and exact tags. Closing the AI or file drawer returns focus to the terminal. AI output follows the end until the user scrolls away.
+- **升级至 MyGo `v1.0.0-beta.11` / Upgraded to MyGo `v1.0.0-beta.11`**：主机、代理和转发的地址、端口使用原生键盘提示；命令面板和标签栏只滚动最近的容器。Host, proxy, and forwarding forms request alphanumeric or numeric input for addresses and ports, and the palette and tab bar scroll only the nearest container.
+
 ## [0.11.3] - 2026-12-10
 
 ### Fixed · 修复

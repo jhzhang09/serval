@@ -409,7 +409,8 @@ func fileFilterSubbar(keyPrefix string, filter *ui.Signal[string], filterLabel, 
 	ui.Row().Key(keyPrefix+"Subbar").Style(style.Height(28), style.NoShrink(true), style.Padding(0, 10, 4, 10), style.Gap(4), style.Align(style.Center), style.BorderColor(design.ColorHairline), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 		ui.Row().Style(style.Height(22), style.Grow(1), style.MinWidth(0), style.Padding(0, 4, 0, 6), style.Gap(4), style.Align(style.Center), style.Radius(4), style.Background(design.ColorChip)).Children(func() {
 			ui.Icon(design.Icon("search")).Style(style.FontSize(12), style.TextColor(design.ColorTextFaint), style.NoShrink(true))
-			ui.TextInput(filter).Placeholder(locales.FileFilterPlaceholder()).
+			input := filterInput(filter).Placeholder(locales.FileFilterPlaceholder())
+			input.
 				Key(keyPrefix+"FilterInput").Label(filterLabel).Disabled(disabled).
 				Style(style.Grow(1), style.MinWidth(0), style.FontSize(design.TextSmall-1), style.BorderWidth(0), style.BorderColor(style.Transparent), style.Background(style.Transparent))
 			ui.Show(func() bool { return filter.Get() != "" }, func() {
@@ -418,7 +419,7 @@ func fileFilterSubbar(keyPrefix string, filter *ui.Signal[string], filterLabel, 
 					Children(func() {
 						ui.Icon(design.Icon("x")).Style(style.FontSize(11), style.TextColor(design.ColorTextFaint))
 					}).
-					OnClick(func() { filter.Set("") })
+					KeepFocus().OnClick(func() { filter.Set(""); input.Focus() })
 			})
 		})
 		hiddenTip := func() string {
@@ -590,7 +591,7 @@ func (a *app) localColumn(t *tab) {
 		ui.Show(func() bool { return a.localErrSig.Get() != "" }, func() {
 			ui.Row().Style(style.Padding(8, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Text(a.localErrSig).Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall), style.Grow(1), style.MinWidth(0)).Selectable()
-				ui.Button("重试").Key("localRetry").Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+				design.Button("重试").Key("localRetry").Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 					a.localErr = ""
 					target := a.localFailedDir
 					if target == "" {
@@ -614,7 +615,7 @@ func (a *app) localColumn(t *tab) {
 		ui.Show(func() bool { return len(entriesMemo.Get()) > 0 }, func() {
 			ui.List(entriesMemo, func(e localEntry) string { return e.Path }, func(entry localEntry, _ ui.ListRow) {
 				a.localFileRow(t, entry)
-			}).RowHeight(28).Style(style.Grow(1), style.MinHeight(0), style.Padding(6, 6, 8, 6))
+			}).RowHeight(28).Style(style.Grow(1), style.MinHeight(0), style.Padding(6, design.ScrollGutter, 8, 6))
 		}, func() {
 			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(6, 6, 8, 6)).Children(func() {
 				ui.Show(func() bool {
@@ -639,14 +640,14 @@ func (a *app) localColumn(t *tab) {
 								ui.Text(func() string {
 									return fmt.Sprintf("已隐藏 %d 个以 . 开头的项目", len(a.localEntriesSig.Get()))
 								}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall))
-								ui.Button("显示隐藏文件").Key("localShowHidden").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+								design.Button("显示隐藏文件").Key("localShowHidden").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 									a.localHideHidden.Set(false)
 								})
 							})
 						default:
 							ui.Column().Style(style.Padding(8, 8), style.Gap(6), style.Align(style.Start)).Children(func() {
 								ui.Text(locales.FileNoMatches()).Style(style.TextColor(style.Palette.TextMuted))
-								ui.Button("清除筛选").Key("localResetFilter").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+								design.Button("清除筛选").Key("localResetFilter").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 									a.localFilter.Set("")
 									a.localHideHidden.Set(false)
 								})
@@ -989,7 +990,7 @@ func (a *app) remoteColumn(t *tab) {
 		ui.Show(func() bool { return t.filesErrorSig.Get() != "" }, func() {
 			ui.Row().Style(style.Padding(8, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Text(t.filesErrorSig).Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall), style.Grow(1), style.MinWidth(0)).Selectable()
-				ui.Button("重试").Key("remoteRetry").Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+				design.Button("重试").Key("remoteRetry").Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 					t.filesError = ""
 					t.emitFilesState()
 					if t.files == nil {
@@ -1024,7 +1025,7 @@ func (a *app) remoteColumn(t *tab) {
 		ui.Show(func() bool { return len(entriesMemo.Get()) > 0 }, func() {
 			ui.List(entriesMemo, func(e sshconn.Entry) string { return e.Path }, func(entry sshconn.Entry, _ ui.ListRow) {
 				a.fileRow(t, entry)
-			}).RowHeight(28).Style(style.Grow(1), style.MinHeight(0), style.Padding(6, 6, 8, 6))
+			}).RowHeight(28).Style(style.Grow(1), style.MinHeight(0), style.Padding(6, design.ScrollGutter, 8, 6))
 		}, func() {
 			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(6, 6, 8, 6)).Children(func() {
 				ui.Show(func() bool {
@@ -1050,14 +1051,14 @@ func (a *app) remoteColumn(t *tab) {
 								ui.Text(func() string {
 									return fmt.Sprintf("已隐藏 %d 个以 . 开头的项目", len(t.entriesSig.Get()))
 								}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall))
-								ui.Button("显示隐藏文件").Key("remoteShowHidden").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+								design.Button("显示隐藏文件").Key("remoteShowHidden").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 									t.filesHideHidden.Set(false)
 								})
 							})
 						default:
 							ui.Column().Style(style.Padding(8, 8), style.Gap(6), style.Align(style.Start)).Children(func() {
 								ui.Text(locales.FileNoMatches()).Style(style.TextColor(style.Palette.TextMuted))
-								ui.Button("清除筛选").Key("remoteResetFilter").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+								design.Button("清除筛选").Key("remoteResetFilter").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 									t.filesFilter.Set("")
 									t.filesHideHidden.Set(false)
 								})

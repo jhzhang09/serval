@@ -252,3 +252,78 @@ func TestSidebarTagsCollapsedGroupAndShortcutNavigation(t *testing.T) {
 		t.Fatal("快捷键 N 应打开新建主机表单")
 	}
 }
+
+func TestHomeRecentFitsNarrowWindow(t *testing.T) {
+	long := hosts.Host{ID: "long", Name: strings.Repeat("构建服务器", 10), Address: strings.Repeat("internal.", 10) + "example.org", User: "deploy"}
+	h := newHarness(t, long)
+	h.a.sidebarOpen.Set(false)
+	h.a.recordRecentHost(long.ID)
+	h.tt.Resize(760, 420)
+	h.tt.Frame()
+	row, ok := h.tt.Find("连接 " + long.Name)
+	if !ok {
+		t.Fatal("最近连接缺少主机入口")
+	}
+	for _, label := range []string{long.Name, long.Target()} {
+		box, ok := h.tt.Find(label)
+		if !ok || box.W < 60 || box.X < row.X || box.X+box.W > row.X+row.W {
+			t.Errorf("最近连接的名称和地址应在行内保留可读宽度，row=%v box=%v", row, box)
+		}
+	}
+}
+
+func TestHomeActionsAndRecentScroll(t *testing.T) {
+	var extra []hosts.Host
+	for _, id := range []string{"one", "two", "three", "four"} {
+		extra = append(extra, hosts.Host{ID: id, Name: id, Address: "127.0.0.1"})
+	}
+	h := newHarness(t, extra...)
+	h.tt.Resize(760, 420)
+	h.a.sidebarOpen.Set(false)
+	h.a.recordRecentHost("dev")
+	for _, host := range extra {
+		h.a.recordRecentHost(host.ID)
+	}
+	h.tt.Frame()
+	h.tt.Frame()
+	h.click("搜索主机和操作")
+	if !h.a.pal.open.Peek() {
+		t.Fatal("首页搜索没有打开命令面板")
+	}
+	h.tt.Key(0, ui.KeyEscape)
+	h.tt.Advance(250 * time.Millisecond)
+	h.tt.Frame()
+	h.click("添加主机")
+	if !h.a.form.open.Peek() {
+		t.Fatal("首页未打开主机表单")
+	}
+	h.tt.Key(0, ui.KeyEscape)
+	h.tt.Advance(250 * time.Millisecond)
+	h.tt.Frame()
+	h.tt.Scroll(ui.Point{X: 380, Y: 250}, 0, 600)
+	h.tt.Frame()
+	row, ok := h.tt.Find("连接 dev")
+	if !ok || row.Y < 40 || row.Y+row.H > 420 {
+		t.Fatalf("滚动后应能看到最后一台主机，实际 %v", row)
+	}
+	h.click("连接 dev")
+	h.pump("密码询问", func() bool { return h.a.auth.open.Peek() })
+}
+
+// 卡片边框不能把恰好占满可用高度的首页变成可滚动内容。
+func TestHomeDoesNotScrollWhenContentFits(t *testing.T) {
+	h := newHarness(t)
+	h.a.recordRecentHost("dev")
+	h.tt.Frame()
+	h.tt.Frame()
+	title, ok := h.tt.Find("连接一台主机")
+	if !ok {
+		t.Fatal("缺少首页标题")
+	}
+	h.tt.Scroll(title.Center(), 0, 60)
+	h.tt.Frame()
+	after, ok := h.tt.Find("连接一台主机")
+	if !ok || after.Y != title.Y {
+		t.Fatalf("内容未溢出时首页不应滚动，标题纵坐标 %v -> %v", title.Y, after.Y)
+	}
+}
