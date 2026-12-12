@@ -231,6 +231,7 @@ func (a *app) proxiesDialog() {
 func (a *app) proxyListPage() {
 	p := &a.proxyPanel
 	listSheet(listSheetConfig{
+		icon:       "globe",
 		title:      locales.Proxy(),
 		addKey:     "proxiesAdd",
 		addLabel:   locales.AddProxy(),
@@ -263,7 +264,7 @@ func (a *app) proxyRow(px hosts.Proxy) {
 		})
 	}
 	ui.Row().Key("proxyline:"+px.ID).Style(
-		s.Align(s.Center), s.Gap(6), s.Padding(0, 4, 0, 0), s.Radius(design.RadiusRow),
+		s.Align(s.Center), s.Gap(6), s.Radius(design.RadiusRow),
 		design.Hover, s.Hover(s.Background(design.ColorHover)),
 	).Children(func() {
 		ui.ButtonBase().Key("proxy:"+px.ID).Label(px.Name).Tooltip(px.Name+" · "+px.Target()).
@@ -314,40 +315,45 @@ func (a *app) proxyEditPage() {
 		return locales.Add()
 	}
 	ui.Column().Style(s.Gap(12)).Children(func() {
-		ui.Text(titleFn).Style(s.FontSize(design.TextHeading), s.FontWeight(600))
-		ui.Field(locales.ProxyProtocol(), func() {
-			ui.Segmented(p.kind, "SOCKS5", "HTTP").Key("proxyKind")
-		})
-		ui.Row().Style(s.Gap(10)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-				ui.Field(locales.Address(), func() {
-					ui.TextInput(p.address).Placeholder("127.0.0.1").OnSubmit(a.saveProxy).Key("proxyAddress").AutoFocus()
+		panelTitle("globe", titleFn)
+		size := ui.Current().Size()
+		panelScroll().Key("proxyEditScroll").Style(s.MaxHeight(func() float32 { return max(size.Get().Height-180, 120) })).Children(func() {
+			ui.Column().Style(design.ConfigGroup).Children(func() {
+				ui.Field(locales.ProxyProtocol(), func() {
+					configChoice(p.kind, "SOCKS5", "HTTP").Key("proxyKind")
+				})
+				ui.Row().Style(s.Gap(10)).Children(func() {
+					ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+						ui.Field(locales.Address(), func() {
+							ui.TextInput(p.address).Keyboard(ui.KeyboardASCII).Placeholder("127.0.0.1").OnSubmit(a.saveProxy).Key("proxyAddress").AutoFocus()
+						})
+					})
+					ui.Column().Style(s.Width(90)).Children(func() {
+						ui.Field(locales.Port(), func() {
+							ui.TextInput(p.port).Keyboard(ui.KeyboardNumber).Placeholder("1080").OnSubmit(a.saveProxy).Key("proxyPort")
+						})
+					})
+				})
+				ui.Field(locales.Name(), func() {
+					ui.TextInput(p.name).Placeholder(locales.ProxyNamePlaceholder()).OnSubmit(a.saveProxy).Key("proxyName")
+				})
+				ui.Field(locales.ProxyUserOptional(), func() {
+					ui.TextInput(p.user).Keyboard(ui.KeyboardASCII).OnSubmit(a.saveProxy).Key("proxyUser")
+				})
+				ui.Show(func() bool { return strings.TrimSpace(p.user.Get()) != "" }, func() {
+					secretClearField("proxyPassword", "proxyPasswordClear", "代理密码", locales.Password(),
+						"", locales.ProxyClearPasswordPending(), locales.ProxyPasswordUnchanged(),
+						locales.ProxyClearPassword(), locales.ProxyUndoClear(), "",
+						p.password, p.showPassword, p.clearPassword, p.passwordSaved.Get, a.saveProxy)
 				})
 			})
-			ui.Column().Style(s.Width(90)).Children(func() {
-				ui.Field(locales.Port(), func() {
-					ui.TextInput(p.port).Placeholder("1080").OnSubmit(a.saveProxy).Key("proxyPort")
-				})
-			})
-		})
-		ui.Field(locales.Name(), func() {
-			ui.TextInput(p.name).Placeholder(locales.ProxyNamePlaceholder()).OnSubmit(a.saveProxy).Key("proxyName")
-		})
-		ui.Field(locales.ProxyUserOptional(), func() {
-			ui.TextInput(p.user).OnSubmit(a.saveProxy).Key("proxyUser")
-		})
-		ui.Show(func() bool { return strings.TrimSpace(p.user.Get()) != "" }, func() {
-			secretClearField("proxyPassword", "proxyPasswordClear", "代理密码", locales.Password(),
-				"", locales.ProxyClearPasswordPending(), locales.ProxyPasswordUnchanged(),
-				locales.ProxyClearPassword(), locales.ProxyUndoClear(), "",
-				p.password, p.showPassword, p.clearPassword, p.passwordSaved.Get, a.saveProxy)
 		})
 		ui.Show(func() bool { return p.err.Get() != "" }, func() {
 			ui.Text(p.err).Key("proxyError").Style(s.TextColor(s.Palette.Danger))
 		})
 		ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
-			ui.Button(locales.Back()).Key("proxyBack").OnClick(a.closeProxyEdit)
-			ui.PrimaryButton(submitFn).Key("proxySubmit").OnClick(a.saveProxy)
+			design.Button(locales.Back()).Key("proxyBack").OnClick(a.closeProxyEdit)
+			design.PrimaryButton(submitFn).Key("proxySubmit").OnClick(a.saveProxy)
 		})
 	})
 }

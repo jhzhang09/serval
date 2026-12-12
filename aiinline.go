@@ -233,7 +233,7 @@ func (a *app) aiInlineOverlay() {
 				ui.Show(st.loading, func() {
 					loading.Arc(loading.Options{Size: 13, Color: s.Palette.Accent}).Label("生成中").Style(s.NoShrink(true))
 				}, func() {
-					ui.PrimaryButton(locales.AiInlineGenerate).Key("aiInlineGenBtn").
+					design.PrimaryButton(locales.AiInlineGenerate).Key("aiInlineGenBtn").
 						Style(s.Height(26), s.Padding(0, 10), s.NoShrink(true)).
 						OnClick(a.runInlineAI)
 				})
@@ -269,11 +269,11 @@ func (a *app) aiInlineOverlay() {
 						})
 						ui.Text(func() string { return "$ " + st.command.Get() }).
 							Style(s.FontSize(design.TextSmall), s.Font(design.FontTerminal), s.BreakAll(true), s.Grow(1), s.MinWidth(0)).Selectable()
-						ui.Button("复制").Key("aiInlineCopyBtn").Style(s.Height(22), s.Padding(0, 8), s.NoShrink(true)).OnClick(func() {
+						design.Button("复制").Key("aiInlineCopyBtn").Style(s.Height(22), s.Padding(0, 8), s.NoShrink(true)).OnClick(func() {
 							c.WriteClipboard(st.command.Peek())
 							a.toast(ui.Toast{Title: "命令已复制到剪贴板"})
 						})
-						ui.PrimaryButton(locales.AiInlineInsert).Key("aiInlineInsertBtn").Style(s.Height(22), s.Padding(0, 10), s.NoShrink(true)).OnClick(func() {
+						design.PrimaryButton(locales.AiInlineInsert).Key("aiInlineInsertBtn").Style(s.Height(22), s.Padding(0, 10), s.NoShrink(true)).OnClick(func() {
 							cmd := st.command.Peek()
 							a.closeInlineAI()
 							a.insertCommandToTerminal(cmd)

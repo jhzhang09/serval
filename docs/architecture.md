@@ -77,25 +77,25 @@ flowchart TB
 |---|---|
 | `main.go` | 启动：配置目录、设备 ID、打开保险库、自动解锁、加载本机设置、创建窗口、接上 `a.post`、探测系统安全存储可用性与后台主机连通性 |
 | `app.go` | `app` 状态结构、保险库会话生命周期树（`vaultCtx`/`vaultCancel`）与派生数据缓存版本号（`dataRev`）；连接流程（`connect`、`connectFailed`、`askSecret`、`submitSecret`、`rememberCredentials`）；敏感剪贴板限时自动清空（`copySecretToClipboard`）；标签和窗格树（拆分、关闭、重连）；保活；文件抽屉；登录后脚本触发 |
-| `components.go` | 跨面板共享 UI 组件与通用状态更新辅助（`confirmDeleteDialog`、`secretClearField`、`listSheet`、`updateSettings`） |
+| `components.go` | 跨面板共享 UI 组件与通用状态更新辅助（`panelScroll`、`panelTitle`、`configChoice`、`configDisclosure`、`confirmDeleteDialog`、`secretClearField`、`listSheet`、`updateSettings`） |
 | `library.go` | 保险库与界面之间的数据层：`reload`、`apply`、`hostChange`/`keyChange`/`settingsChange`；本机设置（`device.json`）读写；设置主密码（`requireProtection`、`submitSetup`）；解锁和“在这台设备上记住”；探测系统安全存储是否受支持（`ErrUnsupported` 降级） |
 | `sync.go`、`syncdir.go` | WebDAV 同步的触发，以及同步文件夹：本地写入后导出、轮询合并、冲突副本确认后删除。密码只进出系统安全存储，文件夹路径在本机设置 |
 | `knownhosts.go` | 用保险库实现 `sshconn.TrustedKeys`；已知主机列表、指纹摘要与重置/删除主机密钥 |
 | `hostform.go` | 主机表单（添加、编辑、复制、已有分组/标签胶囊、生产模式说明、内联导入私钥、登录脚本）、删除确认、主机右键菜单 |
 | `hostactions.go` | 主机异步连通性/延迟探测、等价连接命令生成、公钥单机与并发批量部署（支持多选、取消、重试与成功绑定主机）、分屏/SFTP 快捷打开、标签解析与聚合 |
 | `hostroute.go` | 主机表单中的跳板机选择链（丰富地址展示与链路可视化预览）及代理按需展开/选择控件 |
-| `hostorder.go` | 主机拖拽排序与标签页顺序移动（拖拽、菜单与快捷键） |
+| `hostorder.go` | 主机排序、跨组移动、最近一次移动的撤销与标签页顺序移动 |
 | `proxypanel.go` | 代理独立管理面板（列表、添加、编辑、删除、密码管理） |
 | `forwardpanel.go` | 端口转发面板：规则的增删改、手动启停；绑定主机的规则随连接自动开启 |
 | `keyspanel.go` | 密钥面板（列表、4 算法卡片网格生成含抗量子密钥、导入、详情、主密码核验后查看/限时隐藏/自动清空剪贴板与 `0600`/`0644` 原子导出、多主机筛选批量部署页） |
-| `settings.go` | 设置结构（随同步 `settings`含空自定义分组，与本机 `deviceSettings` 含侧栏宽度）、五分页设置面板（通用、安全、终端、同步、AI）与最近使用主机记录 |
+| `settings.go` | 设置结构（随同步 `settings`含空自定义分组，与本机 `deviceSettings` 含侧栏宽度）、六分页设置面板（通用、安全、终端、同步、AI、关于）与最近使用主机记录 |
 | `update.go` | `mygo.Updater` 签名增量自更新（下载进度、取消重试、重启切换）与 GitHub Releases 最新版本检查、语义化版本比对、关于与更新设置区 |
 | `sessionlog.go` | 远程终端输出的纯文本会话日志；开关和目录在本机 `device.json`，默认关闭 |
 | `view.go` | 根视图、可拖拽调整宽度的侧栏、标签/分组过滤、可横向滚动标签栏与 `+` 新建、连接中胶囊、窗格状态栏（含 `PQ` 抗量子 KEX 指示）、窗格卡片与自适应文件/AI 抽屉调度、快捷键 |
 | `files.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`dialogs.go` | 传输队列（含重试、移除与清理已完成）、文件夹上传下载、拖出到桌面、双栏本机右键操作与系统文件/密钥导出保存对话框接线（`chooseKeySavePath`） |
 | `editor.go` | 远端文本编辑：随窗口自适应尺寸、快捷键提示、读取上限、拒绝二进制、保存前核对大小和修改时间 |
 | `sheets.go` | 玻璃浮层 `sheet`、带显隐切换的 `passwordInput` 控件、主机指纹确认、密码询问、设置主密码、锁定页面 |
-| `palette.go` | 命令面板（⌘K）和模糊匹配 |
+| `palette.go` | 命令面板（⌘K）、主机组合筛选、会话定位与操作快捷键 |
 | `snippet.go` | 代码片段：侧栏/面板入口、列表行直接执行与更多菜单、变量替换、发送到当前窗格 |
 | `broadcast.go` | 广播输入：工作区控制条（窗格编号芯片与全选当前窗格）、生产环境确认、把当前窗格的键盘输入镜像到其他窗格 |
 | `paths.go` | `~/` 展开 |
@@ -113,7 +113,9 @@ flowchart TB
 
 ### design/
 
-`tokens.go` 定义自适应亮暗颜色令牌（`design.Color*`、`style.Palette` 与 `style.LightDark`，业务视图通过声明式 `style` 直接绑定，无需每帧重建颜色表），同时保留 `design.Of(dark)` 供终端 16 色主题、应用图标生成等需要具体 RGBA 数值的场景使用；另有 `Theme`、`Terminal` 主题、字体与图标加载、`motion.go`（`Hover`、`Glide`、`Pop`、`SlideIn`、`Arrival`、`Breathe` 等声明式动画/过渡）及 `coat.go`（由主机 ID 生成的斑纹图案，生产环境固定红色）。`tokens_test.go` 用测试保证文字对比度和终端 16 色达到 WCAG AA。
+`tokens.go` 定义自适应亮暗颜色令牌（`design.Color*`、`style.Palette` 与 `style.LightDark`，业务视图通过声明式 `style` 直接绑定，无需每帧重建颜色表），同时保留 `design.Of(dark)` 供终端 16 色主题、应用图标生成等需要具体 RGBA 数值的场景使用；另有 `Theme`、`Terminal` 主题、字体与图标加载、`motion.go`（`Hover`、`Glide`、`Pop`、`SlideIn`、`Arrival`、`Breathe` 等声明式动画/过渡）及 `coat.go`（由主机 ID 生成的斑纹图案，生产环境固定红色）。`tokens_test.go` 验证主按钮各状态、侧栏文字与终端调色板的对比度。终端的黑色和亮黑色按暗淡文字或背景单独校验。
+
+窗口、侧栏、首页和浮层分别使用 `Wash`、`SidebarWash`、`HomeWash`、`SheetWash`。终端和抽屉的标题栏共用 `PanelHeader`，正文保持纯色。浅色主操作用墨黑，深色用近白，输入焦点、链接及选框仍用靛蓝。常规操作使用 `design/buttons.go` 的 `design.Button`、`design.PrimaryButton`，保留 MyGo 控件的键盘、焦点及禁用语义。
 
 ## 线程模型
 
@@ -178,6 +180,13 @@ hostKeyDialog → authDialog → challengeDialog → hostDialog → proxiesDialo
 
 - 浮层的可见状态由 `app` 上的 `*ui.Signal[bool]`（如 `a.form.open`、`a.keyPanel.open`、`a.auth.open`、`a.setup.open`）及 `aiDialogs()` 控制按需挂载与卸载（关闭即运行 `OnCleanup`，不再逐帧重跑构建函数）；同时所有全局模态及 AI 弹窗均纳入 `hasModalOpenState` 屏蔽 `⌘K` / `⌘W` 等终端外快捷键，并通过 `ui.Watch` 在 Escape 关窗时清理暂存审批上下文。
 - `showSheetBase` 与各类列表型浮层（命令面板、审计记录、完整输出、Diff 审阅、主机表单等）按当前窗口视口尺寸（`ui.Current().Size()` / `c.Size()`，已在组件函数顶部提升 `winSize`）自适应限高；侧栏、文件抽屉与 AI 抽屉统一使用 `verticalResizeHandle`（声明 `ui.RoleSplitter`、支持聚焦高亮、方向键步进及双击 / `Enter` / `Space` 重置默认宽度）。
+- 侧栏和命令面板使用 `matchesHostTerms` 匹配多词和精确标签，命令面板额外保留普通单词的模糊匹配。会话结果以标签 ID 为键，使用 `activateTab` 定位。终端的 `OnKey` 先处理工作区快捷键，避免 MyGo 默认清屏键覆盖命令面板。打开设置前先确定目标页，再为对应的分段选项设置焦点。
+- 主机排序和跨分组移动通过 `vault.JSONChange` 仅修改分组和排序字段。撤销提示只持有主机位置，撤销前验证保险库会话与相关分组位置，锁定时关闭提示。
+- 配置面板复用 `design.ConfigGroup`，同列字段用 `ui.Form` 对齐。分段选项用 `configChoice` 保留 MyGo 的原生单选与方向键行为，以 `MinWidth(MaxContent)` 容纳长标签。高级选项用 `configDisclosure`。单组使用 MyGo 的 `CollapsibleBase`，相邻配置使用 `AccordionBase`。标题和内容共用卡片边框，整行标题负责开合，子控件不嵌入标题。
+- 展开时只滚动最近的容器，按整组高度计算可见范围。浏览长表单时标题仅在本组内吸顶，正文获得焦点后让出空间。折叠会卸载正文，安全规则和 MCP 端口草稿由 `settingsPanel` 持有，在打开设置时初始化，关闭时清理。
+- MyGo 的滚动条覆盖在视口边缘。浮层内用 `panelScroll()` 从右边距借出 `design.ScrollGutter`（16 个逻辑像素），覆盖默认 12 宽的拖动区域，并让卡片与页脚右对齐。抽屉、文件列表与内嵌文本区在内容侧留出同样的空间。不要在悬停时动态更改宽度。
+- 无标签时，`emptyState` 根据工作区实际尺寸居中显示快捷操作和最近连接。窄窗隐藏快捷键提示，内容超高时整页滚动。主机名和地址分行截断，悬停可查看完整信息。
+- AI 消息区通过 `ScrollView.FollowEnd` 在布局时跟随最新输出，向上滚动即暂停跟随。`TrackScroll` 恢复非零偏移，卸载时额外记录首行位置，避免从历史列表返回时跳到底部。
 - 工作区使用 `ui.For(a.tabsSig)` + `.Hidden(...)` 保持已打开标签挂载，并在 `paneView` 中用 `ui.For(leafList)` + `ui.For(splitList)` + `p.termSig` 扁平定位窗格与拆分分隔线，使标签切换、分屏与关闭窗格均不销毁重挂正在运行的 `terminal.View`。
 - 入场动画由 `design.Pop` / `design.SheetMotion` 等声明式入离场 `Transition` 与 `ui.AnimateTo` 驱动，不再手写 `fresh` 标记。
 - 关闭浮层或锁定时清空其输入信号与密码明文显隐开关，不把输入过的秘密或显隐偏好留在内存里。
@@ -213,10 +222,10 @@ hostKeyDialog → authDialog → challengeDialog → hostDialog → proxiesDialo
 
 | 依赖 | 用途 | 协议 |
 |---|---|---|
-| `github.com/egoist/mygo` v1.0.0-beta.7 | 保留式响应式原生 UI（`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`）、CSS Grid（`Columns`/`RepeatAutoFit`）、`ZStack`、声明式 `style`（含 `Size`/`Insets`/`BreakAll`）、原生菜单（`ItemStyle`/`SeparatorStyle`）、`ui/markdown`、窗口、终端插件（libghostty-vt）、玻璃插件、系统安全存储、自动化插件 | MIT |
+| `github.com/egoist/mygo` v1.0.0-beta.11 | 保留式响应式原生 UI（`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`）、CSS Grid（`Columns`/`RepeatAutoFit`）、`ZStack`、声明式 `style`（含 `Size`/`Insets`/`BreakAll`）、原生菜单（`ItemStyle`/`SeparatorStyle`）、`ui/markdown`、窗口、终端插件（libghostty-vt）、玻璃插件、系统安全存储、自动化插件 | MIT |
 | `golang.org/x/crypto` v0.60.0 | SSH（含 `mlkem768x25519-sha256`、`ssh-mldsa44-ed25519`、`ssh-mldsa-87`）、Argon2id、XChaCha20-Poly1305、knownhosts、agent | BSD-3 |
 | `golang.org/x/net/proxy` | SOCKS5 | BSD-3 |
 | `github.com/pkg/sftp` | SFTP 客户端，以及测试服务器的 SFTP 子系统 | BSD-2 |
 | `github.com/creack/pty` | 只给开发服务器用（真实 shell） | MIT |
 
-MyGo v1.0.0-beta.7 支持 macOS、Windows、Linux、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），但终端插件（`plugins/terminal` / `libghostty-vt`）目前仅支持桌面端；移动端需另做适配界面并复用 `core/`（且需解决移动端 VT 仿真方案）。
+MyGo v1.0.0-beta.11 支持 macOS、Windows、Linux、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），但终端插件（`plugins/terminal` / `libghostty-vt`）目前仅支持桌面端；移动端需另做适配界面并复用 `core/`（且需解决移动端 VT 仿真方案）。

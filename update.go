@@ -524,7 +524,7 @@ func (a *app) updateDialog() {
 			ui.Column().Style(style.Gap(14)).Children(func() {
 				ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 					ui.Icon(design.Icon("sparkles")).Style(style.FontSize(20), style.TextColor(style.Palette.Accent))
-					ui.Text(fmt.Sprintf("发现新版本 v%s", cleanVer)).Style(style.FontSize(design.TextHeading), style.FontWeight(600), style.Grow(1))
+					ui.Textf("发现新版本 v%s", cleanVer).Style(style.FontSize(design.TextHeading), style.FontWeight(600), style.Grow(1))
 					ui.Text("当前 v"+appVersion).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 					if !info.PublishedAt.IsZero() {
 						ui.Text("· "+info.PublishedAt.Format("2006-01-02")).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
@@ -534,7 +534,7 @@ func (a *app) updateDialog() {
 				if notes := extractUpdateNotes(info.Notes); notes != "" {
 					ui.Column().Style(style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorChip), style.Gap(6)).Children(func() {
 						ui.Text("更新日志").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.FontWeight(600))
-						ui.ScrollView().Key("updateNotesScroll").Style(style.MaxHeight(notesMaxH)).Children(func() {
+						ui.ScrollView().Key("updateNotesScroll").Style(style.MaxHeight(notesMaxH), style.PaddingRight(design.ScrollGutter)).Children(func() {
 							markdown.View(notes, a.updateMarkdownOptions())
 						})
 					})
@@ -599,7 +599,7 @@ func (a *app) updateDialog() {
 							if runtime.GOOS == "darwin" {
 								ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 									ui.Text("brew upgrade serval").Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(style.Palette.Accent), style.Grow(1), style.SingleLine(true), style.Ellipsis("…"))
-									ui.Button("复制升级命令").Key("updateCopyBrew").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+									design.Button("复制升级命令").Key("updateCopyBrew").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 										c.WriteClipboard("brew upgrade serval")
 										a.toast(ui.Toast{Title: "已复制 Homebrew 升级命令"})
 									})
@@ -619,7 +619,7 @@ func (a *app) updateDialog() {
 								})
 								ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 									ui.Text("brew upgrade serval").Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(style.Palette.Accent), style.Grow(1), style.SingleLine(true), style.Ellipsis("…"))
-									ui.Button("复制升级命令").Key("updateCopyBrew").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+									design.Button("复制升级命令").Key("updateCopyBrew").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 										c.WriteClipboard("brew upgrade serval")
 										a.toast(ui.Toast{Title: "已复制 Homebrew 升级命令"})
 									})
@@ -633,7 +633,7 @@ func (a *app) updateDialog() {
 								})
 								ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 									ui.Text(downloadURL).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(style.Palette.Accent), style.Grow(1), style.SingleLine(true), style.Ellipsis("…")).Tooltip(downloadURL)
-									ui.Button("复制下载链接").Key("updateCopyURL").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+									design.Button("复制下载链接").Key("updateCopyURL").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 										c.WriteClipboard(downloadURL)
 										a.toast(ui.Toast{Title: "已复制下载链接"})
 									})
@@ -665,35 +665,35 @@ func (a *app) updateDialog() {
 					ui.DynamicOn(modeFn, func(mode int) {
 						switch mode {
 						case updateModeInstalled:
-							ui.Button("稍后重启").Key("updateRestartLater").OnClick(func() {
+							design.Button("稍后重启").Key("updateRestartLater").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 							})
-							ui.PrimaryButton("立即重启").Key("updateRelaunchNow").OnClick(func() {
+							design.PrimaryButton("立即重启").Key("updateRelaunchNow").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 								a.relaunchForUpdate()
 							})
 						case updateModeInstalling:
-							ui.Button("取消下载").Key("updateCancelInstall").OnClick(func() {
+							design.Button("取消下载").Key("updateCancelInstall").OnClick(func() {
 								a.cancelInstallUpdate()
 							})
-							ui.Button("后台下载").Key("updateDismiss").OnClick(func() {
+							design.Button("后台下载").Key("updateDismiss").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 							})
 						case updateModePending:
-							ui.Button("跳过此版本").Key("updateSkipVersion").OnClick(skipVersion)
-							ui.Button("稍后再说").Key("updateDismiss").OnClick(func() {
+							design.Button("跳过此版本").Key("updateSkipVersion").OnClick(skipVersion)
+							design.Button("稍后再说").Key("updateDismiss").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 							})
-							ui.Button("前往 GitHub").Key("updateOpenDownload").OnClick(openDownload)
-							ui.PrimaryButton("立即更新").Key("updateInstallNow").OnClick(func() {
+							design.Button("前往 GitHub").Key("updateOpenDownload").OnClick(openDownload)
+							design.PrimaryButton("立即更新").Key("updateInstallNow").OnClick(func() {
 								a.startInstallUpdate()
 							})
 						default:
-							ui.Button("跳过此版本").Key("updateSkipVersion").OnClick(skipVersion)
-							ui.Button("稍后再说").Key("updateDismiss").OnClick(func() {
+							design.Button("跳过此版本").Key("updateSkipVersion").OnClick(skipVersion)
+							design.Button("稍后再说").Key("updateDismiss").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 							})
-							ui.PrimaryButton("前往 GitHub 下载").Key("updateOpenDownload").OnClick(openDownload)
+							design.PrimaryButton("前往 GitHub 下载").Key("updateOpenDownload").OnClick(openDownload)
 						}
 					})
 				})

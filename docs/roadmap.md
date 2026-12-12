@@ -471,6 +471,33 @@
 
 ---
 
+## MyGo 升级与首页体验（已完成，`feat/mygo-ux`）
+
+- 升级至 MyGo `v1.0.0-beta.11`，主机、代理、转发的地址和端口字段使用原生键盘提示。命令面板和标签栏只滚动最近的容器，工作区小型加载指示器以 30 帧每秒绘制。
+- 首页提供添加主机、本地终端、命令面板和最近连接。窄窗长地址与滚动访问最后一行分别由 `TestHomeRecentFitsNarrowWindow`、`TestHomeActionsAndRecentScroll` 覆盖。实机截图见[浅色](screenshots/welcome.png)和[深色](screenshots/welcome-dark.png)。
+- AI 消息随输出和窗口尺寸变化跟随底部，回看时保留位置。缩窗、上翻、回到底部和历史列表返回由 `TestAIStreamFollowsEndUntilScrolledAway` 覆盖。
+
+## 配置面板与滚动条统一（已完成，`feat/mygo-ux`）
+
+- 六个设置页和主机、密钥、代理、端口转发、片段配置共用分组与滚动样式。设置页标题、导航与操作区保持固定，短窗正文独立滚动。见[终端设置](screenshots/settings-terminal.png)与[已知主机](screenshots/settings-known.png)。
+- `TestSettingsScrollAndChoiceGeometry` 验证滚动条避让、选项占宽和方向键，`TestKnownHostFilterAndScrollGutter` 验证筛选、滚动和删除按钮位置，`TestConfigEditorsShortWindow` 覆盖 760×420 表单，`TestSettingsDisclosureRevealsContent` 和 `TestMCPSettingsFixedPortApply` 验证展开后的端口操作。
+
+## 明暗主题与操作控件（已完成，`feat/mygo-ux`）
+
+- 统一窗口、侧栏、标签、工作区、配置浮层和按钮的明暗配色，终端、文件与 AI 抽屉共用标题栏底色。保留用户指定的终端主题、生产环境红色警示与离线灰度。见[浅色首页](screenshots/welcome.png)、[深色首页](screenshots/welcome-dark.png)与[工作区](screenshots/workspace.png)。
+- `TestActionAndSidebarContrast` 覆盖主按钮状态与侧栏对比度，`TestHostHealthProbeAndCancel` 验证离线主机图标，`TestHomeDoesNotScrollWhenContentFits` 与 `TestHomeActionsAndRecentScroll` 分别检查普通窗口和小窗口的滚动行为。
+
+## 搜索与会话操作（已完成，`feat/mygo-ux`）
+
+- `TestHostSearchScopesAndLongNames`、`TestSidebarKeyboardAndFilterIsolation` 和 `TestScopedPaletteHandoffAndEdit` 验证侧栏和[命令面板](screenshots/palette.png)的组合过滤、键盘导航、条件接续和直接编辑。
+- `TestPaletteSessionSwitchAndEscape`、`TestSessionPickerKeepsSearchInPlace` 验证同名会话定位、面板键盘操作和窄窗口下的搜索框位置。
+- `TestHostMoveUndoPreservesEdits` 与 `TestInteractionUndoRefusesChangedOrder` 验证跨组移动和撤销冲突。焦点与快捷键由 `TestInteractionDrawerFocusAndFilters`、`TestPaletteSettingsDestinationFocus` 和 `TestInteractionShortcutPlatforms` 覆盖。
+
+## 一体式折叠配置（已完成，`feat/mygo-ux`）
+
+- 统一 AI 安全规则、MCP、提供商高级选项、主机高级设置、串口参数和同步配置步骤。见[浅色](screenshots/settings-mcp.png)和[深色](screenshots/settings-mcp-dark.png)。
+- `TestConfigDisclosureKeepsDraftAndHeader`、`TestConfigDisclosureShortWindowNavigation` 覆盖草稿、键盘切换与多组独立开合。`TestDisclosureCanCollapseAfterScrolling`、`TestDisclosureKeyboardRevealsFirstField` 和 `TestSerialDisclosureControlSpacing` 验证吸顶收起、输入焦点避让与列间距。
+
 ## 需决策（暂不排期）
 
 | 事项 | 说明 |

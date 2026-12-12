@@ -71,7 +71,7 @@ func secretClearField(key, clearKey, inputLabel, fieldLabel, placeholder, pendin
 			}
 		})
 		ui.Show(savedFn, func() {
-			ui.Button(func() string {
+			design.Button(func() string {
 				if clearFlag != nil && clearFlag.Get() {
 					return undoLabel
 				}
@@ -104,6 +104,7 @@ func (a *app) updateSettings(withToast bool, fn func(*settings) bool) {
 }
 
 type listSheetConfig struct {
+	icon       string
 	title      string
 	addKey     string
 	addLabel   string
@@ -139,12 +140,13 @@ func listSheet(cfg listSheetConfig) {
 	}
 	ui.Column().Style(s.Gap(14)).Children(func() {
 		ui.Row().Style(s.Align(s.Center)).Children(func() {
-			ui.Text(cfg.title).Style(s.FontSize(design.TextHeading), s.FontWeight(600), s.Grow(1))
-			ui.PrimaryButton(cfg.addLabel).Key(cfg.addKey).OnClick(cfg.onAdd)
+			panelTitle(cfg.icon, cfg.title)
+			ui.Spacer()
+			design.PrimaryButton(cfg.addLabel).Key(cfg.addKey).OnClick(cfg.onAdd)
 		})
 		ui.Show(cfg.empty,
 			func() {
-				ui.Column().Style(s.Gap(6), s.Padding(emptyPad, 0)).Children(func() {
+				ui.Column().Style(design.ConfigGroup, s.Gap(6), s.Padding(emptyPad, 14)).Children(func() {
 					ui.Text(cfg.emptyTitle).Style(s.FontWeight(600))
 					ui.Text(cfg.emptyBody).Style(design.TextMutedStyle, design.TextSmallStyle)
 				})
@@ -154,8 +156,8 @@ func listSheet(cfg listSheetConfig) {
 					cfg.topContent()
 				}
 				if cfg.renderRows != nil {
-					ui.ScrollView().Key(cfg.scrollKey).Style(s.MaxHeight(maxListH)).Children(func() {
-						ui.Column().Style(s.Gap(2), s.Padding(0, 4, 0, 0)).Children(cfg.renderRows)
+					panelScroll().Key(cfg.scrollKey).Style(s.MaxHeight(maxListH)).Children(func() {
+						ui.Column().Style(design.ConfigGroup, s.Gap(2), s.Padding(4)).Children(cfg.renderRows)
 					})
 				}
 			},
@@ -166,7 +168,7 @@ func listSheet(cfg listSheetConfig) {
 			})
 		}
 		ui.Row().Style(s.Justify(s.End)).Children(func() {
-			ui.Button(cfg.closeLabel).Key(cfg.closeKey).OnClick(cfg.onClose)
+			design.Button(cfg.closeLabel).Key(cfg.closeKey).OnClick(cfg.onClose)
 		})
 	})
 }
@@ -289,4 +291,97 @@ func verticalResizeHandle(cfg resizeHandleConfig) {
 				s.GroupHover(s.Opacity(1)),
 			)
 		})
+}
+
+// panelScroll 借用浮层右边距放置覆盖式滚动条。悬停前后正文和页脚对齐，不随滚动条显隐重新排版。
+func panelScroll() ui.Element {
+	return ui.ScrollView().Style(s.PaddingRight(design.ScrollGutter), s.MarginRight(-design.ScrollGutter))
+}
+
+// configChoice 保留原生单选语义与方向键。先给各项留足文字宽度，再平分多余空间。
+func configChoice(selected *ui.Signal[int], labels ...string) *ui.ChoiceElement {
+	group := ui.Segmented(selected, labels...)
+	group.Style(s.Background(design.ColorChip), s.BorderWidth(0), s.Radius(design.RadiusRow), s.Padding(3))
+	for i := range labels {
+		group.Choice(i).Style(
+			s.Grow(1), s.MinWidth(s.MaxContent), s.Padding(5, 6), s.Radius(design.RadiusChip), design.Hover,
+			s.TextColor(s.Palette.TextMuted), s.Hover(s.Background(design.ColorHover)),
+			s.Checked(s.Background(design.ColorSelected), s.TextColor(s.Palette.Text), s.FontWeight(s.Semibold)),
+		)
+	}
+	return group
+}
+
+func panelTitle[V ui.StringValue](icon string, title V) {
+	ui.Row().Style(s.Align(s.Center), s.Gap(9), s.MinWidth(0)).Children(func() {
+		ui.Icon(design.Icon(icon)).Style(s.FontSize(18), s.TextColor(s.Palette.Text), s.NoShrink(true))
+		ui.Text(title).Style(design.TextHeadingStyle, s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0))
+	})
+}
+
+// configDisclosure 让标题与内容共用同一张卡片。相邻设置传入同一组，支持方向键跨标题导航。
+func configDisclosure(group *ui.AccordionParts, key, icon, title string, open *ui.Signal[bool], body func()) {
+	const headerHeight = 42
+	card := ui.Column().Key(key+"Card").Style(
+		design.ConfigGroup, s.Padding(0), s.Gap(0), s.NoShrink(true),
+		s.When(open, s.BorderColor(s.Palette.Accent.Alpha(0.23))),
+	)
+	card.Children(func() {
+		var section *ui.CollapsibleParts
+		if group == nil {
+			section = ui.CollapsibleBase(open)
+		} else {
+			section = group.Item(open)
+		}
+		reveal := false
+		section.Trigger.Key(key).Label(title).FocusRingOffset(-2).
+			Style(s.Height(headerHeight), s.Align(s.Center), s.PaddingX(14), s.Gap(9), s.Radius(design.RadiusCard-1),
+				// 表单内获得焦点时让出吸顶区域，避免 MyGo 将输入光标滚到标题后面。
+				s.When(func() bool { return !card.FocusWithin() || section.Trigger.Focused() }, s.Position(s.Sticky), s.Top(0)),
+				s.Background(design.ColorCard),
+				s.When(open, s.Radius(design.RadiusCard-1, design.RadiusCard-1, 0, 0),
+					s.BorderWidth(0, 0, 1, 0), s.BorderColor(design.ColorHairline)),
+				design.Hover, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Background(s.Palette.SurfacePressed))).
+			OnChange(func() {
+				reveal = open.Peek()
+				if !reveal {
+					card.ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true})
+				}
+			}).
+			Children(func() {
+				ui.Icon(design.Icon(icon)).Style(s.FontSize(16), design.TextMutedStyle, s.NoShrink(true),
+					s.When(open, s.TextColor(s.Palette.Accent))).AccessHidden(true)
+				ui.Text(title).Style(s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…")).TooltipTruncated()
+				disclosureArrow(open, 15)
+			})
+		section.Panel(func(panel ui.Element) {
+			panel.Key(key+"Body").Style(s.Padding(10, 14, 14, 14), s.Gap(10))
+			body()
+			if reveal {
+				reveal = false
+				// 新锚点随正文首次布局，覆盖标题到正文末尾。能放下时只滚动必要距离，超高时优先保留标题。
+				ui.Box().Style(s.Position(s.Absolute), s.Insets(-headerHeight, 0, 0, 0)).
+					AccessHidden(true).PassThrough(true).
+					ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true})
+			}
+		})
+	})
+}
+
+// 只转动箭头，长表单一次完成布局，避免动画期间按钮和滚动位置反复变化。
+func disclosureArrow[V s.BoolValue](open V, size float32) {
+	ui.Icon(design.Icon("chevron-right")).Style(s.FontSize(size), s.NoShrink(true), design.TextMutedStyle,
+		ui.Animate(&ui.Transition{Pose: true, Colors: true, Animation: design.Fade}),
+		s.When(open, s.Rotate(90), s.TextColor(s.Palette.Accent))).AccessHidden(true)
+}
+
+// 已自带清除按钮的紧凑筛选框和 SearchField 一样，首个 Esc 只清空内容，输入法组字期间不拦截。
+func filterInput(value *ui.Signal[string]) *ui.TextInputElement {
+	return ui.TextInput(value).Search().OnTextKey(func(k ui.TextKey) bool {
+		if k.Mods != 0 || k.Key != ui.KeyEscape || k.Text() == "" {
+			return false
+		}
+		k.SetText("")
+		return true
+	})
 }

@@ -980,7 +980,6 @@ func (a *app) importKeyFromHostForm() {
 func (a *app) hostDialog() {
 	f := &a.form
 	f.init()
-	c := ui.Current()
 	ui.Watch(f.open.Get, func(cur, prev bool) {
 		if prev && !cur {
 			a.closeHostForm()
@@ -990,13 +989,14 @@ func (a *app) hostDialog() {
 		return !a.setup.open.Get() && !a.proxyPanel.open.Get() && !a.keyPanel.open.Get() &&
 			!a.auth.open.Get() && a.promptsHead.Get() == nil && a.challengesHead.Get() == nil
 	}, func() {
-		showSheetBase(f.open, []style.Attr{style.Width(440), style.Padding(22)}, func() {
-			a.hostDialogBody(c, f)
+		showSheetBase(f.open, []style.Attr{style.Width(508), style.Padding(22)}, func() {
+			a.hostDialogBody(f)
 		})
 	})
 }
 
-func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
+func (a *app) hostDialogBody(f *hostForm) {
+	c := ui.Current()
 	winSize := c.Size()
 	title := func() string {
 		if f.editing.Get() != "" {
@@ -1016,13 +1016,13 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 	half := func(fn func()) { ui.Column().Style(style.Grow(1), style.Basis(0), style.MinWidth(0)).Children(fn) }
 
 	ui.Column().Style(style.Gap(12)).Children(func() {
-		ui.Text(title).Style(style.FontSize(design.TextHeading), style.FontWeight(600))
-		ui.ScrollView().Key("hostFormScroll").Style(style.MaxHeight(func() float32 {
+		panelTitle("server", title)
+		panelScroll().Key("hostFormScroll").Style(style.MaxHeight(func() float32 {
 			return max(winSize.Get().Height-180, 120)
 		})).Children(func() {
-			ui.Column().Style(style.Gap(12), style.Padding(0, 4, 0, 0)).Children(func() {
+			ui.Column().Style(design.ConfigGroup).Children(func() {
 				ui.Field("协议", func() {
-					ui.Segmented(f.protoIdx, "SSH", "Telnet", locales.ProtoSerial()).OnChange(func() {
+					configChoice(f.protoIdx, "SSH", "Telnet", locales.ProtoSerial()).OnChange(func() {
 						f.err.Set("")
 						f.testMsg.Set("")
 					}).Key("addProtocol")
@@ -1047,7 +1047,7 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 								})
 							})
 						})
-						ui.Button("刷新端口").Key("refreshSerialPorts").OnClick(func() {
+						design.Button("刷新端口").Key("refreshSerialPorts").OnClick(func() {
 							ports := serial.ListPorts()
 							f.serialPorts.Set(ports)
 							if !slices.Contains(ports, f.serialPortPick.Peek()) {
@@ -1058,7 +1058,7 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 					ui.Row().Style(style.Gap(10)).Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 							ui.Field("设备路径", func() {
-								ui.TextInput(f.address).Placeholder("/dev/ttyUSB0 或 COM1").OnSubmit(a.saveForm).OnChange(func() {
+								ui.TextInput(f.address).Keyboard(ui.KeyboardASCII).Placeholder("/dev/ttyUSB0 或 COM1").OnSubmit(a.saveForm).OnChange(func() {
 									f.err.Set("")
 									f.testMsg.Set("")
 								}).Key("addAddress").AutoFocus()
@@ -1066,33 +1066,25 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 						})
 						ui.Column().Style(style.Width(104)).Children(func() {
 							ui.Field("波特率", func() {
-								ui.Select(f.baudRateText, serialBaudRates).Key("addBaudRate")
+								ui.Select(f.baudRateText, serialBaudRates).Key("addBaudRate").Style(style.MinWidth(0))
 							})
 						})
 					})
-					ui.Button(func() string {
-						if f.showSerialAdv.Get() {
-							return "▾ 高级串口参数"
-						}
-						return "▸ 高级串口参数"
-					}).Key("toggleSerialAdv").Style(style.Height(26), style.Padding(0, 8)).OnClick(func() {
-						f.showSerialAdv.Set(!f.showSerialAdv.Peek())
-					})
-					ui.Show(f.showSerialAdv, func() {
+					configDisclosure(nil, "toggleSerialAdv", "settings", "高级串口参数", f.showSerialAdv, func() {
 						ui.Row().Style(style.Gap(8)).Children(func() {
 							ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 								ui.Field("数据位", func() {
-									ui.Select(f.dataBitsText, serialDataBits).Key("addDataBits")
+									ui.Select(f.dataBitsText, serialDataBits).Key("addDataBits").Style(style.MinWidth(0))
 								})
 							})
 							ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 								ui.Field("校验", func() {
-									ui.Select(f.parityText, serialParities).Key("addParity")
+									ui.Select(f.parityText, serialParities).Key("addParity").Style(style.MinWidth(0))
 								})
 							})
 							ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 								ui.Field("停止位", func() {
-									ui.Select(f.stopBitsText, serialStopBits).Key("addStopBits")
+									ui.Select(f.stopBitsText, serialStopBits).Key("addStopBits").Style(style.MinWidth(0))
 								})
 							})
 						})
@@ -1102,7 +1094,7 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 					ui.Row().Style(style.Gap(10)).Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 							ui.Field(locales.Address(), func() {
-								ui.TextInput(f.address).Placeholder("example.com 或 user@host:port").OnSubmit(a.saveForm).OnChange(func() {
+								ui.TextInput(f.address).Keyboard(ui.KeyboardASCII).Placeholder("example.com 或 user@host:port").OnSubmit(a.saveForm).OnChange(func() {
 									f.err.Set("")
 									f.testMsg.Set("")
 									if user, addr, portStr, ok := parseHostAddressPaste(f.address.Peek()); ok {
@@ -1117,7 +1109,7 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 						})
 						ui.Column().Style(style.Width(76)).Children(func() {
 							ui.Field(locales.Port(), func() {
-								ui.TextInput(f.port).Placeholder(func() string {
+								ui.TextInput(f.port).Keyboard(ui.KeyboardNumber).Placeholder(func() string {
 									if f.protoIdx.Get() == 1 {
 										return "23"
 									}
@@ -1130,7 +1122,7 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 						})
 					})
 					ui.Field(locales.HostUsername(), func() {
-						ui.TextInput(f.user).Placeholder(func() string {
+						ui.TextInput(f.user).Keyboard(ui.KeyboardASCII).Placeholder(func() string {
 							if f.protoIdx.Get() == 1 {
 								return "可选"
 							}
@@ -1205,7 +1197,7 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 						locales.HostAuthKeyHint(),
 					}
 					ui.Field(locales.HostAuth(), func() {
-						ui.Segmented(f.auth, locales.HostAuthAuto(), locales.Password(), locales.PrivateKey()).Key("addAuth")
+						configChoice(f.auth, locales.HostAuthAuto(), locales.Password(), locales.PrivateKey()).Key("addAuth")
 					}).Description(func() string {
 						if idx := f.auth.Get(); idx >= 0 && idx < len(descriptions) {
 							return descriptions[idx]
@@ -1226,15 +1218,7 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 					})
 				})
 
-				ui.Button(func() string {
-					if f.showSSHAdv.Get() {
-						return "▾ 高级设置"
-					}
-					return "▸ 高级设置"
-				}).Key("addSSHAdvToggle").Style(style.Height(26), style.Padding(0, 8)).OnClick(func() {
-					f.showSSHAdv.Set(!f.showSSHAdv.Peek())
-				})
-				ui.Show(f.showSSHAdv, func() {
+				configDisclosure(nil, "addSSHAdvToggle", "settings", "高级设置", f.showSSHAdv, func() {
 					a.distroField(f)
 					ui.Show(func() bool { return f.protoIdx.Get() == 0 }, func() {
 						a.totpField(f)
@@ -1300,8 +1284,8 @@ func (a *app) hostDialogBody(c *ui.Context, f *hostForm) {
 			}
 			loadingButton("addTestConn", testLabel, false, f.testBusy, a.testHostConnection)
 			ui.Spacer()
-			ui.Button(locales.Cancel()).Key("addCancel").OnClick(a.closeHostForm)
-			ui.PrimaryButton(submit).Key("addSubmit").OnClick(a.saveForm)
+			design.Button(locales.Cancel()).Key("addCancel").OnClick(a.closeHostForm)
+			design.PrimaryButton(submit).Key("addSubmit").OnClick(a.saveForm)
 		})
 	})
 }
@@ -1351,7 +1335,7 @@ func (a *app) keyField(f *hostForm) {
 					ui.Text(locales.HostNoPrivateKey()).
 						Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 					ui.Row().Children(func() {
-						ui.Button("从文件导入私钥").Key("addHostImportKey").OnClick(a.importKeyFromHostForm)
+						design.Button("从文件导入私钥").Key("addHostImportKey").OnClick(a.importKeyFromHostForm)
 					})
 				})
 			})
@@ -1379,7 +1363,7 @@ func (a *app) keyField(f *hostForm) {
 						}
 					})
 				})
-				ui.Button("导入").Key("addHostImportKey").OnClick(a.importKeyFromHostForm)
+				design.Button("导入").Key("addHostImportKey").OnClick(a.importKeyFromHostForm)
 			})
 		})
 	})

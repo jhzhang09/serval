@@ -12,7 +12,6 @@ import (
 	"net"
 	"net/http"
 	"path"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -1015,6 +1014,9 @@ func (a *app) askLockVault() {
 // 包括还没提交的密码询问（a.auth 里可能有用户刚输入的密码）、表单、待确认的操作。
 func (a *app) lockVault() {
 	a.resetVaultContext()
+	if a.uiCtx != nil {
+		a.uiCtx.CloseToast(hostOrderToast)
+	}
 	a.vaultUnlocked.Store(false)
 	remembered := a.isRememberedOnDevice()
 	a.syncPassCached = false
@@ -1226,24 +1228,38 @@ func (a *app) endConnect(connKey string) {
 
 // open 打开主机：已有会话时切换过去，否则新建连接。
 func (a *app) open(h hosts.Host) {
-	if a.active >= 0 && a.active < len(a.tabs) && a.tabs[a.active].host.ID == h.ID {
-		if _, ok := a.hostByID(h.ID); ok {
+	// 先保留当前同名会话，也允许返回串口、Telnet 和重连中的标签。
+	t := a.current()
+	if t == nil || t.host.ID != h.ID {
+		t = nil
+		for _, candidate := range a.tabs {
+			if candidate.host.ID == h.ID {
+				t = candidate
+				break
+			}
+		}
+	}
+	if t != nil {
+		a.activateTab(t)
+		if a.isSavedHost(h.ID) {
 			a.recordRecentHost(h.ID)
 		}
-		a.saveSessionLayout()
 		return
 	}
-	for i, t := range a.tabs {
-		if t.host.ID == h.ID {
-			a.setActiveTab(i)
-			if _, ok := a.hostByID(h.ID); ok {
-				a.recordRecentHost(h.ID)
-			}
-			a.saveSessionLayout()
-			return
-		}
-	}
 	a.connect(h, nil)
+}
+
+// activateTab 在点击标签、从主机返回或搜索定位时统一恢复焦点，不重建终端。
+func (a *app) activateTab(t *tab) {
+	if idx := slices.Index(a.tabs, t); idx >= 0 {
+		if a.active != idx {
+			a.setActiveTab(idx)
+		}
+		if t.focus != nil {
+			t.focus.termEl.Focus()
+		}
+		a.saveSessionLayout()
+	}
 }
 
 // clickHost 处理侧栏主机行的单击：未打开时发起连接，已打开时切换到对应标签；
@@ -2075,9 +2091,8 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		},
 	}
 	opts.OnKey = func(mods ui.Modifiers, key ui.Key) bool {
-		// Linux / Windows 下 chromeShortcut() 是 Ctrl+Shift：终端视图在视图外层 Shortcut 运行前会截走非复制粘贴键，
-		// 因此在 OnKey 里优先放行应用工作区快捷键（KeyC/KeyV 不在此列，仍交给终端复制粘贴）。
-		if runtime.GOOS != "darwin" && a.handleChromeShortcut(mods, key) {
+		// MyGo 先处理终端键位，macOS 的 ⌘K 默认清屏。工作区快捷键优先，复制粘贴及普通终端按键仍交给插件。
+		if mods != 0 && a.handleChromeShortcut(mods, key) {
 			return true
 		}
 		// 会话已结束且不在自动重连中时，在终端按 Enter 直接触发重连。
@@ -3268,6 +3283,16 @@ func (a *app) toggleFiles() {
 		a.lastDrawer.Set("files")
 	}
 	a.setFilesOpen(t, open)
+	if !open {
+		a.focusWorkspace()
+	}
+}
+
+// 只在用户主动收起抽屉时恢复焦点，窄窗自动切换抽屉时不从新抽屉抢走输入。
+func (a *app) focusWorkspace() {
+	if t := a.current(); t != nil && t.focus != nil && !a.hasModalOpenPeek() {
+		t.focus.termEl.Focus()
+	}
 }
 
 // syncFilesTab 按当前活动标签页隔离 SFTP 文件抽屉的展开状态。
@@ -3288,8 +3313,8 @@ func (a *app) syncFilesTab() {
 	}
 	if cur := a.current(); cur != nil && cur.id > 0 {
 		cur.initSignals()
-		a.filesOpen.Set(cur.filesOpen.Peek())
 		a.lastDrawer.Set(cur.lastDrawer)
+		a.filesOpen.Set(cur.filesOpen.Peek())
 	} else {
 		a.filesOpen.Set(false)
 		a.lastDrawer.Set("")
@@ -3513,29 +3538,29 @@ func (a *app) toggleGroup(name string) {
 	}
 }
 
-// hostVisible 判断主机是否匹配侧栏过滤。空过滤匹配全部。名称、用户、地址、分组和标签都参与，不区分大小写。
-func hostVisible(h hosts.Host, query string) bool {
-	query = strings.ToLower(strings.TrimSpace(query))
-	if query == "" {
+// 空格分隔的条件可以命中不同字段，#标签要求完整匹配，避免同时命中 prod 和 preprod。
+func matchesHostTerms(h hosts.Host, terms []string) bool {
+	if len(terms) == 0 {
 		return true
 	}
-	for _, field := range []string{h.Name, h.User, h.Address, h.Group, h.Target()} {
-		if strings.Contains(strings.ToLower(field), query) {
-			return true
+	fields := strings.ToLower(h.Name + " " + h.Target() + " " + h.Group + " " + strings.Join(h.Tags, " "))
+	for _, term := range terms {
+		if tag, ok := strings.CutPrefix(term, "#"); ok && tag != "" {
+			if !slices.ContainsFunc(h.Tags, func(t string) bool { return strings.EqualFold(t, tag) }) {
+				return false
+			}
+		} else if !strings.Contains(fields, term) {
+			return false
 		}
 	}
-	for _, tag := range h.Tags {
-		if strings.Contains(strings.ToLower(tag), query) {
-			return true
-		}
-	}
-	return false
+	return true
 }
 
 func computeFilteredHosts(hostList []hosts.Host, filter, activeTag string) map[string][]hosts.Host {
 	grouped := make(map[string][]hosts.Host)
+	terms := strings.Fields(strings.ToLower(filter))
 	for _, h := range hostList {
-		if !hostVisible(h, filter) {
+		if !matchesHostTerms(h, terms) {
 			continue
 		}
 		if activeTag != "" && !slices.Contains(h.Tags, activeTag) {
@@ -3838,11 +3863,7 @@ func (a *app) configuredAIProfiles() []aiProfile {
 }
 
 func (a *app) openAISettings() {
-	a.openSettings()
-	a.settingsPanel.tab.Set(settingsTabAI)
-	if a.settingsPanel.editingProfileID.Peek() != "" && len(a.settingsPanel.aiModels.Peek()) == 0 {
-		a.fetchAIModels(false)
-	}
+	a.openSettingsAt(settingsTabAI, false)
 }
 
 func (a *app) setAIKey(k string) {

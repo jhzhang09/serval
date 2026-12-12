@@ -409,9 +409,9 @@ func TestForwardAgentOptionWarnsAndPersists(t *testing.T) {
 		h.tt.Scroll(ui.Point{X: box.X + 50, Y: box.Y + 50}, 0, 400)
 		h.tt.Frame()
 	}
-	h.click("▸ 高级设置")
+	h.click("高级设置")
 	h.tt.Frame()
-	if box, ok := h.tt.Find("▾ 高级设置"); ok {
+	if box, ok := h.tt.Find("高级设置"); ok {
 		h.tt.Scroll(ui.Point{X: box.X + 20, Y: box.Y + 10}, 0, 400)
 		h.tt.Frame()
 	}
@@ -535,7 +535,7 @@ func TestHostFormProtocolTelnetAndSerial(t *testing.T) {
 	f.address.Set("/dev/ttyUSB0")
 	f.baudRateText.Set("57600")
 	h.tt.Frame()
-	h.click("▸ 高级串口参数")
+	h.click("高级串口参数")
 	h.tt.Frame()
 	f.dataBitsText.Set("7")
 	f.parityText.Set(parityOption("E"))

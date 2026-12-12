@@ -30,7 +30,7 @@ type Coat struct {
 
 // coatHues 是渐变起点的色相（Oklch），在色环上拉开距离，几台主机放在一起也不会撞色。
 // 刻意避开红色和粉色（色相 330～40），那一段只留给生产环境。
-var coatHues = []float32{250, 275, 200, 225, 165, 140, 80, 110}
+var coatHues = []float32{250, 275, 200, 225, 165, 140, 290, 185}
 
 // productionCoat 是生产环境固定使用的红色渐变，这个信号比“认出是哪台”更重要。
 var productionFrom, productionTo = s.Oklch(0.64, 0.2, 25), s.Oklch(0.58, 0.21, 10)

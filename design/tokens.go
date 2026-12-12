@@ -1,10 +1,7 @@
 // Package design 定义 Serval 的视觉规范：配色、字体、图标和主机斑纹。
 //
-// 风格是冷调、通透的玻璃感：窗口底是一层从上到下的冷色渐变，右上角有一圈靛蓝色的光，
-// 侧栏透出系统的毛玻璃；终端放在白色（深色模式下是石墨色）的圆角卡片里，靠细边和
-// 柔和的阴影浮在底上。全界面只有靛蓝一种强调色，红色只留给生产环境和危险操作。
-//
-// 做法参考了 Kero（github.com/egoist/kero，MIT）的“底色渐变加卡片”，具体数值是 Serval 自己的。
+// 浅色用天蓝与淡紫衬托白色工作区，深色用夜蓝衬托石墨色工作区。
+// 主操作使用高对比的中性色，靛蓝标示焦点和选中状态。红色只留给生产环境和危险操作。
 package design
 
 import (
@@ -28,11 +25,13 @@ const (
 
 // 圆角和间距。层级越高圆角越大：卡片 > 行和按钮 > 小标签。
 const (
-	RadiusCard float32 = 12
-	RadiusRow  float32 = 8
-	RadiusChip float32 = 6
+	RadiusCard float32 = 14
+	RadiusRow  float32 = 10
+	RadiusChip float32 = 8
 	// Gap 是卡片之间、卡片和窗口边缘之间的空隙。
 	Gap float32 = 8
+	// ScrollGutter 为覆盖式滚动条的完整拖动区和正文间隙保留位置。
+	ScrollGutter float32 = 16
 )
 
 // Colors 是 ui.Theme 之外的界面颜色。
@@ -95,7 +94,31 @@ var (
 	ColorLive           = s.LightDark(lightColors.Live, darkColors.Live)
 	ColorVeil           = s.LightDark(lightColors.Veil, darkColors.Veil)
 	ColorScrim          = s.LightDark(lightColors.Scrim, darkColors.Scrim)
-	ColorAccentSoft     = s.Palette.Accent.Alpha(0.14)
+	ColorAccentSoft     = s.Palette.Accent.Alpha(0.12)
+	// 主操作和表单分开配色，避免同步改变选框、焦点和终端光标。
+	ColorAction        = s.Palette.Text
+	ColorActionText    = ColorCard
+	ColorActionHover   = s.LightDark(s.Hex("#292D36"), s.Hex("#DEE6F4"))
+	ColorActionPressed = s.LightDark(s.Hex("#383E4C"), s.Hex("#C4CFE3"))
+	ColorRailControl   = s.LightDark(s.RGBA(255, 255, 255, 0.58), s.RGBA(255, 255, 255, 0.11))
+	ColorRailEdge      = s.LightDark(s.RGBA(255, 255, 255, 0.62), s.RGBA(190, 218, 255, 0.16))
+
+	// 低饱和渐变只用于窗口和面板，终端及可编辑区域使用纯色。
+	SidebarWash = ui.LinearGradient{Angle: 168, Oklab: true, Stops: []ui.GradientStop{
+		{Color: s.LightDark(s.Hex("#B3D2FF"), s.Hex("#253858")), At: 0},
+		{Color: s.LightDark(s.Hex("#D4D9FC"), s.Hex("#2B304C")), At: 0.52},
+		{Color: s.LightDark(s.Hex("#BFDDFE"), s.Hex("#203449")), At: 1},
+	}}
+	SheetWash = ui.LinearGradient{Angle: 155, Oklab: true, Stops: []ui.GradientStop{
+		{Color: s.LightDark(s.Hex("#F3F7FF"), s.Hex("#222B3E")), At: 0},
+		{Color: s.LightDark(s.Hex("#FBFAFE"), s.Hex("#1C2130")), At: 0.48},
+		{Color: s.LightDark(s.Hex("#F4F6FB"), s.Hex("#191D27")), At: 1},
+	}}
+	HomeWash = ui.LinearGradient{Angle: 155, Oklab: true, Stops: []ui.GradientStop{
+		{Color: s.LightDark(s.Hex("#F2F7FF"), s.Hex("#182235")), At: 0},
+		{Color: ColorCard, At: 0.48},
+		{Color: s.LightDark(s.Hex("#F5F3FF"), s.Hex("#1C1F30")), At: 1},
+	}}
 
 	Wash = ui.LinearGradient{Angle: 180, Oklab: true, Stops: []ui.GradientStop{
 		{Color: s.LightDark(lightColors.Wash.Stops[0].Color, darkColors.Wash.Stops[0].Color), At: 0},
@@ -110,8 +133,19 @@ var (
 		{Color: s.LightDark(lightColors.Glow.Stops[1].Color, darkColors.Glow.Stops[1].Color), At: 0.55},
 	}}
 
+	// PanelHeader 用同一层淡色区分终端和抽屉的工具栏，正文保持纯色。
+	PanelHeader = ui.GradientFill(ui.LinearGradient{
+		Angle: 95, Oklab: true,
+		From: s.LightDark(s.Hex("#F4F8FF"), s.Hex("#202A3C")),
+		To:   s.LightDark(s.Hex("#FBF9FE"), s.Hex("#202332")),
+	})
 	// CardStyle 让元素像卡片一样浮起：细边加两层阴影，一层贴近、一层散开。
 	CardStyle = Raised(RadiusCard)
+	// ConfigGroup 用统一的底色和细边区分一组关联字段。
+	ConfigGroup = s.Of(
+		s.Padding(12, 14), s.Gap(10), s.Radius(RadiusCard),
+		s.Background(ColorCard), s.BorderWidth(1), s.BorderColor(ColorHairline),
+	)
 	// RowCardStyle 用于中等圆角面板或卡片容器。
 	RowCardStyle = s.Of(s.Radius(RadiusRow), s.Background(ColorHover), s.BorderWidth(1), s.BorderColor(ColorHairline))
 	// IconButtonStyle 用于工具栏 28x28 图标按钮。
@@ -153,41 +187,41 @@ func buildColors(dark bool) Colors {
 	if dark {
 		return Colors{
 			Dark:           true,
-			Wash:           wash("#0E1018", "#12141C"),
-			Glow:           glow(s.RGBA(108, 99, 255, 0.24)),
-			Card:           s.Hex("#181B24"),
+			Wash:           wash("#101727", "#17243A"),
+			Glow:           glow(s.RGBA(126, 135, 220, 0.22)),
+			Card:           s.Hex("#171B24"),
 			CardBorder:     s.RGBA(255, 255, 255, 0.07),
 			CardShadow:     s.RGBA(0, 0, 0, 0.45),
 			Hairline:       s.RGBA(255, 255, 255, 0.07),
 			Hover:          s.RGBA(255, 255, 255, 0.05),
-			Selected:       s.RGBA(255, 255, 255, 0.09),
+			Selected:       s.RGBA(255, 255, 255, 0.12),
 			SelectedShadow: s.RGBA(0, 0, 0, 0.3),
-			TextFaint:      s.Hex("#737888"),
+			TextFaint:      s.Hex("#929CB0"),
 			Chip:           s.RGBA(255, 255, 255, 0.07),
 			Danger:         s.Hex("#FF6B6F"),
 			DangerSoft:     s.RGBA(255, 107, 111, 0.14),
 			Live:           s.Hex("#3DD68C"),
 			Veil:           s.RGBA(14, 16, 24, 0.45),
-			Scrim:          s.RGBA(0, 0, 0, 0.38),
+			Scrim:          s.RGBA(4, 9, 19, 0.36),
 		}
 	}
 	return Colors{
-		Wash:           wash("#ECEFF6", "#F4F5F9"),
-		Glow:           glow(s.RGBA(122, 138, 255, 0.22)),
+		Wash:           wash("#9ABBF4", "#CADFFC"),
+		Glow:           glow(s.RGBA(238, 209, 255, 0.54)),
 		Card:           s.Hex("#FFFFFF"),
 		CardBorder:     s.RGBA(16, 20, 40, 0.07),
-		CardShadow:     s.RGBA(20, 24, 60, 0.08),
+		CardShadow:     s.RGBA(28, 46, 87, 0.10),
 		Hairline:       s.RGBA(16, 20, 40, 0.07),
-		Hover:          s.RGBA(16, 20, 40, 0.045),
-		Selected:       s.Hex("#FFFFFF"),
-		SelectedShadow: s.RGBA(20, 24, 60, 0.10),
-		TextFaint:      s.Hex("#8E92A2"),
-		Chip:           s.RGBA(16, 20, 40, 0.05),
+		Hover:          s.RGBA(31, 57, 101, 0.055),
+		Selected:       s.RGBA(255, 255, 255, 0.86),
+		SelectedShadow: s.RGBA(40, 63, 103, 0.13),
+		TextFaint:      s.Hex("#596782"),
+		Chip:           s.RGBA(35, 53, 89, 0.055),
 		Danger:         s.Hex("#C22A30"),
 		DangerSoft:     s.RGBA(217, 58, 63, 0.09),
 		Live:           s.Hex("#1F9D5C"),
 		Veil:           s.RGBA(255, 255, 255, 0.42),
-		Scrim:          s.RGBA(20, 24, 50, 0.18),
+		Scrim:          s.RGBA(28, 41, 66, 0.13),
 	}
 }
 
@@ -206,42 +240,43 @@ func buildTheme(dark bool, colors Colors) ui.Theme {
 	var t *ui.Theme
 	if dark {
 		t = ui.DarkTheme()
-		t.Background = s.Hex("#12141C")
-		t.Surface = s.Hex("#232733")
-		t.SurfaceHover = s.Hex("#2B303D")
-		t.SurfacePressed = s.Hex("#333847")
-		t.Border = s.RGBA(255, 255, 255, 0.10)
-		t.Text = s.Hex("#E8EAF0")
-		t.TextMuted = s.Hex("#9CA1B2")
-		t.Accent = s.Hex("#7C8CFF")
-		t.AccentHover = s.Hex("#909EFF")
-		t.AccentPressed = s.Hex("#6A7BF2")
-		t.AccentText = s.Hex("#0E1018")
+		t.Background = s.Hex("#151924")
+		t.Surface = s.Hex("#282E3A")
+		t.SurfaceHover = s.Hex("#333C4B")
+		t.SurfacePressed = s.Hex("#3E4859")
+		t.Border = s.RGBA(255, 255, 255, 0.055)
+		t.Text = s.Hex("#F3F6FC")
+		t.TextMuted = s.Hex("#B5C0D4")
+		t.Accent = s.Hex("#A7B8FF")
+		t.AccentHover = s.Hex("#C1CDFF")
+		t.AccentPressed = s.Hex("#95A7FA")
+		t.AccentText = s.Hex("#101727")
 		t.Selection = s.Hex("#2E3A7A")
 		t.Warning = s.Hex("#F5B544")
 		t.Scrollbar = s.RGBA(255, 255, 255, 0.2)
 	} else {
 		t = ui.LightTheme()
-		t.Background = s.Hex("#F4F5F9")
-		t.Surface = s.Hex("#FFFFFF")
-		t.SurfaceHover = s.Hex("#F6F7FA")
-		t.SurfacePressed = s.Hex("#EDEFF4")
-		t.Border = s.RGBA(16, 20, 40, 0.12)
-		t.Text = s.Hex("#1B1D24")
-		t.TextMuted = s.Hex("#5F6373")
-		t.Accent = s.Hex("#4361EE")
-		t.AccentHover = s.Hex("#3752DC")
-		t.AccentPressed = s.Hex("#2E47C8")
+		t.Background = s.Hex("#F8FAFD")
+		t.Surface = s.Hex("#F0F2F5")
+		t.SurfaceHover = s.Hex("#E5E9F0")
+		t.SurfacePressed = s.Hex("#DCE2EC")
+		t.Border = s.RGBA(32, 47, 75, 0.035)
+		t.Text = s.Hex("#101318")
+		t.TextMuted = s.Hex("#36435C")
+		t.Accent = s.Hex("#344CAD")
+		t.AccentHover = s.Hex("#2B3F96")
+		t.AccentPressed = s.Hex("#223378")
 		t.AccentText = s.Hex("#FFFFFF")
-		t.Selection = s.Hex("#D4DCFF")
+		t.Selection = s.Hex("#CADCFF")
 		t.Warning = s.Hex("#B7791F")
 		t.Scrollbar = s.RGBA(16, 20, 40, 0.22)
 	}
 	t.Danger = colors.Danger
 	t.Success = colors.Live
 	t.Focus = t.Accent
+	t.BorderStrong = t.TextMuted.Alpha(0.52)
 	t.InactiveAccent = t.Accent
-	t.Radius = RadiusRow
+	t.Radius = RadiusChip
 	t.FontSize = TextBody
 	return *t
 }

@@ -276,10 +276,11 @@ const (
 
 // settingsPanel 是“设置”浮层面板的状态。
 type settingsPanel struct {
-	open   *ui.Signal[bool]
-	active bool
-	tab    *ui.Signal[settingsTab]
-	err    *ui.Signal[string]
+	open        *ui.Signal[bool]
+	active      bool
+	revealKnown bool
+	tab         *ui.Signal[settingsTab]
+	err         *ui.Signal[string]
 
 	rememberDevice *ui.Signal[bool]
 	sessionLog     *ui.Signal[bool]
@@ -480,6 +481,7 @@ func (p *settingsPanel) reset() {
 	p.init()
 	p.open.Set(false)
 	p.active = false
+	p.revealKnown = false
 	p.tab.Set(settingsTabGeneral)
 	p.err.Set("")
 	p.rememberDevice.Set(false)
@@ -592,6 +594,11 @@ func (p *restorePanel) reset() {
 
 // openSettings 打开设置面板。
 func (a *app) openSettings() {
+	a.openSettingsAt(settingsTabGeneral, false)
+}
+
+// 先确定目标页再挂载面板，避免从命令面板直达其他页时键盘焦点还留在“通用”。
+func (a *app) openSettingsAt(tab settingsTab, revealKnown bool) {
 	p := &a.settingsPanel
 	p.reset()
 	p.rememberDevice.Set(a.isRememberedOnDevice())
@@ -673,8 +680,19 @@ func (a *app) openSettings() {
 		p.aiModels.Set(models)
 		p.aiManualModel.Set(len(models) == 0)
 	}
+	// 草稿只在打开设置时初始化，折叠和切换分页不等于放弃编辑。
+	p.aiRulesDraft.Set(a.settings.AIRules)
+	p.aiAllowDraft.Set(strings.Join(a.settings.AIAllowRules, "\n"))
+	p.aiDenyDraft.Set(strings.Join(a.settings.AIDenyRules, "\n"))
+	p.aiRedactDraft.Set(strings.Join(a.settings.AIRedactRules, "\n"))
+	p.aiMCPPortText.Set(strconv.Itoa(effectiveAIMCPPort(a.local.AIMCPPort)))
+	p.tab.Set(tab)
+	p.revealKnown = revealKnown
 	p.active = true
 	p.open.Set(true)
+	if tab == settingsTabAI && p.editingProfileID.Peek() != "" && len(p.aiModels.Peek()) == 0 {
+		a.fetchAIModels(false)
+	}
 }
 
 // setAppearance 切换外观并写入保险库，让所有已打开的终端立即跟着更新。
@@ -876,7 +894,7 @@ func (a *app) settingsDialog() {
 	size := c.Size()
 	maxH := func() float32 {
 		if h := size.Get().Height; h > 0 {
-			return max(h-165, 120)
+			return max(min(h-170, 480), 120)
 		}
 		return 420
 	}
@@ -899,97 +917,25 @@ func (a *app) settingsDialog() {
 	ui.Show(func() bool {
 		return !a.setup.open.Get() && !a.restore.open.Get() && !a.update.sheetOpen.Get()
 	}, func() {
-		showSheetBase(p.open, []style.Attr{style.Width(600), style.Padding(22)}, func() {
+		showSheetBase(p.open, []style.Attr{style.Width(688), style.Padding(22)}, func() {
 			tabIdx := syncedSignal(func() int { return int(p.tab.Get()) })
 			ui.Column().Style(style.Gap(14)).Children(func() {
 				ui.Row().Style(style.Align(style.Center), style.Gap(12)).Children(func() {
-					ui.Text(locales.Settings).Style(style.FontSize(design.TextHeading), style.FontWeight(600), style.NoShrink(true))
+					panelTitle("settings", locales.Settings)
 					ui.Spacer()
-					ui.Segmented(tabIdx, locales.SetGeneral(), "安全", locales.SetTerminal(), "同步", "AI", "关于").
-						Key("settingsTab").
+					tabs := configChoice(tabIdx, locales.SetGeneral(), "安全", locales.SetTerminal(), "同步", "AI", "关于")
+					tabs.Choice(tabIdx.Peek()).AutoFocus()
+					tabs.Key("settingsTab").Style(style.Width(426)).
 						OnChange(func() {
 							a.switchSettingsTab(settingsTab(tabIdx.Peek()))
 						})
 				})
 				ui.DynamicOn(p.tab.Get, func(tab settingsTab) {
-					ui.ScrollView().Key(fmt.Sprintf("settingsScroll:%d", tab)).Style(style.MaxHeight(maxH)).Children(func() {
-						ui.Column().Style(style.Gap(11), style.Padding(0, 4, 0, 0)).Children(func() {
+					panelScroll().Key(fmt.Sprintf("settingsScroll:%d", tab)).Style(style.Height(maxH), style.MinHeight(0)).Children(func() {
+						ui.Column().Style(style.Gap(11)).Children(func() {
 							switch tab {
 							case settingsTabGeneral:
-								mode := syncedSignal(func() int {
-									return max(slices.Index(appearanceModes, a.settingsSig.Get().Appearance), 0)
-								})
-								ui.Field(locales.SetAppearance(), func() {
-									ui.Segmented(mode, locales.FollowSystem(), locales.AppearanceLight(), locales.AppearanceDark()).
-										Key("settingsAppearance").
-										OnChange(func() {
-											p.err.Set("")
-											a.setAppearance(appearanceModes[mode.Peek()])
-										})
-								}).Description(locales.SetAppearanceHint())
-
-								ui.Field(locales.SetSessionRestore(), func() {
-									ui.Checkbox(p.restoreSession, locales.SetRestoreOnLaunch()).
-										Key("settingsRestoreSession").
-										OnChange(func() {
-											on := p.restoreSession.Peek()
-											next := a.local
-											next.DisableRestoreSession = !on
-											if next.DisableRestoreSession {
-												next.SavedSession = nil
-											}
-											if err := a.saveLocal(next); err != nil {
-												p.err.Set(err.Error())
-											}
-										})
-								}).Description(locales.SetRestoreHint())
-
-								ui.Field("会话日志", func() {
-									ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-										ui.Checkbox(p.sessionLog, "记录终端输出").
-											Key("settingsSessionLog").
-											OnChange(func() {
-												a.setSessionLog(p.sessionLog.Peek())
-											})
-										ui.Button("选择日志文件夹").Key("settingsLogDir").OnClick(func() {
-											a.pickSessionLogDir(false)
-										})
-										ui.Text(func() string {
-											if d := a.localSig.Get().SessionLogDir; d != "" {
-												return d
-											}
-											return "还没有选择"
-										}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0)).
-											TruncateStart().TooltipTruncated()
-									})
-								}).Description("默认关闭。只记录远程会话的输出，存成纯文本并去掉颜色和控制字符。文件在所选文件夹里，不进保险库。本机终端不记录。")
-
-								defMon := syncedSignal(func() bool { return !a.localSig.Get().DisableDefaultMonitor })
-								ui.Field("服务器监控", func() {
-									ui.Checkbox(defMon, "新建 SSH 会话时默认开启顶栏监控").
-										Key("settingsDefaultMonitor").
-										OnChange(func() {
-											next := a.local
-											next.DisableDefaultMonitor = !defMon.Peek()
-											if err := a.saveLocal(next); err != nil {
-												p.err.Set(err.Error())
-											}
-										})
-								}).Description("默认开启。每次连接 SSH 服务器都会自动探测并展示 CPU、内存等轻量状态。仅保存在本机。")
-
-								probeOn := syncedSignal(func() bool { return !a.localSig.Get().DisableDistroProbe })
-								ui.Field("系统识别", func() {
-									ui.Checkbox(probeOn, "首次连接时自动识别操作系统发行版").
-										Key("settingsDistroProbe").
-										OnChange(func() {
-											next := a.local
-											next.DisableDistroProbe = !probeOn.Peek()
-											if err := a.saveLocal(next); err != nil {
-												p.err.Set(err.Error())
-											}
-										})
-								}).Description("连接后会在远端执行一次只读命令读取 /etc/os-release。对审计严格的服务器可关闭此项，改在主机编辑里手动指定。")
-
+								a.settingsGeneralSection()
 							case settingsTabSecurity:
 								a.settingsSecuritySection()
 							case settingsTabSync:
@@ -999,111 +945,7 @@ func (a *app) settingsDialog() {
 							case settingsTabAbout:
 								a.settingsAboutSection()
 							default:
-								sizeIdx := syncedSignal(func() int {
-									curSize := a.settingsSig.Get().TerminalFontSize
-									if curSize <= 0 {
-										curSize = 13
-									}
-									return indexOr(fontSizes, curSize, 2)
-								})
-								ui.Field(locales.SetFontSize(), func() {
-									ui.Segmented(sizeIdx, fontSizeLabels...).
-										Key("settingsFontSize").
-										OnChange(func() {
-											p.err.Set("")
-											a.setTerminalFontSize(fontSizes[sizeIdx.Peek()])
-										})
-								})
-
-								lhIdx := syncedSignal(func() int {
-									curLH := a.settingsSig.Get().TerminalLineHeight
-									if curLH <= 0 {
-										curLH = 1.15
-									}
-									return indexOr(lineHeights, curLH, 1)
-								})
-								ui.Field(locales.SetLineHeight(), func() {
-									ui.Segmented(lhIdx, lineHeightLabels...).
-										Key("settingsLineHeight").
-										OnChange(func() {
-											p.err.Set("")
-											a.setTerminalLineHeight(lineHeights[lhIdx.Peek()])
-										})
-								})
-
-								cursorIdx := syncedSignal(func() int {
-									return indexOr(cursorStyles, a.settingsSig.Get().TerminalCursor, 0)
-								})
-								ui.Field(locales.SetCursor(), func() {
-									ui.Segmented(cursorIdx, cursorStyleLabels()...).
-										Key("settingsCursor").
-										OnChange(func() {
-											p.err.Set("")
-											a.setTerminalCursor(cursorStyles[cursorIdx.Peek()])
-										})
-								})
-
-								scrollIdx := syncedSignal(func() int {
-									curScroll := a.settingsSig.Get().TerminalScrollbackMB
-									if curScroll <= 0 {
-										curScroll = 10
-									}
-									return indexOr(scrollbackMB, curScroll, 1)
-								})
-								ui.Field(locales.SetScrollback(), func() {
-									ui.Segmented(scrollIdx, scrollbackLabels...).
-										Key("settingsScrollback").
-										OnChange(func() {
-											p.err.Set("")
-											a.setTerminalScrollbackMB(scrollbackMB[scrollIdx.Peek()])
-										})
-								}).Description(locales.SetScrollbackHint())
-
-								copyOnSelect := syncedSignal(func() bool { return a.settingsSig.Get().TerminalCopyOnSelect })
-								ui.Field("鼠标选中", func() {
-									ui.Checkbox(copyOnSelect, "选中文本时自动复制到剪贴板").
-										Key("settingsCopyOnSelect").
-										OnChange(func() {
-											p.err.Set("")
-											a.setTerminalCopyOnSelect(copyOnSelect.Peek())
-										})
-								}).Description("开启后，在终端里鼠标拖选文字松开即自动复制；同时也会更新 AI 的“最近复制”上下文。")
-
-								rightClickIdx := syncedSignal(func() int {
-									return indexOr(rightClickModes, a.settingsSig.Get().TerminalRightClick, 0)
-								})
-								ui.Field("右键点击行为", func() {
-									ui.Segmented(rightClickIdx, rightClickModeLabels()...).
-										Key("settingsRightClick").
-										OnChange(func() {
-											p.err.Set("")
-											a.setTerminalRightClick(rightClickModes[rightClickIdx.Peek()])
-										})
-								}).Description("选择“右键菜单”可进行复制、粘贴等操作；更改将在新打开的标签页生效。")
-
-								darkThemeIdx := syncedSignal(func() int {
-									return indexOr(popularDarkThemes, a.settingsSig.Get().TerminalThemeDark, 0)
-								})
-								ui.Field(locales.SetDarkTheme(), func() {
-									ui.Segmented(darkThemeIdx, popularDarkThemeLabels()...).
-										Key("settingsDarkTheme").
-										OnChange(func() {
-											p.err.Set("")
-											a.setTerminalThemeDark(popularDarkThemes[darkThemeIdx.Peek()])
-										})
-								}).Description(func() string { return themeNote(a.settingsSig.Get().TerminalThemeDark) })
-
-								lightThemeIdx := syncedSignal(func() int {
-									return indexOr(popularLightThemes, a.settingsSig.Get().TerminalThemeLight, 0)
-								})
-								ui.Field(locales.SetLightTheme(), func() {
-									ui.Segmented(lightThemeIdx, popularLightThemeLabels()...).
-										Key("settingsLightTheme").
-										OnChange(func() {
-											p.err.Set("")
-											a.setTerminalThemeLight(popularLightThemes[lightThemeIdx.Peek()])
-										})
-								}).Description(func() string { return themeNote(a.settingsSig.Get().TerminalThemeLight) })
+								a.settingsTerminalSection()
 							}
 						})
 					})
@@ -1112,9 +954,207 @@ func (a *app) settingsDialog() {
 					ui.Text(p.err).Key("settingsError").Style(style.TextColor(style.Palette.Danger))
 				})
 				ui.Row().Style(style.Justify(style.End)).Children(func() {
-					ui.Button(locales.Done).Key("settingsClose").OnClick(a.closeSettings)
+					design.PrimaryButton(locales.Done).Key("settingsClose").Style(style.MinWidth(76)).OnClick(a.closeSettings)
 				})
 			})
+		})
+	})
+}
+
+func (a *app) settingsGeneralSection() {
+	p := &a.settingsPanel
+	ui.Form(func() {
+		ui.Column().Style(design.ConfigGroup).Children(func() {
+			mode := syncedSignal(func() int {
+				return max(slices.Index(appearanceModes, a.settingsSig.Get().Appearance), 0)
+			})
+			ui.Field(locales.SetAppearance(), func() {
+				configChoice(mode, locales.FollowSystem(), locales.AppearanceLight(), locales.AppearanceDark()).
+					Key("settingsAppearance").
+					OnChange(func() {
+						p.err.Set("")
+						a.setAppearance(appearanceModes[mode.Peek()])
+					})
+			}).Description(locales.SetAppearanceHint())
+		})
+		ui.Column().Style(design.ConfigGroup).Children(func() {
+			ui.Field(locales.SetSessionRestore(), func() {
+				ui.Checkbox(p.restoreSession, locales.SetRestoreOnLaunch()).
+					Key("settingsRestoreSession").
+					OnChange(func() {
+						on := p.restoreSession.Peek()
+						next := a.local
+						next.DisableRestoreSession = !on
+						if next.DisableRestoreSession {
+							next.SavedSession = nil
+						}
+						if err := a.saveLocal(next); err != nil {
+							p.err.Set(err.Error())
+						}
+					})
+			}).Description(locales.SetRestoreHint())
+
+			ui.Field("会话日志", func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+					ui.Checkbox(p.sessionLog, "记录终端输出").
+						Key("settingsSessionLog").
+						OnChange(func() {
+							a.setSessionLog(p.sessionLog.Peek())
+						})
+					design.Button("选择日志文件夹").Key("settingsLogDir").OnClick(func() {
+						a.pickSessionLogDir(false)
+					})
+					ui.Text(func() string {
+						if d := a.localSig.Get().SessionLogDir; d != "" {
+							return d
+						}
+						return "还没有选择"
+					}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0)).
+						TruncateStart().TooltipTruncated()
+				})
+			}).Description("默认关闭。只记录远程会话的输出，存成纯文本并去掉颜色和控制字符。文件在所选文件夹里，不进保险库。本机终端不记录。")
+		})
+		ui.Column().Style(design.ConfigGroup).Children(func() {
+			defMon := syncedSignal(func() bool { return !a.localSig.Get().DisableDefaultMonitor })
+			ui.Field("服务器监控", func() {
+				ui.Checkbox(defMon, "新建 SSH 会话时默认开启顶栏监控").
+					Key("settingsDefaultMonitor").
+					OnChange(func() {
+						next := a.local
+						next.DisableDefaultMonitor = !defMon.Peek()
+						if err := a.saveLocal(next); err != nil {
+							p.err.Set(err.Error())
+						}
+					})
+			}).Description("默认开启。每次连接 SSH 服务器都会自动探测并展示 CPU、内存等轻量状态。仅保存在本机。")
+
+			probeOn := syncedSignal(func() bool { return !a.localSig.Get().DisableDistroProbe })
+			ui.Field("系统识别", func() {
+				ui.Checkbox(probeOn, "首次连接时自动识别操作系统发行版").
+					Key("settingsDistroProbe").
+					OnChange(func() {
+						next := a.local
+						next.DisableDistroProbe = !probeOn.Peek()
+						if err := a.saveLocal(next); err != nil {
+							p.err.Set(err.Error())
+						}
+					})
+			}).Description("连接后会在远端执行一次只读命令读取 /etc/os-release。对审计严格的服务器可关闭此项，改在主机编辑里手动指定。")
+		})
+	})
+}
+
+func (a *app) settingsTerminalSection() {
+	p := &a.settingsPanel
+	ui.Form(func() {
+		ui.Column().Style(design.ConfigGroup).Children(func() {
+			sizeIdx := syncedSignal(func() int {
+				curSize := a.settingsSig.Get().TerminalFontSize
+				if curSize <= 0 {
+					curSize = 13
+				}
+				return indexOr(fontSizes, curSize, 2)
+			})
+			ui.Field(locales.SetFontSize(), func() {
+				configChoice(sizeIdx, fontSizeLabels...).
+					Key("settingsFontSize").
+					OnChange(func() {
+						p.err.Set("")
+						a.setTerminalFontSize(fontSizes[sizeIdx.Peek()])
+					})
+			})
+
+			lhIdx := syncedSignal(func() int {
+				curLH := a.settingsSig.Get().TerminalLineHeight
+				if curLH <= 0 {
+					curLH = 1.15
+				}
+				return indexOr(lineHeights, curLH, 1)
+			})
+			ui.Field(locales.SetLineHeight(), func() {
+				configChoice(lhIdx, lineHeightLabels...).
+					Key("settingsLineHeight").
+					OnChange(func() {
+						p.err.Set("")
+						a.setTerminalLineHeight(lineHeights[lhIdx.Peek()])
+					})
+			})
+
+			cursorIdx := syncedSignal(func() int {
+				return indexOr(cursorStyles, a.settingsSig.Get().TerminalCursor, 0)
+			})
+			ui.Field(locales.SetCursor(), func() {
+				configChoice(cursorIdx, cursorStyleLabels()...).
+					Key("settingsCursor").
+					OnChange(func() {
+						p.err.Set("")
+						a.setTerminalCursor(cursorStyles[cursorIdx.Peek()])
+					})
+			})
+
+			scrollIdx := syncedSignal(func() int {
+				curScroll := a.settingsSig.Get().TerminalScrollbackMB
+				if curScroll <= 0 {
+					curScroll = 10
+				}
+				return indexOr(scrollbackMB, curScroll, 1)
+			})
+			ui.Field(locales.SetScrollback(), func() {
+				configChoice(scrollIdx, scrollbackLabels...).
+					Key("settingsScrollback").
+					OnChange(func() {
+						p.err.Set("")
+						a.setTerminalScrollbackMB(scrollbackMB[scrollIdx.Peek()])
+					})
+			}).Description(locales.SetScrollbackHint())
+		})
+		ui.Column().Style(design.ConfigGroup).Children(func() {
+			copyOnSelect := syncedSignal(func() bool { return a.settingsSig.Get().TerminalCopyOnSelect })
+			ui.Field("鼠标选中", func() {
+				ui.Checkbox(copyOnSelect, "选中文本时自动复制到剪贴板").
+					Key("settingsCopyOnSelect").
+					OnChange(func() {
+						p.err.Set("")
+						a.setTerminalCopyOnSelect(copyOnSelect.Peek())
+					})
+			}).Description("开启后，在终端里鼠标拖选文字松开即自动复制；同时也会更新 AI 的“最近复制”上下文。")
+
+			rightClickIdx := syncedSignal(func() int {
+				return indexOr(rightClickModes, a.settingsSig.Get().TerminalRightClick, 0)
+			})
+			ui.Field("右键点击行为", func() {
+				configChoice(rightClickIdx, rightClickModeLabels()...).
+					Key("settingsRightClick").
+					OnChange(func() {
+						p.err.Set("")
+						a.setTerminalRightClick(rightClickModes[rightClickIdx.Peek()])
+					})
+			}).Description("选择“右键菜单”可进行复制、粘贴等操作；更改将在新打开的标签页生效。")
+		})
+		ui.Column().Style(design.ConfigGroup).Children(func() {
+			darkThemeIdx := syncedSignal(func() int {
+				return indexOr(popularDarkThemes, a.settingsSig.Get().TerminalThemeDark, 0)
+			})
+			ui.Field(locales.SetDarkTheme(), func() {
+				configChoice(darkThemeIdx, popularDarkThemeLabels()...).
+					Key("settingsDarkTheme").
+					OnChange(func() {
+						p.err.Set("")
+						a.setTerminalThemeDark(popularDarkThemes[darkThemeIdx.Peek()])
+					})
+			}).Description(func() string { return themeNote(a.settingsSig.Get().TerminalThemeDark) })
+
+			lightThemeIdx := syncedSignal(func() int {
+				return indexOr(popularLightThemes, a.settingsSig.Get().TerminalThemeLight, 0)
+			})
+			ui.Field(locales.SetLightTheme(), func() {
+				configChoice(lightThemeIdx, popularLightThemeLabels()...).
+					Key("settingsLightTheme").
+					OnChange(func() {
+						p.err.Set("")
+						a.setTerminalThemeLight(popularLightThemes[lightThemeIdx.Peek()])
+					})
+			}).Description(func() string { return themeNote(a.settingsSig.Get().TerminalThemeLight) })
 		})
 	})
 }
@@ -1172,79 +1212,45 @@ func (a *app) settingsSecuritySection() {
 		}
 		return idx
 	})
-	ui.Field(locales.SetAutoLock(), func() {
-		ui.Segmented(autoLockIdx, locales.SetNever(), locales.SetLock5Min(), locales.SetLock15Min(), locales.SetLock30Min(), locales.SetLock1Hour()).
-			Key("settingsAutoLock").
-			OnChange(func() {
-				next := a.local
-				next.AutoLockMinutes = autoLockChoices[autoLockIdx.Peek()]
-				if err := a.saveLocal(next); err != nil {
-					p.err.Set(err.Error())
-				}
-			})
-	}).Description(locales.SetAutoLockHint())
+	ui.Column().Style(design.ConfigGroup).Children(func() {
+		ui.Field(locales.SetAutoLock(), func() {
+			configChoice(autoLockIdx, locales.SetNever(), locales.SetLock5Min(), locales.SetLock15Min(), locales.SetLock30Min(), locales.SetLock1Hour()).
+				Key("settingsAutoLock").
+				OnChange(func() {
+					next := a.local
+					next.AutoLockMinutes = autoLockChoices[autoLockIdx.Peek()]
+					if err := a.saveLocal(next); err != nil {
+						p.err.Set(err.Error())
+					}
+				})
+		}).Description(locales.SetAutoLockHint())
 
-	ui.DynamicOn(func() bool {
-		_ = a.vaultLocked.Get()
-		return a.vault != nil && a.vault.State() != vault.Unprotected
-	}, func(protected bool) {
-		if !protected {
-			return
-		}
-		if a.deviceAvailable() {
-			ui.Field(locales.SetRememberMasterPassword(), func() {
-				ui.Checkbox(p.rememberDevice, locales.SetRememberOnDevice()).
-					Key("settingsRemember").
-					OnChange(func() {
-						rem := p.rememberDevice.Peek()
-						a.rememberOnDevice(rem)
-						if rem {
-							a.toast(ui.Toast{Title: locales.SetRemembered()})
-						} else {
-							a.toast(ui.Toast{Title: locales.SetRememberCleared()})
-						}
-					})
-			}).Description(locales.SetRememberHint())
-		}
+		ui.DynamicOn(func() bool {
+			_ = a.vaultLocked.Get()
+			return a.vault != nil && a.vault.State() != vault.Unprotected
+		}, func(protected bool) {
+			if !protected {
+				return
+			}
+			if a.deviceAvailable() {
+				ui.Field(locales.SetRememberMasterPassword(), func() {
+					ui.Checkbox(p.rememberDevice, locales.SetRememberOnDevice()).
+						Key("settingsRemember").
+						OnChange(func() {
+							rem := p.rememberDevice.Peek()
+							a.rememberOnDevice(rem)
+							if rem {
+								a.toast(ui.Toast{Title: locales.SetRemembered()})
+							} else {
+								a.toast(ui.Toast{Title: locales.SetRememberCleared()})
+							}
+						})
+				}).Description(locales.SetRememberHint())
+			}
 
-		ui.Show(func() bool { return !p.changePwOpen.Get() }, func() {
-			ui.Row().Children(func() {
-				ui.Button(locales.SetChangeMasterPassword()).Key("settingsOpenChangePw").OnClick(func() {
-					p.currentPassword.Set("")
-					p.newPassword.Set("")
-					p.confirmPassword.Set("")
-					p.showCurrentPw.Set(false)
-					p.showNewPw.Set(false)
-					p.showConfirmPw.Set(false)
-					p.changePwErr.Set("")
-					p.changePwOpen.Set(true)
-				})
-			})
-		}, func() {
-			form := ui.Column().Key("settingsChangePwForm").Style(style.Gap(10), style.Padding(12), style.Radius(design.RadiusRow), style.Background(design.ColorHover))
-			form.Children(func() {
-				ui.Text(locales.SetChangeMasterPasswordTitle).Style(style.FontWeight(600))
-				ui.Field(locales.SetCurrentMasterPassword(), func() {
-					passwordInput("settingsCurrentPw", locales.SetCurrentMasterPassword(), p.currentPassword, p.showCurrentPw, func(el *ui.TextInputElement) {
-						el.OnSubmit(a.submitChangePassword).AutoFocus()
-					})
-				})
-				ui.Field(locales.SetNewMasterPassword(), func() {
-					passwordInput("settingsNewPw", locales.SetNewMasterPassword(), p.newPassword, p.showNewPw, func(el *ui.TextInputElement) {
-						el.OnSubmit(a.submitChangePassword)
-					})
-				}).Description(locales.PasswordMin(vault.MinPasswordLength))
-				ui.Field(locales.SetConfirmMasterPassword(), func() {
-					passwordInput("settingsConfirmPw", locales.SetConfirmMasterPassword(), p.confirmPassword, p.showConfirmPw, func(el *ui.TextInputElement) {
-						el.OnSubmit(a.submitChangePassword)
-					})
-				})
-				ui.Show(func() bool { return p.changePwErr.Get() != "" }, func() {
-					ui.Text(p.changePwErr).Key("settingsChangePwError").Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall))
-				})
-				ui.Row().Style(style.Justify(style.End), style.Gap(8)).Children(func() {
-					ui.Button(locales.Cancel).Key("settingsCancelPw").OnClick(func() {
-						p.changePwOpen.Set(false)
+			ui.Show(func() bool { return !p.changePwOpen.Get() }, func() {
+				ui.Row().Children(func() {
+					design.Button(locales.SetChangeMasterPassword()).Key("settingsOpenChangePw").OnClick(func() {
 						p.currentPassword.Set("")
 						p.newPassword.Set("")
 						p.confirmPassword.Set("")
@@ -1252,23 +1258,61 @@ func (a *app) settingsSecuritySection() {
 						p.showNewPw.Set(false)
 						p.showConfirmPw.Set(false)
 						p.changePwErr.Set("")
+						p.changePwOpen.Set(true)
 					})
-					loadingButton("settingsSavePw", func() string {
-						if p.changePwBusy.Get() {
-							return locales.SetSaving()
-						}
-						return locales.SetSaveNewPassword()
-					}, true, p.changePwBusy, a.submitChangePassword)
 				})
+			}, func() {
+				form := ui.Column().Key("settingsChangePwForm").Style(style.Gap(10), style.Padding(12), style.Radius(design.RadiusRow), style.Background(design.ColorHover))
+				form.Children(func() {
+					ui.Text(locales.SetChangeMasterPasswordTitle).Style(style.FontWeight(600))
+					ui.Field(locales.SetCurrentMasterPassword(), func() {
+						passwordInput("settingsCurrentPw", locales.SetCurrentMasterPassword(), p.currentPassword, p.showCurrentPw, func(el *ui.TextInputElement) {
+							el.OnSubmit(a.submitChangePassword).AutoFocus()
+						})
+					})
+					ui.Field(locales.SetNewMasterPassword(), func() {
+						passwordInput("settingsNewPw", locales.SetNewMasterPassword(), p.newPassword, p.showNewPw, func(el *ui.TextInputElement) {
+							el.OnSubmit(a.submitChangePassword)
+						})
+					}).Description(locales.PasswordMin(vault.MinPasswordLength))
+					ui.Field(locales.SetConfirmMasterPassword(), func() {
+						passwordInput("settingsConfirmPw", locales.SetConfirmMasterPassword(), p.confirmPassword, p.showConfirmPw, func(el *ui.TextInputElement) {
+							el.OnSubmit(a.submitChangePassword)
+						})
+					})
+					ui.Show(func() bool { return p.changePwErr.Get() != "" }, func() {
+						ui.Text(p.changePwErr).Key("settingsChangePwError").Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall))
+					})
+					ui.Row().Style(style.Justify(style.End), style.Gap(8)).Children(func() {
+						design.Button(locales.Cancel).Key("settingsCancelPw").OnClick(func() {
+							p.changePwOpen.Set(false)
+							p.currentPassword.Set("")
+							p.newPassword.Set("")
+							p.confirmPassword.Set("")
+							p.showCurrentPw.Set(false)
+							p.showNewPw.Set(false)
+							p.showConfirmPw.Set(false)
+							p.changePwErr.Set("")
+						})
+						loadingButton("settingsSavePw", func() string {
+							if p.changePwBusy.Get() {
+								return locales.SetSaving()
+							}
+							return locales.SetSaveNewPassword()
+						}, true, p.changePwBusy, a.submitChangePassword)
+					})
+				})
+				form.ScrollIntoView(ui.ScrollIntoViewOptions{})
 			})
-			form.ScrollIntoView(ui.ScrollIntoViewOptions{})
 		})
-	})
 
-	ui.Divider()
-	a.knownHostsSection()
-	ui.Divider()
-	a.vaultBackupSection()
+	})
+	ui.Column().Style(design.ConfigGroup).Children(a.vaultBackupSection)
+	known := ui.Column().Style(design.ConfigGroup).Children(a.knownHostsSection)
+	if p.revealKnown {
+		p.revealKnown = false
+		known.ScrollIntoView(ui.ScrollIntoViewOptions{Align: style.Start, NearestContainer: true})
+	}
 }
 
 func (a *app) vaultBackupSection() {
@@ -1276,8 +1320,8 @@ func (a *app) vaultBackupSection() {
 
 	ui.Field(locales.SetBackupTitle(), func() {
 		ui.Row().Style(style.Gap(8)).Children(func() {
-			ui.Button(locales.SetBackupExport).Key("settingsBackupExport").Disabled(p.backupBusy).OnClick(a.exportVaultBackup)
-			ui.Button(locales.SetBackupRestore).Key("settingsBackupRestore").Disabled(p.backupBusy).OnClick(a.startRestoreBackup)
+			design.Button(locales.SetBackupExport).Key("settingsBackupExport").Disabled(p.backupBusy).OnClick(a.exportVaultBackup)
+			design.Button(locales.SetBackupRestore).Key("settingsBackupRestore").Disabled(p.backupBusy).OnClick(a.startRestoreBackup)
 		})
 	}).Description(locales.SetBackupDesc())
 
@@ -1296,7 +1340,7 @@ func (a *app) vaultBackupSection() {
 				ui.Text(p.backupErr).Key("settingsBackupError").Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall))
 			})
 			ui.Row().Style(style.Justify(style.End), style.Gap(8)).Children(func() {
-				ui.Button(locales.Cancel).Key("settingsBackupCancel").Disabled(p.backupBusy).OnClick(a.clearBackupState)
+				design.Button(locales.Cancel).Key("settingsBackupCancel").Disabled(p.backupBusy).OnClick(a.clearBackupState)
 				loadingButton("settingsBackupSubmit", func() string {
 					if p.backupBusy.Get() {
 						return locales.SheetUnlocking()
@@ -1684,151 +1728,155 @@ func (a *app) syncSettingsSection() {
 		p.probeOK.Set(false)
 	}
 
-	ui.Field("同步方式", func() {
-		ui.Select(p.syncKind, syncKindOptions).Key("syncKind").OnChange(func() {
-			clearProbe()
-		})
-	})
-
-	ui.DynamicOn(func() bool { return p.syncKind.Get() == "S3 兼容存储" }, func(isS3 bool) {
-		if isS3 {
-			a.s3ConfigFields(s3FieldKeys{
-				vendor:   "s3Vendor",
-				region:   "s3Region",
-				bucket:   "s3Bucket",
-				accessID: "s3AccessID",
-				secret:   "s3Secret",
-				endpoint: "s3Endpoint",
-				subDir:   "syncSubDir",
-			}, p.syncVendor, &p.lastS3Vendor, &p.lastS3Endpoint,
-				p.s3Region, p.s3Bucket, p.s3AccessID, p.s3Secret, p.showS3Secret, p.s3Endpoint, p.syncSubDir,
-				p.showSyncGuide, "留空则保持现有密钥", clearProbe)
-		} else {
-			a.webdavConfigFields(webdavFieldKeys{
-				vendor:   "webdavVendor",
-				server:   "webdavServer",
-				user:     "webdavUser",
-				password: "webdavPassword",
-				subDir:   "syncSubDir",
-			}, p.syncVendor, p.webdavServer, p.webdavUser, p.webdavPassword, p.showSyncPassword, p.syncSubDir,
-				p.showSyncGuide, "应用密码（坚果云请使用“第三方应用密码”）", "默认 serval", true, clearProbe)
-		}
-	})
-
-	ui.Checkbox(p.syncOn, "自动同步").Key("syncEnabled")
-	ui.Text(func() string {
-		_ = a.hostsSig.Get()
-		_ = a.keysSig.Get()
-		_ = a.proxiesSig.Get()
-		_ = a.forwardsSig.Get()
-		_ = a.snippetsSig.Get()
-		_ = a.settingsSig.Get()
-		if a.vault != nil && a.vault.Empty() {
-			return "这台设备还没有数据。要下载另一台设备上的保险库，用侧栏的“从同步恢复”。"
-		}
-		return "开启后，每次修改或启动解锁时都会自动合并与同步。"
-	}).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-
-	ui.Row().Style(style.Gap(8)).Children(func() {
-		loadingButton("syncTest", func() string {
-			if p.probeBusy.Get() {
-				return "正在测试连接"
-			}
-			return "测试连接"
-		}, false, p.probeBusy, a.testSyncFromPanel)
-		ui.PrimaryButton("保存配置").Key("syncSave").OnClick(a.saveSyncSettings)
-		ui.Show(func() bool {
-			l := a.localSig.Get()
-			return l.SyncOn || l.SyncURL != ""
-		}, func() {
-			ui.Button("清除配置").Key("syncClear").OnClick(func() {
-				p.syncOn.Set(false)
-				p.syncURL.Set("")
-				p.syncUser.Set("")
-				p.syncPassword.Set("")
-				p.webdavServer.Set("")
-				p.webdavUser.Set("")
-				p.webdavPassword.Set("")
-				p.s3Bucket.Set("")
-				p.s3AccessID.Set("")
-				p.s3Secret.Set("")
-				p.s3Endpoint.Set("")
-				p.showSyncPassword.Set(false)
-				p.showS3Secret.Set(false)
+	ui.Form(func() {
+		ui.Field("同步方式", func() {
+			ui.Select(p.syncKind, syncKindOptions).Key("syncKind").OnChange(func() {
 				clearProbe()
-				_ = a.configureSync("", "", "", false)
-				a.toast(ui.Toast{Title: "已清除同步配置"})
 			})
 		})
-	})
 
-	ui.Show(func() bool { return p.probeMsg.Get() != "" }, func() {
-		ui.Text(p.probeMsg).Key("syncProbe").Style(style.FontSize(design.TextSmall), style.TextColor(func() style.Color {
-			if p.probeOK.Get() {
-				return design.ColorLive
+		ui.DynamicOn(func() bool { return p.syncKind.Get() == "S3 兼容存储" }, func(isS3 bool) {
+			if isS3 {
+				a.s3ConfigFields(s3FieldKeys{
+					vendor:   "s3Vendor",
+					region:   "s3Region",
+					bucket:   "s3Bucket",
+					accessID: "s3AccessID",
+					secret:   "s3Secret",
+					endpoint: "s3Endpoint",
+					subDir:   "syncSubDir",
+				}, p.syncVendor, &p.lastS3Vendor, &p.lastS3Endpoint,
+					p.s3Region, p.s3Bucket, p.s3AccessID, p.s3Secret, p.showS3Secret, p.s3Endpoint, p.syncSubDir,
+					p.showSyncGuide, "留空则保持现有密钥", clearProbe)
+			} else {
+				a.webdavConfigFields(webdavFieldKeys{
+					vendor:   "webdavVendor",
+					server:   "webdavServer",
+					user:     "webdavUser",
+					password: "webdavPassword",
+					subDir:   "syncSubDir",
+				}, p.syncVendor, p.webdavServer, p.webdavUser, p.webdavPassword, p.showSyncPassword, p.syncSubDir,
+					p.showSyncGuide, "应用密码（坚果云请使用“第三方应用密码”）", "默认 serval", true, clearProbe)
 			}
-			return design.ColorDanger
-		})).Selectable()
-	})
-	ui.DynamicOn(func() int {
-		_ = a.syncRev.Get()
-		if a.syncing {
-			return 1
-		}
-		if !a.lastSync.IsZero() {
-			return 2
-		}
-		return 0
-	}, func(st int) {
-		switch st {
-		case 1:
-			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-				loading.Arc(loading.Options{Size: 12, Color: style.Palette.Accent}).Label("正在同步").Style(style.NoShrink(true))
-				ui.Text("正在同步…").Key("syncProgress").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+		})
+
+	}).Style(design.ConfigGroup)
+	ui.Column().Style(design.ConfigGroup).Children(func() {
+		ui.Checkbox(p.syncOn, "自动同步").Key("syncEnabled")
+		ui.Text(func() string {
+			_ = a.hostsSig.Get()
+			_ = a.keysSig.Get()
+			_ = a.proxiesSig.Get()
+			_ = a.forwardsSig.Get()
+			_ = a.snippetsSig.Get()
+			_ = a.settingsSig.Get()
+			if a.vault != nil && a.vault.Empty() {
+				return "这台设备还没有数据。要下载另一台设备上的保险库，用侧栏的“从同步恢复”。"
+			}
+			return "开启后，每次修改或启动解锁时都会自动合并与同步。"
+		}).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+
+		ui.Row().Style(style.Gap(8)).Children(func() {
+			loadingButton("syncTest", func() string {
+				if p.probeBusy.Get() {
+					return "正在测试连接"
+				}
+				return "测试连接"
+			}, false, p.probeBusy, a.testSyncFromPanel)
+			design.PrimaryButton("保存配置").Key("syncSave").OnClick(a.saveSyncSettings)
+			ui.Show(func() bool {
+				l := a.localSig.Get()
+				return l.SyncOn || l.SyncURL != ""
+			}, func() {
+				design.Button("清除配置").Key("syncClear").OnClick(func() {
+					p.syncOn.Set(false)
+					p.syncURL.Set("")
+					p.syncUser.Set("")
+					p.syncPassword.Set("")
+					p.webdavServer.Set("")
+					p.webdavUser.Set("")
+					p.webdavPassword.Set("")
+					p.s3Bucket.Set("")
+					p.s3AccessID.Set("")
+					p.s3Secret.Set("")
+					p.s3Endpoint.Set("")
+					p.showSyncPassword.Set(false)
+					p.showS3Secret.Set(false)
+					clearProbe()
+					_ = a.configureSync("", "", "", false)
+					a.toast(ui.Toast{Title: "已清除同步配置"})
+				})
 			})
-		case 2:
+		})
+
+		ui.Show(func() bool { return p.probeMsg.Get() != "" }, func() {
+			ui.Text(p.probeMsg).Key("syncProbe").Style(style.FontSize(design.TextSmall), style.TextColor(func() style.Color {
+				if p.probeOK.Get() {
+					return design.ColorLive
+				}
+				return design.ColorDanger
+			})).Selectable()
+		})
+		ui.DynamicOn(func() int {
+			_ = a.syncRev.Get()
+			if a.syncing {
+				return 1
+			}
+			if !a.lastSync.IsZero() {
+				return 2
+			}
+			return 0
+		}, func(st int) {
+			switch st {
+			case 1:
+				ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+					loading.Arc(loading.Options{Size: 12, Color: style.Palette.Accent}).Label("正在同步").Style(style.NoShrink(true))
+					ui.Text("正在同步…").Key("syncProgress").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+				})
+			case 2:
+				ui.Text(func() string {
+					_ = a.syncRev.Get()
+					return "上次同步 " + formatSyncTime(a.lastSync)
+				}).Key("syncLast").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+			}
+		})
+		ui.Show(func() bool {
+			_ = a.syncRev.Get()
+			return a.syncErr != ""
+		}, func() {
 			ui.Text(func() string {
 				_ = a.syncRev.Get()
-				return "上次同步 " + formatSyncTime(a.lastSync)
-			}).Key("syncLast").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-		}
-	})
-	ui.Show(func() bool {
-		_ = a.syncRev.Get()
-		return a.syncErr != ""
-	}, func() {
-		ui.Text(func() string {
-			_ = a.syncRev.Get()
-			return a.syncErr
-		}).Key("syncError").Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger)).Selectable()
-		ui.Show(func() bool {
-			_ = a.syncRev.Get()
-			_ = a.hostsSig.Get()
-			return a.syncDifferentVault && a.vault != nil && !a.vault.Empty()
-		}, func() {
-			ui.Button("用本机覆盖远端").Key("syncOverwriteBtn").OnClick(func() {
-				a.syncOverwriteAsk = true
-				a.emitSync()
-			})
-		})
-	})
-
-	ui.Show(func() bool {
-		l := a.localSig.Get()
-		return l.SyncOn && strings.TrimSpace(l.SyncURL) != ""
-	}, func() {
-		ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
-			ui.PrimaryButton("立即同步").Key("syncNowBtn").Disabled(func() bool {
+				return a.syncErr
+			}).Key("syncError").Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger)).Selectable()
+			ui.Show(func() bool {
 				_ = a.syncRev.Get()
-				return a.syncing
-			}).OnClick(func() {
-				a.syncNow(true)
+				_ = a.hostsSig.Get()
+				return a.syncDifferentVault && a.vault != nil && !a.vault.Empty()
+			}, func() {
+				design.Button("用本机覆盖远端").Key("syncOverwriteBtn").OnClick(func() {
+					a.syncOverwriteAsk = true
+					a.emitSync()
+				})
 			})
-			ui.Text("基于记录版本自动与远端双向合并同步").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 		})
-	})
 
-	ui.Column().Style(style.Padding(10, 12), style.Gap(4), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
+		ui.Show(func() bool {
+			l := a.localSig.Get()
+			return l.SyncOn && strings.TrimSpace(l.SyncURL) != ""
+		}, func() {
+			ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
+				design.PrimaryButton("立即同步").Key("syncNowBtn").Disabled(func() bool {
+					_ = a.syncRev.Get()
+					return a.syncing
+				}).OnClick(func() {
+					a.syncNow(true)
+				})
+				ui.Text("基于记录版本自动与远端双向合并同步").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+			})
+		})
+
+	})
+	ui.Column().Style(design.ConfigGroup, style.Gap(4)).Children(func() {
 		syncAI := syncedSignal(func() bool { return a.localSig.Get().SyncAIChats })
 		ui.Checkbox(syncAI, "同步 AI 会话历史（独立加密分片）").Key("syncAIChatsToggle").OnChange(func() {
 			on := syncAI.Peek()
@@ -1846,31 +1894,32 @@ func (a *app) syncSettingsSection() {
 			Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 	})
 
-	ui.Divider()
-
-	// 本地同步文件夹（独立解耦，用于本地离线/云盘同步备份）
-	ui.Field("本地同步文件夹", func() {
-		ui.Text(func() string {
-			if d := a.localSig.Get().SyncDir; d != "" {
-				return d
-			}
-			return "未选择文件夹"
-		}).Key("syncDirPath").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…")).
-			TruncateStart().TooltipTruncated()
-	}).Description("将加密的保险库镜像保存至 iCloud Drive、Dropbox 或 Syncthing 文件夹。与云同步独立运作。")
-	ui.Row().Style(style.Gap(8)).Children(func() {
-		ui.Button("选择同步文件夹").Key("syncDirChoose").OnClick(a.chooseSyncDir)
-		ui.Show(func() bool { return a.localSig.Get().SyncDir != "" }, func() {
-			ui.Button("停止使用此文件夹").Key("syncDirStop").OnClick(func() {
-				if err := a.setSyncDir(""); err != nil {
-					p.err.Set(err.Error())
+	ui.Column().Style(design.ConfigGroup).Children(func() {
+		// 本地同步文件夹（独立解耦，用于本地离线/云盘同步备份）
+		ui.Field("本地同步文件夹", func() {
+			ui.Text(func() string {
+				if d := a.localSig.Get().SyncDir; d != "" {
+					return d
 				}
+				return "未选择文件夹"
+			}).Key("syncDirPath").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…")).
+				TruncateStart().TooltipTruncated()
+		}).Description("将加密的保险库镜像保存至 iCloud Drive、Dropbox 或 Syncthing 文件夹。与云同步独立运作。")
+		ui.Row().Style(style.Gap(8)).Children(func() {
+			design.Button("选择同步文件夹").Key("syncDirChoose").OnClick(a.chooseSyncDir)
+			ui.Show(func() bool { return a.localSig.Get().SyncDir != "" }, func() {
+				design.Button("停止使用此文件夹").Key("syncDirStop").OnClick(func() {
+					if err := a.setSyncDir(""); err != nil {
+						p.err.Set(err.Error())
+					}
+				})
 			})
 		})
 	})
 }
 
 func (a *app) knownHostsSection() {
+	filter := ui.NewSignal("")
 	ui.Field(locales.KnownHosts(), func() {
 		ui.Dynamic(func() {
 			known, err := a.knownHostsList()
@@ -1883,10 +1932,27 @@ func (a *app) knownHostsSection() {
 					Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 				return
 			}
-			ui.Column().Style(style.Gap(6)).Children(func() {
-				for _, k := range known {
-					a.knownHostRow(k)
+			ui.Show(func() bool { return filter.Get() != "" || len(known) > 5 }, func() {
+				ui.SearchField(filter).Placeholder("按主机名、地址或端口筛选").Key("knownFilter").Label("筛选已知主机")
+			})
+			matches := ui.NewMemoFunc(func() []knownHost {
+				q := strings.ToLower(strings.TrimSpace(filter.Get()))
+				if q == "" {
+					return known
 				}
+				var rows []knownHost
+				for _, k := range known {
+					if strings.Contains(strings.ToLower(k.Host), q) {
+						rows = append(rows, k)
+					}
+				}
+				return rows
+			}, nil)
+			ui.Show(func() bool { return len(matches.Get()) == 0 }, func() {
+				ui.Text("没有匹配的已知主机").Style(design.TextMutedStyle, design.TextSmallStyle)
+			})
+			ui.Column().Children(func() {
+				ui.For(matches, func(k knownHost) string { return k.Host }, a.knownHostRow)
 			})
 		})
 	}).Description(locales.SetKnownHostsHint())
@@ -1894,20 +1960,20 @@ func (a *app) knownHostsSection() {
 
 func (a *app) knownHostRow(k knownHost) {
 	host := k.Host
-	ui.Row().Key("known:"+host).Style(style.Padding(8, 10), style.Gap(10), style.Align(style.Center), style.Radius(design.RadiusRow), style.Background(design.ColorChip)).Children(func() {
+	ui.Row().Key("known:"+host).Style(style.Padding(9, 4), style.Gap(10), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(design.ColorHairline), style.Hover(style.Background(design.ColorHover))).Children(func() {
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
 			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-				ui.Text(host).Style(style.FontWeight(500), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.Shrink(1))
+				ui.Text(host).Style(style.FontWeight(600), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.Grow(1)).TooltipTruncated()
 				if !k.Added.IsZero() {
 					ui.Text(k.Added.Local().Format("2006-01-02 15:04")).
 						Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
 				}
 			})
 			for _, sum := range k.KeySummaries() {
-				ui.Text(sum).Style(style.Font(design.FontTerminal), style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
+				ui.Text(sum).Style(style.Font(design.FontTerminal), style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…")).TooltipTruncated().Selectable()
 			}
 		})
-		ui.Button(locales.Delete).Key("knownDelete:" + host).OnClick(func() {
+		design.Button(locales.Delete).Key("knownDelete:"+host).Tooltip("删除已知主机 "+host).Style(style.NoShrink(true), style.Height(26), style.Padding(0, 9), style.TextColor(design.ColorDanger), style.Background(style.Transparent), style.BorderWidth(0), style.Hover(style.Background(design.ColorDangerSoft))).OnClick(func() {
 			a.deleteKnownHost(host)
 		})
 	})
@@ -2821,13 +2887,13 @@ func (a *app) aiSettingsSection() {
 	ui.DynamicOn(listMode.Get, func(mode int) {
 		switch mode {
 		case aiListEmpty:
-			ui.Column().Style(style.Padding(18, 14), style.Gap(6), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
+			ui.Column().Style(design.ConfigGroup).Children(func() {
 				ui.Text("尚未添加 AI 提供商").Style(style.FontWeight(600))
 				ui.Text("点击右上角「+ 添加提供商」选择 OpenAI、DeepSeek、通义千问、Kimi、Ollama 或自定义兼容接口，填入 API Key 后即可自动获取模型列表。").
 					Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 			})
 		case aiListDraftOnly:
-			ui.Column().Style(style.Padding(12), style.Gap(10), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorCardBorder)).Children(func() {
+			ui.Column().Style(design.ConfigGroup).Children(func() {
 				a.renderAIProfileEditor()
 			})
 		case aiListProfiles:
@@ -2962,7 +3028,7 @@ func (a *app) aiSettingsSection() {
 		}
 	})
 
-	ui.Column().Style(style.Padding(10, 12), style.Gap(6), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
+	ui.Column().Style(design.ConfigGroup).Children(func() {
 		redactOn := syncedSignal(func() bool { return !a.localSig.Get().DisableAIRedact })
 		ui.Checkbox(redactOn, "发送给 AI 前自动脱敏私钥、Token 与密码").
 			Key("aiRedactToggle").
@@ -3101,222 +3167,198 @@ func splitNonEmptyLines(raw string) []string {
 }
 
 func (a *app) aiRulesAndMCPSection() {
-	c := ui.Current()
 	p := &a.settingsPanel
 
-	// 1. 自定义安全规则与全局提示词
-	ui.Button(func() string {
-		if p.aiShowRules.Get() {
-			return "▾ 安全策略与全局规则"
-		}
-		return "▸ 安全策略与全局规则"
-	}).Key("aiRulesToggleBtn").Style(style.Height(28), style.Padding(0, 10)).OnClick(func() {
-		nextShow := !p.aiShowRules.Peek()
-		p.aiShowRules.Set(nextShow)
-		if nextShow {
-			p.aiRulesDraft.Set(a.settings.AIRules)
-			p.aiAllowDraft.Set(strings.Join(a.settings.AIAllowRules, "\n"))
-			p.aiDenyDraft.Set(strings.Join(a.settings.AIDenyRules, "\n"))
-			p.aiRedactDraft.Set(strings.Join(a.settings.AIRedactRules, "\n"))
-		}
+	group := ui.AccordionBase()
+	group.Root.Style(style.Gap(10)).Children(func() {
+		configDisclosure(group, "aiRulesToggleBtn", "shield-check", "安全策略与全局规则", p.aiShowRules, a.aiRulesFields)
+		configDisclosure(group, "aiMCPToggleBtn", "globe", "MCP 集成（内置 Server 与外部 MCP）", p.aiShowMCP, a.aiMCPFields)
 	})
-	ui.Show(p.aiShowRules, func() {
-		ui.Column().Style(style.Padding(12), style.Gap(8), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorCardBorder)).Children(func() {
-			ui.Field("全局 Agent 规则（随保险库同步）", func() {
-				ui.TextArea(p.aiRulesDraft).
-					Placeholder("例如：优先使用只读命令，修改 Nginx 前必须先执行 nginx -t").
-					Key("setAIRules").
-					Style(style.Height(64), style.FontSize(design.TextSmall))
+}
+
+func (a *app) aiRulesFields() {
+	p := &a.settingsPanel
+	ui.Field("全局 Agent 规则（随保险库同步）", func() {
+		ui.TextArea(p.aiRulesDraft).
+			Placeholder("例如：优先使用只读命令，修改 Nginx 前必须先执行 nginx -t").
+			Key("setAIRules").
+			Style(style.Height(64), style.FontSize(design.TextSmall))
+	})
+	ui.Field("命令 Allowlist 正则（每行一条）", func() {
+		ui.TextArea(p.aiAllowDraft).
+			Placeholder("^systemctl status ").
+			Key("setAIAllowRules").
+			Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
+	})
+	ui.Field("命令 Denylist 正则（每行一条，强制拦截）", func() {
+		ui.TextArea(p.aiDenyDraft).
+			Placeholder("\\bdrop\\s+database\\b").
+			Key("setAIDenyRules").
+			Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
+	})
+	ui.Field("自定义脱敏正则（每行一条）", func() {
+		ui.TextArea(p.aiRedactDraft).
+			Placeholder("internal-token-[A-Za-z0-9]+").
+			Key("setAIRedactRules").
+			Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
+	})
+	ui.Row().Style(style.Justify(style.End)).Children(func() {
+		design.PrimaryButton("保存安全规则").Key("saveAIRulesBtn").Style(style.Height(26), style.Padding(0, 12)).OnClick(func() {
+			next := a.settings
+			next.AIRules = strings.TrimSpace(p.aiRulesDraft.Peek())
+			next.AIAllowRules = splitNonEmptyLines(p.aiAllowDraft.Peek())
+			next.AIDenyRules = splitNonEmptyLines(p.aiDenyDraft.Peek())
+			next.AIRedactRules = splitNonEmptyLines(p.aiRedactDraft.Peek())
+			if err := a.saveSettings(next); err != nil {
+				p.err.Set(err.Error())
+				return
+			}
+			a.toast(ui.Toast{Title: "AI 安全规则已保存"})
+		})
+	})
+}
+
+func (a *app) aiMCPFields() {
+	c := ui.Current()
+	p := &a.settingsPanel
+	type mcpServerRow struct {
+		idx  int
+		id   string
+		name string
+		url  string
+	}
+	mcpRows := ui.NewMemoFunc(func() []mcpServerRow {
+		srvs := a.settingsSig.Get().AIMCPServers
+		rows := make([]mcpServerRow, 0, len(srvs))
+		for idx, srv := range srvs {
+			rows = append(rows, mcpServerRow{
+				idx:  idx,
+				id:   srv.ID,
+				name: srv.Name,
+				url:  srv.URL,
 			})
-			ui.Field("命令 Allowlist 正则（每行一条）", func() {
-				ui.TextArea(p.aiAllowDraft).
-					Placeholder("^systemctl status ").
-					Key("setAIAllowRules").
-					Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
+		}
+		return rows
+	}, slices.Equal)
+
+	mcpOn := syncedSignal(func() bool { return a.localSig.Get().AIMCPServerOn })
+	ui.Checkbox(mcpOn, "开启本地内置 MCP Server（仅监听 127.0.0.1，需 Bearer Token）").
+		Key("aiMCPServerSwitch").
+		OnChange(func() {
+			next := a.local
+			next.AIMCPServerOn = mcpOn.Peek()
+			_ = a.saveLocal(next)
+			a.syncAIMCPServer()
+		})
+	tierOpts := []string{mcpTierReadOnly, mcpTierStandard, mcpTierFull}
+	curTier := syncedSignal(func() string {
+		return normalizeMCPCapabilityTier(a.localSig.Get().AIMCPCapability)
+	})
+	ui.Field("能力档位", func() {
+		ui.Select(curTier, tierOpts).Key("aiMCPCapabilitySelect").OnChange(func() {
+			next := a.local
+			next.AIMCPCapability = curTier.Peek()
+			_ = a.saveLocal(next)
+			a.syncAIMCPServer()
+		})
+	})
+	ui.Text("能力档位：readonly=只读查询；standard=只读+执行/写入（走审批，默认）；full=再开放打开/关闭会话、批量执行与转发创建").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+	applyPort := func() {
+		port, changed, err := a.applyAIMCPPort(p.aiMCPPortText.Peek())
+		if err != nil {
+			a.toast(ui.Toast{Title: err.Error()})
+			p.aiMCPPortText.Set(strconv.Itoa(effectiveAIMCPPort(a.local.AIMCPPort)))
+			return
+		}
+		p.aiMCPPortText.Set(strconv.Itoa(port))
+		if !changed {
+			a.toast(ui.Toast{Title: "MCP 监听端口未变化"})
+			return
+		}
+		a.toast(ui.Toast{Title: fmt.Sprintf("MCP 监听端口已更新：%d", port)})
+	}
+	ui.Field("监听端口（仅 127.0.0.1）", func() {
+		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+			ui.TextInput(p.aiMCPPortText).Keyboard(ui.KeyboardNumber).Placeholder(strconv.Itoa(defaultAIMCPPort)).
+				OnSubmit(func() { applyPort() }).
+				Key("aiMCPPortInput").
+				Style(style.Width(120))
+			design.Button("应用端口").Key("aiMCPPortApplyBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() { applyPort() })
+		})
+	})
+	ui.Text("固定端口重启应用后仍生效，客户端配置无需重抄；留空恢复默认端口。改端口会即时重启监听，端口被占用时设置页会提示。").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+	ui.Show(func() bool {
+		return a.localSig.Get().AIMCPServerOn && a.aiMCPServerAddr() == ""
+	}, func() {
+		ui.Text(func() string {
+			_ = a.localSig.Get()
+			if errText := a.aiMCPLastErr(); errText != "" {
+				return "监听未启动：" + errText
+			}
+			return "监听未启动（保险库未解锁时不会启动）"
+		}).Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger))
+	})
+	ui.Show(func() bool {
+		return a.localSig.Get().AIMCPServerOn && a.aiMCPServerAddr() != ""
+	}, func() {
+		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+			ui.Text(func() string {
+				_ = a.localSig.Get()
+				return "监听地址：http://" + a.aiMCPServerAddr() + "/mcp"
+			}).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(design.ColorLive), style.Grow(1), style.MinWidth(0))
+			design.Button("复制配置 JSON").Key("aiMCPCopyCfgBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
+				c.WriteClipboard(a.aiMCPClientConfigJSON())
+				a.toast(ui.Toast{Title: "MCP 客户端配置 JSON 已复制"})
 			})
-			ui.Field("命令 Denylist 正则（每行一条，强制拦截）", func() {
-				ui.TextArea(p.aiDenyDraft).
-					Placeholder("\\bdrop\\s+database\\b").
-					Key("setAIDenyRules").
-					Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
+			design.Button("重置令牌").Key("aiMCPResetTokenBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
+				a.resetAIMCPToken()
+				a.toast(ui.Toast{Title: "已重置 MCP 访问令牌"})
 			})
-			ui.Field("自定义脱敏正则（每行一条）", func() {
-				ui.TextArea(p.aiRedactDraft).
-					Placeholder("internal-token-[A-Za-z0-9]+").
-					Key("setAIRedactRules").
-					Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
-			})
-			ui.Row().Style(style.Justify(style.End)).Children(func() {
-				ui.PrimaryButton("保存安全规则").Key("saveAIRulesBtn").Style(style.Height(26), style.Padding(0, 12)).OnClick(func() {
-					next := a.settings
-					next.AIRules = strings.TrimSpace(p.aiRulesDraft.Peek())
-					next.AIAllowRules = splitNonEmptyLines(p.aiAllowDraft.Peek())
-					next.AIDenyRules = splitNonEmptyLines(p.aiDenyDraft.Peek())
-					next.AIRedactRules = splitNonEmptyLines(p.aiRedactDraft.Peek())
-					if err := a.saveSettings(next); err != nil {
-						p.err.Set(err.Error())
-						return
-					}
-					a.toast(ui.Toast{Title: "AI 安全规则已保存"})
-				})
+		})
+	})
+	ui.Divider()
+	ui.Text(func() string {
+		return fmt.Sprintf("外部 MCP 服务（%d）", len(a.settingsSig.Get().AIMCPServers))
+	}).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted))
+
+	ui.For(mcpRows, func(r mcpServerRow) string { return fmt.Sprintf("%d:%s:%s", r.idx, r.id, r.name) }, func(r mcpServerRow) {
+		row := r
+		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+			ui.Text(row.name+" ("+row.url+")").Style(style.FontSize(design.TextSmall), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
+			iconButton("trash-2", "删除 MCP "+row.name, func() {
+				if row.idx >= len(a.settings.AIMCPServers) {
+					return
+				}
+				next := a.settings
+				next.AIMCPServers = slices.Delete(slices.Clone(a.settings.AIMCPServers), row.idx, row.idx+1)
+				_ = a.saveSettings(next)
+				a.refreshExternalMCPTools()
 			})
 		})
 	})
 
-	// 2. 双向 MCP 集成
-	ui.Button(func() string {
-		if p.aiShowMCP.Get() {
-			return "▾ MCP 集成（内置 Server 与外部 MCP）"
-		}
-		return "▸ MCP 集成（内置 Server 与外部 MCP）"
-	}).Key("aiMCPToggleBtn").Style(style.Height(28), style.Padding(0, 10)).OnClick(func() {
-		nextShow := !p.aiShowMCP.Peek()
-		p.aiShowMCP.Set(nextShow)
-		if nextShow {
-			p.aiMCPPortText.Set(strconv.Itoa(effectiveAIMCPPort(a.local.AIMCPPort)))
-		}
-	})
-	ui.Show(p.aiShowMCP, func() {
-		type mcpServerRow struct {
-			idx  int
-			id   string
-			name string
-			url  string
-		}
-		mcpRows := ui.NewMemoFunc(func() []mcpServerRow {
-			srvs := a.settingsSig.Get().AIMCPServers
-			rows := make([]mcpServerRow, 0, len(srvs))
-			for idx, srv := range srvs {
-				rows = append(rows, mcpServerRow{
-					idx:  idx,
-					id:   srv.ID,
-					name: srv.Name,
-					url:  srv.URL,
-				})
+	ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+		ui.TextInput(p.aiMCPNewName).Placeholder("名称").Key("aiMCPNewName").Style(style.Width(100))
+		ui.TextInput(p.aiMCPNewURL).Placeholder("HTTP MCP URL (如 http://127.0.0.1:8080/mcp)").Key("aiMCPNewURL").Style(style.Grow(1), style.MinWidth(0))
+		design.Button("添加").Key("aiMCPAddBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+			nm := strings.TrimSpace(p.aiMCPNewName.Peek())
+			u := strings.TrimSpace(p.aiMCPNewURL.Peek())
+			if nm == "" || u == "" {
+				return
 			}
-			return rows
-		}, slices.Equal)
-
-		ui.Column().Style(style.Padding(12), style.Gap(8), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorCardBorder)).Children(func() {
-			mcpOn := syncedSignal(func() bool { return a.localSig.Get().AIMCPServerOn })
-			ui.Checkbox(mcpOn, "开启本地内置 MCP Server（仅监听 127.0.0.1，需 Bearer Token）").
-				Key("aiMCPServerSwitch").
-				OnChange(func() {
-					next := a.local
-					next.AIMCPServerOn = mcpOn.Peek()
-					_ = a.saveLocal(next)
-					a.syncAIMCPServer()
-				})
-			tierOpts := []string{mcpTierReadOnly, mcpTierStandard, mcpTierFull}
-			curTier := syncedSignal(func() string {
-				return normalizeMCPCapabilityTier(a.localSig.Get().AIMCPCapability)
+			next := a.settings
+			next.AIMCPServers = append(slices.Clone(a.settings.AIMCPServers), aimcp.ServerConfig{
+				ID:      strings.ToLower(strings.ReplaceAll(nm, " ", "_")),
+				Name:    nm,
+				Kind:    "http",
+				URL:     u,
+				Enabled: true,
 			})
-			ui.Field("能力档位", func() {
-				ui.Select(curTier, tierOpts).Key("aiMCPCapabilitySelect").OnChange(func() {
-					next := a.local
-					next.AIMCPCapability = curTier.Peek()
-					_ = a.saveLocal(next)
-					a.syncAIMCPServer()
-				})
-			})
-			ui.Text("能力档位：readonly=只读查询；standard=只读+执行/写入（走审批，默认）；full=再开放打开/关闭会话、批量执行与转发创建").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-			applyPort := func() {
-				port, changed, err := a.applyAIMCPPort(p.aiMCPPortText.Peek())
-				if err != nil {
-					a.toast(ui.Toast{Title: err.Error()})
-					p.aiMCPPortText.Set(strconv.Itoa(effectiveAIMCPPort(a.local.AIMCPPort)))
-					return
-				}
-				if !changed {
-					a.toast(ui.Toast{Title: "MCP 监听端口未变化"})
-					return
-				}
-				a.toast(ui.Toast{Title: fmt.Sprintf("MCP 监听端口已更新：%d", port)})
+			if err := a.saveSettings(next); err == nil {
+				p.aiMCPNewName.Set("")
+				p.aiMCPNewURL.Set("")
+				a.refreshExternalMCPTools()
 			}
-			ui.Field("监听端口（仅 127.0.0.1）", func() {
-				ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-					ui.TextInput(p.aiMCPPortText).Placeholder(strconv.Itoa(defaultAIMCPPort)).
-						OnSubmit(func() { applyPort() }).
-						Key("aiMCPPortInput").
-						Style(style.Width(120))
-					ui.Button("应用端口").Key("aiMCPPortApplyBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() { applyPort() })
-				})
-			})
-			ui.Text("固定端口重启应用后仍生效，客户端配置无需重抄；留空恢复默认端口。改端口会即时重启监听，端口被占用时设置页会提示。").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-			ui.Show(func() bool {
-				return a.localSig.Get().AIMCPServerOn && a.aiMCPServerAddr() == ""
-			}, func() {
-				ui.Text(func() string {
-					_ = a.localSig.Get()
-					if errText := a.aiMCPLastErr(); errText != "" {
-						return "监听未启动：" + errText
-					}
-					return "监听未启动（保险库未解锁时不会启动）"
-				}).Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger))
-			})
-			ui.Show(func() bool {
-				return a.localSig.Get().AIMCPServerOn && a.aiMCPServerAddr() != ""
-			}, func() {
-				ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-					ui.Text(func() string {
-						_ = a.localSig.Get()
-						return "监听地址：http://" + a.aiMCPServerAddr() + "/mcp"
-					}).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(design.ColorLive), style.Grow(1), style.MinWidth(0))
-					ui.Button("复制配置 JSON").Key("aiMCPCopyCfgBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
-						c.WriteClipboard(a.aiMCPClientConfigJSON())
-						a.toast(ui.Toast{Title: "MCP 客户端配置 JSON 已复制"})
-					})
-					ui.Button("重置令牌").Key("aiMCPResetTokenBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
-						a.resetAIMCPToken()
-						a.toast(ui.Toast{Title: "已重置 MCP 访问令牌"})
-					})
-				})
-			})
-			ui.Divider()
-			ui.Text(func() string {
-				return fmt.Sprintf("外部 MCP 服务（%d）", len(a.settingsSig.Get().AIMCPServers))
-			}).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted))
-
-			ui.For(mcpRows, func(r mcpServerRow) string { return fmt.Sprintf("%d:%s:%s", r.idx, r.id, r.name) }, func(r mcpServerRow) {
-				row := r
-				ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-					ui.Text(row.name+" ("+row.url+")").Style(style.FontSize(design.TextSmall), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
-					iconButton("trash-2", "删除 MCP "+row.name, func() {
-						if row.idx >= len(a.settings.AIMCPServers) {
-							return
-						}
-						next := a.settings
-						next.AIMCPServers = slices.Delete(slices.Clone(a.settings.AIMCPServers), row.idx, row.idx+1)
-						_ = a.saveSettings(next)
-						a.refreshExternalMCPTools()
-					})
-				})
-			})
-
-			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-				ui.TextInput(p.aiMCPNewName).Placeholder("名称").Key("aiMCPNewName").Style(style.Width(100))
-				ui.TextInput(p.aiMCPNewURL).Placeholder("HTTP MCP URL (如 http://127.0.0.1:8080/mcp)").Key("aiMCPNewURL").Style(style.Grow(1), style.MinWidth(0))
-				ui.Button("添加").Key("aiMCPAddBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
-					nm := strings.TrimSpace(p.aiMCPNewName.Peek())
-					u := strings.TrimSpace(p.aiMCPNewURL.Peek())
-					if nm == "" || u == "" {
-						return
-					}
-					next := a.settings
-					next.AIMCPServers = append(slices.Clone(a.settings.AIMCPServers), aimcp.ServerConfig{
-						ID:      strings.ToLower(strings.ReplaceAll(nm, " ", "_")),
-						Name:    nm,
-						Kind:    "http",
-						URL:     u,
-						Enabled: true,
-					})
-					if err := a.saveSettings(next); err == nil {
-						p.aiMCPNewName.Set("")
-						p.aiMCPNewURL.Set("")
-						a.refreshExternalMCPTools()
-					}
-				})
-			})
 		})
 	})
 }
@@ -3372,7 +3414,7 @@ func (a *app) renderAIProfileEditor() {
 					loadingButton("aiFetchModelsBtn", fetchLabel, false, p.aiFetchBusy, func() {
 						a.fetchAIModels(true)
 					}).Style(style.NoShrink(true))
-					ui.Button("手动输入").Key("aiToggleManualModel").Style(style.NoShrink(true)).OnClick(func() {
+					design.Button("手动输入").Key("aiToggleManualModel").Style(style.NoShrink(true)).OnClick(func() {
 						p.aiManualModel.Set(true)
 					})
 				})
@@ -3388,7 +3430,7 @@ func (a *app) renderAIProfileEditor() {
 						a.fetchAIModels(true)
 					}).Style(style.NoShrink(true))
 					ui.Show(func() bool { return len(p.aiModels.Get()) > 0 }, func() {
-						ui.Button("使用自动列表").Key("aiToggleManualModel").Style(style.NoShrink(true)).OnClick(func() {
+						design.Button("使用自动列表").Key("aiToggleManualModel").Style(style.NoShrink(true)).OnClick(func() {
 							p.aiManualModel.Set(false)
 						})
 					})
@@ -3397,15 +3439,7 @@ func (a *app) renderAIProfileEditor() {
 		}
 	})
 
-	ui.Button(func() string {
-		if p.aiShowAdv.Get() {
-			return "▾ 高级选项（代理、推理强度、请求头）"
-		}
-		return "▸ 高级选项（代理、推理强度、请求头）"
-	}).Key("aiProfileAdvToggle").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
-		p.aiShowAdv.Set(!p.aiShowAdv.Peek())
-	})
-	ui.Show(p.aiShowAdv, func() {
+	configDisclosure(nil, "aiProfileAdvToggle", "settings", "高级选项（代理、推理强度、请求头）", p.aiShowAdv, func() {
 		proxyOpts := ui.NewMemoFunc(func() []string {
 			proxies := a.proxiesSig.Get()
 			opts := make([]string, 1, len(proxies)+1)
@@ -3618,7 +3652,7 @@ func (a *app) renderAIProfileEditor() {
 			}()
 		})
 		ui.Show(func() bool { return p.editingProfileID.Get() != "" }, func() {
-			ui.Button("收起").Key("aiCollapseEditBtn").OnClick(func() {
+			design.Button("收起").Key("aiCollapseEditBtn").OnClick(func() {
 				a.commitAISettings()
 				p.editingProfileID.Set("")
 				p.aiTestMsg.Set("")

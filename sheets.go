@@ -82,8 +82,15 @@ func showSheetBase(open *ui.Signal[bool], panelAttrs []s.Attr, fn func()) {
 		)
 		attrs = append(attrs, panelAttrs...)
 		panel.Style(attrs...).Material(glass.Glass{})
+		sheetBackdrop()
 		fn()
 	})
+}
+
+func sheetBackdrop() {
+	// 玻璃保留外沿的折射，内层遮住后方终端的高对比文字。
+	ui.Box().Style(s.Position(s.Absolute), s.Insets(1), s.ZIndex(-1), s.Radius(17),
+		ui.GradientFill(design.SheetWash), s.Opacity(0.94)).PassThrough(true).AccessHidden(true)
 }
 
 // styleGlassMenu 为窗口内绘制的右键菜单和下拉菜单统一视觉外观，与 sheet 浮层保持一致。
@@ -104,10 +111,10 @@ func loadingButton[L ui.StringValue, B ui.BoolValue](key string, label L, primar
 	spinnerColor := s.Palette.TextMuted
 	var b ui.Element
 	if primary {
-		b = ui.PrimaryButton("").Key(key)
-		spinnerColor = s.Palette.AccentText
+		b = design.PrimaryButton("").Key(key)
+		spinnerColor = design.ColorActionText
 	} else {
-		b = ui.Button("").Key(key)
+		b = design.Button("").Key(key)
 	}
 	b.Label(label).Disabled(busy).Children(func() {
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
@@ -247,10 +254,10 @@ func (a *app) authDialog() {
 				ui.Checkbox(a.auth.remember, remember).Key("authRemember")
 			}
 			ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
-				ui.Button(locales.Cancel()).Key("authCancel").OnClick(func() {
+				design.Button(locales.Cancel()).Key("authCancel").OnClick(func() {
 					a.auth.reset()
 				})
-				ui.PrimaryButton(locales.Connect()).Key("authSubmit").OnClick(a.submitSecret)
+				design.PrimaryButton(locales.Connect()).Key("authSubmit").OnClick(a.submitSecret)
 			})
 		})
 	})
@@ -293,7 +300,7 @@ func (a *app) setupDialog() {
 				ui.Text(st.err).Key("setupError").Style(s.TextColor(s.Palette.Danger))
 			})
 			ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
-				ui.Button(locales.Cancel()).Key("setupCancel").Disabled(st.busy).OnClick(func() { st.reset() })
+				design.Button(locales.Cancel()).Key("setupCancel").Disabled(st.busy).OnClick(func() { st.reset() })
 				btnLabel := func() string {
 					if st.busy.Get() {
 						return locales.SheetSetting()
@@ -347,7 +354,7 @@ func (a *app) fileOpDialog() {
 				ui.TextInput(op.input).OnSubmit(submit).Key("fileOpInput").AutoFocus()
 			}).Error(op.err)
 			ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
-				ui.Button(locales.Cancel()).Key("fileOpCancel").Disabled(op.busy).OnClick(func() {
+				design.Button(locales.Cancel()).Key("fileOpCancel").Disabled(op.busy).OnClick(func() {
 					op.reset()
 				})
 				btnLabel := func() string {
@@ -410,6 +417,7 @@ func (a *app) lockScreen() {
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).DragWindow().Children(func() {
 		ui.Column().Style(s.Width(360), s.Padding(28), s.Gap(16), sheetRadiusAttr, sheetShadowAttr).Material(glass.Glass{}).Children(func() {
+			sheetBackdrop()
 			design.BrandView(56)
 			ui.Column().Style(s.Gap(4)).Children(func() {
 				ui.Text(locales.SheetLocked()).Style(design.TextHeadingStyle, s.FontWeight(600))
@@ -531,8 +539,8 @@ func (a *app) challengeDialog() {
 					}
 				})
 				ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
-					ui.Button(locales.Cancel()).OnClick(cancel)
-					ui.PrimaryButton(locales.SheetVerify()).Key("submitChallenge").OnClick(submit)
+					design.Button(locales.Cancel()).OnClick(cancel)
+					design.PrimaryButton(locales.SheetVerify()).Key("submitChallenge").OnClick(submit)
 				})
 			})
 		})

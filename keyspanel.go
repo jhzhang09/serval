@@ -826,6 +826,7 @@ func (a *app) keysDialog() {
 func (a *app) keyListPage() {
 	p := &a.keyPanel
 	listSheet(listSheetConfig{
+		icon:       "key-round",
 		title:      locales.KeyTitle(),
 		addKey:     "keysAdd",
 		addLabel:   locales.AddPrivateKey(),
@@ -873,7 +874,7 @@ func (a *app) keyRow(k keys.Key) {
 		})
 	}
 	ui.Row().Key("keyline:"+k.ID).Style(
-		s.Align(s.Center), s.Gap(6), s.Padding(0, 4, 0, 0), s.Radius(design.RadiusRow),
+		s.Align(s.Center), s.Gap(6), s.Radius(design.RadiusRow),
 		design.Hover, s.Hover(s.Background(design.ColorHover)),
 	).Children(func() {
 		ui.ButtonBase().Key("key:"+k.ID).Label(k.Name).Tooltip(k.Name).
@@ -896,7 +897,7 @@ func (a *app) keyRow(k keys.Key) {
 					}).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Ellipsis("…"))
 				})
 			}).OnClick(func() { a.showKey(k.ID) }).PopoverMenu(menu)
-		ui.Button(locales.CopyPublicKey()).Key("keyCopy:" + k.ID).OnClick(func() { a.copyPublicKey(k) })
+		design.Button(locales.CopyPublicKey()).Key("keyCopy:" + k.ID).OnClick(func() { a.copyPublicKey(k) })
 		ui.ButtonBase().Key("keyMore:"+k.ID).Label(locales.MoreActions()).
 			Style(s.Width(26), s.Height(26), s.Radius(6), s.NoShrink(true), design.Hover, s.Hover(s.Background(design.ColorHover))).
 			Children(func() {
@@ -919,10 +920,10 @@ func (a *app) keyAddPage() {
 		}
 	}
 	ui.Column().Style(s.Gap(12)).Children(func() {
-		ui.Text(locales.AddPrivateKey()).Style(s.FontSize(design.TextHeading), s.FontWeight(600))
-		ui.ScrollView().Key("keyAddScroll").Style(s.MaxHeight(maxBodyH)).Children(func() {
-			ui.Column().Style(s.Gap(12), s.Padding(0, 4, 0, 0)).Children(func() {
-				ui.Segmented(p.addingMode, locales.KeyImport(), locales.KeyGenerateOption()).
+		panelTitle("key-round", locales.AddPrivateKey())
+		panelScroll().Key("keyAddScroll").Style(s.MaxHeight(maxBodyH)).Children(func() {
+			ui.Column().Style(design.ConfigGroup).Children(func() {
+				configChoice(p.addingMode, locales.KeyImport(), locales.KeyGenerateOption()).
 					Key("keyMode").
 					OnChange(func() {
 						p.err.Set("")
@@ -1013,7 +1014,7 @@ func (a *app) keyAddPage() {
 						ui.Field(locales.PrivateKey(), func() {
 							ui.Column().Style(s.Gap(8)).Children(func() {
 								ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-									ui.Button(locales.KeyChooseFile()).Key("keyPick").OnClick(a.pickKeyFile)
+									design.Button(locales.KeyChooseFile()).Key("keyPick").OnClick(a.pickKeyFile)
 									ui.Text(locales.KeyPasteHint()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
 								})
 								ui.TextArea(p.pem).
@@ -1040,7 +1041,7 @@ func (a *app) keyAddPage() {
 			ui.Text(p.err).Key("keyError").Style(s.TextColor(s.Palette.Danger))
 		})
 		ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
-			ui.Button(locales.Back()).Key("keyBack").Disabled(p.busy).OnClick(func() {
+			design.Button(locales.Back()).Key("keyBack").Disabled(p.busy).OnClick(func() {
 				if p.fromHostForm {
 					p.reset()
 					return
@@ -1059,7 +1060,7 @@ func (a *app) keyAddPage() {
 					return locales.Add()
 				}
 			}
-			ui.PrimaryButton(submitLabel).Key("keySubmit").Disabled(p.busy).OnClick(submitAdd)
+			design.PrimaryButton(submitLabel).Key("keySubmit").Disabled(p.busy).OnClick(submitAdd)
 		})
 	})
 }
@@ -1098,8 +1099,8 @@ func (a *app) keyDetailPage() {
 				}
 				ui.Text(k.Label()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			})
-			ui.ScrollView().Key("keyDetailScroll").Style(s.MaxHeight(maxBodyH)).Children(func() {
-				ui.Column().Style(s.Gap(10), s.Padding(0, 4, 0, 0)).Children(func() {
+			panelScroll().Key("keyDetailScroll").Style(s.MaxHeight(maxBodyH)).Children(func() {
+				ui.Column().Style(design.ConfigGroup).Children(func() {
 					ui.Field(locales.Name(), func() {
 						ui.TextInput(p.rename).OnSubmit(a.saveKeyDetail).Key("keyRename")
 					})
@@ -1112,7 +1113,7 @@ func (a *app) keyDetailPage() {
 								).Children(func() {
 									ui.Text(k.PublicKey).Key("keyPublic").Style(
 										s.Font(design.FontTerminal), s.FontSize(design.TextSmall),
-										s.BreakAll(true), s.Padding(8, 10),
+										s.BreakAll(true), s.Padding(8, design.ScrollGutter, 8, 10),
 									).Selectable()
 								})
 							} else {
@@ -1122,8 +1123,8 @@ func (a *app) keyDetailPage() {
 								).Selectable()
 							}
 							ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-								ui.Button(locales.CopyPublicKey()).Key("keyCopyDetail").OnClick(func() { a.copyPublicKey(k) })
-								ui.Button("导出公钥…").Key("keyExportPub").Disabled(p.exportBusy).OnClick(func() {
+								design.Button(locales.CopyPublicKey()).Key("keyCopyDetail").OnClick(func() { a.copyPublicKey(k) })
+								design.Button("导出公钥…").Key("keyExportPub").Disabled(p.exportBusy).OnClick(func() {
 									if cur, ok := a.keyByID(id); ok {
 										a.exportKeyFile(cur, true)
 									}
@@ -1133,7 +1134,7 @@ func (a *app) keyDetailPage() {
 										_ = a.hostsSig.Get()
 										return len(a.sshHosts()) > 0
 									}, func() {
-										ui.Button("部署到主机").Key("keyDeployDetail").OnClick(func() {
+										design.Button("部署到主机").Key("keyDeployDetail").OnClick(func() {
 											a.openDeployKey(id, keyDetail)
 										})
 									})
@@ -1154,7 +1155,7 @@ func (a *app) keyDetailPage() {
 									},
 										func() {
 											ui.Text(locales.KeyPassphraseSaved()).Style(s.Grow(1))
-											ui.Button(func() string {
+											design.Button(func() string {
 												if p.privateUnlocked.Get() && p.showSavedPass.Get() {
 													return "隐藏口令"
 												}
@@ -1168,12 +1169,12 @@ func (a *app) keyDetailPage() {
 													a.requestKeySecretAction(cur, keyActionRevealPass)
 												}
 											})
-											ui.Button("复制口令").Key("keyCopySavedPass").OnClick(func() {
+											design.Button("复制口令").Key("keyCopySavedPass").OnClick(func() {
 												if cur, ok := a.keyByID(id); ok {
 													a.requestKeySecretAction(cur, keyActionCopyPass)
 												}
 											})
-											ui.Button(locales.Clear()).Key("keyClearPassphrase").OnClick(func() { a.clearPassphrase(id) })
+											design.Button(locales.Clear()).Key("keyClearPassphrase").OnClick(func() { a.clearPassphrase(id) })
 										},
 										func() {
 											ui.Text(locales.KeyPassphraseUnsaved()).Style(s.TextColor(s.Palette.TextMuted))
@@ -1207,13 +1208,13 @@ func (a *app) keyDetailPage() {
 												ui.Icon(design.Icon("shield-check")).Style(s.FontSize(13), s.TextColor(s.Palette.Accent), s.NoShrink(true))
 												ui.Text("已解锁，60 秒后自动隐藏").Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Ellipsis("…"))
 											})
-											ui.Button("隐藏私钥").Key("keyHidePrivate").OnClick(func() { p.clearSecretView() })
-											ui.Button("复制私钥").Key("keyCopyPrivate").OnClick(func() {
+											design.Button("隐藏私钥").Key("keyHidePrivate").OnClick(func() { p.clearSecretView() })
+											design.Button("复制私钥").Key("keyCopyPrivate").OnClick(func() {
 												if cur, ok := a.keyByID(id); ok {
 													a.requestKeySecretAction(cur, keyActionCopyPrivate)
 												}
 											})
-											ui.Button("导出私钥…").Key("keyExportPrivate").Disabled(p.exportBusy).OnClick(func() {
+											design.Button("导出私钥…").Key("keyExportPrivate").Disabled(p.exportBusy).OnClick(func() {
 												if cur, ok := a.keyByID(id); ok {
 													a.requestKeySecretAction(cur, keyActionExportPrivate)
 												}
@@ -1233,7 +1234,7 @@ func (a *app) keyDetailPage() {
 												return ""
 											}).Key("keyPrivateContent").Style(
 												s.Font(design.FontTerminal), s.FontSize(design.TextSmall),
-												s.BreakAll(true), s.Padding(8, 10),
+												s.BreakAll(true), s.Padding(8, design.ScrollGutter, 8, 10),
 											).Selectable()
 										})
 									})
@@ -1256,17 +1257,17 @@ func (a *app) keyDetailPage() {
 												ui.Text("私钥受主密码保护").Style(s.FontWeight(600), s.FontSize(design.TextBody))
 											})
 											ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-												ui.Button("查看私钥").Key("keyRevealPrivate").OnClick(func() {
+												design.Button("查看私钥").Key("keyRevealPrivate").OnClick(func() {
 													if cur, ok := a.keyByID(id); ok {
 														a.requestKeySecretAction(cur, keyActionRevealPrivate)
 													}
 												})
-												ui.Button("复制私钥").Key("keyCopyPrivate").OnClick(func() {
+												design.Button("复制私钥").Key("keyCopyPrivate").OnClick(func() {
 													if cur, ok := a.keyByID(id); ok {
 														a.requestKeySecretAction(cur, keyActionCopyPrivate)
 													}
 												})
-												ui.Button("导出私钥…").Key("keyExportPrivate").Disabled(p.exportBusy).OnClick(func() {
+												design.Button("导出私钥…").Key("keyExportPrivate").Disabled(p.exportBusy).OnClick(func() {
 													if cur, ok := a.keyByID(id); ok {
 														a.requestKeySecretAction(cur, keyActionExportPrivate)
 													}
@@ -1309,7 +1310,7 @@ func (a *app) keyDetailPage() {
 						ui.Text(p.verifyErr).Key("keyVerifyErr").Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Danger))
 					})
 					ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
-						ui.Button("取消验证").Key("keyVerifyCancel").Disabled(p.verifyBusy).OnClick(func() {
+						design.Button("取消验证").Key("keyVerifyCancel").Disabled(p.verifyBusy).OnClick(func() {
 							p.verifyOpen.Set(false)
 							p.verifyPassword.Set("")
 							p.verifyShowPass.Set(false)
@@ -1329,18 +1330,18 @@ func (a *app) keyDetailPage() {
 				ui.Text(p.err).Style(s.TextColor(s.Palette.Danger))
 			})
 			ui.Row().Style(s.Gap(8)).Children(func() {
-				ui.Button(locales.KeyDelete()).Key("keyDelete").OnClick(func() {
+				design.Button(locales.KeyDelete()).Key("keyDelete").OnClick(func() {
 					if cur, ok := a.keyByID(id); ok {
 						p.deleting.Set(&cur)
 					}
 				})
 				ui.Box().Style(s.Grow(1))
-				ui.Button(locales.Back()).Key("keyBack").OnClick(func() {
+				design.Button(locales.Back()).Key("keyBack").OnClick(func() {
 					p.clearSecretView()
 					p.page.Set(keyList)
 					p.err.Set("")
 				})
-				ui.PrimaryButton(locales.Save()).Key("keySave").OnClick(a.saveKeyDetail)
+				design.PrimaryButton(locales.Save()).Key("keySave").OnClick(a.saveKeyDetail)
 			})
 		})
 	})
@@ -1478,8 +1479,8 @@ func (a *app) keyDeployPage() {
 		})
 
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.TextInput(p.deploySearch).Placeholder("筛选 SSH 主机名称、地址或分组").Key("keyDeploySearch").Disabled(p.deployRunning).Style(s.Grow(1))
-			ui.Button(func() string {
+			ui.SearchField(p.deploySearch).Placeholder("筛选 SSH 主机名称、地址或分组").Key("keyDeploySearch").Disabled(p.deployRunning).Style(s.Grow(1))
+			design.Button(func() string {
 				if allFilteredSelected() {
 					return "取消全选"
 				}
@@ -1506,7 +1507,7 @@ func (a *app) keyDeployPage() {
 		})
 
 		ui.Show(func() bool { return len(groupTabs.Get()) > 0 }, func() {
-			ui.ScrollView().Key("keyDeployGroupScroll").Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Height(28)).Children(func() {
+			ui.ScrollView().Key("keyDeployGroupScroll").Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Height(26+design.ScrollGutter), s.PaddingBottom(design.ScrollGutter)).Children(func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 					ui.For(groupTabs, func(g string) string { return g }, func(g string) {
 						label := g
@@ -1611,8 +1612,8 @@ func (a *app) keyDeployPage() {
 				}).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
 			})
 		}, func() {
-			ui.ScrollView().Key("keyDeployScroll").Style(s.MaxHeight(maxListH)).Children(func() {
-				ui.Column().Style(s.Gap(4), s.Padding(0, 4, 0, 0)).Children(func() {
+			panelScroll().Key("keyDeployScroll").Style(s.MaxHeight(maxListH)).Children(func() {
+				ui.Column().Style(s.Gap(4)).Children(func() {
 					ui.For(filteredHosts, func(h hosts.Host) string { return h.ID }, func(h hosts.Host) {
 						selected := func() bool { return p.deploySelected.Has(h.ID) }
 						itemState := func() keyDeployState {
@@ -1708,7 +1709,7 @@ func (a *app) keyDeployPage() {
 		ui.Checkbox(p.deployBindHost, "部署成功后将所选主机切换为使用此私钥").Key("keyDeployBindHost").Disabled(p.deployRunning)
 
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Button(locales.Back()).Key("keyDeployBack").Disabled(p.deployRunning).OnClick(func() {
+			design.Button(locales.Back()).Key("keyDeployBack").Disabled(p.deployRunning).OnClick(func() {
 				ret := p.deployReturnPage
 				keyID := p.deployKeyID.Peek()
 				p.resetDeploy()
@@ -1721,16 +1722,16 @@ func (a *app) keyDeployPage() {
 			ui.Box().Style(s.Grow(1))
 			ui.Show(p.deployRunning, func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Button("取消部署").Key("keyDeployCancel").OnClick(a.cancelBatchDeploy)
+					design.Button("取消部署").Key("keyDeployCancel").OnClick(a.cancelBatchDeploy)
 					loadingButton("keyDeployWorking", func() string { return "正在部署…" }, true, p.deployRunning, nil)
 				})
 			}, func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					ui.Show(hasRetryable, func() {
-						ui.Button("重试失败项").Key("keyDeployRetry").OnClick(a.retryFailedDeploy)
+						design.Button("重试失败项").Key("keyDeployRetry").OnClick(a.retryFailedDeploy)
 					})
 					ui.Show(func() bool { return len(allSSH.Get()) > 1 }, func() {
-						ui.Button("一键部署全部").Key("keyDeployAll").OnClick(func() {
+						design.Button("一键部署全部").Key("keyDeployAll").OnClick(func() {
 							list := allSSH.Peek()
 							ids := make([]string, 0, len(list))
 							for _, h := range list {
@@ -1740,7 +1741,7 @@ func (a *app) keyDeployPage() {
 							a.startBatchDeployKey(p.deployKeyID.Peek(), ids, false)
 						})
 					})
-					ui.PrimaryButton(func() string {
+					design.PrimaryButton(func() string {
 						n := len(selectedInAll())
 						if n == 0 {
 							return "选择主机后部署"

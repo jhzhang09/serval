@@ -156,3 +156,25 @@ func TestSlideInDoesNotAnimateLayout(t *testing.T) {
 		t.Fatalf("应仅动画颜色、透明度与绘制姿态: %+v", tr)
 	}
 }
+
+func TestActionAndSidebarContrast(t *testing.T) {
+	for _, dark := range []bool{false, true} {
+		theme := Theme(dark)
+		for _, state := range []s.Color{ColorAction, ColorActionHover, ColorActionPressed} {
+			if got := contrast(theme.Resolve(ColorActionText), theme.Resolve(state)); got < 4.5 {
+				t.Errorf("dark=%v 主按钮文字对比度 %.2f", dark, got)
+			}
+		}
+		for _, stop := range SidebarWash.Stops {
+			bg := theme.Resolve(stop.Color)
+			for _, base := range []s.Color{bg, over(theme.Resolve(ColorHover), bg), over(theme.Resolve(ColorRailControl), bg)} {
+				if got := contrast(theme.TextMuted, base); got < 4.5 {
+					t.Errorf("dark=%v 侧栏辅助文字对比度 %.2f", dark, got)
+				}
+			}
+		}
+		if got := contrast(theme.TextMuted, theme.Surface); got < 4.5 {
+			t.Errorf("dark=%v 输入框辅助文字对比度 %.2f", dark, got)
+		}
+	}
+}

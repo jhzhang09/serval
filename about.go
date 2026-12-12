@@ -35,7 +35,7 @@ func (a *app) settingsAboutSection() {
 	c := ui.Current()
 	ui.Column().Style(s.Gap(14)).Children(func() {
 		// 品牌图标、版本号与简介
-		ui.Row().Style(s.Gap(14), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(design.ConfigGroup, s.Gap(14), s.Align(s.Center)).Children(func() {
 			design.BrandView(48).Style(s.Shadow(s.BoxShadow{X: 0, Y: 8, Blur: 20, Spread: -6, Color: design.ColorCardShadow}))
 			ui.Column().Style(s.Gap(4), s.Grow(1), s.MinWidth(0)).Children(func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
@@ -50,14 +50,14 @@ func (a *app) settingsAboutSection() {
 		})
 
 		// 署名与项目信息卡片
-		ui.Column().Style(s.Radius(design.RadiusCard), s.Background(design.ColorHover), s.BorderWidth(1), s.BorderColor(design.ColorCardBorder)).Children(func() {
+		ui.Column().Style(design.ConfigGroup, s.Padding(0), s.Gap(0)).Children(func() {
 			aboutInfoRow("作者", true, func() {
 				ui.Text(appAuthor).Style(s.FontSize(design.TextBody), s.FontWeight(600), s.TextColor(s.Palette.Text))
 			})
 			aboutInfoRow("GitHub 仓库", true, func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
 					ui.Text(appRepoURL).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Accent), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0)).Tooltip(appRepoURL)
-					ui.Button("访问 GitHub").Key("aboutOpenGitHub").Style(s.Height(26), s.Padding(0, 8)).OnClick(func() {
+					design.Button("访问 GitHub").Key("aboutOpenGitHub").Style(s.Height(26), s.Padding(0, 8)).OnClick(func() {
 						if a.openURL == nil || a.openURL(appRepoURL) != nil {
 							c.WriteClipboard(appRepoURL)
 							a.toast(ui.Toast{Title: "无法打开浏览器，已复制仓库链接"})
@@ -74,63 +74,65 @@ func (a *app) settingsAboutSection() {
 		})
 
 		// 更新检查与自动检查设置
-		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-			ui.Button(func() string {
-				if a.update.checking.Get() {
-					return "正在检查…"
-				}
-				return "检查更新"
-			}).Key("settingsCheckUpdate").Disabled(func() bool {
-				return a.update.checking.Get() || a.update.installing.Get()
-			}).OnClick(func() {
-				a.checkForUpdates(true)
+		ui.Column().Style(design.ConfigGroup).Children(func() {
+			ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+				design.Button(func() string {
+					if a.update.checking.Get() {
+						return "正在检查…"
+					}
+					return "检查更新"
+				}).Key("settingsCheckUpdate").Disabled(func() bool {
+					return a.update.checking.Get() || a.update.installing.Get()
+				}).OnClick(func() {
+					a.checkForUpdates(true)
+				})
+				ui.Dynamic(func() {
+					switch {
+					case a.update.installed.Get():
+						design.PrimaryButton("重启以应用更新").Key("settingsRestartUpdate").OnClick(func() {
+							a.update.sheetOpen.Set(true)
+						})
+					case a.update.installing.Get():
+						design.Button("正在下载更新…").Key("settingsInstallingUpdate").OnClick(func() {
+							a.update.sheetOpen.Set(true)
+						})
+					case a.update.state.Get() == updateAvailable && a.update.latest.Get() != nil:
+						ver := strings.TrimPrefix(a.update.latest.Peek().Version, "v")
+						design.Button(fmt.Sprintf("发现新版本 v%s", ver)).Key("settingsViewUpdate").OnClick(func() {
+							a.update.sheetOpen.Set(true)
+						})
+					}
+				})
 			})
+
+			autoCheck := ui.NewSignal(!a.localSig.Peek().DisableAutoCheckUpdate)
+			ui.Watch(func() bool { return !a.localSig.Get().DisableAutoCheckUpdate }, func(cur, _ bool) {
+				autoCheck.Set(cur)
+			})
+			ui.Checkbox(autoCheck, "启动时自动检查更新").Key("settingsAutoCheckUpdate").OnChange(func() {
+				want := autoCheck.Peek()
+				next := a.local
+				next.DisableAutoCheckUpdate = !want
+				if err := a.saveLocal(next); err != nil {
+					a.settingsPanel.err.Set(err.Error())
+					autoCheck.Set(!a.local.DisableAutoCheckUpdate)
+				}
+			})
+
 			ui.Dynamic(func() {
 				switch {
-				case a.update.installed.Get():
-					ui.PrimaryButton("重启以应用更新").Key("settingsRestartUpdate").OnClick(func() {
-						a.update.sheetOpen.Set(true)
-					})
-				case a.update.installing.Get():
-					ui.Button("正在下载更新…").Key("settingsInstallingUpdate").OnClick(func() {
-						a.update.sheetOpen.Set(true)
-					})
-				case a.update.state.Get() == updateAvailable && a.update.latest.Get() != nil:
-					ver := strings.TrimPrefix(a.update.latest.Peek().Version, "v")
-					ui.Button(fmt.Sprintf("发现新版本 v%s", ver)).Key("settingsViewUpdate").OnClick(func() {
-						a.update.sheetOpen.Set(true)
-					})
+				case a.update.checking.Get():
+					ui.Text("正在连接 GitHub Releases 检查新版本…").Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+				case a.update.state.Get() == updateLatest:
+					status := fmt.Sprintf("已是最新版本 (v%s)", appVersion)
+					if lc := a.update.lastChecked.Get(); !lc.IsZero() {
+						status += fmt.Sprintf(" · 上次检查于 %s", lc.Format("15:04:05"))
+					}
+					ui.Text(status).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Accent))
+				case a.update.state.Get() == updateError && a.update.err.Get() != "":
+					ui.Textf("检查更新失败：%s", a.update.err.Peek()).Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorDanger))
 				}
 			})
-		})
-
-		autoCheck := ui.NewSignal(!a.localSig.Peek().DisableAutoCheckUpdate)
-		ui.Watch(func() bool { return !a.localSig.Get().DisableAutoCheckUpdate }, func(cur, _ bool) {
-			autoCheck.Set(cur)
-		})
-		ui.Checkbox(autoCheck, "启动时自动检查更新").Key("settingsAutoCheckUpdate").OnChange(func() {
-			want := autoCheck.Peek()
-			next := a.local
-			next.DisableAutoCheckUpdate = !want
-			if err := a.saveLocal(next); err != nil {
-				a.settingsPanel.err.Set(err.Error())
-				autoCheck.Set(!a.local.DisableAutoCheckUpdate)
-			}
-		})
-
-		ui.Dynamic(func() {
-			switch {
-			case a.update.checking.Get():
-				ui.Text("正在连接 GitHub Releases 检查新版本…").Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
-			case a.update.state.Get() == updateLatest:
-				status := fmt.Sprintf("已是最新版本 (v%s)", appVersion)
-				if lc := a.update.lastChecked.Get(); !lc.IsZero() {
-					status += fmt.Sprintf(" · 上次检查于 %s", lc.Format("15:04:05"))
-				}
-				ui.Text(status).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Accent))
-			case a.update.state.Get() == updateError && a.update.err.Get() != "":
-				ui.Textf("检查更新失败：%s", a.update.err.Peek()).Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorDanger))
-			}
 		})
 	})
 }
