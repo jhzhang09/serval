@@ -182,9 +182,9 @@ func passwordInput(key, fieldLabel string, value *ui.Signal[string], reveal *ui.
 		})
 		btnLabel := func() string {
 			if reveal.Get() {
-				return "隐藏" + fieldLabel
+				return locales.SheetHidePrefix(fieldLabel)
 			}
-			return "显示" + fieldLabel
+			return locales.SheetShowPrefix(fieldLabel)
 		}
 		ui.ButtonBase().Key(key+"Reveal").
 			Label(btnLabel).

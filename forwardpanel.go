@@ -14,6 +14,7 @@ import (
 	"serval/core/sshconn"
 	"serval/core/vault"
 	"serval/design"
+	"serval/locales"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -139,7 +140,7 @@ func (a *app) saveForward() {
 	p := &a.forwardPanel
 	kIdx := p.kind.Peek()
 	if kIdx < 0 || kIdx >= len(forwardKinds) {
-		p.err.Set("请选择转发类型。")
+		p.err.Set(locales.ForwardKindRequired())
 		return
 	}
 	kind := forwardKinds[kIdx]
@@ -150,19 +151,19 @@ func (a *app) saveForward() {
 	}
 	port, err := strconv.Atoi(strings.TrimSpace(p.bindPort.Peek()))
 	if err != nil || port < 1 || port > 65535 {
-		p.err.Set("监听端口必须是 1 到 65535 之间的数字。")
+		p.err.Set(locales.ForwardListenPortInvalid())
 		return
 	}
 	targetHost := strings.TrimSpace(p.targetHost.Peek())
 	var targetPort int
 	if kind != hosts.ForwardDynamic {
 		if targetHost == "" {
-			p.err.Set("请填写目标地址。")
+			p.err.Set(locales.ForwardTargetAddrRequired())
 			return
 		}
 		targetPort, err = strconv.Atoi(strings.TrimSpace(p.targetPort.Peek()))
 		if err != nil || targetPort < 1 || targetPort > 65535 {
-			p.err.Set("目标端口必须是 1 到 65535 之间的数字。")
+			p.err.Set(locales.ForwardTargetPortInvalid())
 			return
 		}
 	} else {
@@ -171,7 +172,7 @@ func (a *app) saveForward() {
 	hostID := p.hostID.Peek()
 	if hostID != "" {
 		if _, ok := a.hostByID(hostID); !ok {
-			p.err.Set("绑定的主机已经删除，请重新选择。")
+			p.err.Set(locales.ForwardHostGone())
 			return
 		}
 	}
@@ -179,17 +180,17 @@ func (a *app) saveForward() {
 	if name == "" {
 		switch kind {
 		case hosts.ForwardRemote:
-			name = fmt.Sprintf("远程 %d", port)
+			name = locales.ForwardDefaultRemoteName(port)
 		case hosts.ForwardDynamic:
-			name = fmt.Sprintf("动态 %d", port)
+			name = locales.ForwardDefaultDynamicName(port)
 		default:
-			name = fmt.Sprintf("本地 %d", port)
+			name = locales.ForwardDefaultLocalName(port)
 		}
 	}
 	id := p.id.Peek()
 	for _, f := range a.forwards {
 		if f.Name == name && f.ID != id {
-			p.err.Set(fmt.Sprintf("已经有一条叫 %s 的转发，请换一个名称。", name))
+			p.err.Set(locales.ForwardNameTaken(name))
 			return
 		}
 	}
@@ -204,7 +205,7 @@ func (a *app) saveForward() {
 	}
 	live := a.tunnels[f.ID]
 	if err := a.apply(forwardChange(f)); err != nil {
-		p.err.Set("没能保存这条转发。")
+		p.err.Set(locales.ForwardSaveFailed())
 		return
 	}
 	p.editing.Set(false)
@@ -223,7 +224,7 @@ func normalizeForwardBind(s string) (string, string) {
 		return "127.0.0.1", ""
 	}
 	if net.ParseIP(s) == nil {
-		return "", "监听地址请填 IP，例如 127.0.0.1。留空则只在本机访问。"
+		return "", locales.ForwardListenAddrInvalid()
 	}
 	return s, ""
 }
@@ -231,7 +232,7 @@ func normalizeForwardBind(s string) (string, string) {
 func (a *app) deleteForward(f hosts.Forward) {
 	a.stopForward(f.ID)
 	if err := a.apply(vault.Change{ID: f.ID, Delete: true}); err != nil {
-		a.forwardPanel.err.Set("没能删除这条转发。")
+		a.forwardPanel.err.Set(locales.ForwardDeleteFailed())
 	}
 }
 
@@ -244,12 +245,12 @@ func (a *app) toggleForward(f hosts.Forward) {
 	if t == nil {
 		if f.HostID != "" {
 			if h, ok := a.hostByID(f.HostID); ok {
-				a.forwardErr[f.ID] = "先连接 " + h.Name + "，这条转发会自动开启。"
+				a.forwardErr[f.ID] = locales.ForwardConnectAutoHost(h.Name)
 				a.emitForward()
 				return
 			}
 		}
-		a.forwardErr[f.ID] = "先连接一台主机，再启动这条转发。"
+		a.forwardErr[f.ID] = locales.ForwardNeedHost()
 		a.emitForward()
 		return
 	}
@@ -369,11 +370,11 @@ func (a *app) startOn(f hosts.Forward, t *tab) {
 func forwardStartError(err error) string {
 	switch {
 	case errors.Is(err, sshconn.ErrForwardDenied):
-		return "这台服务器不允许在那边打开这个端口。"
+		return locales.ForwardRemoteDenied()
 	case errors.Is(err, sshconn.ErrForwardInUse):
-		return "这个端口已经有程序在用，请换一个。"
+		return locales.ForwardPortInUse()
 	default:
-		return "没能启动转发，请检查地址和端口后重试。"
+		return locales.ForwardStartFailed()
 	}
 }
 
@@ -502,9 +503,9 @@ func (a *app) dropStaleTunnels() {
 func (a *app) forwardStatus(f hosts.Forward) string {
 	if live := a.tunnels[f.ID]; live != nil && live.tunnel != nil {
 		in, out := live.tunnel.Bytes()
-		text := "监听 " + live.tunnel.Addr()
+		text := locales.ForwardListening(live.tunnel.Addr())
 		if in+out > 0 {
-			text += fmt.Sprintf("  下行 %s  上行 %s", formatTransfer(in), formatTransfer(out))
+			text += locales.ForwardTraffic(formatTransfer(in), formatTransfer(out))
 		}
 		if msg := live.tunnel.Err(); msg != "" {
 			text += "  " + msg
@@ -516,11 +517,11 @@ func (a *app) forwardStatus(f hosts.Forward) string {
 	}
 	if f.HostID != "" {
 		if h, ok := a.hostByID(f.HostID); ok {
-			return "连接 " + h.Name + " 后自动开启"
+			return locales.ForwardAutoStartLabel(h.Name)
 		}
-		return "绑定的主机已经删除"
+		return locales.ForwardBoundHostGone()
 	}
-	return "未启动"
+	return locales.ForwardNotStarted()
 }
 
 func formatTransfer(n int64) string {
@@ -546,13 +547,13 @@ func (a *app) forwardListPage() {
 	p := &a.forwardPanel
 	listSheet(listSheetConfig{
 		icon:       "arrow-left-right",
-		title:      "端口转发",
+		title:      locales.PortForward(),
 		addKey:     "forwardsAdd",
-		addLabel:   "添加转发",
+		addLabel:   locales.ForwardAdd(),
 		onAdd:      a.openForwardAdd,
 		empty:      func() bool { return len(a.forwardsSig.Get()) == 0 },
-		emptyTitle: "还没有端口转发",
-		emptyBody:  "本地转发把本机端口接到服务器能访问的地址。远程转发在服务器上监听。动态转发是本机的 SOCKS5。",
+		emptyTitle: locales.ForwardEmptyTitle(),
+		emptyBody:  locales.ForwardEmptyBody(),
 		emptyPadV:  12,
 		scrollKey:  "forwardsListScroll",
 		maxHCap:    360,
@@ -563,7 +564,7 @@ func (a *app) forwardListPage() {
 		},
 		errText:    p.err,
 		closeKey:   "forwardsClose",
-		closeLabel: "完成",
+		closeLabel: locales.Done(),
 		onClose:    p.reset,
 	})
 }
@@ -583,9 +584,9 @@ func (a *app) forwardRow(f hosts.Forward) {
 	}
 	actionTextFn := func() string {
 		if runningFn() {
-			return "停止"
+			return locales.ForwardStop()
 		}
-		return "启动"
+		return locales.ForwardStart()
 	}
 	actionLabelFn := func() string {
 		return actionTextFn() + " " + f.Name
@@ -599,9 +600,9 @@ func (a *app) forwardRow(f hosts.Forward) {
 		meta := f.Summary()
 		if live, running := a.tunnels[f.ID]; running && live != nil && live.tunnel != nil {
 			in, out := live.tunnel.Bytes()
-			meta += "  监听 " + live.tunnel.Addr()
+			meta += "  " + locales.ForwardListening(live.tunnel.Addr())
 			if in+out > 0 {
-				meta += fmt.Sprintf("  下行 %s  上行 %s", formatTransfer(in), formatTransfer(out))
+				meta += locales.ForwardTraffic(formatTransfer(in), formatTransfer(out))
 			}
 		}
 		return meta
@@ -634,7 +635,7 @@ func (a *app) forwardRow(f hosts.Forward) {
 				})
 			}).OnClick(func() { a.editForward(f) })
 		design.Button(actionTextFn).Key("forwardRun:" + f.ID).Label(actionLabelFn).Style(style.NoShrink(true)).OnClick(func() { a.toggleForward(f) })
-		ui.ButtonBase().Key("forwardDelete:"+f.ID).Label("删除 "+f.Name).Tooltip("删除 "+f.Name).Style(
+		ui.ButtonBase().Key("forwardDelete:"+f.ID).Label(locales.ForwardDeleteItem(f.Name)).Tooltip(locales.ForwardDeleteItem(f.Name)).Style(
 			style.Width(26), style.Height(26), style.Align(style.Center), style.Justify(style.Center), style.Radius(6), style.NoShrink(true),
 			design.Hover, style.Hover(style.Background(design.ColorHover)),
 		).Children(func() {
@@ -647,8 +648,8 @@ func (a *app) forwardRow(f hosts.Forward) {
 }
 
 func forwardAutoHostLabel(hostList []hosts.Host, hostID string) string {
-	const noAutoHost = "不自动开启"
-	const missingAutoHost = "原绑定主机已删除"
+	noAutoHost := locales.ForwardNoAutoHost()
+	missingAutoHost := locales.ForwardMissingAutoHost()
 	if hostID == "" {
 		return noAutoHost
 	}
@@ -671,28 +672,28 @@ func (a *app) forwardEditPage() {
 		id := p.id.Get()
 		_ = a.forwardsSig.Get()
 		if _, saved := a.forwardByID(id); id != "" && saved {
-			return "编辑转发"
+			return locales.ForwardEditTitle()
 		}
-		return "添加转发"
+		return locales.ForwardAdd()
 	}
 	ui.Column().Style(style.Gap(12)).Children(func() {
 		panelTitle("arrow-left-right", titleFn)
 		panelScroll().Key("forwardEditScroll").Style(style.MaxHeight(maxBodyH)).Children(func() {
 			ui.Column().Style(design.ConfigGroup).Children(func() {
-				ui.Field("类型", func() {
-					configChoice(p.kind, "本地转发", "远程转发", "动态转发").Key("forwardKind")
-				}).Description("本地转发把本机端口接到服务器能访问的地址。远程转发在服务器上监听，接到本机。动态转发是本机的 SOCKS5，流量经这台服务器出去。")
-				ui.Field("名称", func() {
-					ui.TextInput(p.name).Placeholder("留空时按类型和端口生成").OnSubmit(a.saveForward).Key("forwardName").AutoFocus()
+				ui.Field(locales.ForwardType(), func() {
+					configChoice(p.kind, locales.ForwardTypeLocal(), locales.ForwardTypeRemote(), locales.ForwardTypeDynamic()).Key("forwardKind")
+				}).Description(locales.ForwardTypeHint())
+				ui.Field(locales.Name(), func() {
+					ui.TextInput(p.name).Placeholder(locales.ForwardNamePlaceholder()).OnSubmit(a.saveForward).Key("forwardName").AutoFocus()
 				})
 				ui.Row().Style(style.Gap(10)).Children(func() {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-						ui.Field("监听地址", func() {
+						ui.Field(locales.ForwardListenAddr(), func() {
 							ui.TextInput(p.bindHost).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder("127.0.0.1").OnSubmit(a.saveForward).Key("forwardBindHost")
 						})
 					})
 					ui.Column().Style(style.Width(110)).Children(func() {
-						ui.Field("监听端口", func() {
+						ui.Field(locales.ForwardListenPort(), func() {
 							ui.TextInput(p.bindPort).Keyboard(ui.KeyboardNumber).InputMethod(false).Placeholder("8080").OnSubmit(a.saveForward).Key("forwardBindPort")
 						})
 					})
@@ -703,20 +704,20 @@ func (a *app) forwardEditPage() {
 				}, func() {
 					ui.Row().Style(style.Gap(10)).Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-							ui.Field("目标地址", func() {
+							ui.Field(locales.ForwardTargetAddr(), func() {
 								ui.TextInput(p.targetHost).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder("127.0.0.1").OnSubmit(a.saveForward).Key("forwardTargetHost")
 							})
 						})
 						ui.Column().Style(style.Width(110)).Children(func() {
-							ui.Field("目标端口", func() {
+							ui.Field(locales.ForwardTargetPort(), func() {
 								ui.TextInput(p.targetPort).Keyboard(ui.KeyboardNumber).InputMethod(false).Placeholder("5432").OnSubmit(a.saveForward).Key("forwardTargetPort")
 							})
 						})
 					})
 				})
-				ui.Field("自动开启", func() {
-					const noAutoHost = "不自动开启"
-					const missingAutoHost = "原绑定主机已删除"
+				ui.Field(locales.ForwardAutoStart(), func() {
+					noAutoHost := locales.ForwardNoAutoHost()
+					missingAutoHost := locales.ForwardMissingAutoHost()
 					selectedLabel := ui.NewSignal(forwardAutoHostLabel(a.hosts, p.hostID.Peek()))
 					ui.Watch(func() string {
 						return forwardAutoHostLabel(a.hostsSig.Get(), p.hostID.Get())
@@ -760,29 +761,29 @@ func (a *app) forwardEditPage() {
 							}
 						}
 					})
-				}).Description("绑定主机后，连上它就自动开启，最后一条相关会话断开后关闭。")
+				}).Description(locales.ForwardAutoStartHint())
 			})
 		})
 		ui.Show(func() bool { return p.err.Get() != "" }, func() {
 			ui.Text(p.err).Key("forwardError").Style(style.TextColor(style.Palette.Danger))
 		})
 		ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
-			design.Button("返回").Key("forwardBack").OnClick(func() {
+			design.Button(locales.Back()).Key("forwardBack").OnClick(func() {
 				p.editing.Set(false)
 				p.err.Set("")
 			})
-			design.PrimaryButton("保存转发").Key("forwardSubmit").OnClick(a.saveForward)
+			design.PrimaryButton(locales.ForwardSaveBtn()).Key("forwardSubmit").OnClick(a.saveForward)
 		})
 	})
 }
 
 func (a *app) forwardDeleteDialog() {
 	confirmDeleteDialog(a.forwardPanel.deleting,
-		func(f hosts.Forward) string { return "删除转发 " + f.Name + "？" },
+		func(f hosts.Forward) string { return locales.ForwardDeleteTitle(f.Name) },
 		func(hosts.Forward) string {
-			return "删除后这条转发会停掉，规则也从保险库里去掉。"
+			return locales.ForwardDeleteBody()
 		},
-		"删除", "取消",
+		locales.Delete(), locales.Cancel(),
 		a.deleteForward,
 	)
 }

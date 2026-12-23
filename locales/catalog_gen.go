@@ -7641,3 +7641,5247 @@ func BiometricUnlockFailed(reason string) string {
 func (msgs Messages) BiometricUnlockFailed(reason string) string {
 	return Catalog.Format(msgs.locale, "biometricUnlockFailed", map[string]any{"reason": reason})
 }
+
+// ProxyPasswordLabel says "代理密码"
+// in the language the app shows.
+func ProxyPasswordLabel() string {
+	return Catalog.Say("proxyPasswordLabel", nil)
+}
+
+// ProxyPasswordLabel says "代理密码"
+// in the language of msgs.
+func (msgs Messages) ProxyPasswordLabel() string {
+	return Catalog.Format(msgs.locale, "proxyPasswordLabel", nil)
+}
+
+// SheetHidePrefix says "隐藏{label}"
+// in the language the app shows.
+func SheetHidePrefix(label string) string {
+	return Catalog.Say("sheetHidePrefix", map[string]any{"label": label})
+}
+
+// SheetHidePrefix says "隐藏{label}"
+// in the language of msgs.
+func (msgs Messages) SheetHidePrefix(label string) string {
+	return Catalog.Format(msgs.locale, "sheetHidePrefix", map[string]any{"label": label})
+}
+
+// SheetShowPrefix says "显示{label}"
+// in the language the app shows.
+func SheetShowPrefix(label string) string {
+	return Catalog.Say("sheetShowPrefix", map[string]any{"label": label})
+}
+
+// SheetShowPrefix says "显示{label}"
+// in the language of msgs.
+func (msgs Messages) SheetShowPrefix(label string) string {
+	return Catalog.Format(msgs.locale, "sheetShowPrefix", map[string]any{"label": label})
+}
+
+// MonitorProbeFailed says "监控探测失败"
+// in the language the app shows.
+func MonitorProbeFailed() string {
+	return Catalog.Say("monitorProbeFailed", nil)
+}
+
+// MonitorProbeFailed says "监控探测失败"
+// in the language of msgs.
+func (msgs Messages) MonitorProbeFailed() string {
+	return Catalog.Format(msgs.locale, "monitorProbeFailed", nil)
+}
+
+// RoutePickProxy says "选择代理…"
+// in the language the app shows.
+func RoutePickProxy() string {
+	return Catalog.Say("routePickProxy", nil)
+}
+
+// RoutePickProxy says "选择代理…"
+// in the language of msgs.
+func (msgs Messages) RoutePickProxy() string {
+	return Catalog.Format(msgs.locale, "routePickProxy", nil)
+}
+
+// RouteTargetHost says "目标主机"
+// in the language the app shows.
+func RouteTargetHost() string {
+	return Catalog.Say("routeTargetHost", nil)
+}
+
+// RouteTargetHost says "目标主机"
+// in the language of msgs.
+func (msgs Messages) RouteTargetHost() string {
+	return Catalog.Format(msgs.locale, "routeTargetHost", nil)
+}
+
+// RoutePendingSelect says "待选择"
+// in the language the app shows.
+func RoutePendingSelect() string {
+	return Catalog.Say("routePendingSelect", nil)
+}
+
+// RoutePendingSelect says "待选择"
+// in the language of msgs.
+func (msgs Messages) RoutePendingSelect() string {
+	return Catalog.Format(msgs.locale, "routePendingSelect", nil)
+}
+
+// AboutTagline says "原生 GPU 渲染的轻量级跨平台 SSH 客户端，所有用户凭据均经端到端加密保护。"
+// in the language the app shows.
+func AboutTagline() string {
+	return Catalog.Say("aboutTagline", nil)
+}
+
+// AboutTagline says "原生 GPU 渲染的轻量级跨平台 SSH 客户端，所有用户凭据均经端到端加密保护。"
+// in the language of msgs.
+func (msgs Messages) AboutTagline() string {
+	return Catalog.Format(msgs.locale, "aboutTagline", nil)
+}
+
+// AboutAuthor says "作者"
+// in the language the app shows.
+func AboutAuthor() string {
+	return Catalog.Say("aboutAuthor", nil)
+}
+
+// AboutAuthor says "作者"
+// in the language of msgs.
+func (msgs Messages) AboutAuthor() string {
+	return Catalog.Format(msgs.locale, "aboutAuthor", nil)
+}
+
+// AboutGitHubRepo says "GitHub 仓库"
+// in the language the app shows.
+func AboutGitHubRepo() string {
+	return Catalog.Say("aboutGitHubRepo", nil)
+}
+
+// AboutGitHubRepo says "GitHub 仓库"
+// in the language of msgs.
+func (msgs Messages) AboutGitHubRepo() string {
+	return Catalog.Format(msgs.locale, "aboutGitHubRepo", nil)
+}
+
+// AboutVisitGitHub says "访问 GitHub"
+// in the language the app shows.
+func AboutVisitGitHub() string {
+	return Catalog.Say("aboutVisitGitHub", nil)
+}
+
+// AboutVisitGitHub says "访问 GitHub"
+// in the language of msgs.
+func (msgs Messages) AboutVisitGitHub() string {
+	return Catalog.Format(msgs.locale, "aboutVisitGitHub", nil)
+}
+
+// AboutOpenBrowserCopiedRepo says "无法打开浏览器，已复制仓库链接"
+// in the language the app shows.
+func AboutOpenBrowserCopiedRepo() string {
+	return Catalog.Say("aboutOpenBrowserCopiedRepo", nil)
+}
+
+// AboutOpenBrowserCopiedRepo says "无法打开浏览器，已复制仓库链接"
+// in the language of msgs.
+func (msgs Messages) AboutOpenBrowserCopiedRepo() string {
+	return Catalog.Format(msgs.locale, "aboutOpenBrowserCopiedRepo", nil)
+}
+
+// AboutLicense says "开源协议"
+// in the language the app shows.
+func AboutLicense() string {
+	return Catalog.Say("aboutLicense", nil)
+}
+
+// AboutLicense says "开源协议"
+// in the language of msgs.
+func (msgs Messages) AboutLicense() string {
+	return Catalog.Format(msgs.locale, "aboutLicense", nil)
+}
+
+// AboutUIEngine says "界面引擎"
+// in the language the app shows.
+func AboutUIEngine() string {
+	return Catalog.Say("aboutUIEngine", nil)
+}
+
+// AboutUIEngine says "界面引擎"
+// in the language of msgs.
+func (msgs Messages) AboutUIEngine() string {
+	return Catalog.Format(msgs.locale, "aboutUIEngine", nil)
+}
+
+// AboutChecking says "正在检查…"
+// in the language the app shows.
+func AboutChecking() string {
+	return Catalog.Say("aboutChecking", nil)
+}
+
+// AboutChecking says "正在检查…"
+// in the language of msgs.
+func (msgs Messages) AboutChecking() string {
+	return Catalog.Format(msgs.locale, "aboutChecking", nil)
+}
+
+// AboutCheckUpdates says "检查更新"
+// in the language the app shows.
+func AboutCheckUpdates() string {
+	return Catalog.Say("aboutCheckUpdates", nil)
+}
+
+// AboutCheckUpdates says "检查更新"
+// in the language of msgs.
+func (msgs Messages) AboutCheckUpdates() string {
+	return Catalog.Format(msgs.locale, "aboutCheckUpdates", nil)
+}
+
+// AboutRestartToUpdate says "重启以应用更新"
+// in the language the app shows.
+func AboutRestartToUpdate() string {
+	return Catalog.Say("aboutRestartToUpdate", nil)
+}
+
+// AboutRestartToUpdate says "重启以应用更新"
+// in the language of msgs.
+func (msgs Messages) AboutRestartToUpdate() string {
+	return Catalog.Format(msgs.locale, "aboutRestartToUpdate", nil)
+}
+
+// AboutDownloadingUpdate says "正在下载更新…"
+// in the language the app shows.
+func AboutDownloadingUpdate() string {
+	return Catalog.Say("aboutDownloadingUpdate", nil)
+}
+
+// AboutDownloadingUpdate says "正在下载更新…"
+// in the language of msgs.
+func (msgs Messages) AboutDownloadingUpdate() string {
+	return Catalog.Format(msgs.locale, "aboutDownloadingUpdate", nil)
+}
+
+// AboutNewVersion says "发现新版本 v{version}"
+// in the language the app shows.
+func AboutNewVersion(version string) string {
+	return Catalog.Say("aboutNewVersion", map[string]any{"version": version})
+}
+
+// AboutNewVersion says "发现新版本 v{version}"
+// in the language of msgs.
+func (msgs Messages) AboutNewVersion(version string) string {
+	return Catalog.Format(msgs.locale, "aboutNewVersion", map[string]any{"version": version})
+}
+
+// AboutAutoCheckUpdate says "启动时自动检查更新"
+// in the language the app shows.
+func AboutAutoCheckUpdate() string {
+	return Catalog.Say("aboutAutoCheckUpdate", nil)
+}
+
+// AboutAutoCheckUpdate says "启动时自动检查更新"
+// in the language of msgs.
+func (msgs Messages) AboutAutoCheckUpdate() string {
+	return Catalog.Format(msgs.locale, "aboutAutoCheckUpdate", nil)
+}
+
+// AboutConnectingReleases says "正在连接 GitHub Releases 检查新版本…"
+// in the language the app shows.
+func AboutConnectingReleases() string {
+	return Catalog.Say("aboutConnectingReleases", nil)
+}
+
+// AboutConnectingReleases says "正在连接 GitHub Releases 检查新版本…"
+// in the language of msgs.
+func (msgs Messages) AboutConnectingReleases() string {
+	return Catalog.Format(msgs.locale, "aboutConnectingReleases", nil)
+}
+
+// AboutUpToDate says "已是最新版本 (v{version})"
+// in the language the app shows.
+func AboutUpToDate(version string) string {
+	return Catalog.Say("aboutUpToDate", map[string]any{"version": version})
+}
+
+// AboutUpToDate says "已是最新版本 (v{version})"
+// in the language of msgs.
+func (msgs Messages) AboutUpToDate(version string) string {
+	return Catalog.Format(msgs.locale, "aboutUpToDate", map[string]any{"version": version})
+}
+
+// AboutLastCheckedAt says " · 上次检查于 {time}"
+// in the language the app shows.
+func AboutLastCheckedAt(time_ string) string {
+	return Catalog.Say("aboutLastCheckedAt", map[string]any{"time": time_})
+}
+
+// AboutLastCheckedAt says " · 上次检查于 {time}"
+// in the language of msgs.
+func (msgs Messages) AboutLastCheckedAt(time_ string) string {
+	return Catalog.Format(msgs.locale, "aboutLastCheckedAt", map[string]any{"time": time_})
+}
+
+// AboutCheckFailed says "检查更新失败：{reason}"
+// in the language the app shows.
+func AboutCheckFailed(reason string) string {
+	return Catalog.Say("aboutCheckFailed", map[string]any{"reason": reason})
+}
+
+// AboutCheckFailed says "检查更新失败：{reason}"
+// in the language of msgs.
+func (msgs Messages) AboutCheckFailed(reason string) string {
+	return Catalog.Format(msgs.locale, "aboutCheckFailed", map[string]any{"reason": reason})
+}
+
+// BroadcastOff says "已关闭广播"
+// in the language the app shows.
+func BroadcastOff() string {
+	return Catalog.Say("broadcastOff", nil)
+}
+
+// BroadcastOff says "已关闭广播"
+// in the language of msgs.
+func (msgs Messages) BroadcastOff() string {
+	return Catalog.Format(msgs.locale, "broadcastOff", nil)
+}
+
+// BroadcastNeedTerminal says "先打开一个终端，再开启广播。"
+// in the language the app shows.
+func BroadcastNeedTerminal() string {
+	return Catalog.Say("broadcastNeedTerminal", nil)
+}
+
+// BroadcastNeedTerminal says "先打开一个终端，再开启广播。"
+// in the language of msgs.
+func (msgs Messages) BroadcastNeedTerminal() string {
+	return Catalog.Format(msgs.locale, "broadcastNeedTerminal", nil)
+}
+
+// BroadcastOn says "已开启广播"
+// in the language the app shows.
+func BroadcastOn() string {
+	return Catalog.Say("broadcastOn", nil)
+}
+
+// BroadcastOn says "已开启广播"
+// in the language of msgs.
+func (msgs Messages) BroadcastOn() string {
+	return Catalog.Format(msgs.locale, "broadcastOn", nil)
+}
+
+// BroadcastJoin says "加入广播"
+// in the language the app shows.
+func BroadcastJoin() string {
+	return Catalog.Say("broadcastJoin", nil)
+}
+
+// BroadcastJoin says "加入广播"
+// in the language of msgs.
+func (msgs Messages) BroadcastJoin() string {
+	return Catalog.Format(msgs.locale, "broadcastJoin", nil)
+}
+
+// BroadcastLeave says "移出广播"
+// in the language the app shows.
+func BroadcastLeave() string {
+	return Catalog.Say("broadcastLeave", nil)
+}
+
+// BroadcastLeave says "移出广播"
+// in the language of msgs.
+func (msgs Messages) BroadcastLeave() string {
+	return Catalog.Format(msgs.locale, "broadcastLeave", nil)
+}
+
+// BroadcastAllAlreadyIn says "当前标签页的可用窗格都已在广播中"
+// in the language the app shows.
+func BroadcastAllAlreadyIn() string {
+	return Catalog.Say("broadcastAllAlreadyIn", nil)
+}
+
+// BroadcastAllAlreadyIn says "当前标签页的可用窗格都已在广播中"
+// in the language of msgs.
+func (msgs Messages) BroadcastAllAlreadyIn() string {
+	return Catalog.Format(msgs.locale, "broadcastAllAlreadyIn", nil)
+}
+
+// BroadcastActiveCount says "广播中 · {count, number} 个窗格"
+// in the language the app shows.
+func BroadcastActiveCount(count int) string {
+	return Catalog.Say("broadcastActiveCount", map[string]any{"count": count})
+}
+
+// BroadcastActiveCount says "广播中 · {count, number} 个窗格"
+// in the language of msgs.
+func (msgs Messages) BroadcastActiveCount(count int) string {
+	return Catalog.Format(msgs.locale, "broadcastActiveCount", map[string]any{"count": count})
+}
+
+// BroadcastOtherTabsCount says "（含其他标签 {count, number} 个）"
+// in the language the app shows.
+func BroadcastOtherTabsCount(count int) string {
+	return Catalog.Say("broadcastOtherTabsCount", map[string]any{"count": count})
+}
+
+// BroadcastOtherTabsCount says "（含其他标签 {count, number} 个）"
+// in the language of msgs.
+func (msgs Messages) BroadcastOtherTabsCount(count int) string {
+	return Catalog.Format(msgs.locale, "broadcastOtherTabsCount", map[string]any{"count": count})
+}
+
+// BroadcastTogglePaneLabel says "切换广播窗格 {index, number}"
+// in the language the app shows.
+func BroadcastTogglePaneLabel(index int) string {
+	return Catalog.Say("broadcastTogglePaneLabel", map[string]any{"index": index})
+}
+
+// BroadcastTogglePaneLabel says "切换广播窗格 {index, number}"
+// in the language of msgs.
+func (msgs Messages) BroadcastTogglePaneLabel(index int) string {
+	return Catalog.Format(msgs.locale, "broadcastTogglePaneLabel", map[string]any{"index": index})
+}
+
+// BroadcastPaneTooltip says "{title}（点击加入或移出广播）"
+// in the language the app shows.
+func BroadcastPaneTooltip(title string) string {
+	return Catalog.Say("broadcastPaneTooltip", map[string]any{"title": title})
+}
+
+// BroadcastPaneTooltip says "{title}（点击加入或移出广播）"
+// in the language of msgs.
+func (msgs Messages) BroadcastPaneTooltip(title string) string {
+	return Catalog.Format(msgs.locale, "broadcastPaneTooltip", map[string]any{"title": title})
+}
+
+// BroadcastDeselectTab says "取消全选本标签"
+// in the language the app shows.
+func BroadcastDeselectTab() string {
+	return Catalog.Say("broadcastDeselectTab", nil)
+}
+
+// BroadcastDeselectTab says "取消全选本标签"
+// in the language of msgs.
+func (msgs Messages) BroadcastDeselectTab() string {
+	return Catalog.Format(msgs.locale, "broadcastDeselectTab", nil)
+}
+
+// BroadcastSelectAllPanes says "全选当前窗格"
+// in the language the app shows.
+func BroadcastSelectAllPanes() string {
+	return Catalog.Say("broadcastSelectAllPanes", nil)
+}
+
+// BroadcastSelectAllPanes says "全选当前窗格"
+// in the language of msgs.
+func (msgs Messages) BroadcastSelectAllPanes() string {
+	return Catalog.Format(msgs.locale, "broadcastSelectAllPanes", nil)
+}
+
+// BroadcastExit says "退出广播"
+// in the language the app shows.
+func BroadcastExit() string {
+	return Catalog.Say("broadcastExit", nil)
+}
+
+// BroadcastExit says "退出广播"
+// in the language of msgs.
+func (msgs Messages) BroadcastExit() string {
+	return Catalog.Format(msgs.locale, "broadcastExit", nil)
+}
+
+// BroadcastExitAllTooltip says "退出全部广播"
+// in the language the app shows.
+func BroadcastExitAllTooltip() string {
+	return Catalog.Say("broadcastExitAllTooltip", nil)
+}
+
+// BroadcastExitAllTooltip says "退出全部广播"
+// in the language of msgs.
+func (msgs Messages) BroadcastExitAllTooltip() string {
+	return Catalog.Format(msgs.locale, "broadcastExitAllTooltip", nil)
+}
+
+// BroadcastProdSingleTitle says "把生产环境加入广播？"
+// in the language the app shows.
+func BroadcastProdSingleTitle() string {
+	return Catalog.Say("broadcastProdSingleTitle", nil)
+}
+
+// BroadcastProdSingleTitle says "把生产环境加入广播？"
+// in the language of msgs.
+func (msgs Messages) BroadcastProdSingleTitle() string {
+	return Catalog.Format(msgs.locale, "broadcastProdSingleTitle", nil)
+}
+
+// BroadcastProdSingleBody says "{name} 是生产环境。加入以后，广播里的输入会同时发到这个窗格。"
+// in the language the app shows.
+func BroadcastProdSingleBody(name string) string {
+	return Catalog.Say("broadcastProdSingleBody", map[string]any{"name": name})
+}
+
+// BroadcastProdSingleBody says "{name} 是生产环境。加入以后，广播里的输入会同时发到这个窗格。"
+// in the language of msgs.
+func (msgs Messages) BroadcastProdSingleBody(name string) string {
+	return Catalog.Format(msgs.locale, "broadcastProdSingleBody", map[string]any{"name": name})
+}
+
+// BroadcastProdAllTitle says "把生产环境全部窗格加入广播？"
+// in the language the app shows.
+func BroadcastProdAllTitle() string {
+	return Catalog.Say("broadcastProdAllTitle", nil)
+}
+
+// BroadcastProdAllTitle says "把生产环境全部窗格加入广播？"
+// in the language of msgs.
+func (msgs Messages) BroadcastProdAllTitle() string {
+	return Catalog.Format(msgs.locale, "broadcastProdAllTitle", nil)
+}
+
+// BroadcastProdAllBody says "{name} 是生产环境。确认后，当前标签页里所有可用窗格都会同时收到广播输入。"
+// in the language the app shows.
+func BroadcastProdAllBody(name string) string {
+	return Catalog.Say("broadcastProdAllBody", map[string]any{"name": name})
+}
+
+// BroadcastProdAllBody says "{name} 是生产环境。确认后，当前标签页里所有可用窗格都会同时收到广播输入。"
+// in the language of msgs.
+func (msgs Messages) BroadcastProdAllBody(name string) string {
+	return Catalog.Format(msgs.locale, "broadcastProdAllBody", map[string]any{"name": name})
+}
+
+// BroadcastProdAllConfirm says "全部加入"
+// in the language the app shows.
+func BroadcastProdAllConfirm() string {
+	return Catalog.Say("broadcastProdAllConfirm", nil)
+}
+
+// BroadcastProdAllConfirm says "全部加入"
+// in the language of msgs.
+func (msgs Messages) BroadcastProdAllConfirm() string {
+	return Catalog.Format(msgs.locale, "broadcastProdAllConfirm", nil)
+}
+
+// BroadcastJoinedTab says "已把当前标签页的窗格加入广播"
+// in the language the app shows.
+func BroadcastJoinedTab() string {
+	return Catalog.Say("broadcastJoinedTab", nil)
+}
+
+// BroadcastJoinedTab says "已把当前标签页的窗格加入广播"
+// in the language of msgs.
+func (msgs Messages) BroadcastJoinedTab() string {
+	return Catalog.Format(msgs.locale, "broadcastJoinedTab", nil)
+}
+
+// BroadcastJoined says "已加入广播"
+// in the language the app shows.
+func BroadcastJoined() string {
+	return Catalog.Say("broadcastJoined", nil)
+}
+
+// BroadcastJoined says "已加入广播"
+// in the language of msgs.
+func (msgs Messages) BroadcastJoined() string {
+	return Catalog.Format(msgs.locale, "broadcastJoined", nil)
+}
+
+// DialogChooseLogFolder says "选择会话日志文件夹"
+// in the language the app shows.
+func DialogChooseLogFolder() string {
+	return Catalog.Say("dialogChooseLogFolder", nil)
+}
+
+// DialogChooseLogFolder says "选择会话日志文件夹"
+// in the language of msgs.
+func (msgs Messages) DialogChooseLogFolder() string {
+	return Catalog.Format(msgs.locale, "dialogChooseLogFolder", nil)
+}
+
+// DialogLogHere says "记录到这里"
+// in the language the app shows.
+func DialogLogHere() string {
+	return Catalog.Say("dialogLogHere", nil)
+}
+
+// DialogLogHere says "记录到这里"
+// in the language of msgs.
+func (msgs Messages) DialogLogHere() string {
+	return Catalog.Format(msgs.locale, "dialogLogHere", nil)
+}
+
+// DialogChooseUploadFolder says "选择要上传的文件夹"
+// in the language the app shows.
+func DialogChooseUploadFolder() string {
+	return Catalog.Say("dialogChooseUploadFolder", nil)
+}
+
+// DialogChooseUploadFolder says "选择要上传的文件夹"
+// in the language of msgs.
+func (msgs Messages) DialogChooseUploadFolder() string {
+	return Catalog.Format(msgs.locale, "dialogChooseUploadFolder", nil)
+}
+
+// DialogDownloadFolderTo says "把文件夹下载到"
+// in the language the app shows.
+func DialogDownloadFolderTo() string {
+	return Catalog.Say("dialogDownloadFolderTo", nil)
+}
+
+// DialogDownloadFolderTo says "把文件夹下载到"
+// in the language of msgs.
+func (msgs Messages) DialogDownloadFolderTo() string {
+	return Catalog.Format(msgs.locale, "dialogDownloadFolderTo", nil)
+}
+
+// DialogDownloadHere says "下载到这里"
+// in the language the app shows.
+func DialogDownloadHere() string {
+	return Catalog.Say("dialogDownloadHere", nil)
+}
+
+// DialogDownloadHere says "下载到这里"
+// in the language of msgs.
+func (msgs Messages) DialogDownloadHere() string {
+	return Catalog.Format(msgs.locale, "dialogDownloadHere", nil)
+}
+
+// DialogExportKeyTo says "导出密钥到"
+// in the language the app shows.
+func DialogExportKeyTo() string {
+	return Catalog.Say("dialogExportKeyTo", nil)
+}
+
+// DialogExportKeyTo says "导出密钥到"
+// in the language of msgs.
+func (msgs Messages) DialogExportKeyTo() string {
+	return Catalog.Format(msgs.locale, "dialogExportKeyTo", nil)
+}
+
+// DialogExport says "导出"
+// in the language the app shows.
+func DialogExport() string {
+	return Catalog.Say("dialogExport", nil)
+}
+
+// DialogExport says "导出"
+// in the language of msgs.
+func (msgs Messages) DialogExport() string {
+	return Catalog.Format(msgs.locale, "dialogExport", nil)
+}
+
+// DialogChooseImage says "选择图片附件（PNG / JPEG / WebP）"
+// in the language the app shows.
+func DialogChooseImage() string {
+	return Catalog.Say("dialogChooseImage", nil)
+}
+
+// DialogChooseImage says "选择图片附件（PNG / JPEG / WebP）"
+// in the language of msgs.
+func (msgs Messages) DialogChooseImage() string {
+	return Catalog.Format(msgs.locale, "dialogChooseImage", nil)
+}
+
+// DialogAddImage says "添加图片"
+// in the language the app shows.
+func DialogAddImage() string {
+	return Catalog.Say("dialogAddImage", nil)
+}
+
+// DialogAddImage says "添加图片"
+// in the language of msgs.
+func (msgs Messages) DialogAddImage() string {
+	return Catalog.Format(msgs.locale, "dialogAddImage", nil)
+}
+
+// ZmodemWaitingReceive says "等待接收文件…"
+// in the language the app shows.
+func ZmodemWaitingReceive() string {
+	return Catalog.Say("zmodemWaitingReceive", nil)
+}
+
+// ZmodemWaitingReceive says "等待接收文件…"
+// in the language of msgs.
+func (msgs Messages) ZmodemWaitingReceive() string {
+	return Catalog.Format(msgs.locale, "zmodemWaitingReceive", nil)
+}
+
+// ZmodemWaitingPeer says "等待对端响应…"
+// in the language the app shows.
+func ZmodemWaitingPeer() string {
+	return Catalog.Say("zmodemWaitingPeer", nil)
+}
+
+// ZmodemWaitingPeer says "等待对端响应…"
+// in the language of msgs.
+func (msgs Messages) ZmodemWaitingPeer() string {
+	return Catalog.Format(msgs.locale, "zmodemWaitingPeer", nil)
+}
+
+// FilePermissionDeniedHint says "没有权限（SFTP 以登录用户 {login} 运行，无法写入 {target} 的目录；可用 rz 上传或以 {owner}…"
+// in the language the app shows.
+func FilePermissionDeniedHint(login string, target string, owner string) string {
+	return Catalog.Say("filePermissionDeniedHint", map[string]any{"login": login, "target": target, "owner": owner})
+}
+
+// FilePermissionDeniedHint says "没有权限（SFTP 以登录用户 {login} 运行，无法写入 {target} 的目录；可用 rz 上传或以 {owner}…"
+// in the language of msgs.
+func (msgs Messages) FilePermissionDeniedHint(login string, target string, owner string) string {
+	return Catalog.Format(msgs.locale, "filePermissionDeniedHint", map[string]any{"login": login, "target": target, "owner": owner})
+}
+
+// FolderConfirmMore says "{body}\n\n还有 {count, number} 个文件夹待确认。"
+// in the language the app shows.
+func FolderConfirmMore(body string, count int) string {
+	return Catalog.Say("folderConfirmMore", map[string]any{"body": body, "count": count})
+}
+
+// FolderConfirmMore says "{body}\n\n还有 {count, number} 个文件夹待确认。"
+// in the language of msgs.
+func (msgs Messages) FolderConfirmMore(body string, count int) string {
+	return Catalog.Format(msgs.locale, "folderConfirmMore", map[string]any{"body": body, "count": count})
+}
+
+// FolderChownSkipped says "（但 SFTP 以登录用户 {login} 运行，未能将属主改为 {target}。）"
+// in the language the app shows.
+func FolderChownSkipped(login string, target string) string {
+	return Catalog.Say("folderChownSkipped", map[string]any{"login": login, "target": target})
+}
+
+// FolderChownSkipped says "（但 SFTP 以登录用户 {login} 运行，未能将属主改为 {target}。）"
+// in the language of msgs.
+func (msgs Messages) FolderChownSkipped(login string, target string) string {
+	return Catalog.Format(msgs.locale, "folderChownSkipped", map[string]any{"login": login, "target": target})
+}
+
+// SessionLogWriteFailed says "没法写入会话日志"
+// in the language the app shows.
+func SessionLogWriteFailed() string {
+	return Catalog.Say("sessionLogWriteFailed", nil)
+}
+
+// SessionLogWriteFailed says "没法写入会话日志"
+// in the language of msgs.
+func (msgs Messages) SessionLogWriteFailed() string {
+	return Catalog.Format(msgs.locale, "sessionLogWriteFailed", nil)
+}
+
+// SessionLogCheckFolder says "请检查日志文件夹是否还在，然后在设置里重新选择。"
+// in the language the app shows.
+func SessionLogCheckFolder() string {
+	return Catalog.Say("sessionLogCheckFolder", nil)
+}
+
+// SessionLogCheckFolder says "请检查日志文件夹是否还在，然后在设置里重新选择。"
+// in the language of msgs.
+func (msgs Messages) SessionLogCheckFolder() string {
+	return Catalog.Format(msgs.locale, "sessionLogCheckFolder", nil)
+}
+
+// SessionLogSaveFailed says "没能保存会话日志设置。"
+// in the language the app shows.
+func SessionLogSaveFailed() string {
+	return Catalog.Say("sessionLogSaveFailed", nil)
+}
+
+// SessionLogSaveFailed says "没能保存会话日志设置。"
+// in the language of msgs.
+func (msgs Messages) SessionLogSaveFailed() string {
+	return Catalog.Format(msgs.locale, "sessionLogSaveFailed", nil)
+}
+
+// SessionLogChooseFailed says "没能选择日志文件夹"
+// in the language the app shows.
+func SessionLogChooseFailed() string {
+	return Catalog.Say("sessionLogChooseFailed", nil)
+}
+
+// SessionLogChooseFailed says "没能选择日志文件夹"
+// in the language of msgs.
+func (msgs Messages) SessionLogChooseFailed() string {
+	return Catalog.Format(msgs.locale, "sessionLogChooseFailed", nil)
+}
+
+// SessionLogTryLater says "可以稍后再试一次。"
+// in the language the app shows.
+func SessionLogTryLater() string {
+	return Catalog.Say("sessionLogTryLater", nil)
+}
+
+// SessionLogTryLater says "可以稍后再试一次。"
+// in the language of msgs.
+func (msgs Messages) SessionLogTryLater() string {
+	return Catalog.Format(msgs.locale, "sessionLogTryLater", nil)
+}
+
+// SessionLogNotFolder says "选中的不是文件夹"
+// in the language the app shows.
+func SessionLogNotFolder() string {
+	return Catalog.Say("sessionLogNotFolder", nil)
+}
+
+// SessionLogNotFolder says "选中的不是文件夹"
+// in the language of msgs.
+func (msgs Messages) SessionLogNotFolder() string {
+	return Catalog.Format(msgs.locale, "sessionLogNotFolder", nil)
+}
+
+// SessionLogPickFolderAgain says "请重新选择一个用来存放日志的文件夹。"
+// in the language the app shows.
+func SessionLogPickFolderAgain() string {
+	return Catalog.Say("sessionLogPickFolderAgain", nil)
+}
+
+// SessionLogPickFolderAgain says "请重新选择一个用来存放日志的文件夹。"
+// in the language of msgs.
+func (msgs Messages) SessionLogPickFolderAgain() string {
+	return Catalog.Format(msgs.locale, "sessionLogPickFolderAgain", nil)
+}
+
+// SessionLogFolderChosen says "已选择日志文件夹"
+// in the language the app shows.
+func SessionLogFolderChosen() string {
+	return Catalog.Say("sessionLogFolderChosen", nil)
+}
+
+// SessionLogFolderChosen says "已选择日志文件夹"
+// in the language of msgs.
+func (msgs Messages) SessionLogFolderChosen() string {
+	return Catalog.Format(msgs.locale, "sessionLogFolderChosen", nil)
+}
+
+// HostOrderUpdated says "已调整主机顺序"
+// in the language the app shows.
+func HostOrderUpdated() string {
+	return Catalog.Say("hostOrderUpdated", nil)
+}
+
+// HostOrderUpdated says "已调整主机顺序"
+// in the language of msgs.
+func (msgs Messages) HostOrderUpdated() string {
+	return Catalog.Format(msgs.locale, "hostOrderUpdated", nil)
+}
+
+// HostMovedToGroup says "已移动主机到「{group}」"
+// in the language the app shows.
+func HostMovedToGroup(group string) string {
+	return Catalog.Say("hostMovedToGroup", map[string]any{"group": group})
+}
+
+// HostMovedToGroup says "已移动主机到「{group}」"
+// in the language of msgs.
+func (msgs Messages) HostMovedToGroup(group string) string {
+	return Catalog.Format(msgs.locale, "hostMovedToGroup", map[string]any{"group": group})
+}
+
+// HostUndo says "撤销"
+// in the language the app shows.
+func HostUndo() string {
+	return Catalog.Say("hostUndo", nil)
+}
+
+// HostUndo says "撤销"
+// in the language of msgs.
+func (msgs Messages) HostUndo() string {
+	return Catalog.Format(msgs.locale, "hostUndo", nil)
+}
+
+// HostUndoUnavailable says "分组或顺序已变化，无法撤销上次移动"
+// in the language the app shows.
+func HostUndoUnavailable() string {
+	return Catalog.Say("hostUndoUnavailable", nil)
+}
+
+// HostUndoUnavailable says "分组或顺序已变化，无法撤销上次移动"
+// in the language of msgs.
+func (msgs Messages) HostUndoUnavailable() string {
+	return Catalog.Format(msgs.locale, "hostUndoUnavailable", nil)
+}
+
+// HostUndoFailed says "撤销主机移动失败："
+// in the language the app shows.
+func HostUndoFailed() string {
+	return Catalog.Say("hostUndoFailed", nil)
+}
+
+// HostUndoFailed says "撤销主机移动失败："
+// in the language of msgs.
+func (msgs Messages) HostUndoFailed() string {
+	return Catalog.Format(msgs.locale, "hostUndoFailed", nil)
+}
+
+// GroupSaveFailed says "保存分组列表失败："
+// in the language the app shows.
+func GroupSaveFailed() string {
+	return Catalog.Say("groupSaveFailed", nil)
+}
+
+// GroupSaveFailed says "保存分组列表失败："
+// in the language of msgs.
+func (msgs Messages) GroupSaveFailed() string {
+	return Catalog.Format(msgs.locale, "groupSaveFailed", nil)
+}
+
+// GroupNameRequired says "请填写分组名称"
+// in the language the app shows.
+func GroupNameRequired() string {
+	return Catalog.Say("groupNameRequired", nil)
+}
+
+// GroupNameRequired says "请填写分组名称"
+// in the language of msgs.
+func (msgs Messages) GroupNameRequired() string {
+	return Catalog.Format(msgs.locale, "groupNameRequired", nil)
+}
+
+// GroupNameExists says "分组名称已存在，请换一个名称"
+// in the language the app shows.
+func GroupNameExists() string {
+	return Catalog.Say("groupNameExists", nil)
+}
+
+// GroupNameExists says "分组名称已存在，请换一个名称"
+// in the language of msgs.
+func (msgs Messages) GroupNameExists() string {
+	return Catalog.Format(msgs.locale, "groupNameExists", nil)
+}
+
+// DragCannotFile says "无法拖出这个文件"
+// in the language the app shows.
+func DragCannotFile() string {
+	return Catalog.Say("dragCannotFile", nil)
+}
+
+// DragCannotFile says "无法拖出这个文件"
+// in the language of msgs.
+func (msgs Messages) DragCannotFile() string {
+	return Catalog.Format(msgs.locale, "dragCannotFile", nil)
+}
+
+// DragStillDownloading says "{name} 还在下载"
+// in the language the app shows.
+func DragStillDownloading(name string) string {
+	return Catalog.Say("dragStillDownloading", map[string]any{"name": name})
+}
+
+// DragStillDownloading says "{name} 还在下载"
+// in the language of msgs.
+func (msgs Messages) DragStillDownloading(name string) string {
+	return Catalog.Format(msgs.locale, "dragStillDownloading", map[string]any{"name": name})
+}
+
+// DragRetryAfterDone says "完成后再拖一次，就可以拖到桌面。"
+// in the language the app shows.
+func DragRetryAfterDone() string {
+	return Catalog.Say("dragRetryAfterDone", nil)
+}
+
+// DragRetryAfterDone says "完成后再拖一次，就可以拖到桌面。"
+// in the language of msgs.
+func (msgs Messages) DragRetryAfterDone() string {
+	return Catalog.Format(msgs.locale, "dragRetryAfterDone", nil)
+}
+
+// DragPrepareFailed says "无法准备拖出 {name}"
+// in the language the app shows.
+func DragPrepareFailed(name string) string {
+	return Catalog.Say("dragPrepareFailed", map[string]any{"name": name})
+}
+
+// DragPrepareFailed says "无法准备拖出 {name}"
+// in the language of msgs.
+func (msgs Messages) DragPrepareFailed(name string) string {
+	return Catalog.Format(msgs.locale, "dragPrepareFailed", map[string]any{"name": name})
+}
+
+// DragCreateTempFailed says "没能创建临时文件夹。"
+// in the language the app shows.
+func DragCreateTempFailed() string {
+	return Catalog.Say("dragCreateTempFailed", nil)
+}
+
+// DragCreateTempFailed says "没能创建临时文件夹。"
+// in the language of msgs.
+func (msgs Messages) DragCreateTempFailed() string {
+	return Catalog.Format(msgs.locale, "dragCreateTempFailed", nil)
+}
+
+// DragDownloading says "正在下载 {name}"
+// in the language the app shows.
+func DragDownloading(name string) string {
+	return Catalog.Say("dragDownloading", map[string]any{"name": name})
+}
+
+// DragDownloading says "正在下载 {name}"
+// in the language of msgs.
+func (msgs Messages) DragDownloading(name string) string {
+	return Catalog.Format(msgs.locale, "dragDownloading", map[string]any{"name": name})
+}
+
+// DragRetryAfterDownload says "下载完成后再拖一次，就能拖到桌面。"
+// in the language the app shows.
+func DragRetryAfterDownload() string {
+	return Catalog.Say("dragRetryAfterDownload", nil)
+}
+
+// DragRetryAfterDownload says "下载完成后再拖一次，就能拖到桌面。"
+// in the language of msgs.
+func (msgs Messages) DragRetryAfterDownload() string {
+	return Catalog.Format(msgs.locale, "dragRetryAfterDownload", nil)
+}
+
+// DragFailedNamed says "没法拖出 {name}"
+// in the language the app shows.
+func DragFailedNamed(name string) string {
+	return Catalog.Say("dragFailedNamed", map[string]any{"name": name})
+}
+
+// DragFailedNamed says "没法拖出 {name}"
+// in the language of msgs.
+func (msgs Messages) DragFailedNamed(name string) string {
+	return Catalog.Format(msgs.locale, "dragFailedNamed", map[string]any{"name": name})
+}
+
+// DragAgainToDesktop says "再拖一次，就可以拖到桌面。"
+// in the language the app shows.
+func DragAgainToDesktop() string {
+	return Catalog.Say("dragAgainToDesktop", nil)
+}
+
+// DragAgainToDesktop says "再拖一次，就可以拖到桌面。"
+// in the language of msgs.
+func (msgs Messages) DragAgainToDesktop() string {
+	return Catalog.Format(msgs.locale, "dragAgainToDesktop", nil)
+}
+
+// DragSkippedSpecial says "跳过了 {count, number} 个符号链接或特殊文件。{rest}"
+// in the language the app shows.
+func DragSkippedSpecial(count int, rest string) string {
+	return Catalog.Say("dragSkippedSpecial", map[string]any{"count": count, "rest": rest})
+}
+
+// DragSkippedSpecial says "跳过了 {count, number} 个符号链接或特殊文件。{rest}"
+// in the language of msgs.
+func (msgs Messages) DragSkippedSpecial(count int, rest string) string {
+	return Catalog.Format(msgs.locale, "dragSkippedSpecial", map[string]any{"count": count, "rest": rest})
+}
+
+// DragReady says "{name} 可以拖出了"
+// in the language the app shows.
+func DragReady(name string) string {
+	return Catalog.Say("dragReady", map[string]any{"name": name})
+}
+
+// DragReady says "{name} 可以拖出了"
+// in the language of msgs.
+func (msgs Messages) DragReady(name string) string {
+	return Catalog.Format(msgs.locale, "dragReady", map[string]any{"name": name})
+}
+
+// DualHomeUnreadable says "读不到本机的主目录。"
+// in the language the app shows.
+func DualHomeUnreadable() string {
+	return Catalog.Say("dualHomeUnreadable", nil)
+}
+
+// DualHomeUnreadable says "读不到本机的主目录。"
+// in the language of msgs.
+func (msgs Messages) DualHomeUnreadable() string {
+	return Catalog.Format(msgs.locale, "dualHomeUnreadable", nil)
+}
+
+// DualLocalDirUnreadable says "读不到本地目录 {name}。"
+// in the language the app shows.
+func DualLocalDirUnreadable(name string) string {
+	return Catalog.Say("dualLocalDirUnreadable", map[string]any{"name": name})
+}
+
+// DualLocalDirUnreadable says "读不到本地目录 {name}。"
+// in the language of msgs.
+func (msgs Messages) DualLocalDirUnreadable(name string) string {
+	return Catalog.Format(msgs.locale, "dualLocalDirUnreadable", map[string]any{"name": name})
+}
+
+// DualDownloadFileFailed says "无法下载这个文件"
+// in the language the app shows.
+func DualDownloadFileFailed() string {
+	return Catalog.Say("dualDownloadFileFailed", nil)
+}
+
+// DualDownloadFileFailed says "无法下载这个文件"
+// in the language of msgs.
+func (msgs Messages) DualDownloadFileFailed() string {
+	return Catalog.Format(msgs.locale, "dualDownloadFileFailed", nil)
+}
+
+// DualNotDownloaded says "没有下载 {name}"
+// in the language the app shows.
+func DualNotDownloaded(name string) string {
+	return Catalog.Say("dualNotDownloaded", map[string]any{"name": name})
+}
+
+// DualNotDownloaded says "没有下载 {name}"
+// in the language of msgs.
+func (msgs Messages) DualNotDownloaded(name string) string {
+	return Catalog.Format(msgs.locale, "dualNotDownloaded", map[string]any{"name": name})
+}
+
+// DualLocalNameExists says "本地已经有同名的文件或文件夹，请先把原来的移走。"
+// in the language the app shows.
+func DualLocalNameExists() string {
+	return Catalog.Say("dualLocalNameExists", nil)
+}
+
+// DualLocalNameExists says "本地已经有同名的文件或文件夹，请先把原来的移走。"
+// in the language of msgs.
+func (msgs Messages) DualLocalNameExists() string {
+	return Catalog.Format(msgs.locale, "dualLocalNameExists", nil)
+}
+
+// DualSaveBookmarkFailed says "保存目录书签失败"
+// in the language the app shows.
+func DualSaveBookmarkFailed() string {
+	return Catalog.Say("dualSaveBookmarkFailed", nil)
+}
+
+// DualSaveBookmarkFailed says "保存目录书签失败"
+// in the language of msgs.
+func (msgs Messages) DualSaveBookmarkFailed() string {
+	return Catalog.Format(msgs.locale, "dualSaveBookmarkFailed", nil)
+}
+
+// DualDeleteBookmarkFailed says "删除目录书签失败"
+// in the language the app shows.
+func DualDeleteBookmarkFailed() string {
+	return Catalog.Say("dualDeleteBookmarkFailed", nil)
+}
+
+// DualDeleteBookmarkFailed says "删除目录书签失败"
+// in the language of msgs.
+func (msgs Messages) DualDeleteBookmarkFailed() string {
+	return Catalog.Format(msgs.locale, "dualDeleteBookmarkFailed", nil)
+}
+
+// DualFilterLocal says "筛选本地文件"
+// in the language the app shows.
+func DualFilterLocal() string {
+	return Catalog.Say("dualFilterLocal", nil)
+}
+
+// DualFilterLocal says "筛选本地文件"
+// in the language of msgs.
+func (msgs Messages) DualFilterLocal() string {
+	return Catalog.Format(msgs.locale, "dualFilterLocal", nil)
+}
+
+// DualClearLocalFilter says "清除本地筛选"
+// in the language the app shows.
+func DualClearLocalFilter() string {
+	return Catalog.Say("dualClearLocalFilter", nil)
+}
+
+// DualClearLocalFilter says "清除本地筛选"
+// in the language of msgs.
+func (msgs Messages) DualClearLocalFilter() string {
+	return Catalog.Format(msgs.locale, "dualClearLocalFilter", nil)
+}
+
+// DualLocalHiddenFiles says "本地隐藏文件"
+// in the language the app shows.
+func DualLocalHiddenFiles() string {
+	return Catalog.Say("dualLocalHiddenFiles", nil)
+}
+
+// DualLocalHiddenFiles says "本地隐藏文件"
+// in the language of msgs.
+func (msgs Messages) DualLocalHiddenFiles() string {
+	return Catalog.Format(msgs.locale, "dualLocalHiddenFiles", nil)
+}
+
+// DualLocalSort says "本地排序方式"
+// in the language the app shows.
+func DualLocalSort() string {
+	return Catalog.Say("dualLocalSort", nil)
+}
+
+// DualLocalSort says "本地排序方式"
+// in the language of msgs.
+func (msgs Messages) DualLocalSort() string {
+	return Catalog.Format(msgs.locale, "dualLocalSort", nil)
+}
+
+// DualRetry says "重试"
+// in the language the app shows.
+func DualRetry() string {
+	return Catalog.Say("dualRetry", nil)
+}
+
+// DualRetry says "重试"
+// in the language of msgs.
+func (msgs Messages) DualRetry() string {
+	return Catalog.Format(msgs.locale, "dualRetry", nil)
+}
+
+// DualHiddenDotfiles says "已隐藏 {count, number} 个以 . 开头的项目"
+// in the language the app shows.
+func DualHiddenDotfiles(count int) string {
+	return Catalog.Say("dualHiddenDotfiles", map[string]any{"count": count})
+}
+
+// DualHiddenDotfiles says "已隐藏 {count, number} 个以 . 开头的项目"
+// in the language of msgs.
+func (msgs Messages) DualHiddenDotfiles(count int) string {
+	return Catalog.Format(msgs.locale, "dualHiddenDotfiles", map[string]any{"count": count})
+}
+
+// DualShowHidden says "显示隐藏文件"
+// in the language the app shows.
+func DualShowHidden() string {
+	return Catalog.Say("dualShowHidden", nil)
+}
+
+// DualShowHidden says "显示隐藏文件"
+// in the language of msgs.
+func (msgs Messages) DualShowHidden() string {
+	return Catalog.Format(msgs.locale, "dualShowHidden", nil)
+}
+
+// DualClearFilter says "清除筛选"
+// in the language the app shows.
+func DualClearFilter() string {
+	return Catalog.Say("dualClearFilter", nil)
+}
+
+// DualClearFilter says "清除筛选"
+// in the language of msgs.
+func (msgs Messages) DualClearFilter() string {
+	return Catalog.Format(msgs.locale, "dualClearFilter", nil)
+}
+
+// DualLocalItemLabel says "本地 {name}"
+// in the language the app shows.
+func DualLocalItemLabel(name string) string {
+	return Catalog.Say("dualLocalItemLabel", map[string]any{"name": name})
+}
+
+// DualLocalItemLabel says "本地 {name}"
+// in the language of msgs.
+func (msgs Messages) DualLocalItemLabel(name string) string {
+	return Catalog.Format(msgs.locale, "dualLocalItemLabel", map[string]any{"name": name})
+}
+
+// DualMoreLocalActions says "更多本地操作 {name}"
+// in the language the app shows.
+func DualMoreLocalActions(name string) string {
+	return Catalog.Say("dualMoreLocalActions", map[string]any{"name": name})
+}
+
+// DualMoreLocalActions says "更多本地操作 {name}"
+// in the language of msgs.
+func (msgs Messages) DualMoreLocalActions(name string) string {
+	return Catalog.Format(msgs.locale, "dualMoreLocalActions", map[string]any{"name": name})
+}
+
+// DualRemoteBookmarks says "远程目录书签"
+// in the language the app shows.
+func DualRemoteBookmarks() string {
+	return Catalog.Say("dualRemoteBookmarks", nil)
+}
+
+// DualRemoteBookmarks says "远程目录书签"
+// in the language of msgs.
+func (msgs Messages) DualRemoteBookmarks() string {
+	return Catalog.Format(msgs.locale, "dualRemoteBookmarks", nil)
+}
+
+// DualBookmarkDir says "收藏当前目录"
+// in the language the app shows.
+func DualBookmarkDir() string {
+	return Catalog.Say("dualBookmarkDir", nil)
+}
+
+// DualBookmarkDir says "收藏当前目录"
+// in the language of msgs.
+func (msgs Messages) DualBookmarkDir() string {
+	return Catalog.Format(msgs.locale, "dualBookmarkDir", nil)
+}
+
+// DualUnbookmarkDir says "取消收藏当前目录"
+// in the language the app shows.
+func DualUnbookmarkDir() string {
+	return Catalog.Say("dualUnbookmarkDir", nil)
+}
+
+// DualUnbookmarkDir says "取消收藏当前目录"
+// in the language of msgs.
+func (msgs Messages) DualUnbookmarkDir() string {
+	return Catalog.Format(msgs.locale, "dualUnbookmarkDir", nil)
+}
+
+// DualDeleteBookmark says "删除书签"
+// in the language the app shows.
+func DualDeleteBookmark() string {
+	return Catalog.Say("dualDeleteBookmark", nil)
+}
+
+// DualDeleteBookmark says "删除书签"
+// in the language of msgs.
+func (msgs Messages) DualDeleteBookmark() string {
+	return Catalog.Format(msgs.locale, "dualDeleteBookmark", nil)
+}
+
+// DualFilterRemote says "筛选远程文件"
+// in the language the app shows.
+func DualFilterRemote() string {
+	return Catalog.Say("dualFilterRemote", nil)
+}
+
+// DualFilterRemote says "筛选远程文件"
+// in the language of msgs.
+func (msgs Messages) DualFilterRemote() string {
+	return Catalog.Format(msgs.locale, "dualFilterRemote", nil)
+}
+
+// DualClearRemoteFilter says "清除远程筛选"
+// in the language the app shows.
+func DualClearRemoteFilter() string {
+	return Catalog.Say("dualClearRemoteFilter", nil)
+}
+
+// DualClearRemoteFilter says "清除远程筛选"
+// in the language of msgs.
+func (msgs Messages) DualClearRemoteFilter() string {
+	return Catalog.Format(msgs.locale, "dualClearRemoteFilter", nil)
+}
+
+// DualRemoteHiddenFiles says "远程隐藏文件"
+// in the language the app shows.
+func DualRemoteHiddenFiles() string {
+	return Catalog.Say("dualRemoteHiddenFiles", nil)
+}
+
+// DualRemoteHiddenFiles says "远程隐藏文件"
+// in the language of msgs.
+func (msgs Messages) DualRemoteHiddenFiles() string {
+	return Catalog.Format(msgs.locale, "dualRemoteHiddenFiles", nil)
+}
+
+// DualRemoteSort says "远程排序方式"
+// in the language the app shows.
+func DualRemoteSort() string {
+	return Catalog.Say("dualRemoteSort", nil)
+}
+
+// DualRemoteSort says "远程排序方式"
+// in the language of msgs.
+func (msgs Messages) DualRemoteSort() string {
+	return Catalog.Format(msgs.locale, "dualRemoteSort", nil)
+}
+
+// DualScanningFolder says "正在扫描文件夹"
+// in the language the app shows.
+func DualScanningFolder() string {
+	return Catalog.Say("dualScanningFolder", nil)
+}
+
+// DualScanningFolder says "正在扫描文件夹"
+// in the language of msgs.
+func (msgs Messages) DualScanningFolder() string {
+	return Catalog.Format(msgs.locale, "dualScanningFolder", nil)
+}
+
+// DualScanningFolderEllipsis says "正在扫描文件夹…"
+// in the language the app shows.
+func DualScanningFolderEllipsis() string {
+	return Catalog.Say("dualScanningFolderEllipsis", nil)
+}
+
+// DualScanningFolderEllipsis says "正在扫描文件夹…"
+// in the language of msgs.
+func (msgs Messages) DualScanningFolderEllipsis() string {
+	return Catalog.Format(msgs.locale, "dualScanningFolderEllipsis", nil)
+}
+
+// FileChooserOpenFailed says "无法打开文件夹选择框"
+// in the language the app shows.
+func FileChooserOpenFailed() string {
+	return Catalog.Say("fileChooserOpenFailed", nil)
+}
+
+// FileChooserOpenFailed says "无法打开文件夹选择框"
+// in the language of msgs.
+func (msgs Messages) FileChooserOpenFailed() string {
+	return Catalog.Format(msgs.locale, "fileChooserOpenFailed", nil)
+}
+
+// FileChooserUnavailable says "这个版本没有接上文件夹选择。"
+// in the language the app shows.
+func FileChooserUnavailable() string {
+	return Catalog.Say("fileChooserUnavailable", nil)
+}
+
+// FileChooserUnavailable says "这个版本没有接上文件夹选择。"
+// in the language of msgs.
+func (msgs Messages) FileChooserUnavailable() string {
+	return Catalog.Format(msgs.locale, "fileChooserUnavailable", nil)
+}
+
+// FileChooseFolderPrompt says "请选择一个文件夹"
+// in the language the app shows.
+func FileChooseFolderPrompt() string {
+	return Catalog.Say("fileChooseFolderPrompt", nil)
+}
+
+// FileChooseFolderPrompt says "请选择一个文件夹"
+// in the language of msgs.
+func (msgs Messages) FileChooseFolderPrompt() string {
+	return Catalog.Format(msgs.locale, "fileChooseFolderPrompt", nil)
+}
+
+// FileDownloadFolderFailed says "无法下载这个文件夹"
+// in the language the app shows.
+func FileDownloadFolderFailed() string {
+	return Catalog.Say("fileDownloadFolderFailed", nil)
+}
+
+// FileDownloadFolderFailed says "无法下载这个文件夹"
+// in the language of msgs.
+func (msgs Messages) FileDownloadFolderFailed() string {
+	return Catalog.Format(msgs.locale, "fileDownloadFolderFailed", nil)
+}
+
+// FileCanceled says "已取消"
+// in the language the app shows.
+func FileCanceled() string {
+	return Catalog.Say("fileCanceled", nil)
+}
+
+// FileCanceled says "已取消"
+// in the language of msgs.
+func (msgs Messages) FileCanceled() string {
+	return Catalog.Format(msgs.locale, "fileCanceled", nil)
+}
+
+// FileDownloadFolderCanceled says "已取消下载文件夹 {name}"
+// in the language the app shows.
+func FileDownloadFolderCanceled(name string) string {
+	return Catalog.Say("fileDownloadFolderCanceled", map[string]any{"name": name})
+}
+
+// FileDownloadFolderCanceled says "已取消下载文件夹 {name}"
+// in the language of msgs.
+func (msgs Messages) FileDownloadFolderCanceled(name string) string {
+	return Catalog.Format(msgs.locale, "fileDownloadFolderCanceled", map[string]any{"name": name})
+}
+
+// FileDownloadFolderPartial says "已下完的 {count, number} 个文件留在本地。"
+// in the language the app shows.
+func FileDownloadFolderPartial(count int) string {
+	return Catalog.Say("fileDownloadFolderPartial", map[string]any{"count": count})
+}
+
+// FileDownloadFolderPartial says "已下完的 {count, number} 个文件留在本地。"
+// in the language of msgs.
+func (msgs Messages) FileDownloadFolderPartial(count int) string {
+	return Catalog.Format(msgs.locale, "fileDownloadFolderPartial", map[string]any{"count": count})
+}
+
+// FileLocalSameName says "本地已经有同名的文件或文件夹"
+// in the language the app shows.
+func FileLocalSameName() string {
+	return Catalog.Say("fileLocalSameName", nil)
+}
+
+// FileLocalSameName says "本地已经有同名的文件或文件夹"
+// in the language of msgs.
+func (msgs Messages) FileLocalSameName() string {
+	return Catalog.Format(msgs.locale, "fileLocalSameName", nil)
+}
+
+// FileDownloadFolderNotDone says "没有下载文件夹 {name}"
+// in the language the app shows.
+func FileDownloadFolderNotDone(name string) string {
+	return Catalog.Say("fileDownloadFolderNotDone", map[string]any{"name": name})
+}
+
+// FileDownloadFolderNotDone says "没有下载文件夹 {name}"
+// in the language of msgs.
+func (msgs Messages) FileDownloadFolderNotDone(name string) string {
+	return Catalog.Format(msgs.locale, "fileDownloadFolderNotDone", map[string]any{"name": name})
+}
+
+// FileLocalSameNameMove says "本地已经有同名的文件或文件夹，请换一个位置，或先把原来的移走。"
+// in the language the app shows.
+func FileLocalSameNameMove() string {
+	return Catalog.Say("fileLocalSameNameMove", nil)
+}
+
+// FileLocalSameNameMove says "本地已经有同名的文件或文件夹，请换一个位置，或先把原来的移走。"
+// in the language of msgs.
+func (msgs Messages) FileLocalSameNameMove() string {
+	return Catalog.Format(msgs.locale, "fileLocalSameNameMove", nil)
+}
+
+// FileDownloadFolderFailedNamed says "下载文件夹 {name} 失败"
+// in the language the app shows.
+func FileDownloadFolderFailedNamed(name string) string {
+	return Catalog.Say("fileDownloadFolderFailedNamed", map[string]any{"name": name})
+}
+
+// FileDownloadFolderFailedNamed says "下载文件夹 {name} 失败"
+// in the language of msgs.
+func (msgs Messages) FileDownloadFolderFailedNamed(name string) string {
+	return Catalog.Format(msgs.locale, "fileDownloadFolderFailedNamed", map[string]any{"name": name})
+}
+
+// FileCountDone says "{count, number} 个文件"
+// in the language the app shows.
+func FileCountDone(count int) string {
+	return Catalog.Say("fileCountDone", map[string]any{"count": count})
+}
+
+// FileCountDone says "{count, number} 个文件"
+// in the language of msgs.
+func (msgs Messages) FileCountDone(count int) string {
+	return Catalog.Format(msgs.locale, "fileCountDone", map[string]any{"count": count})
+}
+
+// FileSkippedSpecialSuffix says "，跳过了 {count, number} 个符号链接或特殊文件"
+// in the language the app shows.
+func FileSkippedSpecialSuffix(count int) string {
+	return Catalog.Say("fileSkippedSpecialSuffix", map[string]any{"count": count})
+}
+
+// FileSkippedSpecialSuffix says "，跳过了 {count, number} 个符号链接或特殊文件"
+// in the language of msgs.
+func (msgs Messages) FileSkippedSpecialSuffix(count int) string {
+	return Catalog.Format(msgs.locale, "fileSkippedSpecialSuffix", map[string]any{"count": count})
+}
+
+// FileDownloadedFolder says "已下载文件夹 {name}"
+// in the language the app shows.
+func FileDownloadedFolder(name string) string {
+	return Catalog.Say("fileDownloadedFolder", map[string]any{"name": name})
+}
+
+// FileDownloadedFolder says "已下载文件夹 {name}"
+// in the language of msgs.
+func (msgs Messages) FileDownloadedFolder(name string) string {
+	return Catalog.Format(msgs.locale, "fileDownloadedFolder", map[string]any{"name": name})
+}
+
+// FileConfirmMoreSameName says "{body}\n\n还有 {count, number} 个同名文件待确认。"
+// in the language the app shows.
+func FileConfirmMoreSameName(body string, count int) string {
+	return Catalog.Say("fileConfirmMoreSameName", map[string]any{"body": body, "count": count})
+}
+
+// FileConfirmMoreSameName says "{body}\n\n还有 {count, number} 个同名文件待确认。"
+// in the language of msgs.
+func (msgs Messages) FileConfirmMoreSameName(body string, count int) string {
+	return Catalog.Format(msgs.locale, "fileConfirmMoreSameName", map[string]any{"body": body, "count": count})
+}
+
+// FileLocalAppearedDuringDownload says "下载期间本地出现了同名的文件或文件夹，没有覆盖它，请先把原来的移走。"
+// in the language the app shows.
+func FileLocalAppearedDuringDownload() string {
+	return Catalog.Say("fileLocalAppearedDuringDownload", nil)
+}
+
+// FileLocalAppearedDuringDownload says "下载期间本地出现了同名的文件或文件夹，没有覆盖它，请先把原来的移走。"
+// in the language of msgs.
+func (msgs Messages) FileLocalAppearedDuringDownload() string {
+	return Catalog.Format(msgs.locale, "fileLocalAppearedDuringDownload", nil)
+}
+
+// FileUploadedChownSkipped says "已写入目标目录，但 SFTP 以登录用户 {login} 运行，未能将属主改为 {target}。"
+// in the language the app shows.
+func FileUploadedChownSkipped(login string, target string) string {
+	return Catalog.Say("fileUploadedChownSkipped", map[string]any{"login": login, "target": target})
+}
+
+// FileUploadedChownSkipped says "已写入目标目录，但 SFTP 以登录用户 {login} 运行，未能将属主改为 {target}。"
+// in the language of msgs.
+func (msgs Messages) FileUploadedChownSkipped(login string, target string) string {
+	return Catalog.Format(msgs.locale, "fileUploadedChownSkipped", map[string]any{"login": login, "target": target})
+}
+
+// FileLocalFolderExists says "本地已经有同名的文件夹，请先把原来的移走。"
+// in the language the app shows.
+func FileLocalFolderExists() string {
+	return Catalog.Say("fileLocalFolderExists", nil)
+}
+
+// FileLocalFolderExists says "本地已经有同名的文件夹，请先把原来的移走。"
+// in the language of msgs.
+func (msgs Messages) FileLocalFolderExists() string {
+	return Catalog.Format(msgs.locale, "fileLocalFolderExists", nil)
+}
+
+// FileTargetNameExists says "目标名称已存在"
+// in the language the app shows.
+func FileTargetNameExists() string {
+	return Catalog.Say("fileTargetNameExists", nil)
+}
+
+// FileTargetNameExists says "目标名称已存在"
+// in the language of msgs.
+func (msgs Messages) FileTargetNameExists() string {
+	return Catalog.Format(msgs.locale, "fileTargetNameExists", nil)
+}
+
+// FileCannotRemoveRoot says "无法删除根目录或相对保留路径"
+// in the language the app shows.
+func FileCannotRemoveRoot() string {
+	return Catalog.Say("fileCannotRemoveRoot", nil)
+}
+
+// FileCannotRemoveRoot says "无法删除根目录或相对保留路径"
+// in the language of msgs.
+func (msgs Messages) FileCannotRemoveRoot() string {
+	return Catalog.Format(msgs.locale, "fileCannotRemoveRoot", nil)
+}
+
+// FileInvalidRemoteUser says "无效的远程用户名: {user}"
+// in the language the app shows.
+func FileInvalidRemoteUser(user string) string {
+	return Catalog.Say("fileInvalidRemoteUser", map[string]any{"user": user})
+}
+
+// FileInvalidRemoteUser says "无效的远程用户名: {user}"
+// in the language of msgs.
+func (msgs Messages) FileInvalidRemoteUser(user string) string {
+	return Catalog.Format(msgs.locale, "fileInvalidRemoteUser", map[string]any{"user": user})
+}
+
+// FileCannotResolveHome says "无法确定用户 {user} 的主目录"
+// in the language the app shows.
+func FileCannotResolveHome(user string) string {
+	return Catalog.Say("fileCannotResolveHome", map[string]any{"user": user})
+}
+
+// FileCannotResolveHome says "无法确定用户 {user} 的主目录"
+// in the language of msgs.
+func (msgs Messages) FileCannotResolveHome(user string) string {
+	return Catalog.Format(msgs.locale, "fileCannotResolveHome", map[string]any{"user": user})
+}
+
+// FileCannotResolveHomeUpload says "无法确定用户 {user} 的主目录，请先切换到绝对路径后再上传"
+// in the language the app shows.
+func FileCannotResolveHomeUpload(user string) string {
+	return Catalog.Say("fileCannotResolveHomeUpload", map[string]any{"user": user})
+}
+
+// FileCannotResolveHomeUpload says "无法确定用户 {user} 的主目录，请先切换到绝对路径后再上传"
+// in the language of msgs.
+func (msgs Messages) FileCannotResolveHomeUpload(user string) string {
+	return Catalog.Format(msgs.locale, "fileCannotResolveHomeUpload", map[string]any{"user": user})
+}
+
+// SnippetVarRequired says "请先填写变量 {name}。"
+// in the language the app shows.
+func SnippetVarRequired(name string) string {
+	return Catalog.Say("snippetVarRequired", map[string]any{"name": name})
+}
+
+// SnippetVarRequired says "请先填写变量 {name}。"
+// in the language of msgs.
+func (msgs Messages) SnippetVarRequired(name string) string {
+	return Catalog.Format(msgs.locale, "snippetVarRequired", map[string]any{"name": name})
+}
+
+// SnippetNameRequired says "请填写名称。"
+// in the language the app shows.
+func SnippetNameRequired() string {
+	return Catalog.Say("snippetNameRequired", nil)
+}
+
+// SnippetNameRequired says "请填写名称。"
+// in the language of msgs.
+func (msgs Messages) SnippetNameRequired() string {
+	return Catalog.Format(msgs.locale, "snippetNameRequired", nil)
+}
+
+// SnippetBodyRequired says "请填写要发送的内容。"
+// in the language the app shows.
+func SnippetBodyRequired() string {
+	return Catalog.Say("snippetBodyRequired", nil)
+}
+
+// SnippetBodyRequired says "请填写要发送的内容。"
+// in the language of msgs.
+func (msgs Messages) SnippetBodyRequired() string {
+	return Catalog.Format(msgs.locale, "snippetBodyRequired", nil)
+}
+
+// SnippetNameTaken says "已经有一个叫 {name} 的代码片段，请换一个名称。"
+// in the language the app shows.
+func SnippetNameTaken(name string) string {
+	return Catalog.Say("snippetNameTaken", map[string]any{"name": name})
+}
+
+// SnippetNameTaken says "已经有一个叫 {name} 的代码片段，请换一个名称。"
+// in the language of msgs.
+func (msgs Messages) SnippetNameTaken(name string) string {
+	return Catalog.Format(msgs.locale, "snippetNameTaken", map[string]any{"name": name})
+}
+
+// SnippetSavedNamed says "已保存片段 {name}"
+// in the language the app shows.
+func SnippetSavedNamed(name string) string {
+	return Catalog.Say("snippetSavedNamed", map[string]any{"name": name})
+}
+
+// SnippetSavedNamed says "已保存片段 {name}"
+// in the language of msgs.
+func (msgs Messages) SnippetSavedNamed(name string) string {
+	return Catalog.Format(msgs.locale, "snippetSavedNamed", map[string]any{"name": name})
+}
+
+// SnippetDeletedNamed says "已删除片段 {name}"
+// in the language the app shows.
+func SnippetDeletedNamed(name string) string {
+	return Catalog.Say("snippetDeletedNamed", map[string]any{"name": name})
+}
+
+// SnippetDeletedNamed says "已删除片段 {name}"
+// in the language of msgs.
+func (msgs Messages) SnippetDeletedNamed(name string) string {
+	return Catalog.Format(msgs.locale, "snippetDeletedNamed", map[string]any{"name": name})
+}
+
+// SnippetEmpty says "这段代码是空的。"
+// in the language the app shows.
+func SnippetEmpty() string {
+	return Catalog.Say("snippetEmpty", nil)
+}
+
+// SnippetEmpty says "这段代码是空的。"
+// in the language of msgs.
+func (msgs Messages) SnippetEmpty() string {
+	return Catalog.Format(msgs.locale, "snippetEmpty", nil)
+}
+
+// SnippetNeedTerminal says "先打开一个终端，再发送代码片段。"
+// in the language the app shows.
+func SnippetNeedTerminal() string {
+	return Catalog.Say("snippetNeedTerminal", nil)
+}
+
+// SnippetNeedTerminal says "先打开一个终端，再发送代码片段。"
+// in the language of msgs.
+func (msgs Messages) SnippetNeedTerminal() string {
+	return Catalog.Format(msgs.locale, "snippetNeedTerminal", nil)
+}
+
+// SnippetSentToTerminal says "已发送到当前终端"
+// in the language the app shows.
+func SnippetSentToTerminal() string {
+	return Catalog.Say("snippetSentToTerminal", nil)
+}
+
+// SnippetSentToTerminal says "已发送到当前终端"
+// in the language of msgs.
+func (msgs Messages) SnippetSentToTerminal() string {
+	return Catalog.Format(msgs.locale, "snippetSentToTerminal", nil)
+}
+
+// SnippetTitle says "代码片段"
+// in the language the app shows.
+func SnippetTitle() string {
+	return Catalog.Say("snippetTitle", nil)
+}
+
+// SnippetTitle says "代码片段"
+// in the language of msgs.
+func (msgs Messages) SnippetTitle() string {
+	return Catalog.Format(msgs.locale, "snippetTitle", nil)
+}
+
+// SnippetNew says "新建片段"
+// in the language the app shows.
+func SnippetNew() string {
+	return Catalog.Say("snippetNew", nil)
+}
+
+// SnippetNew says "新建片段"
+// in the language of msgs.
+func (msgs Messages) SnippetNew() string {
+	return Catalog.Format(msgs.locale, "snippetNew", nil)
+}
+
+// SnippetEmptyTitle says "还没有代码片段"
+// in the language the app shows.
+func SnippetEmptyTitle() string {
+	return Catalog.Say("snippetEmptyTitle", nil)
+}
+
+// SnippetEmptyTitle says "还没有代码片段"
+// in the language of msgs.
+func (msgs Messages) SnippetEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "snippetEmptyTitle", nil)
+}
+
+// SnippetEmptyBody says "把常用命令存下来，之后在命令面板里搜索，发到当前终端。"
+// in the language the app shows.
+func SnippetEmptyBody() string {
+	return Catalog.Say("snippetEmptyBody", nil)
+}
+
+// SnippetEmptyBody says "把常用命令存下来，之后在命令面板里搜索，发到当前终端。"
+// in the language of msgs.
+func (msgs Messages) SnippetEmptyBody() string {
+	return Catalog.Format(msgs.locale, "snippetEmptyBody", nil)
+}
+
+// SnippetSendToTerminal says "发送到当前终端"
+// in the language the app shows.
+func SnippetSendToTerminal() string {
+	return Catalog.Say("snippetSendToTerminal", nil)
+}
+
+// SnippetSendToTerminal says "发送到当前终端"
+// in the language of msgs.
+func (msgs Messages) SnippetSendToTerminal() string {
+	return Catalog.Format(msgs.locale, "snippetSendToTerminal", nil)
+}
+
+// SnippetRun says "执行"
+// in the language the app shows.
+func SnippetRun() string {
+	return Catalog.Say("snippetRun", nil)
+}
+
+// SnippetRun says "执行"
+// in the language of msgs.
+func (msgs Messages) SnippetRun() string {
+	return Catalog.Format(msgs.locale, "snippetRun", nil)
+}
+
+// SnippetSendLabel says "发送片段 {name}"
+// in the language the app shows.
+func SnippetSendLabel(name string) string {
+	return Catalog.Say("snippetSendLabel", map[string]any{"name": name})
+}
+
+// SnippetSendLabel says "发送片段 {name}"
+// in the language of msgs.
+func (msgs Messages) SnippetSendLabel(name string) string {
+	return Catalog.Format(msgs.locale, "snippetSendLabel", map[string]any{"name": name})
+}
+
+// SnippetMoreLabel says "片段更多 {name}"
+// in the language the app shows.
+func SnippetMoreLabel(name string) string {
+	return Catalog.Say("snippetMoreLabel", map[string]any{"name": name})
+}
+
+// SnippetMoreLabel says "片段更多 {name}"
+// in the language of msgs.
+func (msgs Messages) SnippetMoreLabel(name string) string {
+	return Catalog.Format(msgs.locale, "snippetMoreLabel", map[string]any{"name": name})
+}
+
+// SnippetEditTitle says "编辑片段"
+// in the language the app shows.
+func SnippetEditTitle() string {
+	return Catalog.Say("snippetEditTitle", nil)
+}
+
+// SnippetEditTitle says "编辑片段"
+// in the language of msgs.
+func (msgs Messages) SnippetEditTitle() string {
+	return Catalog.Format(msgs.locale, "snippetEditTitle", nil)
+}
+
+// SnippetNamePlaceholder says "例如 查看磁盘"
+// in the language the app shows.
+func SnippetNamePlaceholder() string {
+	return Catalog.Say("snippetNamePlaceholder", nil)
+}
+
+// SnippetNamePlaceholder says "例如 查看磁盘"
+// in the language of msgs.
+func (msgs Messages) SnippetNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetNamePlaceholder", nil)
+}
+
+// SnippetBodyLabel says "内容"
+// in the language the app shows.
+func SnippetBodyLabel() string {
+	return Catalog.Say("snippetBodyLabel", nil)
+}
+
+// SnippetBodyLabel says "内容"
+// in the language of msgs.
+func (msgs Messages) SnippetBodyLabel() string {
+	return Catalog.Format(msgs.locale, "snippetBodyLabel", nil)
+}
+
+// SnippetBodyPlaceholder says "要发送的命令。变量可写成 {simple} 或 {withDefault}，发送时再确认。"
+// in the language the app shows.
+func SnippetBodyPlaceholder(simple string, withDefault string) string {
+	return Catalog.Say("snippetBodyPlaceholder", map[string]any{"simple": simple, "withDefault": withDefault})
+}
+
+// SnippetBodyPlaceholder says "要发送的命令。变量可写成 {simple} 或 {withDefault}，发送时再确认。"
+// in the language of msgs.
+func (msgs Messages) SnippetBodyPlaceholder(simple string, withDefault string) string {
+	return Catalog.Format(msgs.locale, "snippetBodyPlaceholder", map[string]any{"simple": simple, "withDefault": withDefault})
+}
+
+// SnippetBodyHint says "变量名用英文字母、数字和下划线，支持 {withDefault}。多行内容发送前会再确认一次。"
+// in the language the app shows.
+func SnippetBodyHint(withDefault string) string {
+	return Catalog.Say("snippetBodyHint", map[string]any{"withDefault": withDefault})
+}
+
+// SnippetBodyHint says "变量名用英文字母、数字和下划线，支持 {withDefault}。多行内容发送前会再确认一次。"
+// in the language of msgs.
+func (msgs Messages) SnippetBodyHint(withDefault string) string {
+	return Catalog.Format(msgs.locale, "snippetBodyHint", map[string]any{"withDefault": withDefault})
+}
+
+// SnippetDeleteBtn says "删除片段"
+// in the language the app shows.
+func SnippetDeleteBtn() string {
+	return Catalog.Say("snippetDeleteBtn", nil)
+}
+
+// SnippetDeleteBtn says "删除片段"
+// in the language of msgs.
+func (msgs Messages) SnippetDeleteBtn() string {
+	return Catalog.Format(msgs.locale, "snippetDeleteBtn", nil)
+}
+
+// SnippetSendToPane says "发送到当前窗格"
+// in the language the app shows.
+func SnippetSendToPane() string {
+	return Catalog.Say("snippetSendToPane", nil)
+}
+
+// SnippetSendToPane says "发送到当前窗格"
+// in the language of msgs.
+func (msgs Messages) SnippetSendToPane() string {
+	return Catalog.Format(msgs.locale, "snippetSendToPane", nil)
+}
+
+// SnippetSaveBtn says "保存片段"
+// in the language the app shows.
+func SnippetSaveBtn() string {
+	return Catalog.Say("snippetSaveBtn", nil)
+}
+
+// SnippetSaveBtn says "保存片段"
+// in the language of msgs.
+func (msgs Messages) SnippetSaveBtn() string {
+	return Catalog.Format(msgs.locale, "snippetSaveBtn", nil)
+}
+
+// SnippetFillVars says "填写变量"
+// in the language the app shows.
+func SnippetFillVars() string {
+	return Catalog.Say("snippetFillVars", nil)
+}
+
+// SnippetFillVars says "填写变量"
+// in the language of msgs.
+func (msgs Messages) SnippetFillVars() string {
+	return Catalog.Format(msgs.locale, "snippetFillVars", nil)
+}
+
+// SnippetFillVarsHint says "填好后发到当前终端。这些值只用于这一次发送，不会保存。"
+// in the language the app shows.
+func SnippetFillVarsHint() string {
+	return Catalog.Say("snippetFillVarsHint", nil)
+}
+
+// SnippetFillVarsHint says "填好后发到当前终端。这些值只用于这一次发送，不会保存。"
+// in the language of msgs.
+func (msgs Messages) SnippetFillVarsHint() string {
+	return Catalog.Format(msgs.locale, "snippetFillVarsHint", nil)
+}
+
+// SnippetFillAndSend says "填好并发送"
+// in the language the app shows.
+func SnippetFillAndSend() string {
+	return Catalog.Say("snippetFillAndSend", nil)
+}
+
+// SnippetFillAndSend says "填好并发送"
+// in the language of msgs.
+func (msgs Messages) SnippetFillAndSend() string {
+	return Catalog.Format(msgs.locale, "snippetFillAndSend", nil)
+}
+
+// SnippetDeleteTitle says "删除片段 {name}？"
+// in the language the app shows.
+func SnippetDeleteTitle(name string) string {
+	return Catalog.Say("snippetDeleteTitle", map[string]any{"name": name})
+}
+
+// SnippetDeleteTitle says "删除片段 {name}？"
+// in the language of msgs.
+func (msgs Messages) SnippetDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "snippetDeleteTitle", map[string]any{"name": name})
+}
+
+// SnippetDeleteBody says "删除后无法恢复。其他设备同步后也会删掉。"
+// in the language the app shows.
+func SnippetDeleteBody() string {
+	return Catalog.Say("snippetDeleteBody", nil)
+}
+
+// SnippetDeleteBody says "删除后无法恢复。其他设备同步后也会删掉。"
+// in the language of msgs.
+func (msgs Messages) SnippetDeleteBody() string {
+	return Catalog.Format(msgs.locale, "snippetDeleteBody", nil)
+}
+
+// SnippetMultilineBody says "将把 {count, number} 行输入到当前终端，就像亲手键入。\n\n{preview}"
+// in the language the app shows.
+func SnippetMultilineBody(count int, preview string) string {
+	return Catalog.Say("snippetMultilineBody", map[string]any{"count": count, "preview": preview})
+}
+
+// SnippetMultilineBody says "将把 {count, number} 行输入到当前终端，就像亲手键入。\n\n{preview}"
+// in the language of msgs.
+func (msgs Messages) SnippetMultilineBody(count int, preview string) string {
+	return Catalog.Format(msgs.locale, "snippetMultilineBody", map[string]any{"count": count, "preview": preview})
+}
+
+// SnippetMultilineTitle says "发送多行内容？"
+// in the language the app shows.
+func SnippetMultilineTitle() string {
+	return Catalog.Say("snippetMultilineTitle", nil)
+}
+
+// SnippetMultilineTitle says "发送多行内容？"
+// in the language of msgs.
+func (msgs Messages) SnippetMultilineTitle() string {
+	return Catalog.Format(msgs.locale, "snippetMultilineTitle", nil)
+}
+
+// SnippetSend says "发送"
+// in the language the app shows.
+func SnippetSend() string {
+	return Catalog.Say("snippetSend", nil)
+}
+
+// SnippetSend says "发送"
+// in the language of msgs.
+func (msgs Messages) SnippetSend() string {
+	return Catalog.Format(msgs.locale, "snippetSend", nil)
+}
+
+// UpdateURLNotConfigured says "更新服务地址未配置"
+// in the language the app shows.
+func UpdateURLNotConfigured() string {
+	return Catalog.Say("updateURLNotConfigured", nil)
+}
+
+// UpdateURLNotConfigured says "更新服务地址未配置"
+// in the language of msgs.
+func (msgs Messages) UpdateURLNotConfigured() string {
+	return Catalog.Format(msgs.locale, "updateURLNotConfigured", nil)
+}
+
+// UpdateReqCreateFailed says "创建更新检查请求失败: "
+// in the language the app shows.
+func UpdateReqCreateFailed() string {
+	return Catalog.Say("updateReqCreateFailed", nil)
+}
+
+// UpdateReqCreateFailed says "创建更新检查请求失败: "
+// in the language of msgs.
+func (msgs Messages) UpdateReqCreateFailed() string {
+	return Catalog.Format(msgs.locale, "updateReqCreateFailed", nil)
+}
+
+// UpdateNetworkFailed says "网络连接失败，请检查网络设置: "
+// in the language the app shows.
+func UpdateNetworkFailed() string {
+	return Catalog.Say("updateNetworkFailed", nil)
+}
+
+// UpdateNetworkFailed says "网络连接失败，请检查网络设置: "
+// in the language of msgs.
+func (msgs Messages) UpdateNetworkFailed() string {
+	return Catalog.Format(msgs.locale, "updateNetworkFailed", nil)
+}
+
+// UpdateNoLatestInfo says "未找到最新版本信息"
+// in the language the app shows.
+func UpdateNoLatestInfo() string {
+	return Catalog.Say("updateNoLatestInfo", nil)
+}
+
+// UpdateNoLatestInfo says "未找到最新版本信息"
+// in the language of msgs.
+func (msgs Messages) UpdateNoLatestInfo() string {
+	return Catalog.Format(msgs.locale, "updateNoLatestInfo", nil)
+}
+
+// UpdateBadStatus says "检查更新服务返回异常状态 ({status, number})"
+// in the language the app shows.
+func UpdateBadStatus(status int) string {
+	return Catalog.Say("updateBadStatus", map[string]any{"status": status})
+}
+
+// UpdateBadStatus says "检查更新服务返回异常状态 ({status, number})"
+// in the language of msgs.
+func (msgs Messages) UpdateBadStatus(status int) string {
+	return Catalog.Format(msgs.locale, "updateBadStatus", map[string]any{"status": status})
+}
+
+// UpdateParseFailed says "解析版本信息失败: "
+// in the language the app shows.
+func UpdateParseFailed() string {
+	return Catalog.Say("updateParseFailed", nil)
+}
+
+// UpdateParseFailed says "解析版本信息失败: "
+// in the language of msgs.
+func (msgs Messages) UpdateParseFailed() string {
+	return Catalog.Format(msgs.locale, "updateParseFailed", nil)
+}
+
+// UpdateNoTag says "版本信息中未包含版本标签"
+// in the language the app shows.
+func UpdateNoTag() string {
+	return Catalog.Say("updateNoTag", nil)
+}
+
+// UpdateNoTag says "版本信息中未包含版本标签"
+// in the language of msgs.
+func (msgs Messages) UpdateNoTag() string {
+	return Catalog.Format(msgs.locale, "updateNoTag", nil)
+}
+
+// UpdateCheckFailedTitle says "检查更新失败"
+// in the language the app shows.
+func UpdateCheckFailedTitle() string {
+	return Catalog.Say("updateCheckFailedTitle", nil)
+}
+
+// UpdateCheckFailedTitle says "检查更新失败"
+// in the language of msgs.
+func (msgs Messages) UpdateCheckFailedTitle() string {
+	return Catalog.Format(msgs.locale, "updateCheckFailedTitle", nil)
+}
+
+// UpdateCheckNoURL says "未配置更新检查地址"
+// in the language the app shows.
+func UpdateCheckNoURL() string {
+	return Catalog.Say("updateCheckNoURL", nil)
+}
+
+// UpdateCheckNoURL says "未配置更新检查地址"
+// in the language of msgs.
+func (msgs Messages) UpdateCheckNoURL() string {
+	return Catalog.Format(msgs.locale, "updateCheckNoURL", nil)
+}
+
+// UpdateFoundToast says "发现新版本 v{version}"
+// in the language the app shows.
+func UpdateFoundToast(version string) string {
+	return Catalog.Say("updateFoundToast", map[string]any{"version": version})
+}
+
+// UpdateFoundToast says "发现新版本 v{version}"
+// in the language of msgs.
+func (msgs Messages) UpdateFoundToast(version string) string {
+	return Catalog.Format(msgs.locale, "updateFoundToast", map[string]any{"version": version})
+}
+
+// UpdateUpToDateToast says "当前已是最新版本 (v{version})"
+// in the language the app shows.
+func UpdateUpToDateToast(version string) string {
+	return Catalog.Say("updateUpToDateToast", map[string]any{"version": version})
+}
+
+// UpdateUpToDateToast says "当前已是最新版本 (v{version})"
+// in the language of msgs.
+func (msgs Messages) UpdateUpToDateToast(version string) string {
+	return Catalog.Format(msgs.locale, "updateUpToDateToast", map[string]any{"version": version})
+}
+
+// UpdateInstalledRestart says "更新已安装，重启后生效"
+// in the language the app shows.
+func UpdateInstalledRestart() string {
+	return Catalog.Say("updateInstalledRestart", nil)
+}
+
+// UpdateInstalledRestart says "更新已安装，重启后生效"
+// in the language of msgs.
+func (msgs Messages) UpdateInstalledRestart() string {
+	return Catalog.Format(msgs.locale, "updateInstalledRestart", nil)
+}
+
+// UpdateSigFailed says "更新包签名校验失败，请前往 GitHub Releases 手动下载。"
+// in the language the app shows.
+func UpdateSigFailed() string {
+	return Catalog.Say("updateSigFailed", nil)
+}
+
+// UpdateSigFailed says "更新包签名校验失败，请前往 GitHub Releases 手动下载。"
+// in the language of msgs.
+func (msgs Messages) UpdateSigFailed() string {
+	return Catalog.Format(msgs.locale, "updateSigFailed", nil)
+}
+
+// UpdateNoWritePerm says "当前安装目录没有写入权限，请前往 GitHub Releases 手动下载安装。"
+// in the language the app shows.
+func UpdateNoWritePerm() string {
+	return Catalog.Say("updateNoWritePerm", nil)
+}
+
+// UpdateNoWritePerm says "当前安装目录没有写入权限，请前往 GitHub Releases 手动下载安装。"
+// in the language of msgs.
+func (msgs Messages) UpdateNoWritePerm() string {
+	return Catalog.Format(msgs.locale, "updateNoWritePerm", nil)
+}
+
+// UpdateAssetNotFound says "未找到当前平台的更新文件，请前往 GitHub Releases 手动下载。"
+// in the language the app shows.
+func UpdateAssetNotFound() string {
+	return Catalog.Say("updateAssetNotFound", nil)
+}
+
+// UpdateAssetNotFound says "未找到当前平台的更新文件，请前往 GitHub Releases 手动下载。"
+// in the language of msgs.
+func (msgs Messages) UpdateAssetNotFound() string {
+	return Catalog.Format(msgs.locale, "updateAssetNotFound", nil)
+}
+
+// UpdateInstallFailed says "下载或安装更新失败，请重试或前往 GitHub Releases 手动下载。"
+// in the language the app shows.
+func UpdateInstallFailed() string {
+	return Catalog.Say("updateInstallFailed", nil)
+}
+
+// UpdateInstallFailed says "下载或安装更新失败，请重试或前往 GitHub Releases 手动下载。"
+// in the language of msgs.
+func (msgs Messages) UpdateInstallFailed() string {
+	return Catalog.Format(msgs.locale, "updateInstallFailed", nil)
+}
+
+// UpdateOpenBrowserCopied says "无法打开浏览器，已复制链接"
+// in the language the app shows.
+func UpdateOpenBrowserCopied() string {
+	return Catalog.Say("updateOpenBrowserCopied", nil)
+}
+
+// UpdateOpenBrowserCopied says "无法打开浏览器，已复制链接"
+// in the language of msgs.
+func (msgs Messages) UpdateOpenBrowserCopied() string {
+	return Catalog.Format(msgs.locale, "updateOpenBrowserCopied", nil)
+}
+
+// UpdateCurrentVer says "当前 v{version}"
+// in the language the app shows.
+func UpdateCurrentVer(version string) string {
+	return Catalog.Say("updateCurrentVer", map[string]any{"version": version})
+}
+
+// UpdateCurrentVer says "当前 v{version}"
+// in the language of msgs.
+func (msgs Messages) UpdateCurrentVer(version string) string {
+	return Catalog.Format(msgs.locale, "updateCurrentVer", map[string]any{"version": version})
+}
+
+// UpdateChangelog says "更新日志"
+// in the language the app shows.
+func UpdateChangelog() string {
+	return Catalog.Say("updateChangelog", nil)
+}
+
+// UpdateChangelog says "更新日志"
+// in the language of msgs.
+func (msgs Messages) UpdateChangelog() string {
+	return Catalog.Format(msgs.locale, "updateChangelog", nil)
+}
+
+// UpdateReadyToRestart says "新版本已下载并准备就绪，重启后即可使用。"
+// in the language the app shows.
+func UpdateReadyToRestart() string {
+	return Catalog.Say("updateReadyToRestart", nil)
+}
+
+// UpdateReadyToRestart says "新版本已下载并准备就绪，重启后即可使用。"
+// in the language of msgs.
+func (msgs Messages) UpdateReadyToRestart() string {
+	return Catalog.Format(msgs.locale, "updateReadyToRestart", nil)
+}
+
+// UpdateDownloadingVerify says "正在下载并校验更新…"
+// in the language the app shows.
+func UpdateDownloadingVerify() string {
+	return Catalog.Say("updateDownloadingVerify", nil)
+}
+
+// UpdateDownloadingVerify says "正在下载并校验更新…"
+// in the language of msgs.
+func (msgs Messages) UpdateDownloadingVerify() string {
+	return Catalog.Format(msgs.locale, "updateDownloadingVerify", nil)
+}
+
+// UpdateDeltaSupported says "支持应用内签名增量更新（自动校验签名并替换安装）。"
+// in the language the app shows.
+func UpdateDeltaSupported() string {
+	return Catalog.Say("updateDeltaSupported", nil)
+}
+
+// UpdateDeltaSupported says "支持应用内签名增量更新（自动校验签名并替换安装）。"
+// in the language of msgs.
+func (msgs Messages) UpdateDeltaSupported() string {
+	return Catalog.Format(msgs.locale, "updateDeltaSupported", nil)
+}
+
+// UpdateCopyBrewCmd says "复制升级命令"
+// in the language the app shows.
+func UpdateCopyBrewCmd() string {
+	return Catalog.Say("updateCopyBrewCmd", nil)
+}
+
+// UpdateCopyBrewCmd says "复制升级命令"
+// in the language of msgs.
+func (msgs Messages) UpdateCopyBrewCmd() string {
+	return Catalog.Format(msgs.locale, "updateCopyBrewCmd", nil)
+}
+
+// UpdateCopiedBrewCmd says "已复制 Homebrew 升级命令"
+// in the language the app shows.
+func UpdateCopiedBrewCmd() string {
+	return Catalog.Say("updateCopiedBrewCmd", nil)
+}
+
+// UpdateCopiedBrewCmd says "已复制 Homebrew 升级命令"
+// in the language of msgs.
+func (msgs Messages) UpdateCopiedBrewCmd() string {
+	return Catalog.Format(msgs.locale, "updateCopiedBrewCmd", nil)
+}
+
+// UpdateBrewHint says "macOS 推荐使用 Homebrew 升级（自动避开拦截）："
+// in the language the app shows.
+func UpdateBrewHint() string {
+	return Catalog.Say("updateBrewHint", nil)
+}
+
+// UpdateBrewHint says "macOS 推荐使用 Homebrew 升级（自动避开拦截）："
+// in the language of msgs.
+func (msgs Messages) UpdateBrewHint() string {
+	return Catalog.Format(msgs.locale, "updateBrewHint", nil)
+}
+
+// UpdateDownloadFromGitHub says "请从 GitHub Releases 下载对应平台的安装包："
+// in the language the app shows.
+func UpdateDownloadFromGitHub() string {
+	return Catalog.Say("updateDownloadFromGitHub", nil)
+}
+
+// UpdateDownloadFromGitHub says "请从 GitHub Releases 下载对应平台的安装包："
+// in the language of msgs.
+func (msgs Messages) UpdateDownloadFromGitHub() string {
+	return Catalog.Format(msgs.locale, "updateDownloadFromGitHub", nil)
+}
+
+// UpdateCopyDownloadURL says "复制下载链接"
+// in the language the app shows.
+func UpdateCopyDownloadURL() string {
+	return Catalog.Say("updateCopyDownloadURL", nil)
+}
+
+// UpdateCopyDownloadURL says "复制下载链接"
+// in the language of msgs.
+func (msgs Messages) UpdateCopyDownloadURL() string {
+	return Catalog.Format(msgs.locale, "updateCopyDownloadURL", nil)
+}
+
+// UpdateCopiedDownloadURL says "已复制下载链接"
+// in the language the app shows.
+func UpdateCopiedDownloadURL() string {
+	return Catalog.Say("updateCopiedDownloadURL", nil)
+}
+
+// UpdateCopiedDownloadURL says "已复制下载链接"
+// in the language of msgs.
+func (msgs Messages) UpdateCopiedDownloadURL() string {
+	return Catalog.Format(msgs.locale, "updateCopiedDownloadURL", nil)
+}
+
+// UpdateSaveSettingsFailed says "保存设置失败"
+// in the language the app shows.
+func UpdateSaveSettingsFailed() string {
+	return Catalog.Say("updateSaveSettingsFailed", nil)
+}
+
+// UpdateSaveSettingsFailed says "保存设置失败"
+// in the language of msgs.
+func (msgs Messages) UpdateSaveSettingsFailed() string {
+	return Catalog.Format(msgs.locale, "updateSaveSettingsFailed", nil)
+}
+
+// UpdateOpenBrowserCopiedDL says "无法打开浏览器，已复制下载链接"
+// in the language the app shows.
+func UpdateOpenBrowserCopiedDL() string {
+	return Catalog.Say("updateOpenBrowserCopiedDL", nil)
+}
+
+// UpdateOpenBrowserCopiedDL says "无法打开浏览器，已复制下载链接"
+// in the language of msgs.
+func (msgs Messages) UpdateOpenBrowserCopiedDL() string {
+	return Catalog.Format(msgs.locale, "updateOpenBrowserCopiedDL", nil)
+}
+
+// UpdateRestartLater says "稍后重启"
+// in the language the app shows.
+func UpdateRestartLater() string {
+	return Catalog.Say("updateRestartLater", nil)
+}
+
+// UpdateRestartLater says "稍后重启"
+// in the language of msgs.
+func (msgs Messages) UpdateRestartLater() string {
+	return Catalog.Format(msgs.locale, "updateRestartLater", nil)
+}
+
+// UpdateRestartNow says "立即重启"
+// in the language the app shows.
+func UpdateRestartNow() string {
+	return Catalog.Say("updateRestartNow", nil)
+}
+
+// UpdateRestartNow says "立即重启"
+// in the language of msgs.
+func (msgs Messages) UpdateRestartNow() string {
+	return Catalog.Format(msgs.locale, "updateRestartNow", nil)
+}
+
+// UpdateCancelDownload says "取消下载"
+// in the language the app shows.
+func UpdateCancelDownload() string {
+	return Catalog.Say("updateCancelDownload", nil)
+}
+
+// UpdateCancelDownload says "取消下载"
+// in the language of msgs.
+func (msgs Messages) UpdateCancelDownload() string {
+	return Catalog.Format(msgs.locale, "updateCancelDownload", nil)
+}
+
+// UpdateBackgroundDownload says "后台下载"
+// in the language the app shows.
+func UpdateBackgroundDownload() string {
+	return Catalog.Say("updateBackgroundDownload", nil)
+}
+
+// UpdateBackgroundDownload says "后台下载"
+// in the language of msgs.
+func (msgs Messages) UpdateBackgroundDownload() string {
+	return Catalog.Format(msgs.locale, "updateBackgroundDownload", nil)
+}
+
+// UpdateSkipVersion says "跳过此版本"
+// in the language the app shows.
+func UpdateSkipVersion() string {
+	return Catalog.Say("updateSkipVersion", nil)
+}
+
+// UpdateSkipVersion says "跳过此版本"
+// in the language of msgs.
+func (msgs Messages) UpdateSkipVersion() string {
+	return Catalog.Format(msgs.locale, "updateSkipVersion", nil)
+}
+
+// UpdateRemindLater says "稍后再说"
+// in the language the app shows.
+func UpdateRemindLater() string {
+	return Catalog.Say("updateRemindLater", nil)
+}
+
+// UpdateRemindLater says "稍后再说"
+// in the language of msgs.
+func (msgs Messages) UpdateRemindLater() string {
+	return Catalog.Format(msgs.locale, "updateRemindLater", nil)
+}
+
+// UpdateVisitGitHub says "前往 GitHub"
+// in the language the app shows.
+func UpdateVisitGitHub() string {
+	return Catalog.Say("updateVisitGitHub", nil)
+}
+
+// UpdateVisitGitHub says "前往 GitHub"
+// in the language of msgs.
+func (msgs Messages) UpdateVisitGitHub() string {
+	return Catalog.Format(msgs.locale, "updateVisitGitHub", nil)
+}
+
+// UpdateInstallNow says "立即更新"
+// in the language the app shows.
+func UpdateInstallNow() string {
+	return Catalog.Say("updateInstallNow", nil)
+}
+
+// UpdateInstallNow says "立即更新"
+// in the language of msgs.
+func (msgs Messages) UpdateInstallNow() string {
+	return Catalog.Format(msgs.locale, "updateInstallNow", nil)
+}
+
+// UpdateGoGitHubDownload says "前往 GitHub 下载"
+// in the language the app shows.
+func UpdateGoGitHubDownload() string {
+	return Catalog.Say("updateGoGitHubDownload", nil)
+}
+
+// UpdateGoGitHubDownload says "前往 GitHub 下载"
+// in the language of msgs.
+func (msgs Messages) UpdateGoGitHubDownload() string {
+	return Catalog.Format(msgs.locale, "updateGoGitHubDownload", nil)
+}
+
+// ForwardKindRequired says "请选择转发类型。"
+// in the language the app shows.
+func ForwardKindRequired() string {
+	return Catalog.Say("forwardKindRequired", nil)
+}
+
+// ForwardKindRequired says "请选择转发类型。"
+// in the language of msgs.
+func (msgs Messages) ForwardKindRequired() string {
+	return Catalog.Format(msgs.locale, "forwardKindRequired", nil)
+}
+
+// ForwardListenPortInvalid says "监听端口必须是 1 到 65535 之间的数字。"
+// in the language the app shows.
+func ForwardListenPortInvalid() string {
+	return Catalog.Say("forwardListenPortInvalid", nil)
+}
+
+// ForwardListenPortInvalid says "监听端口必须是 1 到 65535 之间的数字。"
+// in the language of msgs.
+func (msgs Messages) ForwardListenPortInvalid() string {
+	return Catalog.Format(msgs.locale, "forwardListenPortInvalid", nil)
+}
+
+// ForwardTargetAddrRequired says "请填写目标地址。"
+// in the language the app shows.
+func ForwardTargetAddrRequired() string {
+	return Catalog.Say("forwardTargetAddrRequired", nil)
+}
+
+// ForwardTargetAddrRequired says "请填写目标地址。"
+// in the language of msgs.
+func (msgs Messages) ForwardTargetAddrRequired() string {
+	return Catalog.Format(msgs.locale, "forwardTargetAddrRequired", nil)
+}
+
+// ForwardTargetPortInvalid says "目标端口必须是 1 到 65535 之间的数字。"
+// in the language the app shows.
+func ForwardTargetPortInvalid() string {
+	return Catalog.Say("forwardTargetPortInvalid", nil)
+}
+
+// ForwardTargetPortInvalid says "目标端口必须是 1 到 65535 之间的数字。"
+// in the language of msgs.
+func (msgs Messages) ForwardTargetPortInvalid() string {
+	return Catalog.Format(msgs.locale, "forwardTargetPortInvalid", nil)
+}
+
+// ForwardHostGone says "绑定的主机已经删除，请重新选择。"
+// in the language the app shows.
+func ForwardHostGone() string {
+	return Catalog.Say("forwardHostGone", nil)
+}
+
+// ForwardHostGone says "绑定的主机已经删除，请重新选择。"
+// in the language of msgs.
+func (msgs Messages) ForwardHostGone() string {
+	return Catalog.Format(msgs.locale, "forwardHostGone", nil)
+}
+
+// ForwardDefaultRemoteName says "远程 {port, number}"
+// in the language the app shows.
+func ForwardDefaultRemoteName(port int) string {
+	return Catalog.Say("forwardDefaultRemoteName", map[string]any{"port": port})
+}
+
+// ForwardDefaultRemoteName says "远程 {port, number}"
+// in the language of msgs.
+func (msgs Messages) ForwardDefaultRemoteName(port int) string {
+	return Catalog.Format(msgs.locale, "forwardDefaultRemoteName", map[string]any{"port": port})
+}
+
+// ForwardDefaultDynamicName says "动态 {port, number}"
+// in the language the app shows.
+func ForwardDefaultDynamicName(port int) string {
+	return Catalog.Say("forwardDefaultDynamicName", map[string]any{"port": port})
+}
+
+// ForwardDefaultDynamicName says "动态 {port, number}"
+// in the language of msgs.
+func (msgs Messages) ForwardDefaultDynamicName(port int) string {
+	return Catalog.Format(msgs.locale, "forwardDefaultDynamicName", map[string]any{"port": port})
+}
+
+// ForwardDefaultLocalName says "本地 {port, number}"
+// in the language the app shows.
+func ForwardDefaultLocalName(port int) string {
+	return Catalog.Say("forwardDefaultLocalName", map[string]any{"port": port})
+}
+
+// ForwardDefaultLocalName says "本地 {port, number}"
+// in the language of msgs.
+func (msgs Messages) ForwardDefaultLocalName(port int) string {
+	return Catalog.Format(msgs.locale, "forwardDefaultLocalName", map[string]any{"port": port})
+}
+
+// ForwardNameTaken says "已经有一条叫 {name} 的转发，请换一个名称。"
+// in the language the app shows.
+func ForwardNameTaken(name string) string {
+	return Catalog.Say("forwardNameTaken", map[string]any{"name": name})
+}
+
+// ForwardNameTaken says "已经有一条叫 {name} 的转发，请换一个名称。"
+// in the language of msgs.
+func (msgs Messages) ForwardNameTaken(name string) string {
+	return Catalog.Format(msgs.locale, "forwardNameTaken", map[string]any{"name": name})
+}
+
+// ForwardSaveFailed says "没能保存这条转发。"
+// in the language the app shows.
+func ForwardSaveFailed() string {
+	return Catalog.Say("forwardSaveFailed", nil)
+}
+
+// ForwardSaveFailed says "没能保存这条转发。"
+// in the language of msgs.
+func (msgs Messages) ForwardSaveFailed() string {
+	return Catalog.Format(msgs.locale, "forwardSaveFailed", nil)
+}
+
+// ForwardListenAddrInvalid says "监听地址请填 IP，例如 127.0.0.1。留空则只在本机访问。"
+// in the language the app shows.
+func ForwardListenAddrInvalid() string {
+	return Catalog.Say("forwardListenAddrInvalid", nil)
+}
+
+// ForwardListenAddrInvalid says "监听地址请填 IP，例如 127.0.0.1。留空则只在本机访问。"
+// in the language of msgs.
+func (msgs Messages) ForwardListenAddrInvalid() string {
+	return Catalog.Format(msgs.locale, "forwardListenAddrInvalid", nil)
+}
+
+// ForwardDeleteFailed says "没能删除这条转发。"
+// in the language the app shows.
+func ForwardDeleteFailed() string {
+	return Catalog.Say("forwardDeleteFailed", nil)
+}
+
+// ForwardDeleteFailed says "没能删除这条转发。"
+// in the language of msgs.
+func (msgs Messages) ForwardDeleteFailed() string {
+	return Catalog.Format(msgs.locale, "forwardDeleteFailed", nil)
+}
+
+// ForwardConnectAutoHost says "先连接 {name}，这条转发会自动开启。"
+// in the language the app shows.
+func ForwardConnectAutoHost(name string) string {
+	return Catalog.Say("forwardConnectAutoHost", map[string]any{"name": name})
+}
+
+// ForwardConnectAutoHost says "先连接 {name}，这条转发会自动开启。"
+// in the language of msgs.
+func (msgs Messages) ForwardConnectAutoHost(name string) string {
+	return Catalog.Format(msgs.locale, "forwardConnectAutoHost", map[string]any{"name": name})
+}
+
+// ForwardNeedHost says "先连接一台主机，再启动这条转发。"
+// in the language the app shows.
+func ForwardNeedHost() string {
+	return Catalog.Say("forwardNeedHost", nil)
+}
+
+// ForwardNeedHost says "先连接一台主机，再启动这条转发。"
+// in the language of msgs.
+func (msgs Messages) ForwardNeedHost() string {
+	return Catalog.Format(msgs.locale, "forwardNeedHost", nil)
+}
+
+// ForwardRemoteDenied says "这台服务器不允许在那边打开这个端口。"
+// in the language the app shows.
+func ForwardRemoteDenied() string {
+	return Catalog.Say("forwardRemoteDenied", nil)
+}
+
+// ForwardRemoteDenied says "这台服务器不允许在那边打开这个端口。"
+// in the language of msgs.
+func (msgs Messages) ForwardRemoteDenied() string {
+	return Catalog.Format(msgs.locale, "forwardRemoteDenied", nil)
+}
+
+// ForwardPortInUse says "这个端口已经有程序在用，请换一个。"
+// in the language the app shows.
+func ForwardPortInUse() string {
+	return Catalog.Say("forwardPortInUse", nil)
+}
+
+// ForwardPortInUse says "这个端口已经有程序在用，请换一个。"
+// in the language of msgs.
+func (msgs Messages) ForwardPortInUse() string {
+	return Catalog.Format(msgs.locale, "forwardPortInUse", nil)
+}
+
+// ForwardStartFailed says "没能启动转发，请检查地址和端口后重试。"
+// in the language the app shows.
+func ForwardStartFailed() string {
+	return Catalog.Say("forwardStartFailed", nil)
+}
+
+// ForwardStartFailed says "没能启动转发，请检查地址和端口后重试。"
+// in the language of msgs.
+func (msgs Messages) ForwardStartFailed() string {
+	return Catalog.Format(msgs.locale, "forwardStartFailed", nil)
+}
+
+// ForwardListening says "监听 {addr}"
+// in the language the app shows.
+func ForwardListening(addr string) string {
+	return Catalog.Say("forwardListening", map[string]any{"addr": addr})
+}
+
+// ForwardListening says "监听 {addr}"
+// in the language of msgs.
+func (msgs Messages) ForwardListening(addr string) string {
+	return Catalog.Format(msgs.locale, "forwardListening", map[string]any{"addr": addr})
+}
+
+// ForwardTraffic says "  下行 {down}  上行 {up}"
+// in the language the app shows.
+func ForwardTraffic(down string, up string) string {
+	return Catalog.Say("forwardTraffic", map[string]any{"down": down, "up": up})
+}
+
+// ForwardTraffic says "  下行 {down}  上行 {up}"
+// in the language of msgs.
+func (msgs Messages) ForwardTraffic(down string, up string) string {
+	return Catalog.Format(msgs.locale, "forwardTraffic", map[string]any{"down": down, "up": up})
+}
+
+// ForwardAutoStartLabel says "连接 {name} 后自动开启"
+// in the language the app shows.
+func ForwardAutoStartLabel(name string) string {
+	return Catalog.Say("forwardAutoStartLabel", map[string]any{"name": name})
+}
+
+// ForwardAutoStartLabel says "连接 {name} 后自动开启"
+// in the language of msgs.
+func (msgs Messages) ForwardAutoStartLabel(name string) string {
+	return Catalog.Format(msgs.locale, "forwardAutoStartLabel", map[string]any{"name": name})
+}
+
+// ForwardBoundHostGone says "绑定的主机已经删除"
+// in the language the app shows.
+func ForwardBoundHostGone() string {
+	return Catalog.Say("forwardBoundHostGone", nil)
+}
+
+// ForwardBoundHostGone says "绑定的主机已经删除"
+// in the language of msgs.
+func (msgs Messages) ForwardBoundHostGone() string {
+	return Catalog.Format(msgs.locale, "forwardBoundHostGone", nil)
+}
+
+// ForwardNotStarted says "未启动"
+// in the language the app shows.
+func ForwardNotStarted() string {
+	return Catalog.Say("forwardNotStarted", nil)
+}
+
+// ForwardNotStarted says "未启动"
+// in the language of msgs.
+func (msgs Messages) ForwardNotStarted() string {
+	return Catalog.Format(msgs.locale, "forwardNotStarted", nil)
+}
+
+// ForwardAdd says "添加转发"
+// in the language the app shows.
+func ForwardAdd() string {
+	return Catalog.Say("forwardAdd", nil)
+}
+
+// ForwardAdd says "添加转发"
+// in the language of msgs.
+func (msgs Messages) ForwardAdd() string {
+	return Catalog.Format(msgs.locale, "forwardAdd", nil)
+}
+
+// ForwardEmptyTitle says "还没有端口转发"
+// in the language the app shows.
+func ForwardEmptyTitle() string {
+	return Catalog.Say("forwardEmptyTitle", nil)
+}
+
+// ForwardEmptyTitle says "还没有端口转发"
+// in the language of msgs.
+func (msgs Messages) ForwardEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "forwardEmptyTitle", nil)
+}
+
+// ForwardEmptyBody says "…"
+// in the language the app shows.
+func ForwardEmptyBody() string {
+	return Catalog.Say("forwardEmptyBody", nil)
+}
+
+// ForwardEmptyBody says "…"
+// in the language of msgs.
+func (msgs Messages) ForwardEmptyBody() string {
+	return Catalog.Format(msgs.locale, "forwardEmptyBody", nil)
+}
+
+// ForwardStop says "停止"
+// in the language the app shows.
+func ForwardStop() string {
+	return Catalog.Say("forwardStop", nil)
+}
+
+// ForwardStop says "停止"
+// in the language of msgs.
+func (msgs Messages) ForwardStop() string {
+	return Catalog.Format(msgs.locale, "forwardStop", nil)
+}
+
+// ForwardStart says "启动"
+// in the language the app shows.
+func ForwardStart() string {
+	return Catalog.Say("forwardStart", nil)
+}
+
+// ForwardStart says "启动"
+// in the language of msgs.
+func (msgs Messages) ForwardStart() string {
+	return Catalog.Format(msgs.locale, "forwardStart", nil)
+}
+
+// ForwardDeleteItem says "删除 {name}"
+// in the language the app shows.
+func ForwardDeleteItem(name string) string {
+	return Catalog.Say("forwardDeleteItem", map[string]any{"name": name})
+}
+
+// ForwardDeleteItem says "删除 {name}"
+// in the language of msgs.
+func (msgs Messages) ForwardDeleteItem(name string) string {
+	return Catalog.Format(msgs.locale, "forwardDeleteItem", map[string]any{"name": name})
+}
+
+// ForwardNoAutoHost says "不自动开启"
+// in the language the app shows.
+func ForwardNoAutoHost() string {
+	return Catalog.Say("forwardNoAutoHost", nil)
+}
+
+// ForwardNoAutoHost says "不自动开启"
+// in the language of msgs.
+func (msgs Messages) ForwardNoAutoHost() string {
+	return Catalog.Format(msgs.locale, "forwardNoAutoHost", nil)
+}
+
+// ForwardMissingAutoHost says "原绑定主机已删除"
+// in the language the app shows.
+func ForwardMissingAutoHost() string {
+	return Catalog.Say("forwardMissingAutoHost", nil)
+}
+
+// ForwardMissingAutoHost says "原绑定主机已删除"
+// in the language of msgs.
+func (msgs Messages) ForwardMissingAutoHost() string {
+	return Catalog.Format(msgs.locale, "forwardMissingAutoHost", nil)
+}
+
+// ForwardEditTitle says "编辑转发"
+// in the language the app shows.
+func ForwardEditTitle() string {
+	return Catalog.Say("forwardEditTitle", nil)
+}
+
+// ForwardEditTitle says "编辑转发"
+// in the language of msgs.
+func (msgs Messages) ForwardEditTitle() string {
+	return Catalog.Format(msgs.locale, "forwardEditTitle", nil)
+}
+
+// ForwardType says "类型"
+// in the language the app shows.
+func ForwardType() string {
+	return Catalog.Say("forwardType", nil)
+}
+
+// ForwardType says "类型"
+// in the language of msgs.
+func (msgs Messages) ForwardType() string {
+	return Catalog.Format(msgs.locale, "forwardType", nil)
+}
+
+// ForwardTypeLocal says "本地转发"
+// in the language the app shows.
+func ForwardTypeLocal() string {
+	return Catalog.Say("forwardTypeLocal", nil)
+}
+
+// ForwardTypeLocal says "本地转发"
+// in the language of msgs.
+func (msgs Messages) ForwardTypeLocal() string {
+	return Catalog.Format(msgs.locale, "forwardTypeLocal", nil)
+}
+
+// ForwardTypeRemote says "远程转发"
+// in the language the app shows.
+func ForwardTypeRemote() string {
+	return Catalog.Say("forwardTypeRemote", nil)
+}
+
+// ForwardTypeRemote says "远程转发"
+// in the language of msgs.
+func (msgs Messages) ForwardTypeRemote() string {
+	return Catalog.Format(msgs.locale, "forwardTypeRemote", nil)
+}
+
+// ForwardTypeDynamic says "动态转发"
+// in the language the app shows.
+func ForwardTypeDynamic() string {
+	return Catalog.Say("forwardTypeDynamic", nil)
+}
+
+// ForwardTypeDynamic says "动态转发"
+// in the language of msgs.
+func (msgs Messages) ForwardTypeDynamic() string {
+	return Catalog.Format(msgs.locale, "forwardTypeDynamic", nil)
+}
+
+// ForwardTypeHint says "…"
+// in the language the app shows.
+func ForwardTypeHint() string {
+	return Catalog.Say("forwardTypeHint", nil)
+}
+
+// ForwardTypeHint says "…"
+// in the language of msgs.
+func (msgs Messages) ForwardTypeHint() string {
+	return Catalog.Format(msgs.locale, "forwardTypeHint", nil)
+}
+
+// ForwardNamePlaceholder says "留空时按类型和端口生成"
+// in the language the app shows.
+func ForwardNamePlaceholder() string {
+	return Catalog.Say("forwardNamePlaceholder", nil)
+}
+
+// ForwardNamePlaceholder says "留空时按类型和端口生成"
+// in the language of msgs.
+func (msgs Messages) ForwardNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "forwardNamePlaceholder", nil)
+}
+
+// ForwardListenAddr says "监听地址"
+// in the language the app shows.
+func ForwardListenAddr() string {
+	return Catalog.Say("forwardListenAddr", nil)
+}
+
+// ForwardListenAddr says "监听地址"
+// in the language of msgs.
+func (msgs Messages) ForwardListenAddr() string {
+	return Catalog.Format(msgs.locale, "forwardListenAddr", nil)
+}
+
+// ForwardListenPort says "监听端口"
+// in the language the app shows.
+func ForwardListenPort() string {
+	return Catalog.Say("forwardListenPort", nil)
+}
+
+// ForwardListenPort says "监听端口"
+// in the language of msgs.
+func (msgs Messages) ForwardListenPort() string {
+	return Catalog.Format(msgs.locale, "forwardListenPort", nil)
+}
+
+// ForwardTargetAddr says "目标地址"
+// in the language the app shows.
+func ForwardTargetAddr() string {
+	return Catalog.Say("forwardTargetAddr", nil)
+}
+
+// ForwardTargetAddr says "目标地址"
+// in the language of msgs.
+func (msgs Messages) ForwardTargetAddr() string {
+	return Catalog.Format(msgs.locale, "forwardTargetAddr", nil)
+}
+
+// ForwardTargetPort says "目标端口"
+// in the language the app shows.
+func ForwardTargetPort() string {
+	return Catalog.Say("forwardTargetPort", nil)
+}
+
+// ForwardTargetPort says "目标端口"
+// in the language of msgs.
+func (msgs Messages) ForwardTargetPort() string {
+	return Catalog.Format(msgs.locale, "forwardTargetPort", nil)
+}
+
+// ForwardAutoStart says "自动开启"
+// in the language the app shows.
+func ForwardAutoStart() string {
+	return Catalog.Say("forwardAutoStart", nil)
+}
+
+// ForwardAutoStart says "自动开启"
+// in the language of msgs.
+func (msgs Messages) ForwardAutoStart() string {
+	return Catalog.Format(msgs.locale, "forwardAutoStart", nil)
+}
+
+// ForwardAutoStartHint says "绑定主机后，连上它就自动开启，最后一条相关会话断开后关闭。"
+// in the language the app shows.
+func ForwardAutoStartHint() string {
+	return Catalog.Say("forwardAutoStartHint", nil)
+}
+
+// ForwardAutoStartHint says "绑定主机后，连上它就自动开启，最后一条相关会话断开后关闭。"
+// in the language of msgs.
+func (msgs Messages) ForwardAutoStartHint() string {
+	return Catalog.Format(msgs.locale, "forwardAutoStartHint", nil)
+}
+
+// ForwardSaveBtn says "保存转发"
+// in the language the app shows.
+func ForwardSaveBtn() string {
+	return Catalog.Say("forwardSaveBtn", nil)
+}
+
+// ForwardSaveBtn says "保存转发"
+// in the language of msgs.
+func (msgs Messages) ForwardSaveBtn() string {
+	return Catalog.Format(msgs.locale, "forwardSaveBtn", nil)
+}
+
+// ForwardDeleteTitle says "删除转发 {name}？"
+// in the language the app shows.
+func ForwardDeleteTitle(name string) string {
+	return Catalog.Say("forwardDeleteTitle", map[string]any{"name": name})
+}
+
+// ForwardDeleteTitle says "删除转发 {name}？"
+// in the language of msgs.
+func (msgs Messages) ForwardDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "forwardDeleteTitle", map[string]any{"name": name})
+}
+
+// ForwardDeleteBody says "删除后这条转发会停掉，规则也从保险库里去掉。"
+// in the language the app shows.
+func ForwardDeleteBody() string {
+	return Catalog.Say("forwardDeleteBody", nil)
+}
+
+// ForwardDeleteBody says "删除后这条转发会停掉，规则也从保险库里去掉。"
+// in the language of msgs.
+func (msgs Messages) ForwardDeleteBody() string {
+	return Catalog.Format(msgs.locale, "forwardDeleteBody", nil)
+}
+
+// SnippetDefaultValue says "默认值"
+// in the language the app shows.
+func SnippetDefaultValue() string {
+	return Catalog.Say("snippetDefaultValue", nil)
+}
+
+// SnippetDefaultValue says "默认值"
+// in the language of msgs.
+func (msgs Messages) SnippetDefaultValue() string {
+	return Catalog.Format(msgs.locale, "snippetDefaultValue", nil)
+}
+
+// GroupCreateTitle says "创建分组"
+// in the language the app shows.
+func GroupCreateTitle() string {
+	return Catalog.Say("groupCreateTitle", nil)
+}
+
+// GroupCreateTitle says "创建分组"
+// in the language of msgs.
+func (msgs Messages) GroupCreateTitle() string {
+	return Catalog.Format(msgs.locale, "groupCreateTitle", nil)
+}
+
+// GroupNameLabel says "分组名称"
+// in the language the app shows.
+func GroupNameLabel() string {
+	return Catalog.Say("groupNameLabel", nil)
+}
+
+// GroupNameLabel says "分组名称"
+// in the language of msgs.
+func (msgs Messages) GroupNameLabel() string {
+	return Catalog.Format(msgs.locale, "groupNameLabel", nil)
+}
+
+// GroupNamePlaceholder says "例如：生产环境"
+// in the language the app shows.
+func GroupNamePlaceholder() string {
+	return Catalog.Say("groupNamePlaceholder", nil)
+}
+
+// GroupNamePlaceholder says "例如：生产环境"
+// in the language of msgs.
+func (msgs Messages) GroupNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "groupNamePlaceholder", nil)
+}
+
+// ViewFilterHosts says "过滤主机"
+// in the language the app shows.
+func ViewFilterHosts() string {
+	return Catalog.Say("viewFilterHosts", nil)
+}
+
+// ViewFilterHosts says "过滤主机"
+// in the language of msgs.
+func (msgs Messages) ViewFilterHosts() string {
+	return Catalog.Format(msgs.locale, "viewFilterHosts", nil)
+}
+
+// ViewClearFilter says "清除过滤"
+// in the language the app shows.
+func ViewClearFilter() string {
+	return Catalog.Say("viewClearFilter", nil)
+}
+
+// ViewClearFilter says "清除过滤"
+// in the language of msgs.
+func (msgs Messages) ViewClearFilter() string {
+	return Catalog.Format(msgs.locale, "viewClearFilter", nil)
+}
+
+// ViewClearFilterText says "清除过滤文字"
+// in the language the app shows.
+func ViewClearFilterText() string {
+	return Catalog.Say("viewClearFilterText", nil)
+}
+
+// ViewClearFilterText says "清除过滤文字"
+// in the language of msgs.
+func (msgs Messages) ViewClearFilterText() string {
+	return Catalog.Format(msgs.locale, "viewClearFilterText", nil)
+}
+
+// ViewCommandPaletteTip says "命令面板（{shortcut}）"
+// in the language the app shows.
+func ViewCommandPaletteTip(shortcut string) string {
+	return Catalog.Say("viewCommandPaletteTip", map[string]any{"shortcut": shortcut})
+}
+
+// ViewCommandPaletteTip says "命令面板（{shortcut}）"
+// in the language of msgs.
+func (msgs Messages) ViewCommandPaletteTip(shortcut string) string {
+	return Catalog.Format(msgs.locale, "viewCommandPaletteTip", map[string]any{"shortcut": shortcut})
+}
+
+// ViewNewMenu says "新建"
+// in the language the app shows.
+func ViewNewMenu() string {
+	return Catalog.Say("viewNewMenu", nil)
+}
+
+// ViewNewMenu says "新建"
+// in the language of msgs.
+func (msgs Messages) ViewNewMenu() string {
+	return Catalog.Format(msgs.locale, "viewNewMenu", nil)
+}
+
+// ViewNewMenuTip says "新建主机、本地终端或分组"
+// in the language the app shows.
+func ViewNewMenuTip() string {
+	return Catalog.Say("viewNewMenuTip", nil)
+}
+
+// ViewNewMenuTip says "新建主机、本地终端或分组"
+// in the language of msgs.
+func (msgs Messages) ViewNewMenuTip() string {
+	return Catalog.Format(msgs.locale, "viewNewMenuTip", nil)
+}
+
+// ViewProbeHosts says "检测连通性"
+// in the language the app shows.
+func ViewProbeHosts() string {
+	return Catalog.Say("viewProbeHosts", nil)
+}
+
+// ViewProbeHosts says "检测连通性"
+// in the language of msgs.
+func (msgs Messages) ViewProbeHosts() string {
+	return Catalog.Format(msgs.locale, "viewProbeHosts", nil)
+}
+
+// ViewProbeHostsTip says "检测全部主机连通性"
+// in the language the app shows.
+func ViewProbeHostsTip() string {
+	return Catalog.Say("viewProbeHostsTip", nil)
+}
+
+// ViewProbeHostsTip says "检测全部主机连通性"
+// in the language of msgs.
+func (msgs Messages) ViewProbeHostsTip() string {
+	return Catalog.Format(msgs.locale, "viewProbeHostsTip", nil)
+}
+
+// ViewProbingHosts says "正在检测连通性"
+// in the language the app shows.
+func ViewProbingHosts() string {
+	return Catalog.Say("viewProbingHosts", nil)
+}
+
+// ViewProbingHosts says "正在检测连通性"
+// in the language of msgs.
+func (msgs Messages) ViewProbingHosts() string {
+	return Catalog.Format(msgs.locale, "viewProbingHosts", nil)
+}
+
+// ViewFilterTag says "筛选标签 {tag}"
+// in the language the app shows.
+func ViewFilterTag(tag string) string {
+	return Catalog.Say("viewFilterTag", map[string]any{"tag": tag})
+}
+
+// ViewFilterTag says "筛选标签 {tag}"
+// in the language of msgs.
+func (msgs Messages) ViewFilterTag(tag string) string {
+	return Catalog.Format(msgs.locale, "viewFilterTag", map[string]any{"tag": tag})
+}
+
+// ViewHostCount says "{count, number} 台主机"
+// in the language the app shows.
+func ViewHostCount(count int) string {
+	return Catalog.Say("viewHostCount", map[string]any{"count": count})
+}
+
+// ViewHostCount says "{count, number} 台主机"
+// in the language of msgs.
+func (msgs Messages) ViewHostCount(count int) string {
+	return Catalog.Format(msgs.locale, "viewHostCount", map[string]any{"count": count})
+}
+
+// ViewFilterKeysHint says "↑↓ 选择  ↵ 打开"
+// in the language the app shows.
+func ViewFilterKeysHint() string {
+	return Catalog.Say("viewFilterKeysHint", nil)
+}
+
+// ViewFilterKeysHint says "↑↓ 选择  ↵ 打开"
+// in the language of msgs.
+func (msgs Messages) ViewFilterKeysHint() string {
+	return Catalog.Format(msgs.locale, "viewFilterKeysHint", nil)
+}
+
+// ViewClearBtn says "清空"
+// in the language the app shows.
+func ViewClearBtn() string {
+	return Catalog.Say("viewClearBtn", nil)
+}
+
+// ViewClearBtn says "清空"
+// in the language of msgs.
+func (msgs Messages) ViewClearBtn() string {
+	return Catalog.Format(msgs.locale, "viewClearBtn", nil)
+}
+
+// ViewClearFiltersTip says "清空搜索和标签筛选"
+// in the language the app shows.
+func ViewClearFiltersTip() string {
+	return Catalog.Say("viewClearFiltersTip", nil)
+}
+
+// ViewClearFiltersTip says "清空搜索和标签筛选"
+// in the language of msgs.
+func (msgs Messages) ViewClearFiltersTip() string {
+	return Catalog.Format(msgs.locale, "viewClearFiltersTip", nil)
+}
+
+// ViewNoMatchingHosts says "没有匹配的主机"
+// in the language the app shows.
+func ViewNoMatchingHosts() string {
+	return Catalog.Say("viewNoMatchingHosts", nil)
+}
+
+// ViewNoMatchingHosts says "没有匹配的主机"
+// in the language of msgs.
+func (msgs Messages) ViewNoMatchingHosts() string {
+	return Catalog.Format(msgs.locale, "viewNoMatchingHosts", nil)
+}
+
+// ViewSearchInPalette says "在命令面板中搜索"
+// in the language the app shows.
+func ViewSearchInPalette() string {
+	return Catalog.Say("viewSearchInPalette", nil)
+}
+
+// ViewSearchInPalette says "在命令面板中搜索"
+// in the language of msgs.
+func (msgs Messages) ViewSearchInPalette() string {
+	return Catalog.Format(msgs.locale, "viewSearchInPalette", nil)
+}
+
+// ViewExpandGroup says "展开 {group}"
+// in the language the app shows.
+func ViewExpandGroup(group string) string {
+	return Catalog.Say("viewExpandGroup", map[string]any{"group": group})
+}
+
+// ViewExpandGroup says "展开 {group}"
+// in the language of msgs.
+func (msgs Messages) ViewExpandGroup(group string) string {
+	return Catalog.Format(msgs.locale, "viewExpandGroup", map[string]any{"group": group})
+}
+
+// ViewCollapseGroup says "折叠 {group}"
+// in the language the app shows.
+func ViewCollapseGroup(group string) string {
+	return Catalog.Say("viewCollapseGroup", map[string]any{"group": group})
+}
+
+// ViewCollapseGroup says "折叠 {group}"
+// in the language of msgs.
+func (msgs Messages) ViewCollapseGroup(group string) string {
+	return Catalog.Format(msgs.locale, "viewCollapseGroup", map[string]any{"group": group})
+}
+
+// ViewMoveGroupFailed says "调整主机分组失败："
+// in the language the app shows.
+func ViewMoveGroupFailed() string {
+	return Catalog.Say("viewMoveGroupFailed", nil)
+}
+
+// ViewMoveGroupFailed says "调整主机分组失败："
+// in the language of msgs.
+func (msgs Messages) ViewMoveGroupFailed() string {
+	return Catalog.Format(msgs.locale, "viewMoveGroupFailed", nil)
+}
+
+// ViewReorderHostsFailed says "调整主机排序失败："
+// in the language the app shows.
+func ViewReorderHostsFailed() string {
+	return Catalog.Say("viewReorderHostsFailed", nil)
+}
+
+// ViewReorderHostsFailed says "调整主机排序失败："
+// in the language of msgs.
+func (msgs Messages) ViewReorderHostsFailed() string {
+	return Catalog.Format(msgs.locale, "viewReorderHostsFailed", nil)
+}
+
+// ViewDismissSystemError says "关闭系统错误"
+// in the language the app shows.
+func ViewDismissSystemError() string {
+	return Catalog.Say("viewDismissSystemError", nil)
+}
+
+// ViewDismissSystemError says "关闭系统错误"
+// in the language of msgs.
+func (msgs Messages) ViewDismissSystemError() string {
+	return Catalog.Format(msgs.locale, "viewDismissSystemError", nil)
+}
+
+// ViewDismissNotice says "关闭通知"
+// in the language the app shows.
+func ViewDismissNotice() string {
+	return Catalog.Say("viewDismissNotice", nil)
+}
+
+// ViewDismissNotice says "关闭通知"
+// in the language of msgs.
+func (msgs Messages) ViewDismissNotice() string {
+	return Catalog.Format(msgs.locale, "viewDismissNotice", nil)
+}
+
+// ViewSnippetsShort says "片段"
+// in the language the app shows.
+func ViewSnippetsShort() string {
+	return Catalog.Say("viewSnippetsShort", nil)
+}
+
+// ViewSnippetsShort says "片段"
+// in the language of msgs.
+func (msgs Messages) ViewSnippetsShort() string {
+	return Catalog.Format(msgs.locale, "viewSnippetsShort", nil)
+}
+
+// ViewSnippetsCount says "代码片段（{count, number}）"
+// in the language the app shows.
+func ViewSnippetsCount(count int) string {
+	return Catalog.Say("viewSnippetsCount", map[string]any{"count": count})
+}
+
+// ViewSnippetsCount says "代码片段（{count, number}）"
+// in the language of msgs.
+func (msgs Messages) ViewSnippetsCount(count int) string {
+	return Catalog.Format(msgs.locale, "viewSnippetsCount", map[string]any{"count": count})
+}
+
+// ViewResizeSidebar says "调整侧栏宽度"
+// in the language the app shows.
+func ViewResizeSidebar() string {
+	return Catalog.Say("viewResizeSidebar", nil)
+}
+
+// ViewResizeSidebar says "调整侧栏宽度"
+// in the language of msgs.
+func (msgs Messages) ViewResizeSidebar() string {
+	return Catalog.Format(msgs.locale, "viewResizeSidebar", nil)
+}
+
+// ViewSyncing says "正在同步"
+// in the language the app shows.
+func ViewSyncing() string {
+	return Catalog.Say("viewSyncing", nil)
+}
+
+// ViewSyncing says "正在同步"
+// in the language of msgs.
+func (msgs Messages) ViewSyncing() string {
+	return Catalog.Format(msgs.locale, "viewSyncing", nil)
+}
+
+// ViewSyncingDesc says "正在与同步服务对齐"
+// in the language the app shows.
+func ViewSyncingDesc() string {
+	return Catalog.Say("viewSyncingDesc", nil)
+}
+
+// ViewSyncingDesc says "正在与同步服务对齐"
+// in the language of msgs.
+func (msgs Messages) ViewSyncingDesc() string {
+	return Catalog.Format(msgs.locale, "viewSyncingDesc", nil)
+}
+
+// ViewSyncFailed says "同步失败"
+// in the language the app shows.
+func ViewSyncFailed() string {
+	return Catalog.Say("viewSyncFailed", nil)
+}
+
+// ViewSyncFailed says "同步失败"
+// in the language of msgs.
+func (msgs Messages) ViewSyncFailed() string {
+	return Catalog.Format(msgs.locale, "viewSyncFailed", nil)
+}
+
+// ViewSyncOK says "同步正常"
+// in the language the app shows.
+func ViewSyncOK() string {
+	return Catalog.Say("viewSyncOK", nil)
+}
+
+// ViewSyncOK says "同步正常"
+// in the language of msgs.
+func (msgs Messages) ViewSyncOK() string {
+	return Catalog.Format(msgs.locale, "viewSyncOK", nil)
+}
+
+// ViewLastSynced says "上次同步 {time}"
+// in the language the app shows.
+func ViewLastSynced(time_ string) string {
+	return Catalog.Say("viewLastSynced", map[string]any{"time": time_})
+}
+
+// ViewLastSynced says "上次同步 {time}"
+// in the language of msgs.
+func (msgs Messages) ViewLastSynced(time_ string) string {
+	return Catalog.Format(msgs.locale, "viewLastSynced", map[string]any{"time": time_})
+}
+
+// ViewSyncPending says "等待同步"
+// in the language the app shows.
+func ViewSyncPending() string {
+	return Catalog.Say("viewSyncPending", nil)
+}
+
+// ViewSyncPending says "等待同步"
+// in the language of msgs.
+func (msgs Messages) ViewSyncPending() string {
+	return Catalog.Format(msgs.locale, "viewSyncPending", nil)
+}
+
+// ViewSyncPendingDesc says "已开启同步，还没有成功对齐过"
+// in the language the app shows.
+func ViewSyncPendingDesc() string {
+	return Catalog.Say("viewSyncPendingDesc", nil)
+}
+
+// ViewSyncPendingDesc says "已开启同步，还没有成功对齐过"
+// in the language of msgs.
+func (msgs Messages) ViewSyncPendingDesc() string {
+	return Catalog.Format(msgs.locale, "viewSyncPendingDesc", nil)
+}
+
+// ViewSyncStatus says "同步状态"
+// in the language the app shows.
+func ViewSyncStatus() string {
+	return Catalog.Say("viewSyncStatus", nil)
+}
+
+// ViewSyncStatus says "同步状态"
+// in the language of msgs.
+func (msgs Messages) ViewSyncStatus() string {
+	return Catalog.Format(msgs.locale, "viewSyncStatus", nil)
+}
+
+// ViewRestoreFromSync says "从同步恢复"
+// in the language the app shows.
+func ViewRestoreFromSync() string {
+	return Catalog.Say("viewRestoreFromSync", nil)
+}
+
+// ViewRestoreFromSync says "从同步恢复"
+// in the language of msgs.
+func (msgs Messages) ViewRestoreFromSync() string {
+	return Catalog.Format(msgs.locale, "viewRestoreFromSync", nil)
+}
+
+// ViewTooltipOS says "系统: {os}"
+// in the language the app shows.
+func ViewTooltipOS(os string) string {
+	return Catalog.Say("viewTooltipOS", map[string]any{"os": os})
+}
+
+// ViewTooltipOS says "系统: {os}"
+// in the language of msgs.
+func (msgs Messages) ViewTooltipOS(os string) string {
+	return Catalog.Format(msgs.locale, "viewTooltipOS", map[string]any{"os": os})
+}
+
+// ViewTooltipJump says "跳板: {jumps}"
+// in the language the app shows.
+func ViewTooltipJump(jumps string) string {
+	return Catalog.Say("viewTooltipJump", map[string]any{"jumps": jumps})
+}
+
+// ViewTooltipJump says "跳板: {jumps}"
+// in the language of msgs.
+func (msgs Messages) ViewTooltipJump(jumps string) string {
+	return Catalog.Format(msgs.locale, "viewTooltipJump", map[string]any{"jumps": jumps})
+}
+
+// ViewTooltipTags says "标签: {tags}"
+// in the language the app shows.
+func ViewTooltipTags(tags string) string {
+	return Catalog.Say("viewTooltipTags", map[string]any{"tags": tags})
+}
+
+// ViewTooltipTags says "标签: {tags}"
+// in the language of msgs.
+func (msgs Messages) ViewTooltipTags(tags string) string {
+	return Catalog.Format(msgs.locale, "viewTooltipTags", map[string]any{"tags": tags})
+}
+
+// ViewProbeChecking says "连通性: 正在检测…"
+// in the language the app shows.
+func ViewProbeChecking() string {
+	return Catalog.Say("viewProbeChecking", nil)
+}
+
+// ViewProbeChecking says "连通性: 正在检测…"
+// in the language of msgs.
+func (msgs Messages) ViewProbeChecking() string {
+	return Catalog.Format(msgs.locale, "viewProbeChecking", nil)
+}
+
+// ViewProbeReachableLatency says "连通性: 可达 · {latency}"
+// in the language the app shows.
+func ViewProbeReachableLatency(latency string) string {
+	return Catalog.Say("viewProbeReachableLatency", map[string]any{"latency": latency})
+}
+
+// ViewProbeReachableLatency says "连通性: 可达 · {latency}"
+// in the language of msgs.
+func (msgs Messages) ViewProbeReachableLatency(latency string) string {
+	return Catalog.Format(msgs.locale, "viewProbeReachableLatency", map[string]any{"latency": latency})
+}
+
+// ViewProbeReachable says "连通性: 可用"
+// in the language the app shows.
+func ViewProbeReachable() string {
+	return Catalog.Say("viewProbeReachable", nil)
+}
+
+// ViewProbeReachable says "连通性: 可用"
+// in the language of msgs.
+func (msgs Messages) ViewProbeReachable() string {
+	return Catalog.Format(msgs.locale, "viewProbeReachable", nil)
+}
+
+// ViewProbeUnreachableErr says "连通性: 不可达（{err}）"
+// in the language the app shows.
+func ViewProbeUnreachableErr(err string) string {
+	return Catalog.Say("viewProbeUnreachableErr", map[string]any{"err": err})
+}
+
+// ViewProbeUnreachableErr says "连通性: 不可达（{err}）"
+// in the language of msgs.
+func (msgs Messages) ViewProbeUnreachableErr(err string) string {
+	return Catalog.Format(msgs.locale, "viewProbeUnreachableErr", map[string]any{"err": err})
+}
+
+// ViewProbeUnreachable says "连通性: 不可达"
+// in the language the app shows.
+func ViewProbeUnreachable() string {
+	return Catalog.Say("viewProbeUnreachable", nil)
+}
+
+// ViewProbeUnreachable says "连通性: 不可达"
+// in the language of msgs.
+func (msgs Messages) ViewProbeUnreachable() string {
+	return Catalog.Format(msgs.locale, "viewProbeUnreachable", nil)
+}
+
+// ViewNewTab says "新建标签页"
+// in the language the app shows.
+func ViewNewTab() string {
+	return Catalog.Say("viewNewTab", nil)
+}
+
+// ViewNewTab says "新建标签页"
+// in the language of msgs.
+func (msgs Messages) ViewNewTab() string {
+	return Catalog.Format(msgs.locale, "viewNewTab", nil)
+}
+
+// ViewNewLocalTerminalTip says "新建本地终端（{shortcut}）"
+// in the language the app shows.
+func ViewNewLocalTerminalTip(shortcut string) string {
+	return Catalog.Say("viewNewLocalTerminalTip", map[string]any{"shortcut": shortcut})
+}
+
+// ViewNewLocalTerminalTip says "新建本地终端（{shortcut}）"
+// in the language of msgs.
+func (msgs Messages) ViewNewLocalTerminalTip(shortcut string) string {
+	return Catalog.Format(msgs.locale, "viewNewLocalTerminalTip", map[string]any{"shortcut": shortcut})
+}
+
+// ViewSwitchSession says "切换会话"
+// in the language the app shows.
+func ViewSwitchSession() string {
+	return Catalog.Say("viewSwitchSession", nil)
+}
+
+// ViewSwitchSession says "切换会话"
+// in the language of msgs.
+func (msgs Messages) ViewSwitchSession() string {
+	return Catalog.Format(msgs.locale, "viewSwitchSession", nil)
+}
+
+// ViewSearchOpenTabs says "搜索已打开的标签页"
+// in the language the app shows.
+func ViewSearchOpenTabs() string {
+	return Catalog.Say("viewSearchOpenTabs", nil)
+}
+
+// ViewSearchOpenTabs says "搜索已打开的标签页"
+// in the language of msgs.
+func (msgs Messages) ViewSearchOpenTabs() string {
+	return Catalog.Format(msgs.locale, "viewSearchOpenTabs", nil)
+}
+
+// ViewCancelConnectNamed says "取消连接 {name}"
+// in the language the app shows.
+func ViewCancelConnectNamed(name string) string {
+	return Catalog.Say("viewCancelConnectNamed", map[string]any{"name": name})
+}
+
+// ViewCancelConnectNamed says "取消连接 {name}"
+// in the language of msgs.
+func (msgs Messages) ViewCancelConnectNamed(name string) string {
+	return Catalog.Format(msgs.locale, "viewCancelConnectNamed", map[string]any{"name": name})
+}
+
+// ViewCancelConnect says "取消连接"
+// in the language the app shows.
+func ViewCancelConnect() string {
+	return Catalog.Say("viewCancelConnect", nil)
+}
+
+// ViewCancelConnect says "取消连接"
+// in the language of msgs.
+func (msgs Messages) ViewCancelConnect() string {
+	return Catalog.Format(msgs.locale, "viewCancelConnect", nil)
+}
+
+// ViewMoveTabLeft says "左移标签页"
+// in the language the app shows.
+func ViewMoveTabLeft() string {
+	return Catalog.Say("viewMoveTabLeft", nil)
+}
+
+// ViewMoveTabLeft says "左移标签页"
+// in the language of msgs.
+func (msgs Messages) ViewMoveTabLeft() string {
+	return Catalog.Format(msgs.locale, "viewMoveTabLeft", nil)
+}
+
+// ViewMoveTabRight says "右移标签页"
+// in the language the app shows.
+func ViewMoveTabRight() string {
+	return Catalog.Say("viewMoveTabRight", nil)
+}
+
+// ViewMoveTabRight says "右移标签页"
+// in the language of msgs.
+func (msgs Messages) ViewMoveTabRight() string {
+	return Catalog.Format(msgs.locale, "viewMoveTabRight", nil)
+}
+
+// ViewConnectNamed says "连接 {name}"
+// in the language the app shows.
+func ViewConnectNamed(name string) string {
+	return Catalog.Say("viewConnectNamed", map[string]any{"name": name})
+}
+
+// ViewConnectNamed says "连接 {name}"
+// in the language of msgs.
+func (msgs Messages) ViewConnectNamed(name string) string {
+	return Catalog.Format(msgs.locale, "viewConnectNamed", map[string]any{"name": name})
+}
+
+// ViewClosePane says "关闭窗格"
+// in the language the app shows.
+func ViewClosePane() string {
+	return Catalog.Say("viewClosePane", nil)
+}
+
+// ViewClosePane says "关闭窗格"
+// in the language of msgs.
+func (msgs Messages) ViewClosePane() string {
+	return Catalog.Format(msgs.locale, "viewClosePane", nil)
+}
+
+// ViewResizePane says "调整窗格比例"
+// in the language the app shows.
+func ViewResizePane() string {
+	return Catalog.Say("viewResizePane", nil)
+}
+
+// ViewResizePane says "调整窗格比例"
+// in the language of msgs.
+func (msgs Messages) ViewResizePane() string {
+	return Catalog.Format(msgs.locale, "viewResizePane", nil)
+}
+
+// ViewPQKex says "抗量子密钥交换 ({kex})"
+// in the language the app shows.
+func ViewPQKex(kex string) string {
+	return Catalog.Say("viewPQKex", map[string]any{"kex": kex})
+}
+
+// ViewPQKex says "抗量子密钥交换 ({kex})"
+// in the language of msgs.
+func (msgs Messages) ViewPQKex(kex string) string {
+	return Catalog.Format(msgs.locale, "viewPQKex", map[string]any{"kex": kex})
+}
+
+// ViewLeavePaneBroadcast says "移出窗格广播：{name} {index, number}"
+// in the language the app shows.
+func ViewLeavePaneBroadcast(name string, index int) string {
+	return Catalog.Say("viewLeavePaneBroadcast", map[string]any{"name": name, "index": index})
+}
+
+// ViewLeavePaneBroadcast says "移出窗格广播：{name} {index, number}"
+// in the language of msgs.
+func (msgs Messages) ViewLeavePaneBroadcast(name string, index int) string {
+	return Catalog.Format(msgs.locale, "viewLeavePaneBroadcast", map[string]any{"name": name, "index": index})
+}
+
+// ViewClickLeaveBroadcast says "点击移出广播"
+// in the language the app shows.
+func ViewClickLeaveBroadcast() string {
+	return Catalog.Say("viewClickLeaveBroadcast", nil)
+}
+
+// ViewClickLeaveBroadcast says "点击移出广播"
+// in the language of msgs.
+func (msgs Messages) ViewClickLeaveBroadcast() string {
+	return Catalog.Format(msgs.locale, "viewClickLeaveBroadcast", nil)
+}
+
+// ViewBroadcastBadge says "广播"
+// in the language the app shows.
+func ViewBroadcastBadge() string {
+	return Catalog.Say("viewBroadcastBadge", nil)
+}
+
+// ViewBroadcastBadge says "广播"
+// in the language of msgs.
+func (msgs Messages) ViewBroadcastBadge() string {
+	return Catalog.Format(msgs.locale, "viewBroadcastBadge", nil)
+}
+
+// ViewNotBroadcastShort says "未广播"
+// in the language the app shows.
+func ViewNotBroadcastShort() string {
+	return Catalog.Say("viewNotBroadcastShort", nil)
+}
+
+// ViewNotBroadcastShort says "未广播"
+// in the language of msgs.
+func (msgs Messages) ViewNotBroadcastShort() string {
+	return Catalog.Format(msgs.locale, "viewNotBroadcastShort", nil)
+}
+
+// ViewNotInBroadcast says "未加入广播"
+// in the language the app shows.
+func ViewNotInBroadcast() string {
+	return Catalog.Say("viewNotInBroadcast", nil)
+}
+
+// ViewNotInBroadcast says "未加入广播"
+// in the language of msgs.
+func (msgs Messages) ViewNotInBroadcast() string {
+	return Catalog.Format(msgs.locale, "viewNotInBroadcast", nil)
+}
+
+// ViewFocusedPaneNotBroadcast says "当前焦点窗格未加入广播"
+// in the language the app shows.
+func ViewFocusedPaneNotBroadcast() string {
+	return Catalog.Say("viewFocusedPaneNotBroadcast", nil)
+}
+
+// ViewFocusedPaneNotBroadcast says "当前焦点窗格未加入广播"
+// in the language of msgs.
+func (msgs Messages) ViewFocusedPaneNotBroadcast() string {
+	return Catalog.Format(msgs.locale, "viewFocusedPaneNotBroadcast", nil)
+}
+
+// ViewSplitRight says "向右拆分"
+// in the language the app shows.
+func ViewSplitRight() string {
+	return Catalog.Say("viewSplitRight", nil)
+}
+
+// ViewSplitRight says "向右拆分"
+// in the language of msgs.
+func (msgs Messages) ViewSplitRight() string {
+	return Catalog.Format(msgs.locale, "viewSplitRight", nil)
+}
+
+// ViewReconnectSession says "重新连接会话"
+// in the language the app shows.
+func ViewReconnectSession() string {
+	return Catalog.Say("viewReconnectSession", nil)
+}
+
+// ViewReconnectSession says "重新连接会话"
+// in the language of msgs.
+func (msgs Messages) ViewReconnectSession() string {
+	return Catalog.Format(msgs.locale, "viewReconnectSession", nil)
+}
+
+// ViewResizeFilesDrawer says "调整文件抽屉宽度"
+// in the language the app shows.
+func ViewResizeFilesDrawer() string {
+	return Catalog.Say("viewResizeFilesDrawer", nil)
+}
+
+// ViewResizeFilesDrawer says "调整文件抽屉宽度"
+// in the language of msgs.
+func (msgs Messages) ViewResizeFilesDrawer() string {
+	return Catalog.Format(msgs.locale, "viewResizeFilesDrawer", nil)
+}
+
+// ViewFileManager says "文件管理"
+// in the language the app shows.
+func ViewFileManager() string {
+	return Catalog.Say("viewFileManager", nil)
+}
+
+// ViewFileManager says "文件管理"
+// in the language of msgs.
+func (msgs Messages) ViewFileManager() string {
+	return Catalog.Format(msgs.locale, "viewFileManager", nil)
+}
+
+// ViewCloseFilesDrawer says "关闭文件抽屉"
+// in the language the app shows.
+func ViewCloseFilesDrawer() string {
+	return Catalog.Say("viewCloseFilesDrawer", nil)
+}
+
+// ViewCloseFilesDrawer says "关闭文件抽屉"
+// in the language of msgs.
+func (msgs Messages) ViewCloseFilesDrawer() string {
+	return Catalog.Format(msgs.locale, "viewCloseFilesDrawer", nil)
+}
+
+// ViewCloseFilesDrawerTip says "关闭文件抽屉（{shortcut}）"
+// in the language the app shows.
+func ViewCloseFilesDrawerTip(shortcut string) string {
+	return Catalog.Say("viewCloseFilesDrawerTip", map[string]any{"shortcut": shortcut})
+}
+
+// ViewCloseFilesDrawerTip says "关闭文件抽屉（{shortcut}）"
+// in the language of msgs.
+func (msgs Messages) ViewCloseFilesDrawerTip(shortcut string) string {
+	return Catalog.Format(msgs.locale, "viewCloseFilesDrawerTip", map[string]any{"shortcut": shortcut})
+}
+
+// ViewTransfersActive says "{count, number} 进行中"
+// in the language the app shows.
+func ViewTransfersActive(count int) string {
+	return Catalog.Say("viewTransfersActive", map[string]any{"count": count})
+}
+
+// ViewTransfersActive says "{count, number} 进行中"
+// in the language of msgs.
+func (msgs Messages) ViewTransfersActive(count int) string {
+	return Catalog.Format(msgs.locale, "viewTransfersActive", map[string]any{"count": count})
+}
+
+// ViewTransfersFailed says "{count, number} 失败"
+// in the language the app shows.
+func ViewTransfersFailed(count int) string {
+	return Catalog.Say("viewTransfersFailed", map[string]any{"count": count})
+}
+
+// ViewTransfersFailed says "{count, number} 失败"
+// in the language of msgs.
+func (msgs Messages) ViewTransfersFailed(count int) string {
+	return Catalog.Format(msgs.locale, "viewTransfersFailed", map[string]any{"count": count})
+}
+
+// ViewCancelAllTransfers says "全部取消"
+// in the language the app shows.
+func ViewCancelAllTransfers() string {
+	return Catalog.Say("viewCancelAllTransfers", nil)
+}
+
+// ViewCancelAllTransfers says "全部取消"
+// in the language of msgs.
+func (msgs Messages) ViewCancelAllTransfers() string {
+	return Catalog.Format(msgs.locale, "viewCancelAllTransfers", nil)
+}
+
+// ViewClearCompletedTransfers says "清除已完成"
+// in the language the app shows.
+func ViewClearCompletedTransfers() string {
+	return Catalog.Say("viewClearCompletedTransfers", nil)
+}
+
+// ViewClearCompletedTransfers says "清除已完成"
+// in the language of msgs.
+func (msgs Messages) ViewClearCompletedTransfers() string {
+	return Catalog.Format(msgs.locale, "viewClearCompletedTransfers", nil)
+}
+
+// ViewRetryNamed says "重试 {name}"
+// in the language the app shows.
+func ViewRetryNamed(name string) string {
+	return Catalog.Say("viewRetryNamed", map[string]any{"name": name})
+}
+
+// ViewRetryNamed says "重试 {name}"
+// in the language of msgs.
+func (msgs Messages) ViewRetryNamed(name string) string {
+	return Catalog.Format(msgs.locale, "viewRetryNamed", map[string]any{"name": name})
+}
+
+// ViewDismissTransferNamed says "移除传输记录 {name}"
+// in the language the app shows.
+func ViewDismissTransferNamed(name string) string {
+	return Catalog.Say("viewDismissTransferNamed", map[string]any{"name": name})
+}
+
+// ViewDismissTransferNamed says "移除传输记录 {name}"
+// in the language of msgs.
+func (msgs Messages) ViewDismissTransferNamed(name string) string {
+	return Catalog.Format(msgs.locale, "viewDismissTransferNamed", map[string]any{"name": name})
+}
+
+// ViewDismissTransferTip says "移除记录"
+// in the language the app shows.
+func ViewDismissTransferTip() string {
+	return Catalog.Say("viewDismissTransferTip", nil)
+}
+
+// ViewDismissTransferTip says "移除记录"
+// in the language of msgs.
+func (msgs Messages) ViewDismissTransferTip() string {
+	return Catalog.Format(msgs.locale, "viewDismissTransferTip", nil)
+}
+
+// ViewDownloadFolder says "下载文件夹"
+// in the language the app shows.
+func ViewDownloadFolder() string {
+	return Catalog.Say("viewDownloadFolder", nil)
+}
+
+// ViewDownloadFolder says "下载文件夹"
+// in the language of msgs.
+func (msgs Messages) ViewDownloadFolder() string {
+	return Catalog.Format(msgs.locale, "viewDownloadFolder", nil)
+}
+
+// ViewDownloadToLocal says "下载到当前本地目录"
+// in the language the app shows.
+func ViewDownloadToLocal() string {
+	return Catalog.Say("viewDownloadToLocal", nil)
+}
+
+// ViewDownloadToLocal says "下载到当前本地目录"
+// in the language of msgs.
+func (msgs Messages) ViewDownloadToLocal() string {
+	return Catalog.Format(msgs.locale, "viewDownloadToLocal", nil)
+}
+
+// ViewDraggableChip says "可拖出"
+// in the language the app shows.
+func ViewDraggableChip() string {
+	return Catalog.Say("viewDraggableChip", nil)
+}
+
+// ViewDraggableChip says "可拖出"
+// in the language of msgs.
+func (msgs Messages) ViewDraggableChip() string {
+	return Catalog.Format(msgs.locale, "viewDraggableChip", nil)
+}
+
+// ViewMoreRemoteActions says "更多远程操作 {name}"
+// in the language the app shows.
+func ViewMoreRemoteActions(name string) string {
+	return Catalog.Say("viewMoreRemoteActions", map[string]any{"name": name})
+}
+
+// ViewMoreRemoteActions says "更多远程操作 {name}"
+// in the language of msgs.
+func (msgs Messages) ViewMoreRemoteActions(name string) string {
+	return Catalog.Format(msgs.locale, "viewMoreRemoteActions", map[string]any{"name": name})
+}
+
+// ViewMonitorRetry says "重试服务器监控"
+// in the language the app shows.
+func ViewMonitorRetry() string {
+	return Catalog.Say("viewMonitorRetry", nil)
+}
+
+// ViewMonitorRetry says "重试服务器监控"
+// in the language of msgs.
+func (msgs Messages) ViewMonitorRetry() string {
+	return Catalog.Format(msgs.locale, "viewMonitorRetry", nil)
+}
+
+// ViewMonitorRetryTip says "{err}（点击重试）"
+// in the language the app shows.
+func ViewMonitorRetryTip(err string) string {
+	return Catalog.Say("viewMonitorRetryTip", map[string]any{"err": err})
+}
+
+// ViewMonitorRetryTip says "{err}（点击重试）"
+// in the language of msgs.
+func (msgs Messages) ViewMonitorRetryTip(err string) string {
+	return Catalog.Format(msgs.locale, "viewMonitorRetryTip", map[string]any{"err": err})
+}
+
+// ViewMonitorAIDiag says "AI 排查高负载"
+// in the language the app shows.
+func ViewMonitorAIDiag() string {
+	return Catalog.Say("viewMonitorAIDiag", nil)
+}
+
+// ViewMonitorAIDiag says "AI 排查高负载"
+// in the language of msgs.
+func (msgs Messages) ViewMonitorAIDiag() string {
+	return Catalog.Format(msgs.locale, "viewMonitorAIDiag", nil)
+}
+
+// ViewMonitorAIDiagTip says "检测到资源高负载，点击用 AI 排查根因"
+// in the language the app shows.
+func ViewMonitorAIDiagTip() string {
+	return Catalog.Say("viewMonitorAIDiagTip", nil)
+}
+
+// ViewMonitorAIDiagTip says "检测到资源高负载，点击用 AI 排查根因"
+// in the language of msgs.
+func (msgs Messages) ViewMonitorAIDiagTip() string {
+	return Catalog.Format(msgs.locale, "viewMonitorAIDiagTip", nil)
+}
+
+// ViewMonitorAIDiagShort says "AI 排查"
+// in the language the app shows.
+func ViewMonitorAIDiagShort() string {
+	return Catalog.Say("viewMonitorAIDiagShort", nil)
+}
+
+// ViewMonitorAIDiagShort says "AI 排查"
+// in the language of msgs.
+func (msgs Messages) ViewMonitorAIDiagShort() string {
+	return Catalog.Format(msgs.locale, "viewMonitorAIDiagShort", nil)
+}
+
+// ViewMonitorRetryWaiting says "最近探测失败，正在等待下次重试"
+// in the language the app shows.
+func ViewMonitorRetryWaiting() string {
+	return Catalog.Say("viewMonitorRetryWaiting", nil)
+}
+
+// ViewMonitorRetryWaiting says "最近探测失败，正在等待下次重试"
+// in the language of msgs.
+func (msgs Messages) ViewMonitorRetryWaiting() string {
+	return Catalog.Format(msgs.locale, "viewMonitorRetryWaiting", nil)
+}
+
+// PaletteScopeAll says "全部"
+// in the language the app shows.
+func PaletteScopeAll() string {
+	return Catalog.Say("paletteScopeAll", nil)
+}
+
+// PaletteScopeAll says "全部"
+// in the language of msgs.
+func (msgs Messages) PaletteScopeAll() string {
+	return Catalog.Format(msgs.locale, "paletteScopeAll", nil)
+}
+
+// PaletteScopeHosts says "主机"
+// in the language the app shows.
+func PaletteScopeHosts() string {
+	return Catalog.Say("paletteScopeHosts", nil)
+}
+
+// PaletteScopeHosts says "主机"
+// in the language of msgs.
+func (msgs Messages) PaletteScopeHosts() string {
+	return Catalog.Format(msgs.locale, "paletteScopeHosts", nil)
+}
+
+// PaletteScopeSessions says "会话"
+// in the language the app shows.
+func PaletteScopeSessions() string {
+	return Catalog.Say("paletteScopeSessions", nil)
+}
+
+// PaletteScopeSessions says "会话"
+// in the language of msgs.
+func (msgs Messages) PaletteScopeSessions() string {
+	return Catalog.Format(msgs.locale, "paletteScopeSessions", nil)
+}
+
+// PaletteScopeSnippets says "片段"
+// in the language the app shows.
+func PaletteScopeSnippets() string {
+	return Catalog.Say("paletteScopeSnippets", nil)
+}
+
+// PaletteScopeSnippets says "片段"
+// in the language of msgs.
+func (msgs Messages) PaletteScopeSnippets() string {
+	return Catalog.Format(msgs.locale, "paletteScopeSnippets", nil)
+}
+
+// PaletteScopeActions says "操作"
+// in the language the app shows.
+func PaletteScopeActions() string {
+	return Catalog.Say("paletteScopeActions", nil)
+}
+
+// PaletteScopeActions says "操作"
+// in the language of msgs.
+func (msgs Messages) PaletteScopeActions() string {
+	return Catalog.Format(msgs.locale, "paletteScopeActions", nil)
+}
+
+// PaletteBroadcastOff says "关闭广播"
+// in the language the app shows.
+func PaletteBroadcastOff() string {
+	return Catalog.Say("paletteBroadcastOff", nil)
+}
+
+// PaletteBroadcastOff says "关闭广播"
+// in the language of msgs.
+func (msgs Messages) PaletteBroadcastOff() string {
+	return Catalog.Format(msgs.locale, "paletteBroadcastOff", nil)
+}
+
+// PaletteBroadcastOn says "广播输入"
+// in the language the app shows.
+func PaletteBroadcastOn() string {
+	return Catalog.Say("paletteBroadcastOn", nil)
+}
+
+// PaletteBroadcastOn says "广播输入"
+// in the language of msgs.
+func (msgs Messages) PaletteBroadcastOn() string {
+	return Catalog.Format(msgs.locale, "paletteBroadcastOn", nil)
+}
+
+// PaletteProbeHosts says "探测主机连通性"
+// in the language the app shows.
+func PaletteProbeHosts() string {
+	return Catalog.Say("paletteProbeHosts", nil)
+}
+
+// PaletteProbeHosts says "探测主机连通性"
+// in the language of msgs.
+func (msgs Messages) PaletteProbeHosts() string {
+	return Catalog.Format(msgs.locale, "paletteProbeHosts", nil)
+}
+
+// PaletteAIToggle says "AI Agent：切换右侧面板"
+// in the language the app shows.
+func PaletteAIToggle() string {
+	return Catalog.Say("paletteAIToggle", nil)
+}
+
+// PaletteAIToggle says "AI Agent：切换右侧面板"
+// in the language of msgs.
+func (msgs Messages) PaletteAIToggle() string {
+	return Catalog.Format(msgs.locale, "paletteAIToggle", nil)
+}
+
+// PaletteAIInline says "AI 行内命令生成"
+// in the language the app shows.
+func PaletteAIInline() string {
+	return Catalog.Say("paletteAIInline", nil)
+}
+
+// PaletteAIInline says "AI 行内命令生成"
+// in the language of msgs.
+func (msgs Messages) PaletteAIInline() string {
+	return Catalog.Format(msgs.locale, "paletteAIInline", nil)
+}
+
+// PaletteSyncNow says "立即同步"
+// in the language the app shows.
+func PaletteSyncNow() string {
+	return Catalog.Say("paletteSyncNow", nil)
+}
+
+// PaletteSyncNow says "立即同步"
+// in the language of msgs.
+func (msgs Messages) PaletteSyncNow() string {
+	return Catalog.Format(msgs.locale, "paletteSyncNow", nil)
+}
+
+// PaletteCheckUpdates says "检查更新"
+// in the language the app shows.
+func PaletteCheckUpdates() string {
+	return Catalog.Say("paletteCheckUpdates", nil)
+}
+
+// PaletteCheckUpdates says "检查更新"
+// in the language of msgs.
+func (msgs Messages) PaletteCheckUpdates() string {
+	return Catalog.Format(msgs.locale, "paletteCheckUpdates", nil)
+}
+
+// PaletteSettingsSecurity says "安全设置"
+// in the language the app shows.
+func PaletteSettingsSecurity() string {
+	return Catalog.Say("paletteSettingsSecurity", nil)
+}
+
+// PaletteSettingsSecurity says "安全设置"
+// in the language of msgs.
+func (msgs Messages) PaletteSettingsSecurity() string {
+	return Catalog.Format(msgs.locale, "paletteSettingsSecurity", nil)
+}
+
+// PaletteSettingsTerminal says "终端设置"
+// in the language the app shows.
+func PaletteSettingsTerminal() string {
+	return Catalog.Say("paletteSettingsTerminal", nil)
+}
+
+// PaletteSettingsTerminal says "终端设置"
+// in the language of msgs.
+func (msgs Messages) PaletteSettingsTerminal() string {
+	return Catalog.Format(msgs.locale, "paletteSettingsTerminal", nil)
+}
+
+// PaletteSettingsSync says "同步设置"
+// in the language the app shows.
+func PaletteSettingsSync() string {
+	return Catalog.Say("paletteSettingsSync", nil)
+}
+
+// PaletteSettingsSync says "同步设置"
+// in the language of msgs.
+func (msgs Messages) PaletteSettingsSync() string {
+	return Catalog.Format(msgs.locale, "paletteSettingsSync", nil)
+}
+
+// PaletteSettingsAI says "AI 设置"
+// in the language the app shows.
+func PaletteSettingsAI() string {
+	return Catalog.Say("paletteSettingsAI", nil)
+}
+
+// PaletteSettingsAI says "AI 设置"
+// in the language of msgs.
+func (msgs Messages) PaletteSettingsAI() string {
+	return Catalog.Format(msgs.locale, "paletteSettingsAI", nil)
+}
+
+// PaletteAboutServal says "关于 Serval"
+// in the language the app shows.
+func PaletteAboutServal() string {
+	return Catalog.Say("paletteAboutServal", nil)
+}
+
+// PaletteAboutServal says "关于 Serval"
+// in the language of msgs.
+func (msgs Messages) PaletteAboutServal() string {
+	return Catalog.Format(msgs.locale, "paletteAboutServal", nil)
+}
+
+// PaletteTabIndex says "第 {index, number} 个标签"
+// in the language the app shows.
+func PaletteTabIndex(index int) string {
+	return Catalog.Say("paletteTabIndex", map[string]any{"index": index})
+}
+
+// PaletteTabIndex says "第 {index, number} 个标签"
+// in the language of msgs.
+func (msgs Messages) PaletteTabIndex(index int) string {
+	return Catalog.Format(msgs.locale, "paletteTabIndex", map[string]any{"index": index})
+}
+
+// PaletteCurrentTab says "当前标签"
+// in the language the app shows.
+func PaletteCurrentTab() string {
+	return Catalog.Say("paletteCurrentTab", nil)
+}
+
+// PaletteCurrentTab says "当前标签"
+// in the language of msgs.
+func (msgs Messages) PaletteCurrentTab() string {
+	return Catalog.Format(msgs.locale, "paletteCurrentTab", nil)
+}
+
+// PalettePlaceholderHosts says "搜索主机、分组、#标签，或输入 user@host:port"
+// in the language the app shows.
+func PalettePlaceholderHosts() string {
+	return Catalog.Say("palettePlaceholderHosts", nil)
+}
+
+// PalettePlaceholderHosts says "搜索主机、分组、#标签，或输入 user@host:port"
+// in the language of msgs.
+func (msgs Messages) PalettePlaceholderHosts() string {
+	return Catalog.Format(msgs.locale, "palettePlaceholderHosts", nil)
+}
+
+// PalettePlaceholderSessions says "查找已打开的标签页"
+// in the language the app shows.
+func PalettePlaceholderSessions() string {
+	return Catalog.Say("palettePlaceholderSessions", nil)
+}
+
+// PalettePlaceholderSessions says "查找已打开的标签页"
+// in the language of msgs.
+func (msgs Messages) PalettePlaceholderSessions() string {
+	return Catalog.Format(msgs.locale, "palettePlaceholderSessions", nil)
+}
+
+// PalettePlaceholderSnippets says "搜索片段名称或内容"
+// in the language the app shows.
+func PalettePlaceholderSnippets() string {
+	return Catalog.Say("palettePlaceholderSnippets", nil)
+}
+
+// PalettePlaceholderSnippets says "搜索片段名称或内容"
+// in the language of msgs.
+func (msgs Messages) PalettePlaceholderSnippets() string {
+	return Catalog.Format(msgs.locale, "palettePlaceholderSnippets", nil)
+}
+
+// PalettePlaceholderActions says "查找命令和设置"
+// in the language the app shows.
+func PalettePlaceholderActions() string {
+	return Catalog.Say("palettePlaceholderActions", nil)
+}
+
+// PalettePlaceholderActions says "查找命令和设置"
+// in the language of msgs.
+func (msgs Messages) PalettePlaceholderActions() string {
+	return Catalog.Format(msgs.locale, "palettePlaceholderActions", nil)
+}
+
+// PalettePlaceholderAll says "搜索主机、会话、片段和操作，或输入 user@host:port"
+// in the language the app shows.
+func PalettePlaceholderAll() string {
+	return Catalog.Say("palettePlaceholderAll", nil)
+}
+
+// PalettePlaceholderAll says "搜索主机、会话、片段和操作，或输入 user@host:port"
+// in the language of msgs.
+func (msgs Messages) PalettePlaceholderAll() string {
+	return Catalog.Format(msgs.locale, "palettePlaceholderAll", nil)
+}
+
+// PaletteScopeLabel says "搜索范围"
+// in the language the app shows.
+func PaletteScopeLabel() string {
+	return Catalog.Say("paletteScopeLabel", nil)
+}
+
+// PaletteScopeLabel says "搜索范围"
+// in the language of msgs.
+func (msgs Messages) PaletteScopeLabel() string {
+	return Catalog.Format(msgs.locale, "paletteScopeLabel", nil)
+}
+
+// PaletteNoOpenSessions says "暂无打开的会话"
+// in the language the app shows.
+func PaletteNoOpenSessions() string {
+	return Catalog.Say("paletteNoOpenSessions", nil)
+}
+
+// PaletteNoOpenSessions says "暂无打开的会话"
+// in the language of msgs.
+func (msgs Messages) PaletteNoOpenSessions() string {
+	return Catalog.Format(msgs.locale, "paletteNoOpenSessions", nil)
+}
+
+// PaletteNoSnippets says "尚未保存代码片段"
+// in the language the app shows.
+func PaletteNoSnippets() string {
+	return Catalog.Say("paletteNoSnippets", nil)
+}
+
+// PaletteNoSnippets says "尚未保存代码片段"
+// in the language of msgs.
+func (msgs Messages) PaletteNoSnippets() string {
+	return Catalog.Format(msgs.locale, "paletteNoSnippets", nil)
+}
+
+// PaletteNoItemsInScope says "没有可用的{scope}"
+// in the language the app shows.
+func PaletteNoItemsInScope(scope string) string {
+	return Catalog.Say("paletteNoItemsInScope", map[string]any{"scope": scope})
+}
+
+// PaletteNoItemsInScope says "没有可用的{scope}"
+// in the language of msgs.
+func (msgs Messages) PaletteNoItemsInScope(scope string) string {
+	return Catalog.Format(msgs.locale, "paletteNoItemsInScope", map[string]any{"scope": scope})
+}
+
+// PaletteItemCount says "{count, number} 项"
+// in the language the app shows.
+func PaletteItemCount(count int) string {
+	return Catalog.Say("paletteItemCount", map[string]any{"count": count})
+}
+
+// PaletteItemCount says "{count, number} 项"
+// in the language of msgs.
+func (msgs Messages) PaletteItemCount(count int) string {
+	return Catalog.Format(msgs.locale, "paletteItemCount", map[string]any{"count": count})
+}
+
+// PaletteEditBtn says "编辑  {shortcut}"
+// in the language the app shows.
+func PaletteEditBtn(shortcut string) string {
+	return Catalog.Say("paletteEditBtn", map[string]any{"shortcut": shortcut})
+}
+
+// PaletteEditBtn says "编辑  {shortcut}"
+// in the language of msgs.
+func (msgs Messages) PaletteEditBtn(shortcut string) string {
+	return Catalog.Format(msgs.locale, "paletteEditBtn", map[string]any{"shortcut": shortcut})
+}
+
+// PaletteEditTip says "编辑所选主机或片段（{shortcut}）"
+// in the language the app shows.
+func PaletteEditTip(shortcut string) string {
+	return Catalog.Say("paletteEditTip", map[string]any{"shortcut": shortcut})
+}
+
+// PaletteEditTip says "编辑所选主机或片段（{shortcut}）"
+// in the language of msgs.
+func (msgs Messages) PaletteEditTip(shortcut string) string {
+	return Catalog.Format(msgs.locale, "paletteEditTip", map[string]any{"shortcut": shortcut})
+}
+
+// PaletteNavHint says "↑ ↓  选择"
+// in the language the app shows.
+func PaletteNavHint() string {
+	return Catalog.Say("paletteNavHint", nil)
+}
+
+// PaletteNavHint says "↑ ↓  选择"
+// in the language of msgs.
+func (msgs Messages) PaletteNavHint() string {
+	return Catalog.Format(msgs.locale, "paletteNavHint", nil)
+}
+
+// PaletteHintSwitchTab says "↵  切换标签"
+// in the language the app shows.
+func PaletteHintSwitchTab() string {
+	return Catalog.Say("paletteHintSwitchTab", nil)
+}
+
+// PaletteHintSwitchTab says "↵  切换标签"
+// in the language of msgs.
+func (msgs Messages) PaletteHintSwitchTab() string {
+	return Catalog.Format(msgs.locale, "paletteHintSwitchTab", nil)
+}
+
+// PaletteHintSwitchSession says "↵  切换会话"
+// in the language the app shows.
+func PaletteHintSwitchSession() string {
+	return Catalog.Say("paletteHintSwitchSession", nil)
+}
+
+// PaletteHintSwitchSession says "↵  切换会话"
+// in the language of msgs.
+func (msgs Messages) PaletteHintSwitchSession() string {
+	return Catalog.Format(msgs.locale, "paletteHintSwitchSession", nil)
+}
+
+// PaletteHintConnect says "↵  连接"
+// in the language the app shows.
+func PaletteHintConnect() string {
+	return Catalog.Say("paletteHintConnect", nil)
+}
+
+// PaletteHintConnect says "↵  连接"
+// in the language of msgs.
+func (msgs Messages) PaletteHintConnect() string {
+	return Catalog.Format(msgs.locale, "paletteHintConnect", nil)
+}
+
+// PaletteHintNeedTerminal says "发送前请先打开终端"
+// in the language the app shows.
+func PaletteHintNeedTerminal() string {
+	return Catalog.Say("paletteHintNeedTerminal", nil)
+}
+
+// PaletteHintNeedTerminal says "发送前请先打开终端"
+// in the language of msgs.
+func (msgs Messages) PaletteHintNeedTerminal() string {
+	return Catalog.Format(msgs.locale, "paletteHintNeedTerminal", nil)
+}
+
+// PaletteHintSendTo says "↵  发送到 {tab}"
+// in the language the app shows.
+func PaletteHintSendTo(tab string) string {
+	return Catalog.Say("paletteHintSendTo", map[string]any{"tab": tab})
+}
+
+// PaletteHintSendTo says "↵  发送到 {tab}"
+// in the language of msgs.
+func (msgs Messages) PaletteHintSendTo(tab string) string {
+	return Catalog.Format(msgs.locale, "paletteHintSendTo", map[string]any{"tab": tab})
+}
+
+// PaletteHintRun says "↵  执行"
+// in the language the app shows.
+func PaletteHintRun() string {
+	return Catalog.Say("paletteHintRun", nil)
+}
+
+// PaletteHintRun says "↵  执行"
+// in the language of msgs.
+func (msgs Messages) PaletteHintRun() string {
+	return Catalog.Format(msgs.locale, "paletteHintRun", nil)
+}
+
+// PaletteHintEscClear says "Esc  清空"
+// in the language the app shows.
+func PaletteHintEscClear() string {
+	return Catalog.Say("paletteHintEscClear", nil)
+}
+
+// PaletteHintEscClear says "Esc  清空"
+// in the language of msgs.
+func (msgs Messages) PaletteHintEscClear() string {
+	return Catalog.Format(msgs.locale, "paletteHintEscClear", nil)
+}
+
+// PaletteHintEscClose says "Esc  关闭"
+// in the language the app shows.
+func PaletteHintEscClose() string {
+	return Catalog.Say("paletteHintEscClose", nil)
+}
+
+// PaletteHintEscClose says "Esc  关闭"
+// in the language of msgs.
+func (msgs Messages) PaletteHintEscClose() string {
+	return Catalog.Format(msgs.locale, "paletteHintEscClose", nil)
+}
+
+// HostParityNone says "N (无校验)"
+// in the language the app shows.
+func HostParityNone() string {
+	return Catalog.Say("hostParityNone", nil)
+}
+
+// HostParityNone says "N (无校验)"
+// in the language of msgs.
+func (msgs Messages) HostParityNone() string {
+	return Catalog.Format(msgs.locale, "hostParityNone", nil)
+}
+
+// HostParityOdd says "O (奇校验)"
+// in the language the app shows.
+func HostParityOdd() string {
+	return Catalog.Say("hostParityOdd", nil)
+}
+
+// HostParityOdd says "O (奇校验)"
+// in the language of msgs.
+func (msgs Messages) HostParityOdd() string {
+	return Catalog.Format(msgs.locale, "hostParityOdd", nil)
+}
+
+// HostParityEven says "E (偶校验)"
+// in the language the app shows.
+func HostParityEven() string {
+	return Catalog.Say("hostParityEven", nil)
+}
+
+// HostParityEven says "E (偶校验)"
+// in the language of msgs.
+func (msgs Messages) HostParityEven() string {
+	return Catalog.Format(msgs.locale, "hostParityEven", nil)
+}
+
+// HostSerialManual says "手动输入"
+// in the language the app shows.
+func HostSerialManual() string {
+	return Catalog.Say("hostSerialManual", nil)
+}
+
+// HostSerialManual says "手动输入"
+// in the language of msgs.
+func (msgs Messages) HostSerialManual() string {
+	return Catalog.Format(msgs.locale, "hostSerialManual", nil)
+}
+
+// HostSerialPathRequired says "请填写串口设备路径"
+// in the language the app shows.
+func HostSerialPathRequired() string {
+	return Catalog.Say("hostSerialPathRequired", nil)
+}
+
+// HostSerialPathRequired says "请填写串口设备路径"
+// in the language of msgs.
+func (msgs Messages) HostSerialPathRequired() string {
+	return Catalog.Format(msgs.locale, "hostSerialPathRequired", nil)
+}
+
+// HostMenuSplitRight says "向右分屏打开"
+// in the language the app shows.
+func HostMenuSplitRight() string {
+	return Catalog.Say("hostMenuSplitRight", nil)
+}
+
+// HostMenuSplitRight says "向右分屏打开"
+// in the language of msgs.
+func (msgs Messages) HostMenuSplitRight() string {
+	return Catalog.Format(msgs.locale, "hostMenuSplitRight", nil)
+}
+
+// HostMenuSplitDown says "向下分屏打开"
+// in the language the app shows.
+func HostMenuSplitDown() string {
+	return Catalog.Say("hostMenuSplitDown", nil)
+}
+
+// HostMenuSplitDown says "向下分屏打开"
+// in the language of msgs.
+func (msgs Messages) HostMenuSplitDown() string {
+	return Catalog.Format(msgs.locale, "hostMenuSplitDown", nil)
+}
+
+// HostMenuSFTPOnly says "仅打开 SFTP"
+// in the language the app shows.
+func HostMenuSFTPOnly() string {
+	return Catalog.Say("hostMenuSFTPOnly", nil)
+}
+
+// HostMenuSFTPOnly says "仅打开 SFTP"
+// in the language of msgs.
+func (msgs Messages) HostMenuSFTPOnly() string {
+	return Catalog.Format(msgs.locale, "hostMenuSFTPOnly", nil)
+}
+
+// HostMenuCopySSH says "复制 SSH 命令"
+// in the language the app shows.
+func HostMenuCopySSH() string {
+	return Catalog.Say("hostMenuCopySSH", nil)
+}
+
+// HostMenuCopySSH says "复制 SSH 命令"
+// in the language of msgs.
+func (msgs Messages) HostMenuCopySSH() string {
+	return Catalog.Format(msgs.locale, "hostMenuCopySSH", nil)
+}
+
+// HostMenuCopiedSSH says "已复制连接命令"
+// in the language the app shows.
+func HostMenuCopiedSSH() string {
+	return Catalog.Say("hostMenuCopiedSSH", nil)
+}
+
+// HostMenuCopiedSSH says "已复制连接命令"
+// in the language of msgs.
+func (msgs Messages) HostMenuCopiedSSH() string {
+	return Catalog.Format(msgs.locale, "hostMenuCopiedSSH", nil)
+}
+
+// HostMenuDeployKey says "部署公钥到服务器"
+// in the language the app shows.
+func HostMenuDeployKey() string {
+	return Catalog.Say("hostMenuDeployKey", nil)
+}
+
+// HostMenuDeployKey says "部署公钥到服务器"
+// in the language of msgs.
+func (msgs Messages) HostMenuDeployKey() string {
+	return Catalog.Format(msgs.locale, "hostMenuDeployKey", nil)
+}
+
+// HostMenuCheckConn says "检查连通性"
+// in the language the app shows.
+func HostMenuCheckConn() string {
+	return Catalog.Say("hostMenuCheckConn", nil)
+}
+
+// HostMenuCheckConn says "检查连通性"
+// in the language of msgs.
+func (msgs Messages) HostMenuCheckConn() string {
+	return Catalog.Format(msgs.locale, "hostMenuCheckConn", nil)
+}
+
+// HostProtocol says "协议"
+// in the language the app shows.
+func HostProtocol() string {
+	return Catalog.Say("hostProtocol", nil)
+}
+
+// HostProtocol says "协议"
+// in the language of msgs.
+func (msgs Messages) HostProtocol() string {
+	return Catalog.Format(msgs.locale, "hostProtocol", nil)
+}
+
+// HostAvailablePorts says "可用串口"
+// in the language the app shows.
+func HostAvailablePorts() string {
+	return Catalog.Say("hostAvailablePorts", nil)
+}
+
+// HostAvailablePorts says "可用串口"
+// in the language of msgs.
+func (msgs Messages) HostAvailablePorts() string {
+	return Catalog.Format(msgs.locale, "hostAvailablePorts", nil)
+}
+
+// HostRefreshPorts says "刷新端口"
+// in the language the app shows.
+func HostRefreshPorts() string {
+	return Catalog.Say("hostRefreshPorts", nil)
+}
+
+// HostRefreshPorts says "刷新端口"
+// in the language of msgs.
+func (msgs Messages) HostRefreshPorts() string {
+	return Catalog.Format(msgs.locale, "hostRefreshPorts", nil)
+}
+
+// HostDevicePath says "设备路径"
+// in the language the app shows.
+func HostDevicePath() string {
+	return Catalog.Say("hostDevicePath", nil)
+}
+
+// HostDevicePath says "设备路径"
+// in the language of msgs.
+func (msgs Messages) HostDevicePath() string {
+	return Catalog.Format(msgs.locale, "hostDevicePath", nil)
+}
+
+// HostDevicePathPlaceholder says "/dev/ttyUSB0 或 COM1"
+// in the language the app shows.
+func HostDevicePathPlaceholder() string {
+	return Catalog.Say("hostDevicePathPlaceholder", nil)
+}
+
+// HostDevicePathPlaceholder says "/dev/ttyUSB0 或 COM1"
+// in the language of msgs.
+func (msgs Messages) HostDevicePathPlaceholder() string {
+	return Catalog.Format(msgs.locale, "hostDevicePathPlaceholder", nil)
+}
+
+// HostBaudRate says "波特率"
+// in the language the app shows.
+func HostBaudRate() string {
+	return Catalog.Say("hostBaudRate", nil)
+}
+
+// HostBaudRate says "波特率"
+// in the language of msgs.
+func (msgs Messages) HostBaudRate() string {
+	return Catalog.Format(msgs.locale, "hostBaudRate", nil)
+}
+
+// HostSerialAdv says "高级串口参数"
+// in the language the app shows.
+func HostSerialAdv() string {
+	return Catalog.Say("hostSerialAdv", nil)
+}
+
+// HostSerialAdv says "高级串口参数"
+// in the language of msgs.
+func (msgs Messages) HostSerialAdv() string {
+	return Catalog.Format(msgs.locale, "hostSerialAdv", nil)
+}
+
+// HostDataBits says "数据位"
+// in the language the app shows.
+func HostDataBits() string {
+	return Catalog.Say("hostDataBits", nil)
+}
+
+// HostDataBits says "数据位"
+// in the language of msgs.
+func (msgs Messages) HostDataBits() string {
+	return Catalog.Format(msgs.locale, "hostDataBits", nil)
+}
+
+// HostParity says "校验"
+// in the language the app shows.
+func HostParity() string {
+	return Catalog.Say("hostParity", nil)
+}
+
+// HostParity says "校验"
+// in the language of msgs.
+func (msgs Messages) HostParity() string {
+	return Catalog.Format(msgs.locale, "hostParity", nil)
+}
+
+// HostStopBits says "停止位"
+// in the language the app shows.
+func HostStopBits() string {
+	return Catalog.Say("hostStopBits", nil)
+}
+
+// HostStopBits says "停止位"
+// in the language of msgs.
+func (msgs Messages) HostStopBits() string {
+	return Catalog.Format(msgs.locale, "hostStopBits", nil)
+}
+
+// HostAddrPlaceholder says "example.com 或 user@host:port"
+// in the language the app shows.
+func HostAddrPlaceholder() string {
+	return Catalog.Say("hostAddrPlaceholder", nil)
+}
+
+// HostAddrPlaceholder says "example.com 或 user@host:port"
+// in the language of msgs.
+func (msgs Messages) HostAddrPlaceholder() string {
+	return Catalog.Format(msgs.locale, "hostAddrPlaceholder", nil)
+}
+
+// HostOptional says "可选"
+// in the language the app shows.
+func HostOptional() string {
+	return Catalog.Say("hostOptional", nil)
+}
+
+// HostOptional says "可选"
+// in the language of msgs.
+func (msgs Messages) HostOptional() string {
+	return Catalog.Format(msgs.locale, "hostOptional", nil)
+}
+
+// HostExistingGroups says "已有分组"
+// in the language the app shows.
+func HostExistingGroups() string {
+	return Catalog.Say("hostExistingGroups", nil)
+}
+
+// HostExistingGroups says "已有分组"
+// in the language of msgs.
+func (msgs Messages) HostExistingGroups() string {
+	return Catalog.Format(msgs.locale, "hostExistingGroups", nil)
+}
+
+// HostPickGroupLabel says "选择分组 {group}"
+// in the language the app shows.
+func HostPickGroupLabel(group string) string {
+	return Catalog.Say("hostPickGroupLabel", map[string]any{"group": group})
+}
+
+// HostPickGroupLabel says "选择分组 {group}"
+// in the language of msgs.
+func (msgs Messages) HostPickGroupLabel(group string) string {
+	return Catalog.Format(msgs.locale, "hostPickGroupLabel", map[string]any{"group": group})
+}
+
+// HostTags says "标签"
+// in the language the app shows.
+func HostTags() string {
+	return Catalog.Say("hostTags", nil)
+}
+
+// HostTags says "标签"
+// in the language of msgs.
+func (msgs Messages) HostTags() string {
+	return Catalog.Format(msgs.locale, "hostTags", nil)
+}
+
+// HostTagsPlaceholder says "多个标签用逗号分隔，如 prod, web"
+// in the language the app shows.
+func HostTagsPlaceholder() string {
+	return Catalog.Say("hostTagsPlaceholder", nil)
+}
+
+// HostTagsPlaceholder says "多个标签用逗号分隔，如 prod, web"
+// in the language of msgs.
+func (msgs Messages) HostTagsPlaceholder() string {
+	return Catalog.Format(msgs.locale, "hostTagsPlaceholder", nil)
+}
+
+// HostTagsHint says "用于在侧栏按标签快速筛选主机。"
+// in the language the app shows.
+func HostTagsHint() string {
+	return Catalog.Say("hostTagsHint", nil)
+}
+
+// HostTagsHint says "用于在侧栏按标签快速筛选主机。"
+// in the language of msgs.
+func (msgs Messages) HostTagsHint() string {
+	return Catalog.Format(msgs.locale, "hostTagsHint", nil)
+}
+
+// HostTagLabel says "标签 {tag}"
+// in the language the app shows.
+func HostTagLabel(tag string) string {
+	return Catalog.Say("hostTagLabel", map[string]any{"tag": tag})
+}
+
+// HostTagLabel says "标签 {tag}"
+// in the language of msgs.
+func (msgs Messages) HostTagLabel(tag string) string {
+	return Catalog.Format(msgs.locale, "hostTagLabel", map[string]any{"tag": tag})
+}
+
+// HostProductionHint says "开启后显示红色警示标记；加入广播前需二次确认；AI 执行高危命令前强制拦截提示。"
+// in the language the app shows.
+func HostProductionHint() string {
+	return Catalog.Say("hostProductionHint", nil)
+}
+
+// HostProductionHint says "开启后显示红色警示标记；加入广播前需二次确认；AI 执行高危命令前强制拦截提示。"
+// in the language of msgs.
+func (msgs Messages) HostProductionHint() string {
+	return Catalog.Format(msgs.locale, "hostProductionHint", nil)
+}
+
+// HostAdvSettings says "高级设置"
+// in the language the app shows.
+func HostAdvSettings() string {
+	return Catalog.Say("hostAdvSettings", nil)
+}
+
+// HostAdvSettings says "高级设置"
+// in the language of msgs.
+func (msgs Messages) HostAdvSettings() string {
+	return Catalog.Format(msgs.locale, "hostAdvSettings", nil)
+}
+
+// HostForwardAgent says "转发 ssh-agent"
+// in the language the app shows.
+func HostForwardAgent() string {
+	return Catalog.Say("hostForwardAgent", nil)
+}
+
+// HostForwardAgent says "转发 ssh-agent"
+// in the language of msgs.
+func (msgs Messages) HostForwardAgent() string {
+	return Catalog.Format(msgs.locale, "hostForwardAgent", nil)
+}
+
+// HostForwardAgentWarn says "远程上的程序可以用本机 ssh-agent …"
+// in the language the app shows.
+func HostForwardAgentWarn() string {
+	return Catalog.Say("hostForwardAgentWarn", nil)
+}
+
+// HostForwardAgentWarn says "远程上的程序可以用本机 ssh-agent …"
+// in the language of msgs.
+func (msgs Messages) HostForwardAgentWarn() string {
+	return Catalog.Format(msgs.locale, "hostForwardAgentWarn", nil)
+}
+
+// HostLogonScript says "登录后自动执行脚本"
+// in the language the app shows.
+func HostLogonScript() string {
+	return Catalog.Say("hostLogonScript", nil)
+}
+
+// HostLogonScript says "登录后自动执行脚本"
+// in the language of msgs.
+func (msgs Messages) HostLogonScript() string {
+	return Catalog.Format(msgs.locale, "hostLogonScript", nil)
+}
+
+// HostLogonScriptPlaceholder says "每行一条命令，建立 SSH 终端后自动发送（可选）"
+// in the language the app shows.
+func HostLogonScriptPlaceholder() string {
+	return Catalog.Say("hostLogonScriptPlaceholder", nil)
+}
+
+// HostLogonScriptPlaceholder says "每行一条命令，建立 SSH 终端后自动发送（可选）"
+// in the language of msgs.
+func (msgs Messages) HostLogonScriptPlaceholder() string {
+	return Catalog.Format(msgs.locale, "hostLogonScriptPlaceholder", nil)
+}
+
+// HostLogonScriptHint says "适用于自动切换目录、激活环境或查看运行状态。"
+// in the language the app shows.
+func HostLogonScriptHint() string {
+	return Catalog.Say("hostLogonScriptHint", nil)
+}
+
+// HostLogonScriptHint says "适用于自动切换目录、激活环境或查看运行状态。"
+// in the language of msgs.
+func (msgs Messages) HostLogonScriptHint() string {
+	return Catalog.Format(msgs.locale, "hostLogonScriptHint", nil)
+}
+
+// HostAIPolicy says "AI 访问策略"
+// in the language the app shows.
+func HostAIPolicy() string {
+	return Catalog.Say("hostAIPolicy", nil)
+}
+
+// HostAIPolicy says "AI 访问策略"
+// in the language of msgs.
+func (msgs Messages) HostAIPolicy() string {
+	return Catalog.Format(msgs.locale, "hostAIPolicy", nil)
+}
+
+// HostAIPolicyDefault says "默认（跟随全局）"
+// in the language the app shows.
+func HostAIPolicyDefault() string {
+	return Catalog.Say("hostAIPolicyDefault", nil)
+}
+
+// HostAIPolicyDefault says "默认（跟随全局）"
+// in the language of msgs.
+func (msgs Messages) HostAIPolicyDefault() string {
+	return Catalog.Format(msgs.locale, "hostAIPolicyDefault", nil)
+}
+
+// HostAIPolicyReadOnly says "仅只读观察"
+// in the language the app shows.
+func HostAIPolicyReadOnly() string {
+	return Catalog.Say("hostAIPolicyReadOnly", nil)
+}
+
+// HostAIPolicyReadOnly says "仅只读观察"
+// in the language of msgs.
+func (msgs Messages) HostAIPolicyReadOnly() string {
+	return Catalog.Format(msgs.locale, "hostAIPolicyReadOnly", nil)
+}
+
+// HostAIPolicyDisabled says "禁止 AI 访问"
+// in the language the app shows.
+func HostAIPolicyDisabled() string {
+	return Catalog.Say("hostAIPolicyDisabled", nil)
+}
+
+// HostAIPolicyDisabled says "禁止 AI 访问"
+// in the language of msgs.
+func (msgs Messages) HostAIPolicyDisabled() string {
+	return Catalog.Format(msgs.locale, "hostAIPolicyDisabled", nil)
+}
+
+// HostAIPolicyLocalOnly says "仅允许本地模型"
+// in the language the app shows.
+func HostAIPolicyLocalOnly() string {
+	return Catalog.Say("hostAIPolicyLocalOnly", nil)
+}
+
+// HostAIPolicyLocalOnly says "仅允许本地模型"
+// in the language of msgs.
+func (msgs Messages) HostAIPolicyLocalOnly() string {
+	return Catalog.Format(msgs.locale, "hostAIPolicyLocalOnly", nil)
+}
+
+// HostAINote says "AI 运维备注"
+// in the language the app shows.
+func HostAINote() string {
+	return Catalog.Say("hostAINote", nil)
+}
+
+// HostAINote says "AI 运维备注"
+// in the language of msgs.
+func (msgs Messages) HostAINote() string {
+	return Catalog.Format(msgs.locale, "hostAINote", nil)
+}
+
+// HostAINotePlaceholder says "记录服务器角色、关键日志路径或严禁重启的服务（随保险库加密同步）"
+// in the language the app shows.
+func HostAINotePlaceholder() string {
+	return Catalog.Say("hostAINotePlaceholder", nil)
+}
+
+// HostAINotePlaceholder says "记录服务器角色、关键日志路径或严禁重启的服务（随保险库加密同步）"
+// in the language of msgs.
+func (msgs Messages) HostAINotePlaceholder() string {
+	return Catalog.Format(msgs.locale, "hostAINotePlaceholder", nil)
+}
+
+// HostImportKeyFromFile says "从文件导入私钥"
+// in the language the app shows.
+func HostImportKeyFromFile() string {
+	return Catalog.Say("hostImportKeyFromFile", nil)
+}
+
+// HostImportKeyFromFile says "从文件导入私钥"
+// in the language of msgs.
+func (msgs Messages) HostImportKeyFromFile() string {
+	return Catalog.Format(msgs.locale, "hostImportKeyFromFile", nil)
+}
+
+// HostImportBtn says "导入"
+// in the language the app shows.
+func HostImportBtn() string {
+	return Catalog.Say("hostImportBtn", nil)
+}
+
+// HostImportBtn says "导入"
+// in the language of msgs.
+func (msgs Messages) HostImportBtn() string {
+	return Catalog.Format(msgs.locale, "hostImportBtn", nil)
+}
+
+// HostTOTP says "验证码"
+// in the language the app shows.
+func HostTOTP() string {
+	return Catalog.Say("hostTOTP", nil)
+}
+
+// HostTOTP says "验证码"
+// in the language of msgs.
+func (msgs Messages) HostTOTP() string {
+	return Catalog.Format(msgs.locale, "hostTOTP", nil)
+}
+
+// HostTOTPClear says "清除验证码"
+// in the language the app shows.
+func HostTOTPClear() string {
+	return Catalog.Say("hostTOTPClear", nil)
+}
+
+// HostTOTPClear says "清除验证码"
+// in the language of msgs.
+func (msgs Messages) HostTOTPClear() string {
+	return Catalog.Format(msgs.locale, "hostTOTPClear", nil)
+}
+
+// HostTOTPUndoClear says "撤销清除验证码"
+// in the language the app shows.
+func HostTOTPUndoClear() string {
+	return Catalog.Say("hostTOTPUndoClear", nil)
+}
+
+// HostTOTPUndoClear says "撤销清除验证码"
+// in the language of msgs.
+func (msgs Messages) HostTOTPUndoClear() string {
+	return Catalog.Format(msgs.locale, "hostTOTPUndoClear", nil)
+}
+
+// HostTOTPHint says "多步验证问到验证码时自动填写。"
+// in the language the app shows.
+func HostTOTPHint() string {
+	return Catalog.Say("hostTOTPHint", nil)
+}
+
+// HostTOTPHint says "多步验证问到验证码时自动填写。"
+// in the language of msgs.
+func (msgs Messages) HostTOTPHint() string {
+	return Catalog.Format(msgs.locale, "hostTOTPHint", nil)
+}
+
+// HostDistroLabel says "系统 / 发行版"
+// in the language the app shows.
+func HostDistroLabel() string {
+	return Catalog.Say("hostDistroLabel", nil)
+}
+
+// HostDistroLabel says "系统 / 发行版"
+// in the language of msgs.
+func (msgs Messages) HostDistroLabel() string {
+	return Catalog.Format(msgs.locale, "hostDistroLabel", nil)
+}
+
+// HostDistroHint says "用于展示系统徽标。留空或选择“自动识别”将在连接后自动探测。"
+// in the language the app shows.
+func HostDistroHint() string {
+	return Catalog.Say("hostDistroHint", nil)
+}
+
+// HostDistroHint says "用于展示系统徽标。留空或选择“自动识别”将在连接后自动探测。"
+// in the language of msgs.
+func (msgs Messages) HostDistroHint() string {
+	return Catalog.Format(msgs.locale, "hostDistroHint", nil)
+}
+
+// HostTOTPPlaceholder says "粘贴 otpauth:// 链接或密钥"
+// in the language the app shows.
+func HostTOTPPlaceholder() string {
+	return Catalog.Say("hostTOTPPlaceholder", nil)
+}
+
+// HostTOTPPlaceholder says "粘贴 otpauth:// 链接或密钥"
+// in the language of msgs.
+func (msgs Messages) HostTOTPPlaceholder() string {
+	return Catalog.Format(msgs.locale, "hostTOTPPlaceholder", nil)
+}
+
+// ViewLabelWithCount says "{label}（{count, number}）"
+// in the language the app shows.
+func ViewLabelWithCount(label string, count int) string {
+	return Catalog.Say("viewLabelWithCount", map[string]any{"label": label, "count": count})
+}
+
+// ViewLabelWithCount says "{label}（{count, number}）"
+// in the language of msgs.
+func (msgs Messages) ViewLabelWithCount(label string, count int) string {
+	return Catalog.Format(msgs.locale, "viewLabelWithCount", map[string]any{"label": label, "count": count})
+}
+
+// UiLabelWithShortcut says "{label}（{shortcut}）"
+// in the language the app shows.
+func UiLabelWithShortcut(label string, shortcut string) string {
+	return Catalog.Say("uiLabelWithShortcut", map[string]any{"label": label, "shortcut": shortcut})
+}
+
+// UiLabelWithShortcut says "{label}（{shortcut}）"
+// in the language of msgs.
+func (msgs Messages) UiLabelWithShortcut(label string, shortcut string) string {
+	return Catalog.Format(msgs.locale, "uiLabelWithShortcut", map[string]any{"label": label, "shortcut": shortcut})
+}
+
+// BroadcastPaneAction says "{verb}：{host} {ordinal, number}"
+// in the language the app shows.
+func BroadcastPaneAction(verb string, host string, ordinal int) string {
+	return Catalog.Say("broadcastPaneAction", map[string]any{"verb": verb, "host": host, "ordinal": ordinal})
+}
+
+// BroadcastPaneAction says "{verb}：{host} {ordinal, number}"
+// in the language of msgs.
+func (msgs Messages) BroadcastPaneAction(verb string, host string, ordinal int) string {
+	return Catalog.Format(msgs.locale, "broadcastPaneAction", map[string]any{"verb": verb, "host": host, "ordinal": ordinal})
+}

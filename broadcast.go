@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"serval/design"
+	"serval/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -157,18 +158,18 @@ func (a *app) clearBroadcast() {
 func (a *app) toggleBroadcast() {
 	if a.broadcastOn.Peek() {
 		a.clearBroadcast()
-		a.toast(ui.Toast{Title: "已关闭广播"})
+		a.toast(ui.Toast{Title: locales.BroadcastOff()})
 		return
 	}
 	t := a.current()
 	if t == nil || t.focus == nil || t.focus.ended || t.focus.term == nil {
-		a.toast(ui.Toast{Title: "先打开一个终端，再开启广播。"})
+		a.toast(ui.Toast{Title: locales.BroadcastNeedTerminal()})
 		return
 	}
 	a.broadcastOn.Set(true)
 	a.requestJoin(t, t.focus)
 	if a.broadcast.PeekHas(t.focus.id) {
-		a.toast(ui.Toast{Title: "已开启广播"})
+		a.toast(ui.Toast{Title: locales.BroadcastOn()})
 	}
 }
 
@@ -229,7 +230,7 @@ func (a *app) togglePaneBroadcast(t *tab, p *pane) {
 	if a.broadcast.PeekHas(p.id) {
 		a.removeBroadcast(p.id)
 		if !a.broadcastOn.Peek() {
-			a.toast(ui.Toast{Title: "已关闭广播"})
+			a.toast(ui.Toast{Title: locales.BroadcastOff()})
 		}
 		return
 	}
@@ -271,11 +272,11 @@ func paneOrdinal(root, target *pane) int {
 }
 
 func broadcastButtonLabel(member bool, host string, ordinal int) string {
-	verb := "加入广播"
+	verb := locales.BroadcastJoin()
 	if member {
-		verb = "移出广播"
+		verb = locales.BroadcastLeave()
 	}
-	return fmt.Sprintf("%s：%s %d", verb, host, ordinal)
+	return locales.BroadcastPaneAction(verb, host, ordinal)
 }
 
 // joinAllBroadcastInTab 将当前标签页内所有未结束的窗格加入广播；生产环境会先弹窗确认。
@@ -290,7 +291,7 @@ func (a *app) joinAllBroadcastInTab(t *tab) {
 		}
 	})
 	if len(pending) == 0 {
-		a.toast(ui.Toast{Title: "当前标签页的可用窗格都已在广播中"})
+		a.toast(ui.Toast{Title: locales.BroadcastAllAlreadyIn()})
 		return
 	}
 	if t.host.Production {
@@ -316,7 +317,7 @@ func (a *app) leaveAllBroadcastInTab(t *tab) {
 	}
 	if a.broadcast.PeekLen() == 0 && a.broadcastAsk.Peek() == nil {
 		a.broadcastOn.Set(false)
-		a.toast(ui.Toast{Title: "已关闭广播"})
+		a.toast(ui.Toast{Title: locales.BroadcastOff()})
 	}
 	a.syncBroadcastSource()
 }
@@ -423,7 +424,7 @@ func (a *app) broadcastBar() {
 		ui.Icon(design.Icon("radio")).Style(s.FontSize(13), s.TextColor(barAccentFn))
 		ui.Text(func() string {
 			total, _, _ := statsFn()
-			return fmt.Sprintf("广播中 · %d 个窗格", total)
+			return locales.BroadcastActiveCount(total)
 		}).Style(s.FontWeight(600), s.FontSize(design.TextSmall), s.TextColor(s.Palette.Text), s.NoWrap(true), s.NoShrink(true))
 		ui.Show(func() bool {
 			_, other, _ := statsFn()
@@ -431,7 +432,7 @@ func (a *app) broadcastBar() {
 		}, func() {
 			ui.Text(func() string {
 				_, other, _ := statsFn()
-				return fmt.Sprintf("（含其他标签 %d 个）", other)
+				return locales.BroadcastOtherTabsCount(other)
 			}).Style(s.FontSize(design.TextSmall-0.5), s.TextColor(s.Palette.TextMuted), s.NoWrap(true), s.NoShrink(true))
 		})
 
@@ -469,17 +470,17 @@ func (a *app) broadcastBar() {
 						}
 						return design.ColorCardBorder
 					}
-					chipLabel := fmt.Sprintf("切换广播窗格 %d", it.ord)
+					chipLabel := locales.BroadcastTogglePaneLabel(it.ord)
 					titleFn := func() string {
 						h := it.t.hostSig.Get()
 						name := h.Name
 						if it.t.local && name == "" {
-							name = "本地终端"
+							name = locales.LocalTerminal()
 						}
 						return fmt.Sprintf("#%d %s", it.ord, name)
 					}
 					tipFn := func() string {
-						return fmt.Sprintf("%s（点击加入或移出广播）", titleFn())
+						return locales.BroadcastPaneTooltip(titleFn())
 					}
 					ui.ButtonBase().Key(fmt.Sprintf("bcastChip:%d", it.p.id)).
 						Label(chipLabel).
@@ -503,9 +504,9 @@ func (a *app) broadcastBar() {
 			})
 			selectLabelFn := func() string {
 				if _, all := liveStats(); all {
-					return "取消全选本标签"
+					return locales.BroadcastDeselectTab()
 				}
-				return "全选当前窗格"
+				return locales.BroadcastSelectAllPanes()
 			}
 			ui.ButtonBase().Key("broadcastSelectAll").Label(selectLabelFn).
 				Style(
@@ -544,19 +545,19 @@ func (a *app) broadcastBar() {
 			ui.Spacer()
 		})
 
-		ui.ButtonBase().Key("exitAllBroadcast").Label("退出广播").Tooltip("退出全部广播").
+		ui.ButtonBase().Key("exitAllBroadcast").Label(locales.BroadcastExit()).Tooltip(locales.BroadcastExitAllTooltip()).
 			Style(
 				s.Height(24), s.Padding(0, 8), s.Gap(4), s.Radius(design.RadiusChip), s.Align(s.Center), s.NoShrink(true),
 				s.Background(exitBgFn), design.Hover, s.Hover(s.Background(exitHoverBg)),
 			).
 			Children(func() {
 				ui.Icon(design.Icon("radio")).Style(s.FontSize(12), s.TextColor(barAccentFn))
-				ui.Text("退出广播").Style(s.TextColor(barAccentFn), s.FontWeight(600), s.FontSize(design.TextSmall), s.NoWrap(true))
+				ui.Text(locales.BroadcastExit()).Style(s.TextColor(barAccentFn), s.FontWeight(600), s.FontSize(design.TextSmall), s.NoWrap(true))
 				ui.Icon(design.Icon("x")).Style(s.FontSize(11), s.TextColor(barAccentFn))
 			}).
 			OnClick(func() {
 				a.clearBroadcast()
-				a.toast(ui.Toast{Title: "已关闭广播"})
+				a.toast(ui.Toast{Title: locales.BroadcastOff()})
 			})
 	})
 }
@@ -587,13 +588,13 @@ func (a *app) broadcastDialog() {
 				dismiss()
 			}
 		})
-		title := "把生产环境加入广播？"
-		message := fmt.Sprintf("%s 是生产环境。加入以后，广播里的输入会同时发到这个窗格。", ask.tab.host.Name)
-		confirmText := "加入广播"
+		title := locales.BroadcastProdSingleTitle()
+		message := locales.BroadcastProdSingleBody(ask.tab.host.Name)
+		confirmText := locales.BroadcastJoin()
 		if ask.allInTab {
-			title = "把生产环境全部窗格加入广播？"
-			message = fmt.Sprintf("%s 是生产环境。确认后，当前标签页里所有可用窗格都会同时收到广播输入。", ask.tab.host.Name)
-			confirmText = "全部加入"
+			title = locales.BroadcastProdAllTitle()
+			message = locales.BroadcastProdAllBody(ask.tab.host.Name)
+			confirmText = locales.BroadcastProdAllConfirm()
 		}
 		ui.AlertDialog(open, title, message,
 			ui.AlertButton{
@@ -617,12 +618,12 @@ func (a *app) broadcastDialog() {
 								a.addBroadcast(p)
 							}
 						})
-						a.toast(ui.Toast{Title: "已把当前标签页的窗格加入广播"})
+						a.toast(ui.Toast{Title: locales.BroadcastJoinedTab()})
 						return
 					}
 					if ask.tab.root.contains(ask.pane) && ask.pane.term != nil && !ask.pane.ended {
 						a.addBroadcast(ask.pane)
-						a.toast(ui.Toast{Title: "已加入广播"})
+						a.toast(ui.Toast{Title: locales.BroadcastJoined()})
 						return
 					}
 					if a.broadcast.PeekLen() == 0 {
@@ -632,7 +633,7 @@ func (a *app) broadcastDialog() {
 				},
 			},
 			ui.AlertButton{
-				Label:   "取消",
+				Label:   locales.Cancel(),
 				OnClick: dismiss,
 			},
 		)

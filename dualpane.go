@@ -2,7 +2,6 @@ package main
 
 import (
 	"cmp"
-	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -61,7 +60,7 @@ func (a *app) ensureLocalList() {
 	if dir == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			a.localErr = "读不到本机的主目录。"
+			a.localErr = locales.DualHomeUnreadable()
 			a.localGen = 1
 			a.emitLocalFiles()
 			return
@@ -96,7 +95,7 @@ func (a *app) openLocal(dir string) {
 				if prevDir == "" {
 					a.localEntries = nil
 				}
-				a.localErr = "读不到本地目录 " + filepath.Base(dir) + "。"
+				a.localErr = locales.DualLocalDirUnreadable(filepath.Base(dir))
 				a.emitLocalFiles()
 				return
 			}
@@ -318,13 +317,13 @@ func (a *app) acceptPaneDrop(t *tab, destLocal bool, destDir string, item paneDr
 		return
 	}
 	if err := validateFileName(item.name); err != nil {
-		a.toast(ui.Toast{Title: "无法下载这个文件", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.DualDownloadFileFailed(), Description: err.Error(), Type: "error"})
 		return
 	}
 	local := filepath.Join(destDir, item.name)
 	if info, err := os.Lstat(local); err == nil {
 		if item.dir || info.IsDir() {
-			a.toast(ui.Toast{Title: "没有下载 " + item.name, Description: "本地已经有同名的文件或文件夹，请先把原来的移走。", Type: "error"})
+			a.toast(ui.Toast{Title: locales.DualNotDownloaded(item.name), Description: locales.DualLocalNameExists(), Type: "error"})
 			return
 		}
 		a.pendingDownloads = append(a.pendingDownloads, &pendingDownload{
@@ -368,7 +367,7 @@ func (a *app) toggleRemoteBookmark(t *tab) {
 	}
 	h.Bookmarks = next
 	if err := a.apply(hostChange(h)); err != nil {
-		a.toast(ui.Toast{Title: "保存目录书签失败", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.DualSaveBookmarkFailed(), Description: err.Error(), Type: "error"})
 		return
 	}
 	updated := t.host
@@ -387,7 +386,7 @@ func (a *app) removeRemoteBookmark(t *tab, dir string) {
 	next := slices.DeleteFunc(slices.Clone(h.Bookmarks), func(b string) bool { return b == dir })
 	h.Bookmarks = next
 	if err := a.apply(hostChange(h)); err != nil {
-		a.toast(ui.Toast{Title: "删除目录书签失败", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.DualDeleteBookmarkFailed(), Description: err.Error(), Type: "error"})
 		return
 	}
 	updated := t.host
@@ -586,12 +585,12 @@ func (a *app) localColumn(t *tab) {
 					}, menuButtonOptions())
 			})
 		})
-		fileFilterSubbar("local", a.localFilter, "筛选本地文件", "清除本地筛选", "本地隐藏文件", "本地排序方式",
+		fileFilterSubbar("local", a.localFilter, locales.DualFilterLocal(), locales.DualClearLocalFilter(), locales.DualLocalHiddenFiles(), locales.DualLocalSort(),
 			a.localSortBy, a.localSortDesc, a.localHideHidden, noDir)
 		ui.Show(func() bool { return a.localErrSig.Get() != "" }, func() {
 			ui.Row().Style(style.Padding(8, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Text(a.localErrSig).Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall), style.Grow(1), style.MinWidth(0)).Selectable()
-				design.Button("重试").Key("localRetry").Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+				design.Button(locales.DualRetry()).Key("localRetry").Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 					a.localErr = ""
 					target := a.localFailedDir
 					if target == "" {
@@ -638,16 +637,16 @@ func (a *app) localColumn(t *tab) {
 						case 1:
 							ui.Column().Style(style.Padding(8, 8), style.Gap(6), style.Align(style.Start)).Children(func() {
 								ui.Text(func() string {
-									return fmt.Sprintf("已隐藏 %d 个以 . 开头的项目", len(a.localEntriesSig.Get()))
+									return locales.DualHiddenDotfiles(len(a.localEntriesSig.Get()))
 								}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall))
-								design.Button("显示隐藏文件").Key("localShowHidden").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+								design.Button(locales.DualShowHidden()).Key("localShowHidden").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 									a.localHideHidden.Set(false)
 								})
 							})
 						default:
 							ui.Column().Style(style.Padding(8, 8), style.Gap(6), style.Align(style.Start)).Children(func() {
 								ui.Text(locales.FileNoMatches()).Style(style.TextColor(style.Palette.TextMuted))
-								design.Button("清除筛选").Key("localResetFilter").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+								design.Button(locales.DualClearFilter()).Key("localResetFilter").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 									a.localFilter.Set("")
 									a.localHideHidden.Set(false)
 								})
@@ -696,7 +695,7 @@ func (a *app) localFileRow(t *tab, entry localEntry) {
 		Children(func() {
 			dropOver := ui.NewSignal(false)
 			// 标签带上“本地”，和远端同名文件同时出现时，点击和读屏不会撞在一起。
-			row := ui.ButtonBase().Key("local:"+entry.Path).Label("本地 "+entry.Name).Tooltip(entry.Name).
+			row := ui.ButtonBase().Key("local:"+entry.Path).Label(locales.DualLocalItemLabel(entry.Name)).Tooltip(entry.Name).
 				Style(
 					style.Height(28), style.Grow(1), style.MinWidth(0),
 					style.Padding(0, 6, 0, 8), style.Gap(6),
@@ -739,7 +738,7 @@ func (a *app) localFileRow(t *tab, entry localEntry) {
 					})
 				}
 			})
-			ui.ButtonBase().Key("localFileMore:"+entry.Path).Label("更多本地操作 "+entry.Name).
+			ui.ButtonBase().Key("localFileMore:"+entry.Path).Label(locales.DualMoreLocalActions(entry.Name)).
 				Style(
 					style.Width(22), style.Height(22),
 					style.Align(style.Center), style.Justify(style.Center),
@@ -904,7 +903,7 @@ func (a *app) remoteColumn(t *tab) {
 						design.Hover, hoverBgAttr,
 						style.When(bmActive, accentSoftAttr),
 					).
-					Label("远程目录书签").Tooltip("远程目录书签").Disabled(bmDisabled).
+					Label(locales.DualRemoteBookmarks()).Tooltip(locales.DualRemoteBookmarks()).Disabled(bmDisabled).
 					Children(func() {
 						ui.Icon(design.Icon("bookmark")).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted))
 					}).
@@ -912,9 +911,9 @@ func (a *app) remoteColumn(t *tab) {
 						styleGlassMenu(m)
 						bookmarks, _ := bookmarksFor(false)
 						curDir := path.Clean(t.dir)
-						toggleLabel := "收藏当前目录"
+						toggleLabel := locales.DualBookmarkDir()
 						if slices.Contains(bookmarks, curDir) {
-							toggleLabel = "取消收藏当前目录"
+							toggleLabel = locales.DualUnbookmarkDir()
 						}
 						m.Item(toggleLabel).Disabled(t.dir == "").OnClick(func() {
 							a.toggleRemoteBookmark(t)
@@ -928,7 +927,7 @@ func (a *app) remoteColumn(t *tab) {
 								})
 							}
 							m.Separator()
-							m.Submenu("删除书签", func(sub *ui.Menu) {
+							m.Submenu(locales.DualDeleteBookmark(), func(sub *ui.Menu) {
 								for _, bm := range bookmarks {
 									dir := bm
 									sub.Item(dir).OnClick(func() {
@@ -979,18 +978,18 @@ func (a *app) remoteColumn(t *tab) {
 				})
 			})
 		})
-		fileFilterSubbar("remote", t.filesFilter, "筛选远程文件", "清除远程筛选", "远程隐藏文件", "远程排序方式",
+		fileFilterSubbar("remote", t.filesFilter, locales.DualFilterRemote(), locales.DualClearRemoteFilter(), locales.DualRemoteHiddenFiles(), locales.DualRemoteSort(),
 			t.filesSortBy, t.filesSortDesc, t.filesHideHidden, noRemoteDir)
 		ui.Show(func() bool { return t.scanningFoldersSig.Get() > 0 }, func() {
 			ui.Row().Key("scanningFoldersHint").Style(style.Padding(4, 14), style.Gap(6), style.Align(style.Center)).Children(func() {
-				loading.Arc(loading.Options{Size: 12, Color: style.Palette.Accent}).Label("正在扫描文件夹").Style(style.NoShrink(true))
-				ui.Text("正在扫描文件夹…").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+				loading.Arc(loading.Options{Size: 12, Color: style.Palette.Accent}).Label(locales.DualScanningFolder()).Style(style.NoShrink(true))
+				ui.Text(locales.DualScanningFolderEllipsis()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 			})
 		})
 		ui.Show(func() bool { return t.filesErrorSig.Get() != "" }, func() {
 			ui.Row().Style(style.Padding(8, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Text(t.filesErrorSig).Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall), style.Grow(1), style.MinWidth(0)).Selectable()
-				design.Button("重试").Key("remoteRetry").Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+				design.Button(locales.DualRetry()).Key("remoteRetry").Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 					t.filesError = ""
 					t.emitFilesState()
 					if t.files == nil {
@@ -1049,16 +1048,16 @@ func (a *app) remoteColumn(t *tab) {
 						case 1:
 							ui.Column().Style(style.Padding(8, 8), style.Gap(6), style.Align(style.Start)).Children(func() {
 								ui.Text(func() string {
-									return fmt.Sprintf("已隐藏 %d 个以 . 开头的项目", len(t.entriesSig.Get()))
+									return locales.DualHiddenDotfiles(len(t.entriesSig.Get()))
 								}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall))
-								design.Button("显示隐藏文件").Key("remoteShowHidden").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+								design.Button(locales.DualShowHidden()).Key("remoteShowHidden").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 									t.filesHideHidden.Set(false)
 								})
 							})
 						default:
 							ui.Column().Style(style.Padding(8, 8), style.Gap(6), style.Align(style.Start)).Children(func() {
 								ui.Text(locales.FileNoMatches()).Style(style.TextColor(style.Palette.TextMuted))
-								design.Button("清除筛选").Key("remoteResetFilter").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+								design.Button(locales.DualClearFilter()).Key("remoteResetFilter").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 									t.filesFilter.Set("")
 									t.filesHideHidden.Set(false)
 								})

@@ -427,7 +427,7 @@ func sidebarIconButton(key, icon, label string, count func() int, fn func()) ui.
 	}
 	return btn.Tooltip(func() string {
 		if n := count(); n > 0 {
-			return fmt.Sprintf("%s（%d）", label, n)
+			return locales.ViewLabelWithCount(label, n)
 		}
 		return label
 	}).Children(func() {
@@ -460,13 +460,13 @@ func (a *app) groupDialog() {
 		if a.groupSheet.rename.Get() {
 			return locales.Save()
 		}
-		return "创建分组"
+		return locales.GroupCreateTitle()
 	}
 	a.sheet(a.groupSheet.open, 340, 20, a.groupSheet.reset, func() {
 		ui.Column().Style(style.Gap(12)).Children(func() {
 			ui.Text(title).Style(style.FontSize(design.TextHeading), style.FontWeight(600))
-			ui.Field("分组名称", func() {
-				in := ui.TextInput(a.groupSheet.name).Placeholder("例如：生产环境").
+			ui.Field(locales.GroupNameLabel(), func() {
+				in := ui.TextInput(a.groupSheet.name).Placeholder(locales.GroupNamePlaceholder()).
 					OnSubmit(a.submitGroupDialog)
 				in.Key("groupNameInput").AutoFocus()
 			})
@@ -553,7 +553,7 @@ func (a *app) sidebar() {
 			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 				ui.Row().Key("hostFilterRow").Style(style.Height(32), style.Grow(1), style.MinWidth(0), style.Padding(0, 4, 0, 10), style.Gap(4), style.Align(style.Center), style.Radius(design.RadiusRow), style.Background(design.ColorRailControl)).Children(func() {
 					ui.Icon(design.Icon("search")).Style(style.FontSize(14), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
-					input = ui.TextInput(a.hostFilter).Search().Placeholder("过滤主机").OnTextKey(func(k ui.TextKey) bool {
+					input = ui.TextInput(a.hostFilter).Search().Placeholder(locales.ViewFilterHosts()).OnTextKey(func(k ui.TextKey) bool {
 						if k.Mods != 0 {
 							return false
 						}
@@ -578,11 +578,11 @@ func (a *app) sidebar() {
 						}
 					})
 					input.OnShortcut(chromeShortcut(), ui.KeyK, findMore).
-						Label("过滤主机").
+						Label(locales.ViewFilterHosts()).
 						Key("hostFilter").
 						Style(style.PaddingX(0), style.Grow(1), style.MinWidth(0), style.FontSize(design.TextSmall), style.BorderWidth(0), style.BorderColor(style.Transparent), style.Background(style.Transparent))
 					ui.Show(func() bool { return a.hostFilter.Get() != "" }, func() {
-						ui.ButtonBase().Key("clearHostFilterInput").Label("清除过滤").Tooltip("清除过滤文字").
+						ui.ButtonBase().Key("clearHostFilterInput").Label(locales.ViewClearFilter()).Tooltip(locales.ViewClearFilterText()).
 							Style(style.Width(20), style.Height(20), style.Align(style.Center), style.Justify(style.Center), style.Radius(4), style.NoShrink(true), design.Hover, style.Hover(style.Background(design.ColorHover))).
 							KeepFocus().OnClick(func() { a.hostFilter.Set(""); input.Focus() }).
 							Children(func() {
@@ -591,7 +591,7 @@ func (a *app) sidebar() {
 					})
 					ui.ButtonBase().Key("openPalette").Label(locales.ViewSearchHostsAndActions()).
 						Style(style.Height(22), style.MinWidth(22), style.Padding(0, 5), style.Align(style.Center), style.Justify(style.Center), style.Radius(6), style.NoShrink(true), design.Hover, style.Hover(style.Background(design.ColorHover))).
-						Tooltip("命令面板（" + shortcutText("K") + "）").
+						Tooltip(locales.ViewCommandPaletteTip(shortcutText("K"))).
 						OnClick(findMore).
 						Children(func() {
 							if runtime.GOOS == "darwin" {
@@ -601,7 +601,7 @@ func (a *app) sidebar() {
 							}
 						})
 				})
-				ui.ButtonBase().Key("sidebarAddMenu").Label("新建").Tooltip("新建主机、本地终端或分组").
+				ui.ButtonBase().Key("sidebarAddMenu").Label(locales.ViewNewMenu()).Tooltip(locales.ViewNewMenuTip()).
 					Style(style.Width(30), style.Height(30), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true), design.PrimaryFace).
 					PopoverMenuButton(func(m *ui.Menu) {
 						styleGlassMenu(m)
@@ -614,12 +614,12 @@ func (a *app) sidebar() {
 						ui.Icon(design.Icon("plus")).Style(style.FontSize(15), style.TextColor(design.ColorActionText))
 					})
 				ui.Show(func() bool { return len(a.hostsSig.Get()) > 0 }, func() {
-					ui.ButtonBase().Key("probeHosts").Label("检测连通性").Tooltip("检测全部主机连通性").
+					ui.ButtonBase().Key("probeHosts").Label(locales.ViewProbeHosts()).Tooltip(locales.ViewProbeHostsTip()).
 						Style(style.Width(30), style.Height(30), style.Align(style.Center), style.Justify(style.Center), style.Radius(design.RadiusRow), style.NoShrink(true), design.Hover, style.Hover(style.Background(design.ColorHover))).
 						OnClick(func() { a.probeAllHosts(true) }).
 						Children(func() {
 							ui.Show(a.isProbingHosts, func() {
-								loading.Radar(loading.Options{FrameRate: 30, Size: 15, Color: style.Palette.Accent}).Label("正在检测连通性")
+								loading.Radar(loading.Options{FrameRate: 30, Size: 15, Color: style.Palette.Accent}).Label(locales.ViewProbingHosts())
 							}, func() {
 								ui.Icon(design.Icon("radar")).Style(style.FontSize(14), style.TextColor(style.Palette.TextMuted))
 							})
@@ -631,7 +631,7 @@ func (a *app) sidebar() {
 					ui.Row().Key("tagFilterRow").Style(style.Padding(6, design.ScrollGutter, 0, 0), style.Gap(5), style.Wrap(true)).Children(func() {
 						ui.For(a.allTagsMemo, func(tg string) string { return tg }, func(tagName string) {
 							selected := func() bool { return a.activeTag.Get() == tagName }
-							ui.ButtonBase().Key("tagFilter:"+tagName).Label("筛选标签 "+tagName).AccessSelected(selected).
+							ui.ButtonBase().Key("tagFilter:"+tagName).Label(locales.ViewFilterTag(tagName)).AccessSelected(selected).
 								Style(
 									style.Height(22), style.Padding(0, 8), style.Radius(design.RadiusChip),
 									style.Align(style.Center), design.Hover,
@@ -675,14 +675,14 @@ func (a *app) sidebar() {
 
 		ui.Show(filtering, func() {
 			ui.Row().Style(style.Margin(0, 14, 6, 14), style.Align(style.Center), style.Gap(4)).Children(func() {
-				ui.Text(func() string { return fmt.Sprintf("%d 台主机", len(results.Get())) }).Style(design.TextSmallStyle, design.TextMutedStyle, style.Grow(1)).Tooltip(locales.HostFilterSortHint())
+				ui.Text(func() string { return locales.ViewHostCount(len(results.Get())) }).Style(design.TextSmallStyle, design.TextMutedStyle, style.Grow(1)).Tooltip(locales.HostFilterSortHint())
 				ui.Show(func() bool { return input.Focused() && len(results.Get()) > 0 }, func() {
-					ui.Text("↑↓ 选择  ↵ 打开").Style(design.TextSmallStyle, design.TextMutedStyle, style.SingleLine(true), style.MinWidth(0), style.Ellipsis("…"))
+					ui.Text(locales.ViewFilterKeysHint()).Style(design.TextSmallStyle, design.TextMutedStyle, style.SingleLine(true), style.MinWidth(0), style.Ellipsis("…"))
 				})
-				ui.ButtonBase().Key("clearHostFilter").Label("清空").Tooltip("清空搜索和标签筛选").KeepFocus().
+				ui.ButtonBase().Key("clearHostFilter").Label(locales.ViewClearBtn()).Tooltip(locales.ViewClearFiltersTip()).KeepFocus().
 					Style(style.Height(24), style.PaddingX(4), style.Align(style.Center), style.NoShrink(true)).
 					OnClick(clearFilters).Children(func() {
-					ui.Text("清空").Style(design.TextSmallStyle, style.TextColor(style.Palette.Accent), style.FontWeight(600))
+					ui.Text(locales.ViewClearBtn()).Style(design.TextSmallStyle, style.TextColor(style.Palette.Accent), style.FontWeight(600))
 				})
 			})
 		})
@@ -709,8 +709,8 @@ func (a *app) sidebar() {
 					ui.Show(emptyVault, a.sidebarEmpty, func() {
 						ui.Show(func() bool { return len(visibleGroupNames()) == 0 }, func() {
 							ui.Column().Style(style.Gap(6), style.Padding(6), style.Align(style.Center)).Children(func() {
-								ui.Text("没有匹配的主机").Style(design.TextSmallStyle, design.TextMutedStyle)
-								design.Button("在命令面板中搜索").Key("filterSearchAll").Style(style.Height(26), style.PaddingX(8)).OnClick(findMore)
+								ui.Text(locales.ViewNoMatchingHosts()).Style(design.TextSmallStyle, design.TextMutedStyle)
+								design.Button(locales.ViewSearchInPalette()).Key("filterSearchAll").Style(style.Height(26), style.PaddingX(8)).OnClick(findMore)
 							})
 						}, func() {
 							ui.For(visibleGroupNames, func(g string) string { return g }, func(group string) {
@@ -721,9 +721,9 @@ func (a *app) sidebar() {
 									header := ui.ButtonBase().Key("groupToggle:"+group).
 										Label(func() string {
 											if collapsed() {
-												return "展开 " + group
+												return locales.ViewExpandGroup(group)
 											}
-											return "折叠 " + group
+											return locales.ViewCollapseGroup(group)
 										}).
 										Style(style.Height(24), style.Padding(0, 6), style.Gap(4), style.Justify(style.Start), style.Align(style.Center), style.Radius(design.RadiusRow), design.Hover, style.Hover(style.Background(design.ColorHover))).
 										PopoverMenu(a.groupMenu(group)).
@@ -741,7 +741,7 @@ func (a *app) sidebar() {
 												return
 											}
 											if err := a.moveHostOrder(dropped.ID, "", group); err != nil {
-												a.notice.Set("调整主机分组失败：" + err.Error())
+												a.notice.Set(locales.ViewMoveGroupFailed() + err.Error())
 											}
 										})
 									header.Children(func() {
@@ -789,7 +789,7 @@ func (a *app) sidebar() {
 														return
 													}
 													if err := a.moveHostOrder(dropped.ID, "", group); err != nil {
-														a.notice.Set("调整主机排序失败：" + err.Error())
+														a.notice.Set(locales.ViewReorderHostsFailed() + err.Error())
 													}
 												}).
 												Children(func() {
@@ -816,8 +816,8 @@ func (a *app) sidebar() {
 		})
 
 		ui.Column().Style(style.Padding(6, 12, 14, 13), style.Gap(4)).Children(func() {
-			noticeBanner("hostsError", "dismissHostsError", "关闭系统错误", a.hostsError, func() { a.hostsError.Set("") })
-			noticeBanner("notice", "dismissNotice", "关闭通知", a.notice, func() { a.notice.Set("") })
+			noticeBanner("hostsError", "dismissHostsError", locales.ViewDismissSystemError(), a.hostsError, func() { a.hostsError.Set("") })
+			noticeBanner("notice", "dismissNotice", locales.ViewDismissNotice(), a.notice, func() { a.notice.Set("") })
 			a.syncStatus()
 			ui.Row().Key("sidebarToolbar").Style(style.Gap(2), style.Padding(3), style.Radius(design.RadiusCard), style.Background(design.ColorRailControl), style.Align(style.Center)).Children(func() {
 				sidebarIconButton("openKeys", "key-round", locales.ViewKeys(), func() int { return len(a.keysSig.Get()) }, a.openKeys)
@@ -830,7 +830,7 @@ func (a *app) sidebar() {
 							return locales.ViewForwardsRunningTooltip(locales.PortForward(), len(a.tunnels))
 						}
 						if n := len(a.forwardsSig.Get()); n > 0 {
-							return fmt.Sprintf("%s（%d）", locales.PortForward(), n)
+							return locales.ViewLabelWithCount(locales.PortForward(), n)
 						}
 						return locales.PortForward()
 					}).
@@ -842,15 +842,15 @@ func (a *app) sidebar() {
 							ui.Box().Style(style.Width(5), style.Height(5), style.Radius(3), style.Background(design.ColorLive), style.NoShrink(true))
 						})
 					})
-				sidebarIconButton("openSnippets", "code", "片段", func() int { return len(a.snippetsSig.Get()) }, a.openSnippets).
+				sidebarIconButton("openSnippets", "code", locales.ViewSnippetsShort(), func() int { return len(a.snippetsSig.Get()) }, a.openSnippets).
 					Tooltip(func() string {
 						if n := len(a.snippetsSig.Get()); n > 0 {
-							return fmt.Sprintf("代码片段（%d）", n)
+							return locales.ViewSnippetsCount(n)
 						}
-						return "代码片段"
+						return locales.SnippetTitle()
 					})
 				sidebarIconButton("openSettings", "settings", locales.Settings(), nil, a.openSettings).
-					Tooltip(locales.Settings() + "（" + shortcutText(",") + "）")
+					Tooltip(locales.UiLabelWithShortcut(locales.Settings(), shortcutText(",")))
 			})
 		})
 	})
@@ -860,7 +860,7 @@ func (a *app) sidebarResizeHandle() {
 	// 放在侧栏最右侧 6px 范围内，紧邻内容区左缘而不伸进内容区，避免后续列遮挡命中区域。
 	verticalResizeHandle(resizeHandleConfig{
 		key:          "sidebarResize",
-		label:        "调整侧栏宽度",
+		label:        locales.ViewResizeSidebar(),
 		width:        6,
 		margin:       style.Margin(0, 0, 0, -6),
 		justify:      style.End,
@@ -907,17 +907,17 @@ func (a *app) syncStatus() {
 		_ = a.syncRev.Get()
 		switch {
 		case a.syncing:
-			return 1, "正在同步", "正在与同步服务对齐", "refresh-cw"
+			return 1, locales.ViewSyncing(), locales.ViewSyncingDesc(), "refresh-cw"
 		case a.syncErr != "":
-			return 2, "同步失败", a.syncErr, "cloud-off"
+			return 2, locales.ViewSyncFailed(), a.syncErr, "cloud-off"
 		case !a.lastSync.IsZero():
-			return 3, "同步正常", "上次同步 " + formatSyncTime(a.lastSync), "cloud"
+			return 3, locales.ViewSyncOK(), locales.ViewLastSynced(formatSyncTime(a.lastSync)), "cloud"
 		default:
-			return 0, "等待同步", "已开启同步，还没有成功对齐过", "cloud"
+			return 0, locales.ViewSyncPending(), locales.ViewSyncPendingDesc(), "cloud"
 		}
 	}
 	ui.Show(show, func() {
-		ui.ButtonBase().Key("syncStatus").Label("同步状态").
+		ui.ButtonBase().Key("syncStatus").Label(locales.ViewSyncStatus()).
 			Tooltip(func() string {
 				_, _, tip, _ := statusState()
 				return tip
@@ -947,7 +947,7 @@ func (a *app) syncStatus() {
 					mode, _, _, _ := statusState()
 					return mode == 1
 				}, func() {
-					loading.Arc(loading.Options{FrameRate: 30, Size: 13, Color: style.Palette.Accent}).Label("正在同步").Style(style.NoShrink(true))
+					loading.Arc(loading.Options{FrameRate: 30, Size: 13, Color: style.Palette.Accent}).Label(locales.ViewSyncing()).Style(style.NoShrink(true))
 				}, func() {
 					ui.DynamicOn(func() string {
 						_, _, _, ic := statusState()
@@ -972,7 +972,7 @@ func (a *app) sidebarEmpty() {
 		ui.Show(func() bool {
 			return !a.vaultLocked.Get() && a.vault != nil && a.vault.Empty()
 		}, func() {
-			design.Button("从同步恢复").Key("restoreOpen").OnClick(a.openRestore)
+			design.Button(locales.ViewRestoreFromSync()).Key("restoreOpen").OnClick(a.openRestore)
 		})
 	})
 }
@@ -983,36 +983,36 @@ func hostTooltip(h hosts.Host, health hostHealth) string {
 	case hosts.ProtocolTelnet:
 		proto = "Telnet"
 	case hosts.ProtocolSerial:
-		proto = "串口"
+		proto = locales.ProtoSerial()
 	}
 	parts := []string{fmt.Sprintf("%s · %s", proto, h.Target())}
 	if h.Distro != "" {
-		parts = append(parts, "系统: "+h.Distro)
+		parts = append(parts, locales.ViewTooltipOS(h.Distro))
 	}
 	if jumps := hosts.SplitJumps(h.ProxyJump); len(jumps) > 0 {
-		parts = append(parts, "跳板: "+strings.Join(jumps, " → "))
+		parts = append(parts, locales.ViewTooltipJump(strings.Join(jumps, " → ")))
 	}
 	if len(h.Tags) > 0 {
-		parts = append(parts, "标签: "+strings.Join(h.Tags, ", "))
+		parts = append(parts, locales.ViewTooltipTags(strings.Join(h.Tags, ", ")))
 	}
 	switch health.state {
 	case probeChecking:
-		parts = append(parts, "连通性: 正在检测…")
+		parts = append(parts, locales.ViewProbeChecking())
 	case probeOK:
 		if health.latency > 0 {
-			parts = append(parts, "连通性: 可达 · "+formatLatency(health.latency))
+			parts = append(parts, locales.ViewProbeReachableLatency(formatLatency(health.latency)))
 		} else {
-			parts = append(parts, "连通性: 可用")
+			parts = append(parts, locales.ViewProbeReachable())
 		}
 	case probeFail:
 		if health.err != "" {
-			parts = append(parts, "连通性: 不可达（"+health.err+"）")
+			parts = append(parts, locales.ViewProbeUnreachableErr(health.err))
 		} else {
-			parts = append(parts, "连通性: 不可达")
+			parts = append(parts, locales.ViewProbeUnreachable())
 		}
 	}
 	if h.Production {
-		parts = append(parts, "生产环境")
+		parts = append(parts, locales.ViewProduction())
 	}
 	return strings.Join(parts, "\n")
 }
@@ -1067,7 +1067,7 @@ func (a *app) hostRow(h hosts.Host, highlight func() string) {
 				return
 			}
 			if err := a.moveHostOrder(dropped.ID, h.ID, h.Group); err != nil {
-				a.notice.Set("调整主机排序失败：" + err.Error())
+				a.notice.Set(locales.ViewReorderHostsFailed() + err.Error())
 			}
 		})
 
@@ -1262,10 +1262,10 @@ func (a *app) tabBar() {
 						})
 					})
 				})
-				iconButton("plus", "新建标签页", a.openLocalTerminal).Tooltip("新建本地终端（" + shortcutText("T") + "）")
+				iconButton("plus", locales.ViewNewTab(), a.openLocalTerminal).Tooltip(locales.ViewNewLocalTerminalTip(shortcutText("T")))
 				ui.Show(func() bool { return len(a.tabsSig.Get()) > 1 }, func() {
-					iconButton("chevron-down", "切换会话", func() { a.openPaletteWith("", paletteSessions) }).
-						Key("pickSession").Tooltip("搜索已打开的标签页")
+					iconButton("chevron-down", locales.ViewSwitchSession(), func() { a.openPaletteWith("", paletteSessions) }).
+						Key("pickSession").Tooltip(locales.ViewSearchOpenTabs())
 				})
 			})
 			ui.Show(func() bool { return a.activeTabMemo.Get() != nil }, func() {
@@ -1310,7 +1310,7 @@ func (a *app) tabBar() {
 						}))
 				})
 			})
-			aiBtn := iconButton("sparkles", "AI Agent（"+shortcutText("I")+"）", a.toggleAI).
+			aiBtn := iconButton("sparkles", locales.UiLabelWithShortcut("AI Agent", shortcutText("I")), a.toggleAI).
 				Style(style.Background(func() style.Color {
 					if a.ai.open.Get() {
 						return style.Palette.Accent.Alpha(0.14)
@@ -1372,9 +1372,9 @@ func (a *app) connectingTabPill(hostID string) {
 		Children(func() {
 			design.DistroCoatView(h.ID, h.Distro, h.Production, 14)
 			ui.Text(name).Style(style.TextColor(style.Palette.Text), style.FontWeight(500), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.Shrink(1))
-			loading.Arc(loading.Options{FrameRate: 30, Size: 11, Color: style.Palette.Accent}).Label("正在连接").Style(style.NoShrink(true))
+			loading.Arc(loading.Options{FrameRate: 30, Size: 11, Color: style.Palette.Accent}).Label(locales.ViewConnecting()).Style(style.NoShrink(true))
 			ui.Text(phaseFn).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall-0.5), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.Shrink(1))
-			ui.ButtonBase().Key("cancelConnectTab:"+hostID).Label("取消连接 "+name).Tooltip("取消连接").
+			ui.ButtonBase().Key("cancelConnectTab:"+hostID).Label(locales.ViewCancelConnectNamed(name)).Tooltip(locales.ViewCancelConnect()).
 				Style(style.Width(16), style.Height(16), style.Align(style.Center), style.Justify(style.Center), style.Radius(4), style.NoShrink(true), design.Hover, style.Hover(style.Background(design.ColorHover))).
 				OnClick(func() {
 					if cancel != nil {
@@ -1423,8 +1423,8 @@ func (a *app) tabMenu(t *tab) func(m *ui.Menu) {
 		m.Item(locales.ViewTabDuplicate()).OnClick(func() { a.duplicateTab(t) })
 		if len(a.tabs) > 1 {
 			idx := slices.Index(a.tabs, t)
-			m.Item("左移标签页").Disabled(idx <= 0).OnClick(func() { a.moveTabItem(t, -1) })
-			m.Item("右移标签页").Disabled(idx < 0 || idx >= len(a.tabs)-1).OnClick(func() { a.moveTabItem(t, 1) })
+			m.Item(locales.ViewMoveTabLeft()).Disabled(idx <= 0).OnClick(func() { a.moveTabItem(t, -1) })
+			m.Item(locales.ViewMoveTabRight()).Disabled(idx < 0 || idx >= len(a.tabs)-1).OnClick(func() { a.moveTabItem(t, 1) })
 		}
 		m.Separator()
 		m.Item(locales.ViewCloseTab(tabLabel(t))).OnClick(func() { a.closeTab(t) })
@@ -1706,8 +1706,8 @@ func (a *app) workspace() {
 			return !a.sidebarOpen.Get() && (a.hostsError.Get() != "" || a.notice.Get() != "")
 		}, func() {
 			ui.Column().Style(style.Padding(design.Gap/2, design.Gap/2, 0, design.Gap/2)).Children(func() {
-				noticeBanner("hostsError", "dismissHostsError", "关闭系统错误", a.hostsError, func() { a.hostsError.Set("") })
-				noticeBanner("notice", "dismissNotice", "关闭通知", a.notice, func() { a.notice.Set("") })
+				noticeBanner("hostsError", "dismissHostsError", locales.ViewDismissSystemError(), a.hostsError, func() { a.hostsError.Set("") })
+				noticeBanner("notice", "dismissNotice", locales.ViewDismissNotice(), a.notice, func() { a.notice.Set("") })
 			})
 		})
 	}
@@ -1810,7 +1810,7 @@ func (a *app) emptyState() {
 
 func homeAction(key, icon, label, shortcut string, compact func() bool, run func()) {
 	iconColor, shortcutColor, chipColor := style.Palette.Text, style.Palette.TextMuted, design.ColorChip
-	btn := ui.ButtonBase().Key(key).Label(label).Tooltip(label+"（"+shortcutText(shortcut)+"）").
+	btn := ui.ButtonBase().Key(key).Label(label).Tooltip(locales.UiLabelWithShortcut(label, shortcutText(shortcut))).
 		Style(style.Height(44), style.Padding(0, 14), style.Gap(12), style.Align(style.Center), style.Radius(design.RadiusCard)).
 		OnClick(run)
 	if key == "addFirst" {
@@ -1845,7 +1845,7 @@ func (a *app) homeConnecting() {
 				ui.Row().Style(style.Padding(8, 12), style.Gap(10), style.Align(style.Center), style.Radius(design.RadiusRow), style.Background(design.ColorCard), style.BorderWidth(1), style.BorderColor(design.ColorCardBorder)).Children(func() {
 					design.DistroCoatView(h.ID, h.Distro, h.Production, 18)
 					ui.Text(name).Tooltip(name).Style(style.FontWeight(500), style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
-					loading.Arc(loading.Options{FrameRate: 30, Size: 12, Color: style.Palette.Accent}).Label("正在连接").Style(style.NoShrink(true))
+					loading.Arc(loading.Options{FrameRate: 30, Size: 12, Color: style.Palette.Accent}).Label(locales.ViewConnecting()).Style(style.NoShrink(true))
 					ui.Text(func() string {
 						_ = a.connectingPhaseRev.Get()
 						if phase := a.connectingPhase[hostID]; phase != "" {
@@ -1853,7 +1853,7 @@ func (a *app) homeConnecting() {
 						}
 						return locales.ViewConnecting()
 					}).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
-					design.Button("取消连接").Key("cancelConnect:"+hostID).Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(cancel)
+					design.Button(locales.ViewCancelConnect()).Key("cancelConnect:"+hostID).Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(cancel)
 				})
 			})
 		})
@@ -1880,7 +1880,7 @@ func (a *app) homeRecents() {
 			ui.Text(locales.EmptyRecentHosts()).Style(design.TextSmallStyle, style.FontWeight(600), design.TextMutedStyle)
 			ui.Column().Style(design.CardStyle, style.Padding(6)).Children(func() {
 				ui.For(recents, func(h hosts.Host) string { return h.ID }, func(host hosts.Host) {
-					ui.ButtonBase().Key("recent:"+host.ID).Label("连接 "+host.Name).Tooltip(host.Name+"\n"+host.Target()).
+					ui.ButtonBase().Key("recent:"+host.ID).Label(locales.ViewConnectNamed(host.Name)).Tooltip(host.Name+"\n"+host.Target()).
 						Style(style.Height(50), style.Padding(0, 10), style.Gap(10), style.Align(style.Center),
 							style.Radius(design.RadiusRow), design.Hover, style.Hover(style.Background(design.ColorHover)),
 							style.FocusVisible(style.Background(design.ColorAccentSoft))).
@@ -2057,7 +2057,7 @@ func (a *app) paneView(t *tab) {
 							design.Button(locales.Reconnect()).Key(fmt.Sprintf("bannerReconnect:%d", p.id)).Style(style.Height(24), style.Padding(0, 8)).OnClick(func() { a.reconnect(t) })
 							design.Button(func() string {
 								if t.rootSig.Get().leaves() > 1 {
-									return "关闭窗格"
+									return locales.ViewClosePane()
 								}
 								return locales.PaneCloseTab()
 							}).Key(fmt.Sprintf("bannerClose:%d", p.id)).Style(style.Height(24), style.Padding(0, 8)).OnClick(func() { a.closePane(t, p) })
@@ -2175,7 +2175,7 @@ func (a *app) paneView(t *tab) {
 			}
 			grip.Group().
 				Role(ui.RoleSplitter).
-				Label("调整窗格比例").
+				Label(locales.ViewResizePane()).
 				Focusable().
 				OnFocus(func(in bool) { focused.Set(in) }).
 				OnPointer(func(ev ui.PointerEvent) {
@@ -2458,7 +2458,7 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 							parts = append(parts, formatLatency(lat))
 						}
 						if sk.pqKex != "" {
-							parts = append(parts, "抗量子密钥交换 ("+sk.pqKex+")")
+							parts = append(parts, locales.ViewPQKex(sk.pqKex))
 						}
 						return strings.Join(parts, " · ")
 					}).
@@ -2557,9 +2557,9 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 			}
 			ui.ButtonBase().Key(fmt.Sprintf("paneBroadcast:%d", p.id)).
 				Label(func() string {
-					return fmt.Sprintf("移出窗格广播：%s %d", t.hostSig.Get().Name, paneOrdinal(t.rootSig.Get(), p))
+					return locales.ViewLeavePaneBroadcast(t.hostSig.Get().Name, paneOrdinal(t.rootSig.Get(), p))
 				}).
-				Tooltip("点击移出广播").
+				Tooltip(locales.ViewClickLeaveBroadcast()).
 				Style(
 					style.Height(20), style.Padding(0, 8), style.Gap(4),
 					style.Radius(design.RadiusChip), style.Align(style.Center), style.NoShrink(true),
@@ -2579,7 +2579,7 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 				).
 				OnClick(func() { a.togglePaneBroadcast(t, p) }).
 				Children(func() {
-					ui.Text("广播").Style(style.TextColor(fg), style.FontWeight(600), style.FontSize(design.TextSmall-0.5), style.NoWrap(true))
+					ui.Text(locales.ViewBroadcastBadge()).Style(style.TextColor(fg), style.FontWeight(600), style.FontSize(design.TextSmall-0.5), style.NoWrap(true))
 					ui.Icon(design.Icon("x")).Style(style.FontSize(11), style.TextColor(fg))
 				})
 		}, func() {
@@ -2588,11 +2588,11 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 			}, func() {
 				chip(func() string {
 					if compact() {
-						return "未广播"
+						return locales.ViewNotBroadcastShort()
 					}
-					return "未加入广播"
+					return locales.ViewNotInBroadcast()
 				}, design.ColorTextFaint, design.ColorChip).
-					Tooltip("当前焦点窗格未加入广播")
+					Tooltip(locales.ViewFocusedPaneNotBroadcast())
 			})
 		})
 
@@ -2618,19 +2618,19 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 				})
 				m.Separator()
 				canSplit := t.local || t.client != nil
-				m.Item("向右拆分").Disabled(!canSplit).OnClick(func() {
+				m.Item(locales.ViewSplitRight()).Disabled(!canSplit).OnClick(func() {
 					t.setFocus(p)
 					a.split(t, false)
 				})
-				m.Item("向下拆分").Disabled(!canSplit).OnClick(func() {
+				m.Item(locales.ViewSplitDown()).Disabled(!canSplit).OnClick(func() {
 					t.setFocus(p)
 					a.split(t, true)
 				})
 				if !t.local {
-					m.Item("重新连接会话").OnClick(func() { a.reconnect(t) })
+					m.Item(locales.ViewReconnectSession()).OnClick(func() { a.reconnect(t) })
 				}
 				m.Separator()
-				m.Item("关闭窗格").Danger().OnClick(func() {
+				m.Item(locales.ViewClosePane()).Danger().OnClick(func() {
 					t.setFocus(p)
 					a.closeFocused(t)
 				})
@@ -2669,7 +2669,7 @@ func (a *app) filesDrawer(t *tab, widthFn, maxWFn func() float32) {
 	// 拖动改变抽屉宽度，双击或 Enter/Space 恢复默认宽度。
 	verticalResizeHandle(resizeHandleConfig{
 		key:          "drawerResize",
-		label:        "调整文件抽屉宽度",
+		label:        locales.ViewResizeFilesDrawer(),
 		width:        8,
 		margin:       style.Margin(design.Gap/2, -4),
 		justify:      style.Center,
@@ -2697,7 +2697,7 @@ func (a *app) filesDrawer(t *tab, widthFn, maxWFn func() float32) {
 	raised(ui.Column().Key("drawer").Style(style.Width(widthFn), style.NoShrink(true), style.Margin(design.Gap/2), style.Overflow(style.Clip), design.SlideIn(18)), design.RadiusCard).Children(func() {
 		ui.Row().Key("filesHeader").Style(design.PanelHeader, style.Height(28), style.NoShrink(true), style.Padding(0, 6, 0, 10), style.Gap(6), style.Align(style.Center), style.BorderColor(design.ColorHairline), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Icon(design.Icon("folder")).Style(style.FontSize(13), style.TextColor(style.Palette.Accent))
-			ui.Text("文件管理").Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.SingleLine(true))
+			ui.Text(locales.ViewFileManager()).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.SingleLine(true))
 			ui.Show(func() bool { return t.hostSig.Get().Target() != "" }, func() {
 				ui.Box().Style(style.Padding(1, 6), style.Radius(design.RadiusChip), style.Background(design.ColorChip), style.Shrink(1), style.MinWidth(0)).Children(func() {
 					ui.Text(func() string { return t.hostSig.Get().Target() }).
@@ -2706,7 +2706,7 @@ func (a *app) filesDrawer(t *tab, widthFn, maxWFn func() float32) {
 				})
 			})
 			ui.Spacer()
-			iconButton("x", "关闭文件抽屉", a.toggleFiles).Tooltip("关闭文件抽屉（" + shortcutText("J") + "）")
+			iconButton("x", locales.ViewCloseFilesDrawer(), a.toggleFiles).Tooltip(locales.ViewCloseFilesDrawerTip(shortcutText("J")))
 		})
 		ui.SplitPercent(a.filesSplit, func() {
 			a.localColumn(t)
@@ -2793,7 +2793,7 @@ func (a *app) transferQueueView(t *tab) {
 			}, func() {
 				chip(func() string {
 					active, _, _ := transferCounts()
-					return fmt.Sprintf("%d 进行中", active)
+					return locales.ViewTransfersActive(active)
 				}, style.Palette.Accent, style.Palette.Accent.Alpha(0.14))
 			})
 			ui.Show(func() bool {
@@ -2802,7 +2802,7 @@ func (a *app) transferQueueView(t *tab) {
 			}, func() {
 				chip(func() string {
 					_, failed, _ := transferCounts()
-					return fmt.Sprintf("%d 失败", failed)
+					return locales.ViewTransfersFailed(failed)
 				}, design.ColorDanger, design.ColorDangerSoft)
 			})
 			ui.Spacer()
@@ -2810,7 +2810,7 @@ func (a *app) transferQueueView(t *tab) {
 				active, _, _ := transferCounts()
 				return active > 0
 			}, func() {
-				ui.ButtonBase().Key("cancelAllTransfers").Label("全部取消").
+				ui.ButtonBase().Key("cancelAllTransfers").Label(locales.ViewCancelAllTransfers()).
 					Style(
 						style.Height(20), style.Padding(0, 6), style.Radius(design.RadiusRow-2),
 						style.Align(style.Center), design.Hover,
@@ -2818,14 +2818,14 @@ func (a *app) transferQueueView(t *tab) {
 					).
 					OnClick(func() { a.cancelAllTransfers(t) }).
 					Children(func() {
-						ui.Text("全部取消").Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorDanger), style.NoWrap(true))
+						ui.Text(locales.ViewCancelAllTransfers()).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorDanger), style.NoWrap(true))
 					})
 			})
 			ui.Show(func() bool {
 				_, _, hasFinished := transferCounts()
 				return hasFinished
 			}, func() {
-				ui.ButtonBase().Key("clearTransfers").Label("清除已完成").
+				ui.ButtonBase().Key("clearTransfers").Label(locales.ViewClearCompletedTransfers()).
 					Style(
 						style.Height(20), style.Padding(0, 6), style.Radius(design.RadiusRow-2),
 						style.Align(style.Center), design.Hover,
@@ -2833,7 +2833,7 @@ func (a *app) transferQueueView(t *tab) {
 					).
 					OnClick(func() { a.clearFinishedTransfers(t) }).
 					Children(func() {
-						ui.Text("清除已完成").Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.NoWrap(true))
+						ui.Text(locales.ViewClearCompletedTransfers()).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.NoWrap(true))
 					})
 			})
 		})
@@ -2862,7 +2862,7 @@ func (a *app) transferQueueView(t *tab) {
 									return item.err != ""
 								}, func() {
 									ui.ButtonBase().Key(fmt.Sprintf("trRetry:%d", item.id)).
-										Label("重试 "+item.fileName).
+										Label(locales.ViewRetryNamed(item.fileName)).
 										Style(
 											style.Height(20), style.Padding(0, 6), style.Radius(design.RadiusChip),
 											style.Align(style.Center), style.Background(design.ColorCard),
@@ -2876,11 +2876,11 @@ func (a *app) transferQueueView(t *tab) {
 										}).
 										OnClick(func() { a.retryTransfer(t, item) }).
 										Children(func() {
-											ui.Text("重试").Style(style.FontSize(design.TextSmall-1), style.FontWeight(500), style.TextColor(style.Palette.Accent), style.NoWrap(true))
+											ui.Text(locales.DualRetry()).Style(style.FontSize(design.TextSmall-1), style.FontWeight(500), style.TextColor(style.Palette.Accent), style.NoWrap(true))
 										})
 								})
-								iconButton("x", "移除传输记录 "+item.fileName, func() { a.dismissTransfer(t, item.id) }).
-									Tooltip("移除记录")
+								iconButton("x", locales.ViewDismissTransferNamed(item.fileName), func() { a.dismissTransfer(t, item.id) }).
+									Tooltip(locales.ViewDismissTransferTip())
 							})
 						})
 						ui.Show(func() bool {
@@ -2951,14 +2951,14 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 		styleGlassMenu(m)
 		if entry.IsDir {
 			m.Item(locales.ViewOpen()).OnClick(func() { a.openDir(t, entry.Path) })
-			m.Item("下载文件夹").OnClick(func() { a.startDownloadFolder(t, entry.Path, entry.Name) })
-			m.Item("下载到当前本地目录").Disabled(a.localDir == "").OnClick(func() {
+			m.Item(locales.ViewDownloadFolder()).OnClick(func() { a.startDownloadFolder(t, entry.Path, entry.Name) })
+			m.Item(locales.ViewDownloadToLocal()).Disabled(a.localDir == "").OnClick(func() {
 				a.acceptPaneDrop(t, true, a.localDir, paneDrag{local: false, path: entry.Path, name: entry.Name, dir: true})
 			})
 		} else {
-			m.Item("编辑").OnClick(func() { a.openEditor(t, entry.Path, entry.Name) })
+			m.Item(locales.Edit()).OnClick(func() { a.openEditor(t, entry.Path, entry.Name) })
 			m.Item(locales.Download()).OnClick(func() { a.startDownload(t, entry.Path, entry.Name) })
-			m.Item("下载到当前本地目录").Disabled(a.localDir == "").OnClick(func() {
+			m.Item(locales.ViewDownloadToLocal()).Disabled(a.localDir == "").OnClick(func() {
 				a.acceptPaneDrop(t, true, a.localDir, paneDrag{local: false, path: entry.Path, name: entry.Name, dir: false})
 			})
 		}
@@ -3042,7 +3042,7 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 					ui.Icon(design.Icon(icon)).Style(style.FontSize(14), style.TextColor(color), style.NoShrink(true))
 					ui.Text(entry.Name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
 					if dragPrepared {
-						chip("可拖出", style.Palette.Accent, style.Palette.Accent.Alpha(0.14))
+						chip(locales.ViewDraggableChip(), style.Palette.Accent, style.Palette.Accent.Alpha(0.14))
 					}
 					if !entry.IsDir {
 						ui.Text(formatSize(entry.Size)).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
@@ -3054,7 +3054,7 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 					}
 				})
 			})
-			ui.ButtonBase().Key("remoteFileMore:"+entry.Path).Label("更多远程操作 "+entry.Name).
+			ui.ButtonBase().Key("remoteFileMore:"+entry.Path).Label(locales.ViewMoreRemoteActions(entry.Name)).
 				Style(
 					style.Width(22), style.Height(22),
 					style.Align(style.Center), style.Justify(style.Center),
@@ -3169,8 +3169,8 @@ func (a *app) paneMonitorMetrics(t *tab, p *pane) {
 				ui.Text(locales.MonitorProbing()).Style(style.TextColor(design.ColorTextFaint), style.FontSize(design.TextSmall), style.NoWrap(true))
 			})
 		case 1:
-			ui.ButtonBase().Key(fmt.Sprintf("monitorRetry:%d", p.id)).Label("重试服务器监控").
-				Tooltip(func() string { return stats().LastErr + "（点击重试）" }).
+			ui.ButtonBase().Key(fmt.Sprintf("monitorRetry:%d", p.id)).Label(locales.ViewMonitorRetry()).
+				Tooltip(func() string { return locales.ViewMonitorRetryTip(stats().LastErr) }).
 				Style(
 					style.Height(22), style.Padding(0, 6), style.Gap(4), style.Radius(design.RadiusChip),
 					style.Align(style.Center), style.Background(design.ColorDangerSoft), style.NoShrink(true),
@@ -3239,8 +3239,8 @@ func (a *app) paneMonitorMetrics(t *tab, p *pane) {
 				}
 				return (s.HasCPU && s.CPUPercent >= 85) || memPct >= 85 || diskPct >= 90
 			}, func() {
-				ui.ButtonBase().Key(fmt.Sprintf("monitorAIDiag:%d", p.id)).Label("AI 排查高负载").
-					Tooltip("检测到资源高负载，点击用 AI 排查根因").
+				ui.ButtonBase().Key(fmt.Sprintf("monitorAIDiag:%d", p.id)).Label(locales.ViewMonitorAIDiag()).
+					Tooltip(locales.ViewMonitorAIDiagTip()).
 					Style(style.Height(20), style.Padding(0, 6), style.Radius(design.RadiusChip), style.Background(design.ColorDangerSoft), style.NoShrink(true)).
 					OnClick(func() {
 						a.openAI()
@@ -3250,7 +3250,7 @@ func (a *app) paneMonitorMetrics(t *tab, p *pane) {
 						a.ai.attachedContexts = nil
 					}).
 					Children(func() {
-						ui.Text("AI 排查").Style(style.FontSize(design.TextSmall-1), style.FontWeight(600), style.TextColor(design.ColorDanger), style.NoWrap(true))
+						ui.Text(locales.ViewMonitorAIDiagShort()).Style(style.FontSize(design.TextSmall-1), style.FontWeight(600), style.TextColor(design.ColorDanger), style.NoWrap(true))
 					})
 			})
 
@@ -3335,7 +3335,7 @@ func (a *app) paneMonitorMetrics(t *tab, p *pane) {
 						return design.ColorTextFaint
 					})
 					ui.Show(func() bool { return stats().LastErr != "" }, func() {
-						ui.Text("最近探测失败，正在等待下次重试").Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorDanger))
+						ui.Text(locales.ViewMonitorRetryWaiting()).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorDanger))
 					})
 				})
 			})

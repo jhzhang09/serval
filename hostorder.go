@@ -9,6 +9,7 @@ import (
 
 	"serval/core/hosts"
 	"serval/core/vault"
+	"serval/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -123,7 +124,7 @@ func (a *app) groupPositions(groups map[string]bool) map[string]hostPosition {
 func (a *app) saveHostOrder(ordered []hosts.Host, group string) error {
 	var changes, undo []vault.Change
 	groups := map[string]bool{group: true}
-	message := "已调整主机顺序"
+	message := locales.HostOrderUpdated()
 	for i, h := range ordered {
 		before, after := hostPosition{h.Group, h.SortOrder}, hostPosition{group, (i + 1) * 1000}
 		if before == after {
@@ -131,7 +132,7 @@ func (a *app) saveHostOrder(ordered []hosts.Host, group string) error {
 		}
 		if h.Group != group {
 			groups[h.Group] = true
-			message = "已移动主机到「" + group + "」"
+			message = locales.HostMovedToGroup(group)
 		}
 		changes = append(changes, mustJSONChange(kindHost, h.ID, after))
 		undo = append(undo, mustJSONChange(kindHost, h.ID, before))
@@ -144,17 +145,17 @@ func (a *app) saveHostOrder(ordered []hosts.Host, group string) error {
 	}
 	expected := a.groupPositions(groups)
 	ctx := a.vaultContext()
-	a.toast(ui.Toast{ID: hostOrderToast, Title: message, Action: "撤销", Timeout: 8 * time.Second, OnAction: func() {
+	a.toast(ui.Toast{ID: hostOrderToast, Title: message, Action: locales.HostUndo(), Timeout: 8 * time.Second, OnAction: func() {
 		if ctx.Err() != nil || !a.vaultOpen() {
 			return
 		}
 		// 同步或后续编辑改变了相关分组时，不能只撤回其中几行。
 		if !maps.Equal(expected, a.groupPositions(groups)) {
-			a.toast(ui.Toast{Title: "分组或顺序已变化，无法撤销上次移动"})
+			a.toast(ui.Toast{Title: locales.HostUndoUnavailable()})
 			return
 		}
 		if err := a.apply(undo...); err != nil {
-			a.notice.Set("撤销主机移动失败：" + err.Error())
+			a.notice.Set(locales.HostUndoFailed() + err.Error())
 		}
 	}})
 	return nil
@@ -246,7 +247,7 @@ func (a *app) deleteEmptyGroup(name string) {
 	a.customGroups = next
 	a.emitCustomGroups()
 	if err := a.saveCustomGroups(); err != nil {
-		a.notice.Set("保存分组列表失败：" + err.Error())
+		a.notice.Set(locales.GroupSaveFailed() + err.Error())
 		return
 	}
 	if slices.Contains(a.local.CollapsedGroups, name) {
@@ -413,7 +414,7 @@ func (a *app) submitGroupDialog() {
 	a.groupSheet.init()
 	name := strings.TrimSpace(a.groupSheet.name.Peek())
 	if name == "" {
-		a.groupSheet.err.Set("请填写分组名称")
+		a.groupSheet.err.Set(locales.GroupNameRequired())
 		return
 	}
 	if a.groupSheet.rename.Peek() {
@@ -423,7 +424,7 @@ func (a *app) submitGroupDialog() {
 		}
 	} else {
 		if slices.Contains(a.groups(), name) {
-			a.groupSheet.err.Set("分组名称已存在，请换一个名称")
+			a.groupSheet.err.Set(locales.GroupNameExists())
 			return
 		}
 		a.customGroups = append(a.customGroups, name)

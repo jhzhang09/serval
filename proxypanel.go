@@ -341,7 +341,7 @@ func (a *app) proxyEditPage() {
 					ui.TextInput(p.user).Keyboard(ui.KeyboardASCII).InputMethod(false).OnSubmit(a.saveProxy).Key("proxyUser")
 				})
 				ui.Show(func() bool { return strings.TrimSpace(p.user.Get()) != "" }, func() {
-					secretClearField("proxyPassword", "proxyPasswordClear", "代理密码", locales.Password(),
+					secretClearField("proxyPassword", "proxyPasswordClear", locales.ProxyPasswordLabel(), locales.Password(),
 						"", locales.ProxyClearPasswordPending(), locales.ProxyPasswordUnchanged(),
 						locales.ProxyClearPassword(), locales.ProxyUndoClear(), "",
 						p.password, p.showPassword, p.clearPassword, p.passwordSaved.Get, a.saveProxy)

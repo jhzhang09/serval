@@ -186,7 +186,9 @@ const (
 	paletteActions
 )
 
-var paletteScopes = [...]string{"全部", "主机", "会话", "片段", "操作"}
+func paletteScopes() []string {
+	return []string{locales.PaletteScopeAll(), locales.PaletteScopeHosts(), locales.PaletteScopeSessions(), locales.PaletteScopeSnippets(), locales.PaletteScopeActions()}
+}
 
 // 主机与侧栏共用分组、标签和多词过滤。单个普通关键词仍支持模糊查找。
 func paletteHostScore(h hosts.Host, query string, terms []string) int {
@@ -226,7 +228,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 		matched = append(matched, scored{
 			paletteItem: paletteItem{
 				key:      "quick:" + target,
-				section:  "主机",
+				section:  locales.PaletteScopeHosts(),
 				title:    locales.PaletteConnectTo(target),
 				subtitle: locales.PaletteQuickConnect(),
 				icon:     "terminal",
@@ -241,7 +243,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 		eff := a.effectiveHost(h)
 		if score := paletteHostScore(eff, query, terms); score >= 0 {
 			item := paletteItem{
-				key: "host:" + h.ID, section: "主机", title: h.Name, subtitle: eff.Target(), host: &h,
+				key: "host:" + h.ID, section: locales.PaletteScopeHosts(), title: h.Name, subtitle: eff.Target(), host: &h,
 				run: func() { a.open(h) }, edit: func() { a.openEdit(h) },
 			}
 			matched = append(matched, scored{item, score})
@@ -267,7 +269,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 	var actions []scored
 	actionWithShortcut := func(icon, title, shortcut string, run func()) {
 		if s := fuzzyScore(query, title); s >= 0 {
-			actions = append(actions, scored{paletteItem{key: "action:" + title, section: "操作", title: title, subtitle: shortcut, icon: icon, run: run}, s})
+			actions = append(actions, scored{paletteItem{key: "action:" + title, section: locales.PaletteScopeActions(), title: title, subtitle: shortcut, icon: icon, run: run}, s})
 		}
 	}
 	action := func(icon, title string, run func()) {
@@ -285,8 +287,8 @@ func (a *app) paletteItems(query string) []paletteItem {
 			actionWithShortcut("arrow-right", locales.PaletteFocusNextPane(), shortcutText("⌥→"), func() { a.focusPaneStep(t, 1) })
 		}
 		if len(a.tabs) > 1 {
-			actionWithShortcut("arrow-left", "左移标签页", shortcutText("⌥["), func() { a.moveTabStep(-1) })
-			actionWithShortcut("arrow-right", "右移标签页", shortcutText("⌥]"), func() { a.moveTabStep(1) })
+			actionWithShortcut("arrow-left", locales.ViewMoveTabLeft(), shortcutText("⌥["), func() { a.moveTabStep(-1) })
+			actionWithShortcut("arrow-right", locales.ViewMoveTabRight(), shortcutText("⌥]"), func() { a.moveTabStep(1) })
 		}
 		actionWithShortcut("x", locales.PaletteClosePane(), shortcutText("W"), func() { a.closeFocused(t) })
 		if len(a.tabs) > 1 {
@@ -295,15 +297,15 @@ func (a *app) paletteItems(query string) []paletteItem {
 		actionWithShortcut("sparkles", locales.AiAnalyzeOutput(), shortcutText("E"), a.openAIExplainFromActivePane)
 	}
 	if a.broadcastOn.Peek() {
-		action("radio", "关闭广播", a.toggleBroadcast)
+		action("radio", locales.PaletteBroadcastOff(), a.toggleBroadcast)
 	} else if t := a.current(); t != nil && t.focus != nil && !t.focus.ended {
-		action("radio", "广播输入", a.toggleBroadcast)
+		action("radio", locales.PaletteBroadcastOn(), a.toggleBroadcast)
 	}
 	if t := a.current(); t != nil && !t.local && t.client != nil {
 		actionWithShortcut("folder", locales.PaletteToggleFiles(), shortcutText("J"), a.toggleFiles)
 	}
 	if len(a.hosts) > 0 {
-		action("radar", "探测主机连通性", func() { a.probeAllHosts(true) })
+		action("radar", locales.PaletteProbeHosts(), func() { a.probeAllHosts(true) })
 	}
 	actionWithShortcut("terminal", locales.PaletteNewLocalTerminal(), shortcutText("T"), a.openLocalTerminal)
 	actionWithShortcut("panel-left", locales.PaletteToggleSidebar(), shortcutText("\\"), a.toggleSidebar)
@@ -311,27 +313,27 @@ func (a *app) paletteItems(query string) []paletteItem {
 	action("key-round", locales.ViewKeys(), a.openKeys)
 	action("user-round", locales.IdentitiesManage(), a.openIdentities)
 	action("globe", locales.Proxy(), a.openProxies)
-	action("code", "代码片段", a.openSnippets)
+	action("code", locales.SnippetTitle(), a.openSnippets)
 	action("arrow-left-right", locales.PortForward(), a.openForwards)
-	actionWithShortcut("sparkles", "AI Agent：切换右侧面板", shortcutText("I"), a.toggleAI)
+	actionWithShortcut("sparkles", locales.PaletteAIToggle(), shortcutText("I"), a.toggleAI)
 	if a.current() != nil {
 		_, shortcut := inlineAIShortcut(runtime.GOOS)
-		actionWithShortcut("sparkles", "AI 行内命令生成", shortcut, a.openInlineAI)
+		actionWithShortcut("sparkles", locales.PaletteAIInline(), shortcut, a.openInlineAI)
 	}
-	action("refresh-cw", "立即同步", func() { a.syncNow(true) })
-	action("refresh-cw", "检查更新", func() { a.checkForUpdates(true) })
+	action("refresh-cw", locales.PaletteSyncNow(), func() { a.syncNow(true) })
+	action("refresh-cw", locales.PaletteCheckUpdates(), func() { a.checkForUpdates(true) })
 	actionWithShortcut("settings", locales.PaletteOpenSettings(), shortcutText(","), a.openSettings)
 	for _, dest := range []struct {
 		title string
 		tab   settingsTab
 	}{
-		{"安全设置", settingsTabSecurity}, {"终端设置", settingsTabTerminal}, {"同步设置", settingsTabSync}, {"AI 设置", settingsTabAI},
+		{locales.PaletteSettingsSecurity(), settingsTabSecurity}, {locales.PaletteSettingsTerminal(), settingsTabTerminal}, {locales.PaletteSettingsSync(), settingsTabSync}, {locales.PaletteSettingsAI(), settingsTabAI},
 	} {
 		action("settings", dest.title, func() {
 			a.openSettingsAt(dest.tab, false)
 		})
 	}
-	action("info", "关于 Serval", func() {
+	action("info", locales.PaletteAboutServal(), func() {
 		a.openSettingsAt(settingsTabAbout, false)
 	})
 	action("server", locales.KnownHosts(), func() {
@@ -364,7 +366,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 		if sc := fuzzyScore(query, s.Name+" "+s.Body); sc >= 0 {
 			snippetHits = append(snippetHits, scored{paletteItem{
 				key:      "snippet:" + s.ID,
-				section:  "片段",
+				section:  locales.PaletteScopeSnippets(),
 				title:    s.Name,
 				subtitle: snippetSubtitle(s.Body),
 				icon:     "code",
@@ -390,14 +392,14 @@ func (a *app) paletteItems(query string) []paletteItem {
 		if paletteHostScore(sessionHost, query, terms) < 0 {
 			continue
 		}
-		subtitle := fmt.Sprintf("第 %d 个标签", i+1)
+		subtitle := locales.PaletteTabIndex(i + 1)
 		if t == a.current() {
-			subtitle = "当前标签"
+			subtitle = locales.PaletteCurrentTab()
 		}
 		if !t.local {
 			subtitle += " · " + t.host.Target()
 		}
-		items = append(items, paletteItem{key: fmt.Sprintf("paletteSession:%d", t.id), section: "会话", title: title, subtitle: subtitle, icon: "terminal", run: func() {
+		items = append(items, paletteItem{key: fmt.Sprintf("paletteSession:%d", t.id), section: locales.PaletteScopeSessions(), title: title, subtitle: subtitle, icon: "terminal", run: func() {
 			a.activateTab(t)
 		}})
 	}
@@ -462,7 +464,7 @@ func (a *app) paletteDialog() {
 			}
 			var out []paletteItem
 			for _, item := range items {
-				if item.section == paletteScopes[idx] {
+				if item.section == paletteScopes()[idx] {
 					out = append(out, item)
 				}
 			}
@@ -514,7 +516,7 @@ func (a *app) paletteDialog() {
 
 		run := func(item paletteItem) {
 			a.pal.open.Set(false)
-			if item.section == "操作" {
+			if item.section == locales.PaletteScopeActions() {
 				a.recordPaletteAction(item.key)
 			}
 			if item.run != nil {
@@ -548,15 +550,15 @@ func (a *app) paletteDialog() {
 				Placeholder(func() string {
 					switch scope.Get() {
 					case paletteHosts:
-						return "搜索主机、分组、#标签，或输入 user@host:port"
+						return locales.PalettePlaceholderHosts()
 					case paletteSessions:
-						return "查找已打开的标签页"
+						return locales.PalettePlaceholderSessions()
 					case paletteSnippets:
-						return "搜索片段名称或内容"
+						return locales.PalettePlaceholderSnippets()
 					case paletteActions:
-						return "查找命令和设置"
+						return locales.PalettePlaceholderActions()
 					default:
-						return "搜索主机、会话、片段和操作，或输入 user@host:port"
+						return locales.PalettePlaceholderAll()
 					}
 				}).
 				OnSubmit(func() {
@@ -588,10 +590,10 @@ func (a *app) paletteDialog() {
 			}).Key("paletteInput").Label(locales.Search()).AutoFocus().
 				Style(style.Height(38), style.FontSize(design.TextHeading)).
 				OnShortcut(chromeShortcut(), ui.KeyE, editSelected)
-			scopes := configChoice(scope, paletteScopes[:]...)
-			scopes.Key("paletteScope").Label("搜索范围").OnChange(func() { input.Focus() })
+			scopes := configChoice(scope, paletteScopes()...)
+			scopes.Key("paletteScope").Label(locales.PaletteScopeLabel()).OnChange(func() { input.Focus() })
 			for i, key := range []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5} {
-				scopes.Choice(i).Tooltip(paletteScopes[i] + "（" + shortcutText(strconv.Itoa(i+1)) + "）")
+				scopes.Choice(i).Tooltip(locales.UiLabelWithShortcut(paletteScopes()[i], shortcutText(strconv.Itoa(i+1))))
 				input.OnShortcut(chromeShortcut(), key, func() { scope.Set(i) })
 			}
 			panelScroll().Key("paletteScroll").TrackScroll(a.pal.scroll).Style(style.MinHeight(68), style.MaxHeight(func() float32 {
@@ -604,13 +606,13 @@ func (a *app) paletteDialog() {
 					ui.Show(func() bool { return len(itemsMemo.Get()) == 0 }, func() {
 						ui.Text(func() string {
 							if scope.Get() == paletteSessions && len(a.tabsSig.Get()) == 0 {
-								return "暂无打开的会话"
+								return locales.PaletteNoOpenSessions()
 							}
 							if scope.Get() == paletteSnippets && len(a.snippetsSig.Get()) == 0 {
-								return "尚未保存代码片段"
+								return locales.PaletteNoSnippets()
 							}
 							if a.pal.query.Get() == "" {
-								return "没有可用的" + paletteScopes[scope.Get()]
+								return locales.PaletteNoItemsInScope(paletteScopes()[scope.Get()])
 							}
 							return locales.PaletteNotFound(a.pal.query.Get())
 						}).Style(style.TextColor(style.Palette.TextMuted), style.Padding(10, 8), style.MaxLines(2), style.Ellipsis("…"))
@@ -630,13 +632,13 @@ func (a *app) paletteDialog() {
 			})
 			ui.Divider()
 			ui.Row().Style(style.Height(26), style.Gap(10), style.Align(style.Center)).Children(func() {
-				ui.Text(func() string { return fmt.Sprintf("%d 项", len(itemsMemo.Get())) }).Style(design.TextMutedStyle, design.TextSmallStyle)
+				ui.Text(func() string { return locales.PaletteItemCount(len(itemsMemo.Get())) }).Style(design.TextMutedStyle, design.TextSmallStyle)
 				ui.Show(func() bool { return selected().edit != nil }, func() {
-					design.Button("编辑  "+shortcutText("E")).Key("paletteEdit").Tooltip("编辑所选主机或片段（"+shortcutText("E")+"）").Style(style.Height(24), style.PaddingX(10)).OnClick(editSelected)
+					design.Button(locales.PaletteEditBtn(shortcutText("E"))).Key("paletteEdit").Tooltip(locales.PaletteEditTip(shortcutText("E"))).Style(style.Height(24), style.PaddingX(10)).OnClick(editSelected)
 				})
 				ui.Spacer()
 				ui.Show(func() bool { return len(itemsMemo.Get()) > 1 }, func() {
-					ui.Text("↑ ↓  选择").Style(design.TextSmallStyle, design.TextMutedStyle)
+					ui.Text(locales.PaletteNavHint()).Style(design.TextSmallStyle, design.TextMutedStyle)
 				})
 				ui.Text(func() string {
 					item := selected()
@@ -644,27 +646,27 @@ func (a *app) paletteDialog() {
 						return ""
 					}
 					switch item.section {
-					case "会话":
-						return "↵  切换标签"
-					case "主机":
+					case locales.PaletteScopeSessions():
+						return locales.PaletteHintSwitchTab()
+					case locales.PaletteScopeHosts():
 						if a.hasTabForHost(item.host.ID) {
-							return "↵  切换会话"
+							return locales.PaletteHintSwitchSession()
 						}
-						return "↵  连接"
-					case "片段":
+						return locales.PaletteHintConnect()
+					case locales.PaletteScopeSnippets():
 						t := a.activeTabMemo.Get()
 						if t == nil || t.focusSig.Get() == nil || t.focusSig.Get().endedSig.Get() {
-							return "发送前请先打开终端"
+							return locales.PaletteHintNeedTerminal()
 						}
-						return "↵  发送到 " + tabLabel(t)
+						return locales.PaletteHintSendTo(tabLabel(t))
 					}
-					return "↵  执行"
+					return locales.PaletteHintRun()
 				}).Style(design.TextSmallStyle, style.FontWeight(600), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
 				ui.Text(func() string {
 					if a.pal.query.Get() != "" {
-						return "Esc  清空"
+						return locales.PaletteHintEscClear()
 					}
-					return "Esc  关闭"
+					return locales.PaletteHintEscClose()
 				}).Style(design.TextSmallStyle, design.TextMutedStyle, style.NoShrink(true))
 			})
 		})

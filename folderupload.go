@@ -73,7 +73,7 @@ func (a *app) planFolderUploadOwned(t *tab, localRoot, remoteParent string, owne
 			if err != nil {
 				reason := transferReason(err)
 				if errors.Is(err, os.ErrPermission) && targetUser != "" && loginUser != "" && targetUser != loginUser {
-					reason = fmt.Sprintf("没有权限（SFTP 以登录用户 %s 运行，无法写入 %s 的目录；可用 rz 上传或以 %s 登录）", loginUser, targetUser, targetUser)
+					reason = locales.FilePermissionDeniedHint(loginUser, targetUser, targetUser)
 				}
 				a.toast(ui.Toast{Title: locales.FolderCannotUploadNamed(name), Description: reason, Type: "error"})
 				a.maybeScheduleHideFloatingQueue(t)
@@ -197,7 +197,7 @@ func (a *app) folderConflictDialog() {
 		}
 		body := locales.FolderConflictsBody(plan.remoteRoot, list)
 		if n := len(a.pendingFolders); n > 1 {
-			body = fmt.Sprintf("%s\n\n还有 %d 个文件夹待确认。", body, n-1)
+			body = locales.FolderConfirmMore(body, n-1)
 		}
 		open := ui.NewSignal(true)
 		handled := false
@@ -278,7 +278,7 @@ func (a *app) runFolderUpload(plan *folderPlan, skipExisting bool) {
 			case err != nil:
 				reason := transferReason(err)
 				if errors.Is(err, os.ErrPermission) && plan.targetUser != "" && loginUser != "" && plan.targetUser != loginUser {
-					reason = fmt.Sprintf("没有权限（SFTP 以登录用户 %s 运行，无法写入 %s 的目录；可用 rz 上传或以 %s 登录）", loginUser, plan.targetUser, plan.targetUser)
+					reason = locales.FilePermissionDeniedHint(loginUser, plan.targetUser, plan.targetUser)
 				}
 				tr.err = reason
 				a.toast(ui.Toast{Title: locales.FolderUploadFailedNamed(plan.name), Description: tr.err, Type: "error"})
@@ -296,7 +296,7 @@ func (a *app) runFolderUpload(plan *folderPlan, skipExisting bool) {
 					desc = locales.FolderUploadedFiles(int(done))
 				}
 				if chownErr != nil && plan.targetUser != "" && loginUser != "" && plan.targetUser != loginUser {
-					desc += fmt.Sprintf("（但 SFTP 以登录用户 %s 运行，未能将属主改为 %s。）", loginUser, plan.targetUser)
+					desc += locales.FolderChownSkipped(loginUser, plan.targetUser)
 				}
 				a.toast(ui.Toast{Title: locales.FolderUploadedNamed(plan.name), Description: desc})
 			}

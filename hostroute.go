@@ -19,7 +19,7 @@ import (
 func pickHost() string { return locales.RoutePickHost() }
 
 // pickProxy 是引用的代理已删除、等待用户重新选择时下拉框显示的占位文字。
-const pickProxy = "选择代理…"
+func pickProxy() string { return locales.RoutePickProxy() }
 
 // legacyProxyLabel 是旧记录里直接填写的代理地址在下拉框里的显示文字。
 // 旧版本允许手填代理，这里原样保留，用户改选独立管理的代理后才替换。
@@ -78,9 +78,9 @@ func (a *app) formProxy(f *hostForm) (proxyID, legacy string, err error) {
 }
 
 func proxyChoicesFrom(proxies []hosts.Proxy, proxyName, legacyProxy string) (values, labels []string) {
-	if proxyName == pickProxy {
-		values = append(values, pickProxy)
-		labels = append(labels, pickProxy)
+	if proxyName == pickProxy() {
+		values = append(values, pickProxy())
+		labels = append(labels, pickProxy())
 	}
 	for _, p := range proxies {
 		values = append(values, p.Name)
@@ -209,13 +209,13 @@ func (a *app) routeFields(f *hostForm) {
 						targetLabel = strings.TrimSpace(f.address.Get())
 					}
 					if targetLabel == "" {
-						targetLabel = "目标主机"
+						targetLabel = locales.RouteTargetHost()
 					}
-					nodes := []previewNode{{idx: 0, label: "本机"}}
+					nodes := []previewNode{{idx: 0, label: locales.ThisMachine()}}
 					for _, j := range f.jumps.Get() {
 						trimmed := strings.TrimSpace(j)
 						if trimmed == "" || trimmed == pickHost() {
-							nodes = append(nodes, previewNode{idx: len(nodes), label: "待选择", pending: true})
+							nodes = append(nodes, previewNode{idx: len(nodes), label: locales.RoutePendingSelect(), pending: true})
 						} else {
 							nodes = append(nodes, previewNode{idx: len(nodes), label: trimmed})
 						}

@@ -37,21 +37,21 @@ func installSystemDialogs(a *app) {
 		return paths[0], nil
 	}
 	a.chooseLogDir = func() (string, error) {
-		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: "选择会话日志文件夹", DefaultPath: home, ButtonLabel: "记录到这里", Directory: true, CreateDirectories: true})
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.DialogChooseLogFolder(), DefaultPath: home, ButtonLabel: locales.DialogLogHere(), Directory: true, CreateDirectories: true})
 		if err != nil || len(paths) == 0 {
 			return "", err
 		}
 		return paths[0], nil
 	}
 	a.chooseUploadFolder = func() (string, error) {
-		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: "选择要上传的文件夹", DefaultPath: home, ButtonLabel: "上传", Directory: true})
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.DialogChooseUploadFolder(), DefaultPath: home, ButtonLabel: locales.Upload(), Directory: true})
 		if err != nil || len(paths) == 0 {
 			return "", err
 		}
 		return paths[0], nil
 	}
 	a.chooseDownloadFolder = func() (string, error) {
-		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: "把文件夹下载到", DefaultPath: downloadsDir(home), ButtonLabel: "下载到这里", Directory: true, CreateDirectories: true})
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.DialogDownloadFolderTo(), DefaultPath: downloadsDir(home), ButtonLabel: locales.DialogDownloadHere(), Directory: true, CreateDirectories: true})
 		if err != nil || len(paths) == 0 {
 			return "", err
 		}
@@ -69,9 +69,9 @@ func installSystemDialogs(a *app) {
 			dir = home
 		}
 		return mygo.Dialog.Save(mygo.SaveDialogOptions{
-			Title:             "导出密钥到",
+			Title:             locales.DialogExportKeyTo(),
 			DefaultPath:       filepath.Join(dir, defaultName),
-			ButtonLabel:       "导出",
+			ButtonLabel:       locales.DialogExport(),
 			ShowHiddenFiles:   true,
 			CreateDirectories: true,
 		})
@@ -85,9 +85,9 @@ func installSystemDialogs(a *app) {
 	}
 	a.chooseAIImage = func() (string, error) {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-			Title:       "选择图片附件（PNG / JPEG / WebP）",
+			Title:       locales.DialogChooseImage(),
 			DefaultPath: home,
-			ButtonLabel: "添加图片",
+			ButtonLabel: locales.DialogAddImage(),
 		})
 		if err != nil || len(paths) == 0 {
 			return "", err

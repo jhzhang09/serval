@@ -653,9 +653,9 @@ func (a *app) zmodemBar(p *pane) {
 				return n
 			}
 			if tr.kind == zmodem.Download {
-				return "等待接收文件…"
+				return locales.ZmodemWaitingReceive()
 			}
-			return "等待对端响应…"
+			return locales.ZmodemWaitingPeer()
 		}
 		hasFiles := func() bool {
 			_ = p.zmodemRev.Get()

@@ -104,12 +104,12 @@ func (a *app) startUploadFolder(t *tab) {
 		return
 	}
 	if a.chooseUploadFolder == nil {
-		a.toast(ui.Toast{Title: "无法打开文件夹选择框", Description: "这个版本没有接上文件夹选择。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.FileChooserOpenFailed(), Description: locales.FileChooserUnavailable(), Type: "error"})
 		return
 	}
 	local, err := a.chooseUploadFolder()
 	if err != nil {
-		a.toast(ui.Toast{Title: "无法打开文件夹选择框", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.FileChooserOpenFailed(), Description: err.Error(), Type: "error"})
 		return
 	}
 	if local == "" {
@@ -117,7 +117,7 @@ func (a *app) startUploadFolder(t *tab) {
 	}
 	info, err := os.Stat(local)
 	if err != nil || !info.IsDir() {
-		a.toast(ui.Toast{Title: "请选择一个文件夹", Type: "error"})
+		a.toast(ui.Toast{Title: locales.FileChooseFolderPrompt(), Type: "error"})
 		return
 	}
 	a.planFolderUpload(t, local, t.dir)
@@ -129,16 +129,16 @@ func (a *app) startDownloadFolder(t *tab, remotePath, name string) {
 		return
 	}
 	if err := validateFileName(name); err != nil {
-		a.toast(ui.Toast{Title: "无法下载这个文件夹", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.FileDownloadFolderFailed(), Description: err.Error(), Type: "error"})
 		return
 	}
 	if a.chooseDownloadFolder == nil {
-		a.toast(ui.Toast{Title: "无法打开文件夹选择框", Description: "这个版本没有接上文件夹选择。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.FileChooserOpenFailed(), Description: locales.FileChooserUnavailable(), Type: "error"})
 		return
 	}
 	parent, err := a.chooseDownloadFolder()
 	if err != nil {
-		a.toast(ui.Toast{Title: "无法打开文件夹选择框", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.FileChooserOpenFailed(), Description: err.Error(), Type: "error"})
 		return
 	}
 	if parent == "" {
@@ -180,20 +180,20 @@ func (a *app) runFolderDownload(t *tab, remoteRoot, localRoot, name string) {
 			done := tr.filesDone.Load()
 			switch {
 			case ctx.Err() != nil:
-				tr.err = "已取消"
-				a.toast(ui.Toast{Title: "已取消下载文件夹 " + name, Description: fmt.Sprintf("已下完的 %d 个文件留在本地。", done)})
+				tr.err = locales.FileCanceled()
+				a.toast(ui.Toast{Title: locales.FileDownloadFolderCanceled(name), Description: locales.FileDownloadFolderPartial(int(done))})
 			case errors.Is(err, sshconn.ErrLocalExists):
-				tr.err = "本地已经有同名的文件或文件夹"
-				a.toast(ui.Toast{Title: "没有下载文件夹 " + name, Description: "本地已经有同名的文件或文件夹，请换一个位置，或先把原来的移走。", Type: "error"})
+				tr.err = locales.FileLocalSameName()
+				a.toast(ui.Toast{Title: locales.FileDownloadFolderNotDone(name), Description: locales.FileLocalSameNameMove(), Type: "error"})
 			case err != nil:
 				tr.err = transferReason(err)
-				a.toast(ui.Toast{Title: "下载文件夹 " + name + " 失败", Description: tr.err, Type: "error"})
+				a.toast(ui.Toast{Title: locales.FileDownloadFolderFailedNamed(name), Description: tr.err, Type: "error"})
 			default:
-				desc := fmt.Sprintf("%d 个文件", done)
+				desc := locales.FileCountDone(int(done))
 				if skipped > 0 {
-					desc += fmt.Sprintf("，跳过了 %d 个符号链接或特殊文件", skipped)
+					desc += locales.FileSkippedSpecialSuffix(skipped)
 				}
-				a.toast(ui.Toast{Title: "已下载文件夹 " + name, Description: desc + "。"})
+				a.toast(ui.Toast{Title: locales.FileDownloadedFolder(name), Description: desc})
 				a.refreshLocalDir()
 			}
 			t.emitTransfers()
@@ -221,7 +221,7 @@ func (a *app) uploadToOwned(t *tab, localPath, remotePath string, owner *sshconn
 			if err != nil {
 				reason := transferReason(err)
 				if errors.Is(err, os.ErrPermission) && targetUser != "" && loginUser != "" && targetUser != loginUser {
-					reason = fmt.Sprintf("没有权限（SFTP 以登录用户 %s 运行，无法写入 %s 的目录；可用 rz 上传或以 %s 登录）", loginUser, targetUser, targetUser)
+					reason = locales.FilePermissionDeniedHint(loginUser, targetUser, targetUser)
 				}
 				a.toast(ui.Toast{Title: locales.FileUploadFailedNamed(fileName), Description: reason, Type: "error"})
 				a.maybeScheduleHideFloatingQueue(t)
@@ -251,7 +251,7 @@ func (a *app) uploadConfirmDialog() {
 		body := locales.FileReplaceExists(path.Dir(u.remotePath))
 		multi := len(a.pendingUploads) > 1
 		if multi {
-			body = fmt.Sprintf("%s\n\n还有 %d 个同名文件待确认。", body, len(a.pendingUploads)-1)
+			body = locales.FileConfirmMoreSameName(body, len(a.pendingUploads)-1)
 		}
 		popOne := func() bool {
 			if handled {
@@ -335,7 +335,7 @@ func (a *app) downloadConfirmDialog() {
 		body := locales.FileReplaceLocalExists(filepath.Dir(d.localPath))
 		multi := len(a.pendingDownloads) > 1
 		if multi {
-			body = fmt.Sprintf("%s\n\n还有 %d 个同名文件待确认。", body, len(a.pendingDownloads)-1)
+			body = locales.FileConfirmMoreSameName(body, len(a.pendingDownloads)-1)
 		}
 		popOne := func() bool {
 			if handled {
@@ -452,12 +452,12 @@ func (a *app) runTransferOwned(t *tab, kind transferKind, remotePath, localPath,
 				}
 				a.toast(ui.Toast{Title: title})
 			case errors.Is(err, sshconn.ErrLocalExists):
-				tr.err = "本地已经有同名的文件或文件夹"
-				a.toast(ui.Toast{Title: "没有下载 " + fileName, Description: "下载期间本地出现了同名的文件或文件夹，没有覆盖它，请先把原来的移走。", Type: "error"})
+				tr.err = locales.FileLocalSameName()
+				a.toast(ui.Toast{Title: locales.DualNotDownloaded(fileName), Description: locales.FileLocalAppearedDuringDownload(), Type: "error"})
 			case err != nil:
 				reason := transferReason(err)
 				if upload && errors.Is(err, os.ErrPermission) && targetUser != "" && loginUser != "" && targetUser != loginUser {
-					reason = fmt.Sprintf("没有权限（SFTP 以登录用户 %s 运行，无法写入 %s 的目录；可用 rz 上传或以 %s 登录）", loginUser, targetUser, targetUser)
+					reason = locales.FilePermissionDeniedHint(loginUser, targetUser, targetUser)
 				}
 				tr.err = reason
 				title := locales.FileDownloadFailedNamed(fileName)
@@ -472,7 +472,7 @@ func (a *app) runTransferOwned(t *tab, kind transferKind, remotePath, localPath,
 				}
 				var desc string
 				if upload && chownErr != nil && targetUser != "" && loginUser != "" && targetUser != loginUser {
-					desc = fmt.Sprintf("已写入目标目录，但 SFTP 以登录用户 %s 运行，未能将属主改为 %s。", loginUser, targetUser)
+					desc = locales.FileUploadedChownSkipped(loginUser, targetUser)
 				}
 				a.toast(ui.Toast{Title: title, Description: desc})
 				if upload && slices.Contains(a.tabs, t) {
@@ -559,7 +559,7 @@ func (a *app) retryTransfer(t *tab, item *fileTransfer) {
 		if item.guardLocal {
 			if info, err := os.Lstat(item.localPath); err == nil {
 				if info.IsDir() {
-					a.toast(ui.Toast{Title: "没有下载 " + item.fileName, Description: "本地已经有同名的文件夹，请先把原来的移走。", Type: "error"})
+					a.toast(ui.Toast{Title: locales.DualNotDownloaded(item.fileName), Description: locales.FileLocalFolderExists(), Type: "error"})
 					return
 				}
 				a.pendingDownloads = append(a.pendingDownloads, &pendingDownload{
@@ -772,7 +772,7 @@ func (a *app) submitFileOp() {
 						return nil
 					}
 					if _, err := os.Lstat(to); err == nil {
-						return errors.New("目标名称已存在")
+						return errors.New(locales.FileTargetNameExists())
 					}
 					return os.Rename(from, to)
 				}, locales.FileRenamedNamed(input)
@@ -842,7 +842,7 @@ func removeLocalPath(target string, isDir bool) error {
 	cleaned := filepath.Clean(target)
 	base := filepath.Base(cleaned)
 	if cleaned == "" || cleaned == "." || cleaned == ".." || base == "." || base == ".." || cleaned == filepath.Dir(cleaned) {
-		return errors.New("无法删除根目录或相对保留路径")
+		return errors.New(locales.FileCannotRemoveRoot())
 	}
 	if !isDir {
 		return os.Remove(cleaned)
@@ -990,7 +990,7 @@ func parsePasswdHome(data []byte, user string) string {
 // resolveRemoteUserInfo 查询远程指定用户的主目录与 UID/GID（支持 su / sudo -i 切换用户后的 ~ 展开与属主对齐）。
 func resolveRemoteUserInfo(ctx context.Context, client *sshconn.Client, files *sshconn.Files, user string) (remoteUserInfo, error) {
 	if !isValidPromptUser(user) {
-		return remoteUserInfo{}, fmt.Errorf("无效的远程用户名: %q", user)
+		return remoteUserInfo{}, errors.New(locales.FileInvalidRemoteUser(user))
 	}
 	if client != nil {
 		// isValidPromptUser 仅允许 [a-zA-Z0-9._-] 且不以 - 开头，拼入 shell 命令是安全的。
@@ -1037,7 +1037,7 @@ func resolveRemoteUserInfo(ctx context.Context, client *sshconn.Client, files *s
 			}
 		}
 	}
-	return remoteUserInfo{}, fmt.Errorf("无法确定用户 %s 的主目录", user)
+	return remoteUserInfo{}, errors.New(locales.FileCannotResolveHome(user))
 }
 
 func joinRemoteHome(home, sub string) string {
@@ -1102,7 +1102,7 @@ func resolveUploadTarget(
 		}
 		info, infoErr := ensureSwitchedInfo()
 		if infoErr != nil || !strings.HasPrefix(info.Home, "/") {
-			return "", remoteUserInfo{}, false, fmt.Errorf("无法确定用户 %s 的主目录，请先切换到绝对路径后再上传", liveUser)
+			return "", remoteUserInfo{}, false, errors.New(locales.FileCannotResolveHomeUpload(liveUser))
 		}
 		return joinRemoteHome(info.Home, sub), info, false, nil
 	}

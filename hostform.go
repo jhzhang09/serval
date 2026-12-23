@@ -42,7 +42,12 @@ var authModes = []string{hosts.AuthAuto, hosts.AuthPassword, hosts.AuthKey}
 // serialBaudRates 是串口常见波特率选项。
 var serialBaudRates = []string{"9600", "19200", "38400", "57600", "115200", "230400"}
 var serialDataBits = []string{"8", "7", "6", "5"}
-var serialParities = []string{"N (无校验)", "O (奇校验)", "E (偶校验)"}
+
+func serialParities() []string {
+	return []string{locales.HostParityNone(), locales.HostParityOdd(), locales.HostParityEven()}
+}
+func serialManualInput() string { return locales.HostSerialManual() }
+
 var serialStopBits = []string{"1", "2"}
 
 // hostForm 是添加、编辑和复制主机共用的表单。
@@ -127,11 +132,11 @@ func (f *hostForm) init() {
 	f.protoIdx = ui.NewSignal(0)
 	f.baudRateText = ui.NewSignal("115200")
 	f.dataBitsText = ui.NewSignal("8")
-	f.parityText = ui.NewSignal(serialParities[0])
+	f.parityText = ui.NewSignal(serialParities()[0])
 	f.stopBitsText = ui.NewSignal("1")
 	f.showSerialAdv = ui.NewSignal(false)
 	f.serialPorts = ui.NewSignalFunc([]string(nil), slices.Equal)
-	f.serialPortPick = ui.NewSignal("手动输入")
+	f.serialPortPick = ui.NewSignal(serialManualInput())
 	f.auth = ui.NewSignal(0)
 	f.identityName = ui.NewSignal(noIdentity())
 	f.keyName = ui.NewSignal(noKey())
@@ -175,11 +180,11 @@ func (f *hostForm) resetFields() {
 	f.protoIdx.Set(0)
 	f.baudRateText.Set("115200")
 	f.dataBitsText.Set("8")
-	f.parityText.Set(serialParities[0])
+	f.parityText.Set(serialParities()[0])
 	f.stopBitsText.Set("1")
 	f.showSerialAdv.Set(false)
 	f.serialPorts.Set(nil)
-	f.serialPortPick.Set("手动输入")
+	f.serialPortPick.Set(serialManualInput())
 	f.auth.Set(0)
 	f.identityName.Set(noIdentity())
 	f.keyName.Set(noKey())
@@ -224,11 +229,11 @@ func (a *app) closeHostForm() {
 func parityOption(p string) string {
 	switch strings.ToUpper(strings.TrimSpace(p)) {
 	case "O":
-		return serialParities[1]
+		return serialParities()[1]
 	case "E":
-		return serialParities[2]
+		return serialParities()[2]
 	default:
-		return serialParities[0]
+		return serialParities()[0]
 	}
 }
 
@@ -268,7 +273,7 @@ func (a *app) fillFormFrom(h hosts.Host) {
 	f := &a.form
 
 	var ports []string
-	pick := "手动输入"
+	pick := serialManualInput()
 	if h.EffectiveProtocol() == hosts.ProtocolSerial {
 		ports = serial.ListPorts()
 		if slices.Contains(ports, h.Address) {
@@ -283,7 +288,7 @@ func (a *app) fillFormFrom(h hosts.Host) {
 					if slices.Contains(scanned, f.address.Peek()) {
 						f.serialPortPick.Set(f.address.Peek())
 					} else if !slices.Contains(scanned, f.serialPortPick.Peek()) {
-						f.serialPortPick.Set("手动输入")
+						f.serialPortPick.Set(serialManualInput())
 					}
 				}
 			})
@@ -332,7 +337,7 @@ func (a *app) fillFormFrom(h hosts.Host) {
 		f.proxyName.Set(p.Name)
 		f.showProxy.Set(true)
 	} else if h.ProxyID != "" {
-		f.proxyName.Set(pickProxy)
+		f.proxyName.Set(pickProxy())
 		f.showProxy.Set(true) // 引用的代理已删除：展开让用户重新选择
 	} else if h.Proxy != "" {
 		f.legacyProxy = h.Proxy
@@ -403,7 +408,7 @@ func (a *app) buildHostFromForm(requireUniqueName bool) (hosts.Host, hosts.Host,
 	protoIdx := f.protoIdx.Peek()
 	if address == "" {
 		if protoIdx == 2 {
-			f.err.Set("请填写串口设备路径")
+			f.err.Set(locales.HostSerialPathRequired())
 		} else {
 			f.err.Set(locales.HostAddressRequired())
 		}
@@ -813,45 +818,45 @@ func (a *app) hostMenu(h hosts.Host) func(m *ui.Menu) {
 		m.Item(locales.Connect()).OnClick(func() { a.open(h) })
 		m.Item(locales.ConnectNewTab()).OnClick(func() { a.connect(h, nil) })
 		if h.EffectiveProtocol() == hosts.ProtocolSSH {
-			m.Item("向右分屏打开").OnClick(func() { a.openSplit(h, false) })
-			m.Item("向下分屏打开").OnClick(func() { a.openSplit(h, true) })
-			m.Item("仅打开 SFTP").OnClick(func() { a.openFilesForHost(h) })
+			m.Item(locales.HostMenuSplitRight()).OnClick(func() { a.openSplit(h, false) })
+			m.Item(locales.HostMenuSplitDown()).OnClick(func() { a.openSplit(h, true) })
+			m.Item(locales.HostMenuSFTPOnly()).OnClick(func() { a.openFilesForHost(h) })
 		}
 		m.Separator()
 		m.Item(locales.Edit()).OnClick(func() { a.openEdit(h) })
 		m.Item(locales.HostDuplicate()).OnClick(func() { a.openDuplicate(h) })
 		if h.EffectiveProtocol() == hosts.ProtocolSSH {
-			m.Item("复制 SSH 命令").OnClick(func() {
+			m.Item(locales.HostMenuCopySSH()).OnClick(func() {
 				effAll := make([]hosts.Host, len(a.hosts))
 				for i, x := range a.hosts {
 					effAll[i] = a.effectiveHost(x)
 				}
 				cmd := sshCommandForHost(a.effectiveHost(h), effAll, a.localUser)
 				c.WriteClipboard(cmd)
-				a.toast(ui.Toast{ID: "copy", Title: "已复制连接命令", Description: cmd})
+				a.toast(ui.Toast{ID: "copy", Title: locales.HostMenuCopiedSSH(), Description: cmd})
 			})
 		}
 		if h.EffectiveProtocol() == hosts.ProtocolSSH && len(a.keys) > 0 {
-			m.Submenu("部署公钥到服务器", func(sub *ui.Menu) {
+			m.Submenu(locales.HostMenuDeployKey(), func(sub *ui.Menu) {
 				for _, k := range a.keys {
 					key := k
 					sub.Item(key.Name).OnClick(func() { a.deployKeyToHost(h, key) })
 				}
 			})
 		}
-		m.Item("检查连通性").OnClick(func() { a.probeOneHost(h) })
+		m.Item(locales.HostMenuCheckConn()).OnClick(func() { a.probeOneHost(h) })
 		groupHosts := a.allHostsInGroup(h.Group)
 		idx := slices.IndexFunc(groupHosts, func(x hosts.Host) bool { return x.ID == h.ID })
 		if len(groupHosts) > 1 {
 			m.Separator()
 			m.Item(locales.HostMoveUp()).Disabled(idx <= 0).OnClick(func() {
 				if err := a.moveHostStep(h, -1); err != nil {
-					a.notice.Set("调整主机排序失败：" + err.Error())
+					a.notice.Set(locales.ViewReorderHostsFailed() + err.Error())
 				}
 			})
 			m.Item(locales.HostMoveDown()).Disabled(idx < 0 || idx >= len(groupHosts)-1).OnClick(func() {
 				if err := a.moveHostStep(h, 1); err != nil {
-					a.notice.Set("调整主机排序失败：" + err.Error())
+					a.notice.Set(locales.ViewReorderHostsFailed() + err.Error())
 				}
 			})
 		}
@@ -862,7 +867,7 @@ func (a *app) hostMenu(h hosts.Host) func(m *ui.Menu) {
 					g := groupName
 					sub.Item(g).OnClick(func() {
 						if err := a.moveHostToGroup(h, g); err != nil {
-							a.notice.Set("移动主机分组失败：" + err.Error())
+							a.notice.Set(locales.ViewMoveGroupFailed() + err.Error())
 						}
 					})
 				}
@@ -1052,7 +1057,7 @@ func (a *app) hostDialogBody(f *hostForm) {
 			return max(winSize.Get().Height-180, 120)
 		})).Children(func() {
 			ui.Column().Style(design.ConfigGroup).Children(func() {
-				ui.Field("协议", func() {
+				ui.Field(locales.HostProtocol(), func() {
 					configChoice(f.protoIdx, "SSH", "Telnet", locales.ProtoSerial()).OnChange(func() {
 						f.err.Set("")
 						f.testMsg.Set("")
@@ -1066,55 +1071,55 @@ func (a *app) hostDialogBody(f *hostForm) {
 
 				ui.Show(func() bool { return f.protoIdx.Get() == 2 }, func() {
 					portOptsFn := func() []string {
-						return append([]string{"手动输入"}, f.serialPorts.Get()...)
+						return append([]string{serialManualInput()}, f.serialPorts.Get()...)
 					}
 					ui.Row().Style(style.Gap(8), style.Align(style.End)).Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-							ui.Field("可用串口", func() {
+							ui.Field(locales.HostAvailablePorts(), func() {
 								ui.Select(f.serialPortPick, portOptsFn).Key("addSerialPortPick").OnChange(func() {
-									if pick := f.serialPortPick.Peek(); pick != "手动输入" {
+									if pick := f.serialPortPick.Peek(); pick != serialManualInput() {
 										f.address.Set(pick)
 									}
 								})
 							})
 						})
-						design.Button("刷新端口").Key("refreshSerialPorts").OnClick(func() {
+						design.Button(locales.HostRefreshPorts()).Key("refreshSerialPorts").OnClick(func() {
 							ports := serial.ListPorts()
 							f.serialPorts.Set(ports)
 							if !slices.Contains(ports, f.serialPortPick.Peek()) {
-								f.serialPortPick.Set("手动输入")
+								f.serialPortPick.Set(serialManualInput())
 							}
 						})
 					})
 					ui.Row().Style(style.Gap(10)).Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-							ui.Field("设备路径", func() {
-								ui.TextInput(f.address).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder("/dev/ttyUSB0 或 COM1").OnSubmit(a.saveForm).OnChange(func() {
+							ui.Field(locales.HostDevicePath(), func() {
+								ui.TextInput(f.address).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder(locales.HostDevicePathPlaceholder()).OnSubmit(a.saveForm).OnChange(func() {
 									f.err.Set("")
 									f.testMsg.Set("")
 								}).Key("addAddress").AutoFocus()
 							})
 						})
 						ui.Column().Style(style.Width(104)).Children(func() {
-							ui.Field("波特率", func() {
+							ui.Field(locales.HostBaudRate(), func() {
 								ui.Select(f.baudRateText, serialBaudRates).Key("addBaudRate").Style(style.MinWidth(0))
 							})
 						})
 					})
-					configDisclosure(nil, "toggleSerialAdv", "settings", "高级串口参数", f.showSerialAdv, func() {
+					configDisclosure(nil, "toggleSerialAdv", "settings", locales.HostSerialAdv(), f.showSerialAdv, func() {
 						ui.Row().Style(style.Gap(8)).Children(func() {
 							ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-								ui.Field("数据位", func() {
+								ui.Field(locales.HostDataBits(), func() {
 									ui.Select(f.dataBitsText, serialDataBits).Key("addDataBits").Style(style.MinWidth(0))
 								})
 							})
 							ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-								ui.Field("校验", func() {
+								ui.Field(locales.HostParity(), func() {
 									ui.Select(f.parityText, serialParities).Key("addParity").Style(style.MinWidth(0))
 								})
 							})
 							ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-								ui.Field("停止位", func() {
+								ui.Field(locales.HostStopBits(), func() {
 									ui.Select(f.stopBitsText, serialStopBits).Key("addStopBits").Style(style.MinWidth(0))
 								})
 							})
@@ -1125,7 +1130,7 @@ func (a *app) hostDialogBody(f *hostForm) {
 					ui.Row().Style(style.Gap(10)).Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 							ui.Field(locales.Address(), func() {
-								ui.TextInput(f.address).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder("example.com 或 user@host:port").OnSubmit(a.saveForm).OnChange(func() {
+								ui.TextInput(f.address).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder(locales.HostAddrPlaceholder()).OnSubmit(a.saveForm).OnChange(func() {
 									f.err.Set("")
 									f.testMsg.Set("")
 									if user, addr, portStr, ok := parseHostAddressPaste(f.address.Peek()); ok {
@@ -1159,7 +1164,7 @@ func (a *app) hostDialogBody(f *hostForm) {
 						ui.Field(locales.HostUsername(), func() {
 							ui.TextInput(f.user).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder(func() string {
 								if f.protoIdx.Get() == 1 {
-									return "可选"
+									return locales.HostOptional()
 								}
 								return "deploy"
 							}).OnSubmit(a.saveForm).Key("addUser")
@@ -1195,22 +1200,22 @@ func (a *app) hostDialogBody(f *hostForm) {
 				}
 				ui.Show(func() bool { return len(nonEmptyGroups()) > 0 }, func() {
 					ui.Row().Style(style.Gap(6), style.Wrap(true), style.Align(style.Center)).Children(func() {
-						ui.Text("已有分组").Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint))
+						ui.Text(locales.HostExistingGroups()).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint))
 						ui.For(nonEmptyGroups, func(g string) string { return g }, func(groupName string) {
-							formChipButton("formGroupChip:"+groupName, "选择分组 "+groupName, groupName,
+							formChipButton("formGroupChip:"+groupName, locales.HostPickGroupLabel(groupName), groupName,
 								func() bool { return strings.TrimSpace(f.group.Get()) == groupName },
 								func() { f.group.Set(groupName) },
 							)
 						})
 					})
 				})
-				ui.Field("标签", func() {
-					ui.TextInput(f.tagsText).Placeholder("多个标签用逗号分隔，如 prod, web").OnSubmit(a.saveForm).Key("addTags")
-				}).Description("用于在侧栏按标签快速筛选主机。")
+				ui.Field(locales.HostTags(), func() {
+					ui.TextInput(f.tagsText).Placeholder(locales.HostTagsPlaceholder()).OnSubmit(a.saveForm).Key("addTags")
+				}).Description(locales.HostTagsHint())
 				ui.Show(func() bool { return len(a.allTagsMemo.Get()) > 0 }, func() {
 					ui.Row().Style(style.Gap(6), style.Wrap(true), style.Align(style.Center)).Children(func() {
 						ui.For(a.allTagsMemo.Get, func(tag string) string { return tag }, func(tagName string) {
-							formChipButton("formTagChip:"+tagName, "标签 "+tagName, "#"+tagName,
+							formChipButton("formTagChip:"+tagName, locales.HostTagLabel(tagName), "#"+tagName,
 								func() bool { return slices.Contains(parseTags(f.tagsText.Get()), tagName) },
 								func() {
 									next := parseTags(f.tagsText.Peek())
@@ -1255,31 +1260,31 @@ func (a *app) hostDialogBody(f *hostForm) {
 					a.routeFields(f)
 					ui.Column().Style(style.Gap(2)).Children(func() {
 						ui.Checkbox(f.production, locales.HostProduction()).Key("addProduction")
-						ui.Text("开启后显示红色警示标记；加入广播前需二次确认；AI 执行高危命令前强制拦截提示。").
+						ui.Text(locales.HostProductionHint()).
 							Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 					})
 				})
 
-				configDisclosure(nil, "addSSHAdvToggle", "settings", "高级设置", f.showSSHAdv, func() {
+				configDisclosure(nil, "addSSHAdvToggle", "settings", locales.HostAdvSettings(), f.showSSHAdv, func() {
 					a.distroField(f)
 					ui.Show(func() bool { return f.protoIdx.Get() == 0 }, func() {
 						ui.Show(func() bool { return !usingIdentity() }, func() {
 							a.totpField(f)
 						})
-						ui.Checkbox(f.forwardAgent, "转发 ssh-agent").Key("addForwardAgent")
+						ui.Checkbox(f.forwardAgent, locales.HostForwardAgent()).Key("addForwardAgent")
 						ui.Show(f.forwardAgent, func() {
-							ui.Text("远程上的程序可以用本机 ssh-agent 里的钥匙再登录其他服务器。只在信任这台机器时保持开启。").
+							ui.Text(locales.HostForwardAgentWarn()).
 								Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger))
 						})
-						ui.Field("登录后自动执行脚本", func() {
+						ui.Field(locales.HostLogonScript(), func() {
 							ui.TextArea(f.logonScript).
-								Placeholder("每行一条命令，建立 SSH 终端后自动发送（可选）").
+								Placeholder(locales.HostLogonScriptPlaceholder()).
 								Key("addLogonScript").
 								Style(style.Height(68), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
-						}).Description("适用于自动切换目录、激活环境或查看运行状态。")
+						}).Description(locales.HostLogonScriptHint())
 					})
-					ui.Field("AI 访问策略", func() {
-						policyOpts := []string{"默认（跟随全局）", "仅只读观察", "禁止 AI 访问", "仅允许本地模型"}
+					ui.Field(locales.HostAIPolicy(), func() {
+						policyOpts := []string{locales.HostAIPolicyDefault(), locales.HostAIPolicyReadOnly(), locales.HostAIPolicyDisabled(), locales.HostAIPolicyLocalOnly()}
 						initIdx := f.aiPolicyIdx.Peek()
 						if initIdx < 0 || initIdx >= len(policyOpts) {
 							initIdx = 0
@@ -1296,9 +1301,9 @@ func (a *app) hostDialogBody(f *hostForm) {
 							}
 						})
 					})
-					ui.Field("AI 运维备注", func() {
+					ui.Field(locales.HostAINote(), func() {
 						ui.TextArea(f.aiNote).
-							Placeholder("记录服务器角色、关键日志路径或严禁重启的服务（随保险库加密同步）").
+							Placeholder(locales.HostAINotePlaceholder()).
 							Key("addAINote").
 							Style(style.Height(56), style.FontSize(design.TextSmall))
 					})
@@ -1473,7 +1478,7 @@ func (a *app) keyField(f *hostForm) {
 					ui.Text(locales.HostNoPrivateKey()).
 						Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 					ui.Row().Children(func() {
-						design.Button("从文件导入私钥").Key("addHostImportKey").OnClick(a.importKeyFromHostForm)
+						design.Button(locales.HostImportKeyFromFile()).Key("addHostImportKey").OnClick(a.importKeyFromHostForm)
 					})
 				})
 			})
@@ -1501,7 +1506,7 @@ func (a *app) keyField(f *hostForm) {
 						}
 					})
 				})
-				design.Button("导入").Key("addHostImportKey").OnClick(a.importKeyFromHostForm)
+				design.Button(locales.HostImportBtn()).Key("addHostImportKey").OnClick(a.importKeyFromHostForm)
 			})
 		})
 	})
@@ -1509,9 +1514,9 @@ func (a *app) keyField(f *hostForm) {
 
 // totpField 是验证码密钥。输入用密码框遮住（可点眼睛临时查看），保存后不再回显，和登录密码一样。
 func (a *app) totpField(f *hostForm) {
-	secretClearField("addTOTP", "addTOTPClear", "验证码", "验证码",
-		"粘贴 otpauth:// 链接或密钥", "保存后清除已保存的验证码密钥", "已保存，留空保持不变",
-		"清除验证码", "撤销清除验证码", "多步验证问到验证码时自动填写。",
+	secretClearField("addTOTP", "addTOTPClear", locales.HostTOTP(), locales.HostTOTP(),
+		locales.HostTOTPPlaceholder(), locales.IdentityClearTOTPPending(), locales.HostPasswordUnchanged(),
+		locales.HostTOTPClear(), locales.HostTOTPUndoClear(), locales.HostTOTPHint(),
 		f.totp, f.showTOTP, f.clearTOTP, f.totpSaved.Get, a.saveForm)
 }
 
@@ -1542,7 +1547,7 @@ func (a *app) distroField(f *hostForm) {
 	ui.Watch(f.distro.Get, func(cur, _ string) {
 		selectedLabel.Set(distroLabel(cur))
 	})
-	ui.Field("系统 / 发行版", func() {
+	ui.Field(locales.HostDistroLabel(), func() {
 		ui.Select(selectedLabel, labels).Key("addDistro").OnChange(func() {
 			lbl := selectedLabel.Peek()
 			for _, opt := range options {
@@ -1552,7 +1557,7 @@ func (a *app) distroField(f *hostForm) {
 				}
 			}
 		})
-	}).Description("用于展示系统徽标。留空或选择“自动识别”将在连接后自动探测。")
+	}).Description(locales.HostDistroHint())
 }
 
 // parseHostAddressPaste 解析在主机地址栏输入/粘贴的 [ssh[://]]user@host[:port]。

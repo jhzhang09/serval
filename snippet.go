@@ -2,7 +2,7 @@ package main
 
 import (
 	"cmp"
-	"fmt"
+	"errors"
 	"regexp"
 	"slices"
 	"strings"
@@ -70,7 +70,7 @@ func expandSnippet(body string, values map[string]string) (string, error) {
 		return value
 	})
 	if missing != "" {
-		return "", fmt.Errorf("请先填写变量 %s。", missing)
+		return "", errors.New(locales.SnippetVarRequired(missing))
 	}
 	return out, nil
 }
@@ -248,16 +248,16 @@ func (a *app) saveSnippet() {
 	name := strings.TrimSpace(p.name.Peek())
 	body := normalizeNewlines(p.body.Peek())
 	if name == "" {
-		p.err.Set("请填写名称。")
+		p.err.Set(locales.SnippetNameRequired())
 		return
 	}
 	if strings.TrimSpace(body) == "" {
-		p.err.Set("请填写要发送的内容。")
+		p.err.Set(locales.SnippetBodyRequired())
 		return
 	}
 	id := p.id.Peek()
 	if a.snippetNameTaken(name, id) {
-		p.err.Set(fmt.Sprintf("已经有一个叫 %s 的代码片段，请换一个名称。", name))
+		p.err.Set(locales.SnippetNameTaken(name))
 		return
 	}
 	s := snippet{ID: id, Name: name, Body: body}
@@ -273,7 +273,7 @@ func (a *app) saveSnippet() {
 		p.err.Set(err.Error())
 		return
 	}
-	a.toast(ui.Toast{Title: "已保存片段 " + name})
+	a.toast(ui.Toast{Title: locales.SnippetSavedNamed(name)})
 	a.closeSnippetEdit()
 }
 
@@ -285,14 +285,14 @@ func (a *app) deleteSnippet(s snippet) {
 	if a.snippetPanel.id.Peek() == s.ID {
 		a.closeSnippetEdit()
 	}
-	a.toast(ui.Toast{Title: "已删除片段 " + s.Name})
+	a.toast(ui.Toast{Title: locales.SnippetDeletedNamed(s.Name)})
 }
 
 // beginSend 开始把正文发到当前终端：有变量先填写，多行再确认，单行直接发送。
 func (a *app) beginSend(body string) {
 	body = normalizeNewlines(body)
 	if strings.TrimSpace(body) == "" {
-		a.toast(ui.Toast{Title: "这段代码是空的。"})
+		a.toast(ui.Toast{Title: locales.SnippetEmpty()})
 		return
 	}
 	names, defaults := snippetVars(body)
@@ -374,14 +374,14 @@ func (a *app) sendToFocused(body string) {
 	body = normalizeNewlines(body)
 	t := a.current()
 	if t == nil || t.focus == nil || t.focus.term == nil || t.focus.ended {
-		a.toast(ui.Toast{Title: "先打开一个终端，再发送代码片段。"})
+		a.toast(ui.Toast{Title: locales.SnippetNeedTerminal()})
 		return
 	}
 	if !strings.HasSuffix(body, "\n") {
 		body += "\n"
 	}
 	t.focus.term.Send([]byte(body))
-	a.toast(ui.Toast{Title: "已发送到当前终端"})
+	a.toast(ui.Toast{Title: locales.SnippetSentToTerminal()})
 }
 
 const (
@@ -439,13 +439,13 @@ func (a *app) snippetListPage() {
 
 	listSheet(listSheetConfig{
 		icon:       "code",
-		title:      "代码片段",
+		title:      locales.SnippetTitle(),
 		addKey:     "snippetAdd",
-		addLabel:   "新建片段",
+		addLabel:   locales.SnippetNew(),
 		onAdd:      a.startAddSnippet,
 		empty:      func() bool { return len(a.snippetsSig.Get()) == 0 },
-		emptyTitle: "还没有代码片段",
-		emptyBody:  "把常用命令存下来，之后在命令面板里搜索，发到当前终端。",
+		emptyTitle: locales.SnippetEmptyTitle(),
+		emptyBody:  locales.SnippetEmptyBody(),
 		topContent: func() {
 			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 				input := filterInput(p.filter).Placeholder(locales.SnippetSearchPlaceholder())
@@ -471,7 +471,7 @@ func (a *app) snippetListPage() {
 		},
 		errText:    p.err,
 		closeKey:   "snippetClose",
-		closeLabel: "完成",
+		closeLabel: locales.Done(),
 		onClose:    p.reset,
 	})
 }
@@ -489,10 +489,10 @@ func (a *app) snippetRow(s snippet) {
 		styleGlassMenu(m)
 		cur := a.current()
 		canSend := cur != nil && cur.focus != nil && cur.focus.term != nil && !cur.focus.ended
-		m.Item("编辑").OnClick(func() { a.editSnippet(s) })
-		m.Item("发送到当前终端").Disabled(!canSend).OnClick(func() { a.sendSnippet(s) })
+		m.Item(locales.Edit()).OnClick(func() { a.editSnippet(s) })
+		m.Item(locales.SnippetSendToTerminal()).Disabled(!canSend).OnClick(func() { a.sendSnippet(s) })
 		m.Separator()
-		m.Item("删除").Danger().OnClick(func() {
+		m.Item(locales.Delete()).Danger().OnClick(func() {
 			del := s
 			a.snippetPanel.deleting.Set(&del)
 		})
@@ -512,11 +512,11 @@ func (a *app) snippetRow(s snippet) {
 					}
 				})
 			}).OnClick(func() { a.editSnippet(s) }).PopoverMenu(menu)
-		design.Button("执行").Key("snippetSendRow:" + s.ID).Label("发送片段 " + s.Name).
-			Tooltip("发送到当前终端").
+		design.Button(locales.SnippetRun()).Key("snippetSendRow:" + s.ID).Label(locales.SnippetSendLabel(s.Name)).
+			Tooltip(locales.SnippetSendToTerminal()).
 			Disabled(func() bool { return !canSendFn() }).
 			OnClick(func() { a.sendSnippet(s) })
-		ui.ButtonBase().Key("snippetMore:"+s.ID).Label("片段更多 "+s.Name).Tooltip("更多操作").
+		ui.ButtonBase().Key("snippetMore:"+s.ID).Label(locales.SnippetMoreLabel(s.Name)).Tooltip(locales.MoreActions()).
 			Style(
 				style.Width(26), style.Height(26), style.Align(style.Center), style.Justify(style.Center), style.Radius(6), style.NoShrink(true),
 				design.Hover, style.Hover(style.Background(design.ColorHover)),
@@ -537,24 +537,24 @@ func (a *app) snippetEditPage() {
 	}
 	titleFn := func() string {
 		if savedFn() {
-			return "编辑片段"
+			return locales.SnippetEditTitle()
 		}
-		return "新建片段"
+		return locales.SnippetNew()
 	}
 	ui.Column().Style(style.Gap(12)).Children(func() {
 		panelTitle("code", titleFn)
 		size := ui.Current().Size()
 		panelScroll().Key("snippetEditScroll").Style(style.MaxHeight(func() float32 { return max(size.Get().Height-180, 120) })).Children(func() {
 			ui.Column().Style(design.ConfigGroup).Children(func() {
-				ui.Field("名称", func() {
-					ui.TextInput(p.name).Placeholder("例如 查看磁盘").OnSubmit(a.saveSnippet).Key("snippetName").AutoFocus()
+				ui.Field(locales.Name(), func() {
+					ui.TextInput(p.name).Placeholder(locales.SnippetNamePlaceholder()).OnSubmit(a.saveSnippet).Key("snippetName").AutoFocus()
 				})
-				ui.Field("内容", func() {
+				ui.Field(locales.SnippetBodyLabel(), func() {
 					ui.TextArea(p.body).
-						Placeholder("要发送的命令。变量可写成 {{name}} 或 {{name=默认值}}，发送时再确认。").
+						Placeholder(locales.SnippetBodyPlaceholder("{{name}}", "{{name="+locales.SnippetDefaultValue()+"}}")).
 						Key("snippetBody").
 						Style(style.Height(120), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
-				}).Description("变量名用英文字母、数字和下划线，支持 {{name=默认值}}。多行内容发送前会再确认一次。")
+				}).Description(locales.SnippetBodyHint("{{name=" + locales.SnippetDefaultValue() + "}}"))
 			})
 		})
 		ui.Show(func() bool { return p.err.Get() != "" }, func() {
@@ -562,16 +562,16 @@ func (a *app) snippetEditPage() {
 		})
 		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 			ui.Show(savedFn, func() {
-				design.Button("删除片段").Key("snippetDelete").OnClick(func() {
+				design.Button(locales.SnippetDeleteBtn()).Key("snippetDelete").OnClick(func() {
 					if s, ok := a.snippetByID(p.id.Peek()); ok {
 						p.deleting.Set(&s)
 					}
 				})
 			})
 			ui.Spacer()
-			design.Button("返回").Key("snippetBack").OnClick(a.closeSnippetEdit)
-			design.Button("发送到当前窗格").Key("snippetSend").OnClick(func() { a.beginSend(p.body.Peek()) })
-			design.PrimaryButton("保存片段").Key("snippetSave").OnClick(a.saveSnippet)
+			design.Button(locales.Back()).Key("snippetBack").OnClick(a.closeSnippetEdit)
+			design.Button(locales.SnippetSendToPane()).Key("snippetSend").OnClick(func() { a.beginSend(p.body.Peek()) })
+			design.PrimaryButton(locales.SnippetSaveBtn()).Key("snippetSave").OnClick(a.saveSnippet)
 		})
 	})
 }
@@ -601,8 +601,8 @@ func (a *app) snippetFillPage() {
 		return items
 	}
 	ui.Column().Style(style.Gap(12)).Children(func() {
-		panelTitle("code", "填写变量")
-		ui.Text("填好后发到当前终端。这些值只用于这一次发送，不会保存。").
+		panelTitle("code", locales.SnippetFillVars())
+		ui.Text(locales.SnippetFillVarsHint()).
 			Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 		panelScroll().Key("snippetFillScroll").Style(style.MaxHeight(maxBodyH)).Children(func() {
 			ui.Column().Style(design.ConfigGroup).Children(func() {
@@ -620,17 +620,17 @@ func (a *app) snippetFillPage() {
 			ui.Text(p.err).Key("snippetError").Style(style.TextColor(style.Palette.Danger))
 		})
 		ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
-			design.Button("返回").Key("snippetFillBack").OnClick(a.cancelSnippetFill)
-			design.PrimaryButton("填好并发送").Key("snippetFillSubmit").OnClick(a.submitSnippetFill)
+			design.Button(locales.Back()).Key("snippetFillBack").OnClick(a.cancelSnippetFill)
+			design.PrimaryButton(locales.SnippetFillAndSend()).Key("snippetFillSubmit").OnClick(a.submitSnippetFill)
 		})
 	})
 }
 
 func (a *app) snippetDeleteDialog() {
 	confirmDeleteDialog(a.snippetPanel.deleting,
-		func(s snippet) string { return "删除片段 " + s.Name + "？" },
-		func(snippet) string { return "删除后无法恢复。其他设备同步后也会删掉。" },
-		"删除", "取消",
+		func(s snippet) string { return locales.SnippetDeleteTitle(s.Name) },
+		func(snippet) string { return locales.SnippetDeleteBody() },
+		locales.Delete(), locales.Cancel(),
 		a.deleteSnippet,
 	)
 }
@@ -657,19 +657,19 @@ func (a *app) snippetConfirmDialog() {
 				dismiss()
 			}
 		})
-		message := fmt.Sprintf("将把 %d 行输入到当前终端，就像亲手键入。\n\n%s",
+		message := locales.SnippetMultilineBody(
 			snippetLineCount(body), snippetPreview(body, 400))
 		// 最后一个按钮是默认按钮，放“取消”，避免按回车就把多行命令打进终端。
-		ui.AlertDialog(open, "发送多行内容？", message,
+		ui.AlertDialog(open, locales.SnippetMultilineTitle(), message,
 			ui.AlertButton{
-				Label: "发送",
+				Label: locales.SnippetSend(),
 				OnClick: func() {
 					dismiss()
 					a.sendToFocused(body)
 				},
 			},
 			ui.AlertButton{
-				Label:   "取消",
+				Label:   locales.Cancel(),
 				OnClick: dismiss,
 			},
 		)

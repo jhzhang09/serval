@@ -7,6 +7,7 @@ import (
 	"serval/core/engine"
 	"serval/core/hosts"
 	"serval/core/sshconn"
+	"serval/locales"
 )
 
 // ServerStats 记录远程服务器的轻量监控指标。
@@ -107,7 +108,7 @@ func (a *app) startTabMonitor(t *tab) {
 			if a.post != nil {
 				a.post(func() {
 					if t.monitorOpen.Peek() && t.monitorStop == stop {
-						t.stats.LastErr = "监控探测失败"
+						t.stats.LastErr = locales.MonitorProbeFailed()
 						t.emitStats()
 					}
 				})
@@ -124,7 +125,7 @@ func (a *app) startTabMonitor(t *tab) {
 					if a.post != nil {
 						a.post(func() {
 							if t.monitorOpen.Peek() && t.monitorStop == stop {
-								t.stats.LastErr = "监控探测失败"
+								t.stats.LastErr = locales.MonitorProbeFailed()
 								t.emitStats()
 							}
 						})

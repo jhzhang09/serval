@@ -383,7 +383,7 @@ func TestEnglishCatalogRenders(t *testing.T) {
 			t.Fatalf("英文界面没有 %q，实际：%v", want, h.tt.Texts())
 		}
 	}
-	h.click("新建")
+	h.click("New")
 	h.tt.Frame()
 	for _, want := range []string{"Add host", "Local terminal"} {
 		if _, ok := h.tt.Find(want); !ok {

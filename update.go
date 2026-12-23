@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"serval/design"
+	"serval/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/loading"
@@ -200,11 +201,11 @@ func isNewerVersion(remote, local string) bool {
 // fetchLatestRelease 通过 HTTP 请求获取最新 Release 信息。
 func fetchLatestRelease(ctx context.Context, client *http.Client, apiURL string) (*ReleaseInfo, error) {
 	if apiURL == "" {
-		return nil, errors.New("更新服务地址未配置")
+		return nil, errors.New(locales.UpdateURLNotConfigured())
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("创建更新检查请求失败: %w", err)
+		return nil, fmt.Errorf("%s%w", locales.UpdateReqCreateFailed(), err)
 	}
 	req.Header.Set("Accept", "application/vnd.github.v3+json")
 	req.Header.Set("User-Agent", "Serval-App/"+appVersion)
@@ -215,25 +216,25 @@ func fetchLatestRelease(ctx context.Context, client *http.Client, apiURL string)
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("网络连接失败，请检查网络设置: %w", err)
+		return nil, fmt.Errorf("%s%w", locales.UpdateNetworkFailed(), err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusNotFound {
-		return nil, errors.New("未找到最新版本信息")
+		return nil, errors.New(locales.UpdateNoLatestInfo())
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("检查更新服务返回异常状态 (%d)", resp.StatusCode)
+		return nil, errors.New(locales.UpdateBadStatus(resp.StatusCode))
 	}
 
 	var ghResp githubReleaseResponse
 	if err := json.NewDecoder(resp.Body).Decode(&ghResp); err != nil {
-		return nil, fmt.Errorf("解析版本信息失败: %w", err)
+		return nil, fmt.Errorf("%s%w", locales.UpdateParseFailed(), err)
 	}
 
 	rawTag := strings.TrimSpace(ghResp.TagName)
 	if rawTag == "" {
-		return nil, errors.New("版本信息中未包含版本标签")
+		return nil, errors.New(locales.UpdateNoTag())
 	}
 	cleanVer := strings.TrimPrefix(strings.TrimPrefix(rawTag, "v"), "V")
 
@@ -273,7 +274,7 @@ func (a *app) checkForUpdates(manual bool) {
 	useNativeUpdater := a.updater != nil && a.updater.Enabled()
 	if !useNativeUpdater && a.updateURL == "" {
 		if manual {
-			a.toast(ui.Toast{Title: "检查更新失败", Description: "未配置更新检查地址", Type: "error"})
+			a.toast(ui.Toast{Title: locales.UpdateCheckFailedTitle(), Description: locales.UpdateCheckNoURL(), Type: "error"})
 		}
 		return
 	}
@@ -327,7 +328,7 @@ func (a *app) checkForUpdates(manual bool) {
 				a.update.state.Set(updateError)
 				a.update.err.Set(err.Error())
 				if manual {
-					a.toast(ui.Toast{Title: "检查更新失败", Description: err.Error(), Type: "error"})
+					a.toast(ui.Toast{Title: locales.UpdateCheckFailedTitle(), Description: err.Error(), Type: "error"})
 				}
 				return
 			}
@@ -349,7 +350,7 @@ func (a *app) checkForUpdates(manual bool) {
 						_ = a.saveLocal(next)
 					}
 					a.update.sheetOpen.Set(true)
-					a.toast(ui.Toast{Title: fmt.Sprintf("发现新版本 v%s", info.Version)})
+					a.toast(ui.Toast{Title: locales.UpdateFoundToast(info.Version)})
 				} else if cleanVer == "" || a.local.SkippedVersion != cleanVer {
 					a.update.sheetOpen.Set(true)
 				}
@@ -358,7 +359,7 @@ func (a *app) checkForUpdates(manual bool) {
 				a.update.latest.Set(info)
 				a.update.pending.Set(nil)
 				if manual {
-					a.toast(ui.Toast{Title: fmt.Sprintf("当前已是最新版本 (v%s)", appVersion)})
+					a.toast(ui.Toast{Title: locales.UpdateUpToDateToast(appVersion)})
 				}
 			}
 		})
@@ -418,7 +419,7 @@ func (a *app) startInstallUpdate() {
 			a.update.installed.Set(true)
 			a.update.pending.Set(nil)
 			a.update.installErr.Set("")
-			a.toast(ui.Toast{Title: "更新已安装，重启后生效"})
+			a.toast(ui.Toast{Title: locales.UpdateInstalledRestart()})
 		})
 	}()
 }
@@ -449,13 +450,13 @@ func friendlyUpdateInstallError(err error) string {
 	msg := err.Error()
 	switch {
 	case strings.Contains(msg, "signature"):
-		return "更新包签名校验失败，请前往 GitHub Releases 手动下载。"
+		return locales.UpdateSigFailed()
 	case strings.Contains(msg, "cannot write next to the app"):
-		return "当前安装目录没有写入权限，请前往 GitHub Releases 手动下载安装。"
+		return locales.UpdateNoWritePerm()
 	case strings.Contains(msg, "404") || strings.Contains(msg, "Not Found"):
-		return "未找到当前平台的更新文件，请前往 GitHub Releases 手动下载。"
+		return locales.UpdateAssetNotFound()
 	default:
-		return "下载或安装更新失败，请重试或前往 GitHub Releases 手动下载。"
+		return locales.UpdateInstallFailed()
 	}
 }
 
@@ -475,7 +476,7 @@ func (a *app) updateMarkdownOptions() *markdown.Options {
 					if c != nil {
 						c.WriteClipboard(url)
 					}
-					a.toast(ui.Toast{Title: "无法打开浏览器，已复制链接"})
+					a.toast(ui.Toast{Title: locales.UpdateOpenBrowserCopied()})
 				}
 				return true
 			},
@@ -528,8 +529,8 @@ func (a *app) updateDialog() {
 			ui.Column().Style(style.Gap(14)).Children(func() {
 				ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 					ui.Icon(design.Icon("sparkles")).Style(style.FontSize(20), style.TextColor(style.Palette.Accent))
-					ui.Textf("发现新版本 v%s", cleanVer).Style(style.FontSize(design.TextHeading), style.FontWeight(600), style.Grow(1))
-					ui.Text("当前 v"+appVersion).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+					ui.Text(locales.UpdateFoundToast(cleanVer)).Style(style.FontSize(design.TextHeading), style.FontWeight(600), style.Grow(1))
+					ui.Text(locales.UpdateCurrentVer(appVersion)).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 					if !info.PublishedAt.IsZero() {
 						ui.Text("· "+info.PublishedAt.Format("2006-01-02")).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 					}
@@ -537,7 +538,7 @@ func (a *app) updateDialog() {
 
 				if notes := extractUpdateNotes(info.Notes); notes != "" {
 					ui.Column().Style(style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorChip), style.Gap(6)).Children(func() {
-						ui.Text("更新日志").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.FontWeight(600))
+						ui.Text(locales.UpdateChangelog()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.FontWeight(600))
 						ui.ScrollView().Key("updateNotesScroll").Style(style.MaxHeight(notesMaxH), style.PaddingRight(design.ScrollGutter)).Children(func() {
 							markdown.View(notes, a.updateMarkdownOptions())
 						})
@@ -550,14 +551,14 @@ func (a *app) updateDialog() {
 						ui.Column().Style(style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.Gap(6)).Children(func() {
 							ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
 								ui.Icon(design.Icon("sparkles")).Style(style.FontSize(14), style.TextColor(design.ColorLive))
-								ui.Text("新版本已下载并准备就绪，重启后即可使用。").Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.TextColor(style.Palette.Text))
+								ui.Text(locales.UpdateReadyToRestart()).Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.TextColor(style.Palette.Text))
 							})
 						})
 					case updateModeInstalling:
 						ui.Column().Style(style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.Gap(8)).Children(func() {
 							ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 								loading.Arc(loading.Options{Size: 13, Color: style.Palette.Accent}).Style(style.NoShrink(true))
-								ui.Text("正在下载并校验更新…").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text), style.Grow(1))
+								ui.Text(locales.UpdateDownloadingVerify()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text), style.Grow(1))
 								ui.Show(func() bool {
 									return a.update.total.Get() > 0 || a.update.downloaded.Get() > 0
 								}, func() {
@@ -598,14 +599,14 @@ func (a *app) updateDialog() {
 						ui.Column().Style(style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.Gap(8)).Children(func() {
 							ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
 								ui.Icon(design.Icon("arrow-down")).Style(style.FontSize(14), style.TextColor(style.Palette.Accent))
-								ui.Text("支持应用内签名增量更新（自动校验签名并替换安装）。").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text))
+								ui.Text(locales.UpdateDeltaSupported()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text))
 							})
 							if runtime.GOOS == "darwin" {
 								ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 									ui.Text("brew upgrade serval").Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(style.Palette.Accent), style.Grow(1), style.SingleLine(true), style.Ellipsis("…"))
-									design.Button("复制升级命令").Key("updateCopyBrew").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+									design.Button(locales.UpdateCopyBrewCmd()).Key("updateCopyBrew").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 										c.WriteClipboard("brew upgrade serval")
-										a.toast(ui.Toast{Title: "已复制 Homebrew 升级命令"})
+										a.toast(ui.Toast{Title: locales.UpdateCopiedBrewCmd()})
 									})
 								})
 							}
@@ -619,13 +620,13 @@ func (a *app) updateDialog() {
 							ui.Column().Style(style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.Gap(8)).Children(func() {
 								ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
 									ui.Icon(design.Icon("terminal")).Style(style.FontSize(14), style.TextColor(style.Palette.Accent))
-									ui.Text("macOS 推荐使用 Homebrew 升级（自动避开拦截）：").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text))
+									ui.Text(locales.UpdateBrewHint()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text))
 								})
 								ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 									ui.Text("brew upgrade serval").Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(style.Palette.Accent), style.Grow(1), style.SingleLine(true), style.Ellipsis("…"))
-									design.Button("复制升级命令").Key("updateCopyBrew").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+									design.Button(locales.UpdateCopyBrewCmd()).Key("updateCopyBrew").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 										c.WriteClipboard("brew upgrade serval")
-										a.toast(ui.Toast{Title: "已复制 Homebrew 升级命令"})
+										a.toast(ui.Toast{Title: locales.UpdateCopiedBrewCmd()})
 									})
 								})
 							})
@@ -633,13 +634,13 @@ func (a *app) updateDialog() {
 							ui.Column().Style(style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.Gap(8)).Children(func() {
 								ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
 									ui.Icon(design.Icon("external-link")).Style(style.FontSize(14), style.TextColor(style.Palette.Accent))
-									ui.Text("请从 GitHub Releases 下载对应平台的安装包：").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text))
+									ui.Text(locales.UpdateDownloadFromGitHub()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text))
 								})
 								ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 									ui.Text(downloadURL).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(style.Palette.Accent), style.Grow(1), style.SingleLine(true), style.Ellipsis("…")).Tooltip(downloadURL)
-									design.Button("复制下载链接").Key("updateCopyURL").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+									design.Button(locales.UpdateCopyDownloadURL()).Key("updateCopyURL").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 										c.WriteClipboard(downloadURL)
-										a.toast(ui.Toast{Title: "已复制下载链接"})
+										a.toast(ui.Toast{Title: locales.UpdateCopiedDownloadURL()})
 									})
 								})
 							})
@@ -653,7 +654,7 @@ func (a *app) updateDialog() {
 							next := a.local
 							next.SkippedVersion = cleanVer
 							if err := a.saveLocal(next); err != nil {
-								a.toast(ui.Toast{Title: "保存设置失败", Description: err.Error(), Type: "error"})
+								a.toast(ui.Toast{Title: locales.UpdateSaveSettingsFailed(), Description: err.Error(), Type: "error"})
 								return
 							}
 						}
@@ -662,42 +663,42 @@ func (a *app) updateDialog() {
 					openDownload := func() {
 						if a.openURL == nil || a.openURL(downloadURL) != nil {
 							c.WriteClipboard(downloadURL)
-							a.toast(ui.Toast{Title: "无法打开浏览器，已复制下载链接"})
+							a.toast(ui.Toast{Title: locales.UpdateOpenBrowserCopiedDL()})
 						}
 						a.update.sheetOpen.Set(false)
 					}
 					ui.DynamicOn(modeFn, func(mode int) {
 						switch mode {
 						case updateModeInstalled:
-							design.Button("稍后重启").Key("updateRestartLater").OnClick(func() {
+							design.Button(locales.UpdateRestartLater()).Key("updateRestartLater").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 							})
-							design.PrimaryButton("立即重启").Key("updateRelaunchNow").OnClick(func() {
+							design.PrimaryButton(locales.UpdateRestartNow()).Key("updateRelaunchNow").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 								a.relaunchForUpdate()
 							})
 						case updateModeInstalling:
-							design.Button("取消下载").Key("updateCancelInstall").OnClick(func() {
+							design.Button(locales.UpdateCancelDownload()).Key("updateCancelInstall").OnClick(func() {
 								a.cancelInstallUpdate()
 							})
-							design.Button("后台下载").Key("updateDismiss").OnClick(func() {
+							design.Button(locales.UpdateBackgroundDownload()).Key("updateDismiss").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 							})
 						case updateModePending:
-							design.Button("跳过此版本").Key("updateSkipVersion").OnClick(skipVersion)
-							design.Button("稍后再说").Key("updateDismiss").OnClick(func() {
+							design.Button(locales.UpdateSkipVersion()).Key("updateSkipVersion").OnClick(skipVersion)
+							design.Button(locales.UpdateRemindLater()).Key("updateDismiss").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 							})
-							design.Button("前往 GitHub").Key("updateOpenDownload").OnClick(openDownload)
-							design.PrimaryButton("立即更新").Key("updateInstallNow").OnClick(func() {
+							design.Button(locales.UpdateVisitGitHub()).Key("updateOpenDownload").OnClick(openDownload)
+							design.PrimaryButton(locales.UpdateInstallNow()).Key("updateInstallNow").OnClick(func() {
 								a.startInstallUpdate()
 							})
 						default:
-							design.Button("跳过此版本").Key("updateSkipVersion").OnClick(skipVersion)
-							design.Button("稍后再说").Key("updateDismiss").OnClick(func() {
+							design.Button(locales.UpdateSkipVersion()).Key("updateSkipVersion").OnClick(skipVersion)
+							design.Button(locales.UpdateRemindLater()).Key("updateDismiss").OnClick(func() {
 								a.update.sheetOpen.Set(false)
 							})
-							design.PrimaryButton("前往 GitHub 下载").Key("updateOpenDownload").OnClick(openDownload)
+							design.PrimaryButton(locales.UpdateGoGitHubDownload()).Key("updateOpenDownload").OnClick(openDownload)
 						}
 					})
 				})

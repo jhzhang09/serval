@@ -2,13 +2,13 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 
 	"serval/core/sshconn"
+	"serval/locales"
 
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
@@ -81,7 +81,7 @@ func (a *app) prepareDragOut(t *tab, entry sshconn.Entry) {
 		return
 	}
 	if err := validateFileName(entry.Name); err != nil {
-		a.toast(ui.Toast{Title: "无法拖出这个文件", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.DragCannotFile(), Description: err.Error(), Type: "error"})
 		return
 	}
 	if a.dragCopies == nil {
@@ -89,24 +89,24 @@ func (a *app) prepareDragOut(t *tab, entry sshconn.Entry) {
 	}
 	key := dragKey{t.id, entry.Path}
 	if c := a.dragCopies[key]; c != nil && c.preparing {
-		a.toast(ui.Toast{Title: entry.Name + " 还在下载", Description: "完成后再拖一次，就可以拖到桌面。"})
+		a.toast(ui.Toast{Title: locales.DragStillDownloading(entry.Name), Description: locales.DragRetryAfterDone()})
 		return
 	}
 	root, err := a.ensureDragRoot()
 	if err != nil {
-		a.toast(ui.Toast{Title: "无法准备拖出 " + entry.Name, Description: "没能创建临时文件夹。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.DragPrepareFailed(entry.Name), Description: locales.DragCreateTempFailed(), Type: "error"})
 		return
 	}
 	a.nextID++
 	destDir := filepath.Join(root, strconv.Itoa(a.nextID))
 	if err := os.MkdirAll(destDir, 0o700); err != nil {
-		a.toast(ui.Toast{Title: "无法准备拖出 " + entry.Name, Description: "没能创建临时文件夹。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.DragPrepareFailed(entry.Name), Description: locales.DragCreateTempFailed(), Type: "error"})
 		return
 	}
 	local := filepath.Join(destDir, entry.Name)
 	copy := &dragCopy{size: entry.Size, modUnix: entry.ModTime.UnixNano(), preparing: true}
 	a.dragCopies[key] = copy
-	a.toast(ui.Toast{Title: "正在下载 " + entry.Name, Description: "下载完成后再拖一次，就能拖到桌面。"})
+	a.toast(ui.Toast{Title: locales.DragDownloading(entry.Name), Description: locales.DragRetryAfterDownload()})
 
 	files := t.files
 	remote, name, isDir := entry.Path, entry.Name, entry.IsDir
@@ -130,17 +130,17 @@ func (a *app) prepareDragOut(t *tab, entry sshconn.Entry) {
 				delete(a.dragCopies, key)
 				a.emitDragReady()
 				if err != nil && slices.Contains(a.tabs, t) {
-					a.toast(ui.Toast{Title: "没法拖出 " + name, Description: transferReason(err), Type: "error"})
+					a.toast(ui.Toast{Title: locales.DragFailedNamed(name), Description: transferReason(err), Type: "error"})
 				}
 				return
 			}
 			copy.local = local
 			a.emitDragReady()
-			desc := "再拖一次，就可以拖到桌面。"
+			desc := locales.DragAgainToDesktop()
 			if skipped > 0 {
-				desc = fmt.Sprintf("跳过了 %d 个符号链接或特殊文件。%s", skipped, desc)
+				desc = locales.DragSkippedSpecial(skipped, desc)
 			}
-			a.toast(ui.Toast{Title: name + " 可以拖出了", Description: desc})
+			a.toast(ui.Toast{Title: locales.DragReady(name), Description: desc})
 		})
 	}()
 }

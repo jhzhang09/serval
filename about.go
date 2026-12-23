@@ -1,11 +1,11 @@
 package main
 
 import (
-	"fmt"
 	"runtime/debug"
 	"strings"
 
 	"serval/design"
+	"serval/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -44,31 +44,31 @@ func (a *app) settingsAboutSection() {
 						ui.Text("v"+appVersion).Style(s.FontSize(design.TextSmall), s.FontWeight(600), s.TextColor(s.Palette.Accent))
 					})
 				})
-				ui.Text("原生 GPU 渲染的轻量级跨平台 SSH 客户端，所有用户凭据均经端到端加密保护。").
+				ui.Text(locales.AboutTagline()).
 					Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
 			})
 		})
 
 		// 署名与项目信息卡片
 		ui.Column().Style(design.ConfigGroup, s.Padding(0), s.Gap(0)).Children(func() {
-			aboutInfoRow("作者", true, func() {
+			aboutInfoRow(locales.AboutAuthor(), true, func() {
 				ui.Text(appAuthor).Style(s.FontSize(design.TextBody), s.FontWeight(600), s.TextColor(s.Palette.Text))
 			})
-			aboutInfoRow("GitHub 仓库", true, func() {
+			aboutInfoRow(locales.AboutGitHubRepo(), true, func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
 					ui.Text(appRepoURL).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Accent), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0)).Tooltip(appRepoURL)
-					design.Button("访问 GitHub").Key("aboutOpenGitHub").Style(s.Height(26), s.Padding(0, 8)).OnClick(func() {
+					design.Button(locales.AboutVisitGitHub()).Key("aboutOpenGitHub").Style(s.Height(26), s.Padding(0, 8)).OnClick(func() {
 						if a.openURL == nil || a.openURL(appRepoURL) != nil {
 							c.WriteClipboard(appRepoURL)
-							a.toast(ui.Toast{Title: "无法打开浏览器，已复制仓库链接"})
+							a.toast(ui.Toast{Title: locales.AboutOpenBrowserCopiedRepo()})
 						}
 					})
 				})
 			})
-			aboutInfoRow("开源协议", true, func() {
+			aboutInfoRow(locales.AboutLicense(), true, func() {
 				ui.Text(appLicense).Style(s.FontSize(design.TextBody), s.TextColor(s.Palette.Text))
 			})
-			aboutInfoRow("界面引擎", false, func() {
+			aboutInfoRow(locales.AboutUIEngine(), false, func() {
 				ui.Text(mygoEngineVersion()).Style(s.FontSize(design.TextBody), s.TextColor(s.Palette.Text))
 			})
 		})
@@ -78,9 +78,9 @@ func (a *app) settingsAboutSection() {
 			ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
 				design.Button(func() string {
 					if a.update.checking.Get() {
-						return "正在检查…"
+						return locales.AboutChecking()
 					}
-					return "检查更新"
+					return locales.AboutCheckUpdates()
 				}).Key("settingsCheckUpdate").Disabled(func() bool {
 					return a.update.checking.Get() || a.update.installing.Get()
 				}).OnClick(func() {
@@ -89,16 +89,16 @@ func (a *app) settingsAboutSection() {
 				ui.Dynamic(func() {
 					switch {
 					case a.update.installed.Get():
-						design.PrimaryButton("重启以应用更新").Key("settingsRestartUpdate").OnClick(func() {
+						design.PrimaryButton(locales.AboutRestartToUpdate()).Key("settingsRestartUpdate").OnClick(func() {
 							a.update.sheetOpen.Set(true)
 						})
 					case a.update.installing.Get():
-						design.Button("正在下载更新…").Key("settingsInstallingUpdate").OnClick(func() {
+						design.Button(locales.AboutDownloadingUpdate()).Key("settingsInstallingUpdate").OnClick(func() {
 							a.update.sheetOpen.Set(true)
 						})
 					case a.update.state.Get() == updateAvailable && a.update.latest.Get() != nil:
 						ver := strings.TrimPrefix(a.update.latest.Peek().Version, "v")
-						design.Button(fmt.Sprintf("发现新版本 v%s", ver)).Key("settingsViewUpdate").OnClick(func() {
+						design.Button(locales.AboutNewVersion(ver)).Key("settingsViewUpdate").OnClick(func() {
 							a.update.sheetOpen.Set(true)
 						})
 					}
@@ -109,7 +109,7 @@ func (a *app) settingsAboutSection() {
 			ui.Watch(func() bool { return !a.localSig.Get().DisableAutoCheckUpdate }, func(cur, _ bool) {
 				autoCheck.Set(cur)
 			})
-			ui.Checkbox(autoCheck, "启动时自动检查更新").Key("settingsAutoCheckUpdate").OnChange(func() {
+			ui.Checkbox(autoCheck, locales.AboutAutoCheckUpdate()).Key("settingsAutoCheckUpdate").OnChange(func() {
 				want := autoCheck.Peek()
 				next := a.local
 				next.DisableAutoCheckUpdate = !want
@@ -122,15 +122,15 @@ func (a *app) settingsAboutSection() {
 			ui.Dynamic(func() {
 				switch {
 				case a.update.checking.Get():
-					ui.Text("正在连接 GitHub Releases 检查新版本…").Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+					ui.Text(locales.AboutConnectingReleases()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
 				case a.update.state.Get() == updateLatest:
-					status := fmt.Sprintf("已是最新版本 (v%s)", appVersion)
+					status := locales.AboutUpToDate(appVersion)
 					if lc := a.update.lastChecked.Get(); !lc.IsZero() {
-						status += fmt.Sprintf(" · 上次检查于 %s", lc.Format("15:04:05"))
+						status += locales.AboutLastCheckedAt(lc.Format("15:04:05"))
 					}
 					ui.Text(status).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Accent))
 				case a.update.state.Get() == updateError && a.update.err.Get() != "":
-					ui.Textf("检查更新失败：%s", a.update.err.Peek()).Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorDanger))
+					ui.Text(locales.AboutCheckFailed(a.update.err.Peek())).Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorDanger))
 				}
 			})
 		})
