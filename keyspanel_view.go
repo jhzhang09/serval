@@ -1,0 +1,1122 @@
+package main
+
+import (
+	"github.com/egoist/mygo/plugins/loading"
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"serval/core/hosts"
+	"serval/core/keys"
+	"serval/design"
+	"serval/locales"
+	"slices"
+	"strings"
+	"time"
+)
+
+// keysDialog 是密钥面板。设置主密码或批量部署时弹出的主机指纹/二次认证浮层激活时让位，内容保留。
+func (a *app) keysDialog() {
+	p := &a.keyPanel
+	ui.Watch(p.open.Get, func(cur, prev bool) {
+		if prev && !cur {
+			p.resetFields()
+		}
+	})
+	ui.Show(func() bool {
+		return !a.setup.open.Get() &&
+			(a.promptsHead == nil || a.promptsHead.Get() == nil) &&
+			(a.challengesHead == nil || a.challengesHead.Get() == nil)
+	}, func() {
+		showSheetBase(p.open, []s.Attr{s.Width(560), s.Padding(22)}, func() {
+			ui.DynamicOn(p.page.Get, func(page int) {
+				switch page {
+				case keyAdd:
+					a.keyAddPage()
+				case keyDetail:
+					a.keyDetailPage()
+				case keyDeploy:
+					a.keyDeployPage()
+				default:
+					a.keyListPage()
+				}
+			})
+		})
+	})
+	a.keyDeleteDialog()
+}
+
+func (a *app) keyListPage() {
+	p := &a.keyPanel
+	listSheet(listSheetConfig{
+		icon:       "key-round",
+		title:      locales.KeyTitle(),
+		addKey:     "keysAdd",
+		addLabel:   locales.AddPrivateKey(),
+		onAdd:      a.startAddKey,
+		empty:      func() bool { return len(a.keysSig.Get()) == 0 },
+		emptyTitle: locales.KeyEmptyTitle(),
+		emptyBody:  locales.KeyEmptyBody(),
+		scrollKey:  "keysListScroll",
+		maxHCap:    340,
+		renderRows: func() {
+			ui.For(a.keysSig, func(k keys.Key) string { return k.ID }, func(k keys.Key) {
+				a.keyRow(k)
+			})
+		},
+		errText:    p.err,
+		closeKey:   "keysClose",
+		closeLabel: locales.Done(),
+		onClose:    p.reset,
+	})
+}
+
+func (a *app) sshHosts() []hosts.Host {
+	var out []hosts.Host
+	for _, h := range a.hosts {
+		if h.EffectiveProtocol() == hosts.ProtocolSSH {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+func (a *app) keyRow(k keys.Key) {
+	menu := func(m *ui.Menu) {
+		styleGlassMenu(m)
+		m.Item(locales.KeyDetails()).OnClick(func() { a.showKey(k.ID) })
+		m.Item(locales.CopyPublicKey()).OnClick(func() { a.copyPublicKey(k) })
+		m.Item(locales.KeyMenuViewExportPrivate()).OnClick(func() { a.showKeyForPrivate(k.ID) })
+		if k.PublicKey != "" && len(a.sshHosts()) > 0 {
+			m.Item(locales.KeyMenuDeploy()).OnClick(func() { a.openDeployKey(k.ID, keyList) })
+		}
+		m.Separator()
+		m.Item(locales.Delete()).Danger().OnClick(func() {
+			del := k
+			a.keyPanel.deleting.Set(&del)
+		})
+	}
+	ui.Row().Key("keyline:"+k.ID).Style(
+		s.Align(s.Center), s.Gap(6), s.Radius(design.RadiusRow),
+		design.Hover, s.Hover(s.Background(design.ColorHover)),
+	).Children(func() {
+		ui.ButtonBase().Key("key:"+k.ID).Label(k.Name).Tooltip(k.Name).
+			Style(s.Grow(1), s.MinWidth(0), s.Padding(8, 10), s.Gap(10), s.Justify(s.Start), s.Align(s.Center)).
+			Children(func() {
+				ui.Icon(design.Icon("key-round")).Style(s.FontSize(18), s.TextColor(s.Palette.TextMuted))
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+					ui.Row().Style(s.Align(s.Center), s.Gap(6), s.MinWidth(0)).Children(func() {
+						ui.Text(k.Name).Style(s.FontWeight(500), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1))
+						if k.IsPostQuantum() {
+							chip(locales.KeyChipPQ(), s.Palette.Accent, design.ColorAccentSoft)
+						}
+						if info, hasCert, err := k.CertInfo(time.Now()); hasCert {
+							switch {
+							case err != nil || info.Expired:
+								chip(locales.KeyCertExpiredChip(), design.ColorDanger, design.ColorDangerSoft)
+							case info.NotYetValid:
+								chip(locales.KeyCertNotYetValidChip(), s.Palette.TextMuted, design.ColorChip)
+							default:
+								chip(locales.KeyCertChip(), s.Palette.Accent, design.ColorAccentSoft)
+							}
+						}
+					})
+					ui.Text(func() string {
+						_ = a.hostsSig.Get()
+						if n := len(a.usedBy(k.ID)); n > 0 {
+							return locales.KeyHostsUsing(k.Label(), n)
+						}
+						return k.Label() + "  " + k.Fingerprint
+					}).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Ellipsis("…"))
+				})
+			}).OnClick(func() { a.showKey(k.ID) }).PopoverMenu(menu)
+		design.Button(locales.CopyPublicKey()).Key("keyCopy:" + k.ID).OnClick(func() { a.copyPublicKey(k) })
+		ui.ButtonBase().Key("keyMore:"+k.ID).Label(locales.MoreActions()).
+			Style(s.Width(26), s.Height(26), s.Radius(6), s.NoShrink(true), design.Hover, s.Hover(s.Background(design.ColorHover))).
+			Children(func() {
+				ui.Icon(design.Icon("ellipsis")).Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
+			}).PopoverMenuButton(menu, menuButtonOptions())
+	})
+}
+
+func (a *app) keyAddPage() {
+	c := ui.Current()
+	p := &a.keyPanel
+	size := c.Size()
+	maxBodyH := func() float32 {
+		return max(min(size.Get().Height-200, 480), 120)
+	}
+	isGen := func() bool { return p.addingMode.Get() == 1 }
+	submitAdd := func() {
+		if !p.busy.Peek() {
+			a.submitAddKey()
+		}
+	}
+	ui.Column().Style(s.Gap(12)).Children(func() {
+		panelTitle("key-round", locales.AddPrivateKey())
+		panelScroll().Key("keyAddScroll").Style(s.MaxHeight(maxBodyH)).Children(func() {
+			ui.Column().Style(design.ConfigGroup).Children(func() {
+				configChoice(p.addingMode, locales.KeyImport(), locales.KeyGenerateOption()).
+					Key("keyMode").
+					OnChange(func() {
+						p.err.Set("")
+						p.passphrase.Set("")
+						p.showPassphrase.Set(false)
+					})
+				ui.Field(locales.Name(), func() {
+					ui.TextInput(p.name).
+						Placeholder(func() string {
+							if isGen() {
+								return locales.KeyNameExample()
+							}
+							return locales.KeyNameFromFile()
+						}).
+						OnSubmit(submitAdd).
+						Key("keyName").
+						AutoFocus()
+				})
+				ui.Show(isGen,
+					func() {
+						ui.Field(locales.KeyType(), func() {
+							ui.Box().Key("keyType").Style(
+								s.Columns(s.RepeatAutoFit(s.Fr(1).Min(200))),
+								s.Gap(8),
+							).Children(func() {
+								for _, opt := range keyGenOptions() {
+									opt := opt
+									selected := func() bool { return p.genIndex.Get() == opt.index }
+									badgeFg := s.Palette.TextMuted
+									badgeBg := design.ColorChip
+									if opt.index == 1 || opt.index == 2 {
+										badgeFg = s.Palette.Accent
+										badgeBg = design.ColorAccentSoft
+									}
+									ui.ButtonBase().Key(opt.key).Label(opt.title).
+										Style(
+											s.Padding(10, 12), s.Radius(design.RadiusRow),
+											s.BorderWidth(1),
+											s.BorderColor(func() s.Color {
+												if selected() {
+													return s.Palette.Accent
+												}
+												return design.ColorHairline
+											}),
+											s.Background(func() s.Color {
+												if selected() {
+													return design.ColorAccentSoft
+												}
+												return design.ColorHover
+											}),
+											s.Hover(s.BorderColor(s.Palette.Accent)),
+										).Children(func() {
+										ui.Column().Style(s.Gap(4)).Children(func() {
+											ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+												ui.Text(opt.title).Style(s.FontWeight(600), s.FontSize(design.TextBody), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
+												chip(opt.badge, badgeFg, badgeBg)
+											})
+											ui.Text(opt.desc).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+										})
+									}).OnClick(func() {
+										p.genIndex.Set(opt.index)
+										p.err.Set("")
+										if !keys.SupportsPassphrase(opt.kind) {
+											p.passphrase.Set("")
+											p.showPassphrase.Set(false)
+										}
+									})
+								}
+							})
+						}).Description(locales.KeyGenPQHint())
+						ui.Show(func() bool {
+							return keys.SupportsPassphrase(keyGenKind(p.genIndex.Get()))
+						}, func() {
+							ui.Field(locales.KeyPassphraseOptional(), func() {
+								passwordInput("keyPassphrase", locales.KeyPassphraseLabel(), p.passphrase, p.showPassphrase, func(ti *ui.TextInputElement) {
+									ti.OnSubmit(submitAdd)
+								})
+							}).Description(locales.KeyPassphraseHint())
+						}, func() {
+							ui.Row().Key("keyPassphraseNA").Style(design.RowCardStyle, s.Padding(10, 12), s.Gap(8), s.Align(s.Center)).Children(func() {
+								ui.Icon(design.Icon("shield-check")).Style(s.FontSize(14), s.TextColor(s.Palette.Accent), s.NoShrink(true))
+								ui.Text(locales.KeyMLDSA87NoPassphrase()).
+									Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
+							})
+						})
+					},
+					func() {
+						ui.Field(locales.PrivateKey(), func() {
+							ui.Column().Style(s.Gap(8)).Children(func() {
+								ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+									design.Button(locales.KeyChooseFile()).Key("keyPick").OnClick(a.pickKeyFile)
+									ui.Text(locales.KeyPasteHint()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+								})
+								ui.TextArea(p.pem).
+									Placeholder("-----BEGIN OPENSSH PRIVATE KEY-----").
+									Key("keyPem").
+									Style(s.Height(120), s.Font(design.FontTerminal), s.FontSize(design.TextSmall))
+							})
+						}).Description(locales.KeyPemHint())
+						ui.Show(func() bool {
+							return keys.Encrypted([]byte(strings.TrimSpace(p.pem.Get()) + "\n"))
+						}, func() {
+							ui.Field(locales.Passphrase(), func() {
+								passwordInput("keyPassphrase", locales.KeyPassphraseLabel(), p.passphrase, p.showPassphrase, func(ti *ui.TextInputElement) {
+									ti.OnSubmit(submitAdd)
+								})
+							})
+							ui.Checkbox(p.savePassphrase, locales.KeySavePassphrase()).Key("keySavePassphrase")
+						})
+						configDisclosure(nil, "keyCertDisclosure", "shield-check", locales.KeyCertSectionOptional(), p.addCertOpen, func() {
+							ui.Field(locales.KeyCertField(), func() {
+								ui.Column().Style(s.Gap(8)).Children(func() {
+									ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+										design.Button(locales.KeyCertChooseFile()).Key("keyPickCert").OnClick(func() { a.pickCertFile(false) })
+										ui.Text(locales.KeyCertPasteHint()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+									})
+									ui.TextArea(p.cert).
+										Placeholder("ssh-ed25519-cert-v01@openssh.com ...").
+										Key("keyCert").
+										Style(s.Height(72), s.Font(design.FontTerminal), s.FontSize(design.TextSmall))
+								})
+							}).Description(locales.KeyCertHint())
+						})
+					},
+				)
+			})
+		})
+		ui.Show(func() bool { return p.err.Get() != "" }, func() {
+			ui.Text(p.err).Key("keyError").Style(s.TextColor(s.Palette.Danger))
+		})
+		ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
+			design.Button(locales.Back()).Key("keyBack").Disabled(p.busy).OnClick(func() {
+				if p.fromHostForm {
+					p.reset()
+					return
+				}
+				p.page.Set(keyList)
+				p.err.Set("")
+				p.showPassphrase.Set(false)
+			})
+			submitLabel := func() string {
+				switch {
+				case p.busy.Get():
+					return locales.KeyGenerating()
+				case isGen():
+					return locales.KeyGenerate()
+				default:
+					return locales.Add()
+				}
+			}
+			design.PrimaryButton(submitLabel).Key("keySubmit").Disabled(p.busy).OnClick(submitAdd)
+		})
+	})
+}
+
+func (a *app) keyDetailPage() {
+	c := ui.Current()
+	p := &a.keyPanel
+	size := c.Size()
+	maxBodyH := func() float32 {
+		reserve := float32(190)
+		if p.verifyOpen.Get() {
+			reserve = 370
+		}
+		return max(min(size.Get().Height-reserve, 660), 100)
+	}
+	ui.DynamicOn(p.detail.Get, func(id string) {
+		k, ok := a.keyByID(id)
+		if !ok {
+			return
+		}
+		currentKey := func() (keys.Key, bool) {
+			_ = a.keysSig.Get()
+			return a.keyByID(id)
+		}
+		ui.Column().Style(s.Gap(12)).Children(func() {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Icon(design.Icon("key-round")).Style(s.FontSize(20), s.TextColor(s.Palette.TextMuted))
+				ui.Text(func() string {
+					if cur, ok := currentKey(); ok {
+						return cur.Name
+					}
+					return k.Name
+				}).Style(s.FontSize(design.TextHeading), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
+				if k.IsPostQuantum() {
+					chip(locales.KeyChipPQ(), s.Palette.Accent, design.ColorAccentSoft)
+				}
+				ui.Text(k.Label()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+			})
+			panelScroll().Key("keyDetailScroll").Style(s.MaxHeight(maxBodyH)).Children(func() {
+				ui.Column().Style(design.ConfigGroup).Children(func() {
+					ui.Field(locales.Name(), func() {
+						ui.TextInput(p.rename).OnSubmit(a.saveKeyDetail).Key("keyRename")
+					})
+					ui.Field(locales.KeyPublicKey(), func() {
+						ui.Column().Style(s.Gap(8)).Children(func() {
+							if len(k.PublicKey) > 280 {
+								ui.ScrollView().Key("keyPublicScroll").Style(
+									s.MaxHeight(72), s.Radius(design.RadiusRow), s.Background(design.ColorChip),
+									s.BorderWidth(1), s.BorderColor(design.ColorHairline),
+								).Children(func() {
+									ui.Text(k.PublicKey).Key("keyPublic").Style(
+										s.Font(design.FontTerminal), s.FontSize(design.TextSmall),
+										s.BreakAll(true), s.Padding(8, design.ScrollGutter, 8, 10),
+									).Selectable()
+								})
+							} else {
+								ui.Text(k.PublicKey).Key("keyPublic").Style(
+									s.Font(design.FontTerminal), s.FontSize(design.TextSmall),
+									s.BreakAll(true), s.Padding(8, 10), s.Radius(design.RadiusRow), s.Background(design.ColorChip),
+								).Selectable()
+							}
+							ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+								design.Button(locales.CopyPublicKey()).Key("keyCopyDetail").OnClick(func() { a.copyPublicKey(k) })
+								design.Button(locales.KeyExportPublicBtn()).Key("keyExportPub").Disabled(p.exportBusy).OnClick(func() {
+									if cur, ok := a.keyByID(id); ok {
+										a.exportKeyFile(cur, true)
+									}
+								})
+								if k.PublicKey != "" {
+									ui.Show(func() bool {
+										_ = a.hostsSig.Get()
+										return len(a.sshHosts()) > 0
+									}, func() {
+										design.Button(locales.KeyDeployToHosts()).Key("keyDeployDetail").OnClick(func() {
+											a.openDeployKey(id, keyDetail)
+										})
+									})
+								}
+							})
+						})
+					}).Description(locales.KeyPublicKeyHint())
+					ui.Field(locales.KeyFingerprint(), func() {
+						ui.Text(k.Fingerprint).Style(s.Font(design.FontTerminal), s.FontSize(design.TextSmall), s.BreakAll(true)).Selectable()
+					})
+					ui.Field(locales.KeyCertField(), func() {
+						ui.Column().Style(s.Gap(8)).Children(func() {
+							ui.DynamicOn(func() string {
+								if cur, ok := currentKey(); ok {
+									return cur.Certificate
+								}
+								return ""
+							}, func(certText string) {
+								if strings.TrimSpace(certText) == "" {
+									ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+										ui.Text(locales.KeyCertUnboundHint()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
+										design.Button(locales.KeyCertAttach()).Key("keyEditCert").OnClick(func() {
+											p.detailCertOpen.Set(!p.detailCertOpen.Peek())
+											p.err.Set("")
+										})
+									})
+									return
+								}
+								info, err := keys.ParseCertInfo(certText, time.Now())
+								ui.Column().Style(s.Gap(6)).Children(func() {
+									if err != nil {
+										ui.Text(locales.KeyCertParseFailed()).Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorDanger))
+									} else {
+										ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+											switch {
+											case info.Expired:
+												chip(locales.KeyCertExpiredChip(), design.ColorDanger, design.ColorDangerSoft)
+											case info.NotYetValid:
+												chip(locales.KeyCertNotYetValidChip(), s.Palette.TextMuted, design.ColorChip)
+											default:
+												chip(locales.KeyCertChip(), s.Palette.Accent, design.ColorAccentSoft)
+											}
+											if info.KeyID != "" {
+												ui.Text(locales.KeyCertKeyID()+": "+info.KeyID).Key("keyCertKeyID").
+													Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0))
+											}
+										})
+										principals := locales.KeyCertAnyPrincipal()
+										if len(info.Principals) > 0 {
+											principals = strings.Join(info.Principals, ", ")
+										}
+										ui.Text(locales.KeyCertPrincipals()+": "+principals).Key("keyCertPrincipals").
+											Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.BreakAll(true))
+										ui.Text(locales.KeyCertValidity()+": "+formatCertValidity(info)).Key("keyCertValidity").
+											Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+										if info.CAFingerprint != "" {
+											ui.Text(locales.KeyCertCA()+": "+info.CAFingerprint).Key("keyCertCA").
+												Style(s.Font(design.FontTerminal), s.FontSize(design.TextSmall-0.5), s.TextColor(design.ColorTextFaint), s.BreakAll(true)).Selectable()
+										}
+									}
+									ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+										design.Button(locales.KeyCertReplace()).Key("keyEditCert").OnClick(func() {
+											p.detailCertOpen.Set(!p.detailCertOpen.Peek())
+											p.err.Set("")
+										})
+										design.Button(locales.KeyCertClear()).Key("keyClearCert").OnClick(func() {
+											a.clearKeyCert(id)
+										})
+									})
+								})
+							})
+							ui.Show(p.detailCertOpen, func() {
+								ui.Column().Key("keyDetailCertBox").Style(design.RowCardStyle, s.Padding(10), s.Gap(8)).Children(func() {
+									ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+										design.Button(locales.KeyCertChooseFile()).Key("keyDetailPickCert").OnClick(func() { a.pickCertFile(true) })
+										ui.Text(locales.KeyCertPasteHint()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+									})
+									ui.TextArea(p.detailCert).
+										Placeholder("ssh-ed25519-cert-v01@openssh.com ...").
+										Key("keyDetailCert").
+										Style(s.Height(72), s.Font(design.FontTerminal), s.FontSize(design.TextSmall))
+									ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
+										design.Button(locales.Cancel()).Key("keyCancelCert").OnClick(func() {
+											p.detailCert.Set("")
+											p.detailCertOpen.Set(false)
+											p.err.Set("")
+										})
+										design.PrimaryButton(locales.KeyCertSave()).Key("keySaveCert").OnClick(func() {
+											a.saveKeyCert(id)
+										})
+									})
+								})
+							})
+						})
+					})
+					if keys.Encrypted([]byte(k.PrivateKey)) {
+						ui.Field(locales.Passphrase(), func() {
+							ui.Column().Style(s.Gap(6)).Children(func() {
+								ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+									ui.Show(func() bool {
+										cur, ok := currentKey()
+										return ok && cur.Passphrase != ""
+									},
+										func() {
+											ui.Text(locales.KeyPassphraseSaved()).Style(s.Grow(1))
+											design.Button(func() string {
+												if p.privateUnlocked.Get() && p.showSavedPass.Get() {
+													return locales.KeyHidePassphrase()
+												}
+												return locales.KeyViewPassphrase()
+											}).Key("keyToggleSavedPass").OnClick(func() {
+												if p.privateUnlocked.Peek() && p.showSavedPass.Peek() {
+													p.showSavedPass.Set(false)
+													return
+												}
+												if cur, ok := a.keyByID(id); ok {
+													a.requestKeySecretAction(cur, keyActionRevealPass)
+												}
+											})
+											design.Button(locales.KeyCopyPassphrase()).Key("keyCopySavedPass").OnClick(func() {
+												if cur, ok := a.keyByID(id); ok {
+													a.requestKeySecretAction(cur, keyActionCopyPass)
+												}
+											})
+											design.Button(locales.Clear()).Key("keyClearPassphrase").OnClick(func() { a.clearPassphrase(id) })
+										},
+										func() {
+											ui.Text(locales.KeyPassphraseUnsaved()).Style(s.TextColor(s.Palette.TextMuted))
+										},
+									)
+								})
+								ui.Show(func() bool { return p.privateUnlocked.Get() && p.showSavedPass.Get() }, func() {
+									ui.Text(func() string {
+										if !p.privateUnlocked.Get() || !p.showSavedPass.Get() {
+											return ""
+										}
+										if cur, ok := currentKey(); ok {
+											return cur.Passphrase
+										}
+										return ""
+									}).Key("keySavedPassContent").Style(
+										s.Font(design.FontTerminal), s.FontSize(design.TextSmall),
+										s.BreakAll(true), s.Padding(6, 10), s.Radius(design.RadiusRow), s.Background(design.ColorChip),
+									).Selectable()
+								})
+							})
+						})
+					}
+					ui.Field(locales.KeyPrivateLabel(), func() {
+						ui.Column().Style(s.Gap(8)).Children(func() {
+							ui.Show(p.privateUnlocked,
+								func() {
+									ui.Column().Style(s.Gap(8)).Children(func() {
+										ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+											ui.Row().Style(s.Gap(5), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
+												ui.Icon(design.Icon("shield-check")).Style(s.FontSize(13), s.TextColor(s.Palette.Accent), s.NoShrink(true))
+												ui.Text(locales.KeyPrivateUnlockedHint()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Ellipsis("…"))
+											})
+											design.Button(locales.KeyHidePrivate()).Key("keyHidePrivate").OnClick(func() { p.clearSecretView() })
+											design.Button(locales.KeyCopyPrivate()).Key("keyCopyPrivate").OnClick(func() {
+												if cur, ok := a.keyByID(id); ok {
+													a.requestKeySecretAction(cur, keyActionCopyPrivate)
+												}
+											})
+											design.Button(locales.KeyExportPrivateBtn()).Key("keyExportPrivate").Disabled(p.exportBusy).OnClick(func() {
+												if cur, ok := a.keyByID(id); ok {
+													a.requestKeySecretAction(cur, keyActionExportPrivate)
+												}
+											})
+										})
+										ui.ScrollView().Key("keyPrivateScroll").Style(
+											s.MaxHeight(96), s.Radius(design.RadiusRow), s.Background(design.ColorChip),
+											s.BorderWidth(1), s.BorderColor(design.ColorHairline),
+										).Children(func() {
+											ui.Text(func() string {
+												if !p.privateUnlocked.Get() {
+													return ""
+												}
+												if cur, ok := currentKey(); ok {
+													return cur.PrivateKey
+												}
+												return ""
+											}).Key("keyPrivateContent").Style(
+												s.Font(design.FontTerminal), s.FontSize(design.TextSmall),
+												s.BreakAll(true), s.Padding(8, design.ScrollGutter, 8, 10),
+											).Selectable()
+										})
+									})
+								},
+								func() {
+									ui.ZStack().Key("keyPrivateZStack").Style(
+										s.Width(s.Fill), s.MinHeight(112), s.Radius(design.RadiusRow),
+										s.BorderWidth(1), s.BorderColor(design.ColorHairline), s.Overflow(s.Clip),
+									).Children(func() {
+										ui.Box().Style(s.Width(s.Fill), s.Padding(10, 12), s.Background(design.ColorChip)).Children(func() {
+											ui.Text("-----BEGIN PROTECTED PRIVATE KEY-----\n••••••••••••••••••••••••••••••••••••••••••••\n••••••••••••••••••••••••••••••••••••••••••••\n••••••••••••••••••••••••••••••••••••••••••••\n-----END PROTECTED PRIVATE KEY-----").
+												Style(s.Font(design.FontTerminal), s.FontSize(design.TextSmall), s.TextColor(design.ColorTextFaint))
+										})
+										ui.Column().Style(
+											s.Align(s.Center), s.Gap(8), s.Padding(12, 16), s.Margin(8),
+											design.CardStyle,
+										).Children(func() {
+											ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+												ui.Icon(design.Icon("shield-check")).Style(s.FontSize(14), s.TextColor(s.Palette.Accent))
+												ui.Text(locales.KeyPrivateProtected()).Style(s.FontWeight(600), s.FontSize(design.TextBody))
+											})
+											ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+												design.Button(locales.KeyRevealPrivate()).Key("keyRevealPrivate").OnClick(func() {
+													if cur, ok := a.keyByID(id); ok {
+														a.requestKeySecretAction(cur, keyActionRevealPrivate)
+													}
+												})
+												design.Button(locales.KeyCopyPrivate()).Key("keyCopyPrivate").OnClick(func() {
+													if cur, ok := a.keyByID(id); ok {
+														a.requestKeySecretAction(cur, keyActionCopyPrivate)
+													}
+												})
+												design.Button(locales.KeyExportPrivateBtn()).Key("keyExportPrivate").Disabled(p.exportBusy).OnClick(func() {
+													if cur, ok := a.keyByID(id); ok {
+														a.requestKeySecretAction(cur, keyActionExportPrivate)
+													}
+												})
+											})
+										})
+									})
+								},
+							)
+						})
+					}).Description(locales.KeyProtectedDesc(k.FormatLabel()))
+					ui.Show(func() bool {
+						_ = a.hostsSig.Get()
+						return len(a.usedBy(id)) > 0
+					}, func() {
+						ui.Field(locales.KeyUsedBy(), func() {
+							ui.Text(func() string {
+								_ = a.hostsSig.Get()
+								used := a.usedBy(id)
+								names := make([]string, len(used))
+								for i, h := range used {
+									names[i] = h.Name
+								}
+								return strings.Join(names, locales.NameSeparator())
+							})
+						})
+					})
+				})
+			})
+			ui.Show(p.verifyOpen, func() {
+				ui.Column().Key("keyVerifyBox").Style(design.RowCardStyle, s.Padding(12), s.Gap(10)).Children(func() {
+					ui.Text(locales.KeyVerifyTitle()).Style(s.FontWeight(600), s.FontSize(design.TextBody))
+					ui.Field(locales.MasterPassword(), func() {
+						passwordInput("keyVerifyPw", locales.KeyMasterPwPlaceholder(), p.verifyPassword, p.verifyShowPass, func(ti *ui.TextInputElement) {
+							ti.OnSubmit(a.submitVerifyMasterForKey)
+							ti.AutoFocus()
+						})
+					})
+					ui.Show(func() bool { return p.verifyErr.Get() != "" }, func() {
+						ui.Text(p.verifyErr).Key("keyVerifyErr").Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Danger))
+					})
+					ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
+						design.Button(locales.KeyVerifyCancel()).Key("keyVerifyCancel").Disabled(p.verifyBusy).OnClick(func() {
+							p.verifyOpen.Set(false)
+							p.verifyPassword.Set("")
+							p.verifyShowPass.Set(false)
+							p.verifyErr.Set("")
+							p.pendingSecretAction = keyActionNone
+						})
+						loadingButton("keyVerifySubmit", func() string {
+							if p.verifyBusy.Get() {
+								return locales.KeyVerifying()
+							}
+							return locales.KeyVerifyContinue()
+						}, true, p.verifyBusy, a.submitVerifyMasterForKey)
+					})
+				})
+			})
+			ui.Show(func() bool { return p.err.Get() != "" }, func() {
+				ui.Text(p.err).Style(s.TextColor(s.Palette.Danger))
+			})
+			ui.Row().Style(s.Gap(8)).Children(func() {
+				design.Button(locales.KeyDelete()).Key("keyDelete").OnClick(func() {
+					if cur, ok := a.keyByID(id); ok {
+						p.deleting.Set(&cur)
+					}
+				})
+				ui.Box().Style(s.Grow(1))
+				design.Button(locales.Back()).Key("keyBack").OnClick(func() {
+					p.clearSecretView()
+					p.page.Set(keyList)
+					p.err.Set("")
+				})
+				design.PrimaryButton(locales.Save()).Key("keySave").OnClick(a.saveKeyDetail)
+			})
+		})
+	})
+}
+
+func findDeployItem(items []keyDeployItem, hostID string) (keyDeployItem, bool) {
+	for _, it := range items {
+		if it.HostID == hostID {
+			return it, true
+		}
+	}
+	return keyDeployItem{}, false
+}
+
+func (a *app) keyDeployPage() {
+	size := ui.Current().Size()
+	p := &a.keyPanel
+	maxListH := func() float32 {
+		return max(min(size.Get().Height-310, 320), 80)
+	}
+	deployKey := ui.NewMemo(func() keys.Key {
+		_ = a.keysSig.Get()
+		k, _ := a.keyByID(p.deployKeyID.Get())
+		return k
+	})
+	allSSH := ui.NewMemoFunc(func() []hosts.Host {
+		var out []hosts.Host
+		for _, h := range a.hostsSig.Get() {
+			if h.EffectiveProtocol() == hosts.ProtocolSSH {
+				out = append(out, h)
+			}
+		}
+		return out
+	}, nil)
+	groupTabs := ui.NewMemoFunc(func() []string {
+		list := allSSH.Get()
+		var named []string
+		hasUngrouped := false
+		seen := make(map[string]struct{})
+		for _, h := range list {
+			if h.Group == "" {
+				hasUngrouped = true
+				continue
+			}
+			if _, ok := seen[h.Group]; !ok {
+				seen[h.Group] = struct{}{}
+				named = append(named, h.Group)
+			}
+		}
+		if len(named) == 0 {
+			return nil
+		}
+		tabs := make([]string, 0, len(named)+2)
+		tabs = append(tabs, deployGroupAll)
+		tabs = append(tabs, named...)
+		if hasUngrouped {
+			tabs = append(tabs, deployGroupUngrouped)
+		}
+		return tabs
+	}, slices.Equal)
+	filteredHosts := ui.NewMemoFunc(func() []hosts.Host {
+		list := allSSH.Get()
+		q := strings.ToLower(strings.TrimSpace(p.deploySearch.Get()))
+		grp := p.deployGroup.Get()
+		var out []hosts.Host
+		for _, h := range list {
+			switch grp {
+			case "", deployGroupAll:
+			case deployGroupUngrouped:
+				if h.Group != "" {
+					continue
+				}
+			default:
+				if h.Group != grp {
+					continue
+				}
+			}
+			if q != "" {
+				hay := strings.ToLower(h.Name + " " + h.User + " " + h.Address + " " + h.Group)
+				if !strings.Contains(hay, q) {
+					continue
+				}
+			}
+			out = append(out, h)
+		}
+		return out
+	}, nil)
+	selectedInAll := func() []string {
+		list := allSSH.Get()
+		var ids []string
+		for _, h := range list {
+			if p.deploySelected.Has(h.ID) {
+				ids = append(ids, h.ID)
+			}
+		}
+		return ids
+	}
+	allFilteredSelected := func() bool {
+		list := filteredHosts.Get()
+		if len(list) == 0 {
+			return false
+		}
+		for _, h := range list {
+			if !p.deploySelected.Has(h.ID) {
+				return false
+			}
+		}
+		return true
+	}
+	hasRetryable := func() bool {
+		if p.deployRunning.Get() {
+			return false
+		}
+		for _, it := range p.deployStates.Get() {
+			if it.State == deployFailed || it.State == deployCanceled {
+				return true
+			}
+		}
+		return false
+	}
+
+	ui.Column().Style(s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+			ui.Icon(design.Icon("send")).Style(s.FontSize(18), s.TextColor(s.Palette.Accent), s.NoShrink(true))
+			ui.Text(func() string {
+				if k := deployKey.Get(); k.Name != "" {
+					return locales.KeyDeployTitleWithName(k.Name)
+				}
+				return locales.KeyDeployTitle()
+			}).Style(s.FontSize(design.TextHeading), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
+			ui.Show(func() bool { return deployKey.Get().IsPostQuantum() }, func() {
+				chip(locales.KeyChipPQ(), s.Palette.Accent, design.ColorAccentSoft)
+			})
+			ui.Text(func() string { return deployKey.Get().Label() }).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+		})
+
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.SearchField(p.deploySearch).Placeholder(locales.KeyDeploySearchPlaceholder()).Key("keyDeploySearch").Disabled(p.deployRunning).Style(s.Grow(1))
+			design.Button(func() string {
+				if allFilteredSelected() {
+					return locales.KeyDeployUnselectAll()
+				}
+				return locales.KeyDeploySelectAll()
+			}).Key("keyDeployToggleAll").Disabled(func() bool {
+				return p.deployRunning.Get() || len(filteredHosts.Get()) == 0
+			}).OnClick(func() {
+				list := filteredHosts.Peek()
+				allSel := len(list) > 0
+				for _, h := range list {
+					if !p.deploySelected.PeekHas(h.ID) {
+						allSel = false
+						break
+					}
+				}
+				for _, h := range list {
+					if allSel {
+						p.deploySelected.Delete(h.ID)
+					} else {
+						p.deploySelected.Add(h.ID)
+					}
+				}
+			})
+		})
+
+		ui.Show(func() bool { return len(groupTabs.Get()) > 0 }, func() {
+			ui.ScrollView().Key("keyDeployGroupScroll").Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Height(26+design.ScrollGutter), s.PaddingBottom(design.ScrollGutter)).Children(func() {
+				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+					ui.For(groupTabs, func(g string) string { return g }, func(g string) {
+						label := g
+						switch g {
+						case deployGroupAll:
+							label = locales.KeyDeployAllGroups()
+						case deployGroupUngrouped:
+							label = locales.KeyDeployUngrouped()
+						}
+						active := func() bool { return p.deployGroup.Get() == g }
+						ui.ButtonBase().Key("keyDeployGroup:"+g).Label(label).Disabled(p.deployRunning).
+							Style(
+								s.Padding(4, 10), s.Radius(design.RadiusChip), s.NoShrink(true),
+								s.BorderWidth(1),
+								s.BorderColor(func() s.Color {
+									if active() {
+										return s.Palette.Accent
+									}
+									return design.ColorHairline
+								}),
+								s.Background(func() s.Color {
+									if active() {
+										return design.ColorAccentSoft
+									}
+									return design.ColorChip
+								}),
+							).Children(func() {
+							ui.Text(label).Style(
+								s.FontSize(design.TextSmall), s.NoWrap(true),
+								s.TextColor(func() s.Color {
+									if active() {
+										return s.Palette.Accent
+									}
+									return s.Palette.TextMuted
+								}),
+							)
+						}).OnClick(func() {
+							p.deployGroup.Set(g)
+						})
+					})
+				})
+			})
+		})
+
+		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+			ui.Text(func() string {
+				return locales.KeyDeploySelectedCount(len(selectedInAll()), len(allSSH.Get()))
+			}).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
+			ui.Show(func() bool { return len(p.deployStates.Get()) > 0 }, func() {
+				ui.Text(func() string {
+					items := p.deployStates.Get()
+					var done, added, exists, failed int
+					for _, it := range items {
+						switch it.State {
+						case deployAdded:
+							done++
+							added++
+						case deployExists:
+							done++
+							exists++
+						case deployFailed:
+							done++
+							failed++
+						case deployCanceled:
+							done++
+						}
+					}
+					return locales.KeyDeployProgressSummary(done, len(items), added, exists, failed)
+				}).Key("keyDeploySummary").Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+			})
+		})
+
+		ui.Show(func() bool { return len(p.deployStates.Get()) > 0 }, func() {
+			ui.Box().Style(s.Height(5), s.Radius(3), s.Background(design.ColorChip), s.Overflow(s.Clip)).Children(func() {
+				ui.Box().Style(
+					s.Height(s.Fill),
+					s.Width(func() s.Length {
+						items := p.deployStates.Get()
+						if len(items) == 0 {
+							return s.Percent(0)
+						}
+						done := 0
+						for _, it := range items {
+							if it.State != deployQueued && it.State != deployRunning {
+								done++
+							}
+						}
+						return s.Percent(float32(done) * 100 / float32(len(items)))
+					}),
+					s.Background(s.Palette.Accent),
+				)
+			})
+		})
+
+		ui.Show(func() bool { return len(filteredHosts.Get()) == 0 }, func() {
+			ui.Row().Style(design.RowCardStyle, s.Padding(16), s.Justify(s.Center)).Children(func() {
+				ui.Text(func() string {
+					if len(allSSH.Get()) == 0 {
+						return locales.KeyDeployNoHosts()
+					}
+					return locales.KeyDeployNoMatches()
+				}).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+			})
+		}, func() {
+			panelScroll().Key("keyDeployScroll").Style(s.MaxHeight(maxListH)).Children(func() {
+				ui.Column().Style(s.Gap(4)).Children(func() {
+					ui.For(filteredHosts, func(h hosts.Host) string { return h.ID }, func(h hosts.Host) {
+						selected := func() bool { return p.deploySelected.Has(h.ID) }
+						itemState := func() keyDeployState {
+							if it, ok := findDeployItem(p.deployStates.Get(), h.ID); ok {
+								return it.State
+							}
+							return -1
+						}
+						ui.ButtonBase().Key("keyDeployHost:"+h.ID).Label(locales.KeyDeploySelectHostLabel(h.Name)).Disabled(p.deployRunning).
+							Style(
+								s.Padding(8, 10), s.Radius(design.RadiusRow), s.BorderWidth(1),
+								s.BorderColor(func() s.Color {
+									if selected() {
+										return s.Palette.Accent
+									}
+									return design.ColorHairline
+								}),
+								s.Background(func() s.Color {
+									if selected() {
+										return design.ColorAccentSoft
+									}
+									return design.ColorHover
+								}),
+							).Children(func() {
+							ui.Row().Style(s.Gap(10), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+								ui.Box().Style(
+									s.Size(16), s.Radius(4), s.BorderWidth(1), s.NoShrink(true),
+									s.Align(s.Center), s.Justify(s.Center),
+									s.BorderColor(func() s.Color {
+										if selected() {
+											return s.Palette.Accent
+										}
+										return design.ColorCardBorder
+									}),
+									s.Background(func() s.Color {
+										if selected() {
+											return s.Palette.Accent
+										}
+										return design.ColorChip
+									}),
+								).Children(func() {
+									ui.Show(selected, func() {
+										ui.Icon(design.Icon("check")).Style(s.FontSize(11), s.TextColor(s.Palette.AccentText))
+									})
+								})
+								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+									ui.Text(h.Name).Style(s.FontWeight(500), s.SingleLine(true), s.Ellipsis("…"))
+									subtitle := h.Target()
+									if h.Group != "" {
+										subtitle += " · " + h.Group
+									}
+									ui.Text(subtitle).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Ellipsis("…"))
+									ui.Show(func() bool {
+										it, ok := findDeployItem(p.deployStates.Get(), h.ID)
+										return ok && it.Err != ""
+									}, func() {
+										ui.Text(func() string {
+											if it, ok := findDeployItem(p.deployStates.Get(), h.ID); ok {
+												return it.Err
+											}
+											return ""
+										}).Key("keyDeployErr:"+h.ID).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Danger))
+									})
+								})
+								ui.DynamicOn(itemState, func(st keyDeployState) {
+									switch st {
+									case deployQueued:
+										chip(locales.KeyDeployStatusQueued(), s.Palette.TextMuted, design.ColorChip)
+									case deployRunning:
+										ui.Row().Style(s.Align(s.Center), s.Gap(5), s.Padding(2, 8), s.Radius(design.RadiusChip), s.Background(design.ColorAccentSoft), s.NoShrink(true)).Children(func() {
+											loading.Arc(loading.Options{Size: 11, Color: s.Palette.Accent})
+											ui.Text(locales.KeyDeployStatusRunning()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Accent), s.NoWrap(true))
+										})
+									case deployAdded:
+										chip(locales.KeyDeployStatusDone(), design.ColorLive, design.ColorChip)
+									case deployExists:
+										chip(locales.KeyDeployStatusExists(), s.Palette.Accent, design.ColorAccentSoft)
+									case deployFailed:
+										chip(locales.KeyDeployStatusFailed(), design.ColorDanger, design.ColorDangerSoft)
+									case deployCanceled:
+										chip(locales.KeyDeployStatusCanceled(), s.Palette.TextMuted, design.ColorChip)
+									}
+								})
+							})
+						}).OnClick(func() {
+							p.deploySelected.Toggle(h.ID)
+						})
+					})
+				})
+			})
+		})
+
+		ui.Checkbox(p.deployBindHost, locales.KeyDeployBindHostLabel()).Key("keyDeployBindHost").Disabled(p.deployRunning)
+
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			design.Button(locales.Back()).Key("keyDeployBack").Disabled(p.deployRunning).OnClick(func() {
+				ret := p.deployReturnPage
+				keyID := p.deployKeyID.Peek()
+				p.resetDeploy()
+				if ret == keyDetail && keyID != "" {
+					a.showKey(keyID)
+					return
+				}
+				p.page.Set(keyList)
+			})
+			ui.Box().Style(s.Grow(1))
+			ui.Show(p.deployRunning, func() {
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					design.Button(locales.KeyDeployCancelBtn()).Key("keyDeployCancel").OnClick(a.cancelBatchDeploy)
+					loadingButton("keyDeployWorking", locales.KeyDeployStatusRunning, true, p.deployRunning, nil)
+				})
+			}, func() {
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					ui.Show(hasRetryable, func() {
+						design.Button(locales.KeyDeployRetryFailed()).Key("keyDeployRetry").OnClick(a.retryFailedDeploy)
+					})
+					ui.Show(func() bool { return len(allSSH.Get()) > 1 }, func() {
+						design.Button(locales.KeyDeployAll()).Key("keyDeployAll").OnClick(func() {
+							list := allSSH.Peek()
+							ids := make([]string, 0, len(list))
+							for _, h := range list {
+								p.deploySelected.Add(h.ID)
+								ids = append(ids, h.ID)
+							}
+							a.startBatchDeployKey(p.deployKeyID.Peek(), ids, false)
+						})
+					})
+					design.PrimaryButton(func() string {
+						n := len(selectedInAll())
+						if n == 0 {
+							return locales.KeyDeployPickHostFirst()
+						}
+						return locales.KeyDeployCountBtn(n)
+					}).Key("keyDeployStart").Disabled(func() bool {
+						return len(selectedInAll()) == 0
+					}).OnClick(func() {
+						list := allSSH.Peek()
+						ids := make([]string, 0, len(list))
+						for _, h := range list {
+							if p.deploySelected.PeekHas(h.ID) {
+								ids = append(ids, h.ID)
+							}
+						}
+						a.startBatchDeployKey(p.deployKeyID.Peek(), ids, false)
+					})
+				})
+			})
+		})
+	})
+}
+
+func (a *app) keyDeleteDialog() {
+	confirmDeleteDialog(a.keyPanel.deleting,
+		func(k keys.Key) string { return locales.KeyDeleteTitle(k.Name) },
+		func(k keys.Key) string {
+			msg := locales.KeyDeleteBody()
+			if used := a.usedBy(k.ID); len(used) > 0 {
+				names := make([]string, len(used))
+				for i, h := range used {
+					names[i] = h.Name
+				}
+				msg += locales.KeyDeleteInUse(strings.Join(names, locales.NameSeparator()))
+			}
+			if ids := a.identitiesUsingKey(k.ID); len(ids) > 0 {
+				names := make([]string, len(ids))
+				for i, ident := range ids {
+					names[i] = ident.Name
+				}
+				msg += locales.KeyDeleteIdentitiesInUse(strings.Join(names, locales.NameSeparator()))
+			}
+			return msg
+		},
+		locales.Delete(), locales.Cancel(),
+		a.deleteKey,
+	)
+}
