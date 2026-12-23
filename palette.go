@@ -278,7 +278,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 	if t := a.current(); t != nil {
 		action("terminal", locales.PaletteDuplicateTab(), func() { a.duplicateTab(t) })
 		actionWithShortcut("search", locales.PaletteFindInTerminal(), shortcutText("F"), func() { a.openSearch(t) })
-		if t.local || t.client != nil {
+		if (t.local || (t.client != nil && !t.reconnecting)) && !t.splitting {
 			actionWithShortcut("columns-2", locales.PaletteSplitRight(), shortcutText("D"), func() { a.split(t, false) })
 			actionWithShortcut("rows-2", locales.ViewSplitDown(), shortcutText("⌥D"), func() { a.split(t, true) })
 		}

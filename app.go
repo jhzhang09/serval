@@ -2344,6 +2344,9 @@ func (a *app) watchLatency(ctx context.Context, t *tab, client *sshconn.Client, 
 
 // each 遍历所有叶子窗格。
 func (p *pane) each(fn func(*pane)) {
+	if p == nil {
+		return
+	}
 	if p.term != nil {
 		fn(p)
 		return
@@ -2398,6 +2401,13 @@ func (a *app) split(t *tab, vertical bool) {
 	if t == nil || (!t.local && (t.client == nil || t.reconnecting)) || t.splitting {
 		return
 	}
+	target := t.focus
+	if target == nil {
+		target = firstLeaf(t.root)
+	}
+	if target == nil {
+		return
+	}
 	t.initSignals()
 	client := t.client
 	isLocal := t.local
@@ -2419,7 +2429,21 @@ func (a *app) split(t *tab, vertical bool) {
 				a.notice.Set(locales.AppSplitPaneFailed(friendlySSHConnectReason(err)))
 				return
 			}
-			if !slices.Contains(a.tabs, t) || (!isLocal && t.client != client) {
+			if !slices.Contains(a.tabs, t) || (!isLocal && (t.client != client || t.reconnecting)) {
+				if shell != nil {
+					go shell.Close()
+				}
+				return
+			}
+			// 异步打开 shell 期间原目标窗格可能已被关闭，按发起目标 → 当前焦点 → 首叶子的顺序回退。
+			dst := target
+			if dst == nil || !t.root.contains(dst) {
+				dst = t.focus
+			}
+			if dst == nil || !t.root.contains(dst) {
+				dst = firstLeaf(t.root)
+			}
+			if dst == nil {
 				if shell != nil {
 					go shell.Close()
 				}
@@ -2434,13 +2458,18 @@ func (a *app) split(t *tab, vertical bool) {
 				return
 			}
 			// 叶子节点的指针必须保持不变：它的退出回调捕获了这个指针。
+			prevFocus := t.focus
 			a.nextID++
-			target := t.focus
-			sp := &pane{id: a.nextID, first: target, second: leaf, vertical: vertical}
+			sp := &pane{id: a.nextID, first: dst, second: leaf, vertical: vertical}
 			sp.initSignals()
 			sp.percent.Set(50)
 			t.setFocus(leaf)
-			t.replace(target, sp)
+			if !t.replace(dst, sp) {
+				t.setFocus(prevFocus)
+				term := leaf.term
+				go term.Close()
+				return
+			}
 			// 新窗格还没加入广播。焦点已经移走，不能再把原来那个窗格的写入镜像出去。
 			a.syncBroadcastSource()
 			a.saveSessionLayout()
@@ -2448,30 +2477,37 @@ func (a *app) split(t *tab, vertical bool) {
 	}()
 }
 
-// replace 把树里的 old 换成 replacement。
-func (t *tab) replace(old, replacement *pane) {
+// replace 把树里的 old 换成 replacement，返回是否找到并完成替换。
+func (t *tab) replace(old, replacement *pane) bool {
+	if old == nil || t.root == nil {
+		return false
+	}
 	if t.root == old {
 		t.root = replacement
 		t.emitTree()
-		return
+		return true
 	}
-	var walk func(*pane)
-	walk = func(p *pane) {
-		if p.term != nil {
-			return
+	var walk func(*pane) bool
+	walk = func(p *pane) bool {
+		if p == nil || p.term != nil {
+			return false
 		}
 		switch old {
 		case p.first:
 			p.first = replacement
+			return true
 		case p.second:
 			p.second = replacement
+			return true
 		default:
-			walk(p.first)
-			walk(p.second)
+			return walk(p.first) || walk(p.second)
 		}
 	}
-	walk(t.root)
+	if !walk(t.root) {
+		return false
+	}
 	t.emitTree()
+	return true
 }
 
 // closeFocused 关闭当前窗格；最后一个窗格关闭时关闭整个标签。

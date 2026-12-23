@@ -538,4 +538,4 @@
 
 做任务时发现、但不属于当前任务的问题，记在这里（写明发现时间、现象、相关文件）。
 
-- 一次真实窗口测试中“向右拆分”出现了 4 个窗格，未能复现；已加防护（同一标签同时只处理一个拆分请求），根因未确认。
+- 一次真实窗口测试中“向右拆分”出现了 4 个窗格，未能复现；已在 `app.go` 加固异步目标捕获、重连态/连接变更中止、`replace` 空指针与失败回滚，并在 `view.go`、`palette.go`、`hostactions.go` 全部入口补齐 `!reconnecting && !splitting` 防护，补充 `TestSplitShortcutSingleTriggerWithTerminalFocused` 与 `TestSplitPreservesTargetAndAbortsOnReconnect` 回归测试（持续观察是否再现）。

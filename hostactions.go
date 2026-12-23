@@ -737,7 +737,9 @@ func (a *app) openSplit(h hosts.Host, vertical bool) {
 	for i, t := range a.tabs {
 		if !t.local && t.host.ID == h.ID && t.client != nil {
 			a.setActiveTab(i)
-			a.split(t, vertical)
+			if !t.reconnecting && !t.splitting {
+				a.split(t, vertical)
+			}
 			return
 		}
 	}

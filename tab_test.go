@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"testing"
+	"time"
 
 	"serval/core/hosts"
 	"serval/locales"
@@ -330,4 +331,96 @@ func TestWindowsTitleBarCaptionButtonsDoNotOverlapTabActions(t *testing.T) {
 	if cmdBox.H > 24 || cmdBox.X+cmdBox.W > addBox.X {
 		t.Fatalf("侧栏搜索栏快捷键按钮异常换行或溢出到新建按钮: cmd=%+v add=%+v", cmdBox, addBox)
 	}
+}
+
+func assertPaneTreeInvariants(t *testing.T, root *pane) {
+	t.Helper()
+	leaves := root.leafList()
+	splits := root.splitList()
+	if root.leaves() != len(leaves) {
+		t.Fatalf("叶子计数不一致: leaves()=%d leafList()=%d", root.leaves(), len(leaves))
+	}
+	if len(splits) != len(leaves)-1 {
+		t.Fatalf("内部拆分节点数应为叶子数-1: splits=%d leaves=%d", len(splits), len(leaves))
+	}
+}
+
+// 回归：终端聚焦与非终端聚焦下按拆分快捷键均只能触发一次，不能因 OnKey 与 ui.Shortcut 叠发生成多余窗格。
+func TestSplitShortcutSingleTriggerWithTerminalFocused(t *testing.T) {
+	h := newHarness(t)
+	tb := h.connectDev()
+	tb.focus.termEl.Focus()
+	h.tt.Frame()
+
+	h.tt.Key(chromeShortcut(), ui.KeyD)
+	h.pump("终端聚焦时首次拆分", func() bool { return !tb.splitting && tb.root.leaves() >= 2 })
+	settle := time.Now().Add(300 * time.Millisecond)
+	h.pump("等待稳定", func() bool { return time.Now().After(settle) })
+	if n := tb.root.leaves(); n != 2 {
+		t.Fatalf("终端聚焦按一次拆分键得到 %d 个窗格，期望 2", n)
+	}
+	assertPaneTreeInvariants(t, tb.root)
+
+	// 焦点切到侧栏过滤框（非终端）再按一次拆分键。
+	if err := h.tt.Click("过滤主机"); err != nil {
+		t.Fatalf("点击侧栏过滤框失败: %v", err)
+	}
+	h.tt.Frame()
+	h.tt.Key(chromeShortcut(), ui.KeyD)
+	h.pump("非终端聚焦时第二次拆分", func() bool { return !tb.splitting && tb.root.leaves() >= 3 })
+	settle = time.Now().Add(300 * time.Millisecond)
+	h.pump("等待二次稳定", func() bool { return time.Now().After(settle) })
+	if n := tb.root.leaves(); n != 3 {
+		t.Fatalf("非终端聚焦按一次拆分键得到 %d 个窗格，期望 3", n)
+	}
+	assertPaneTreeInvariants(t, tb.root)
+}
+
+// 回归：异步打开新 shell 期间切换焦点仍拆分发起时的目标窗格；若期间进入重连态则安全中止且不残留 splitting。
+func TestSplitPreservesTargetAndAbortsOnReconnect(t *testing.T) {
+	h := newHarness(t)
+	tb := h.connectDev()
+	first := tb.focus
+	h.a.split(tb, false)
+	h.pump("先拆成两个窗格", func() bool { return !tb.splitting && tb.root.leaves() == 2 })
+	second := tb.focus
+	if second == first {
+		t.Fatal("第一次拆分后焦点应移动到新窗格")
+	}
+	assertPaneTreeInvariants(t, tb.root)
+
+	// 场景 1：焦点在 first 时发起拆分，在后台 post 回调执行前把焦点切到 second；新窗格仍应挂在 first 旁。
+	tb.setFocus(first)
+	h.tt.Frame()
+	h.a.split(tb, true)
+	tb.setFocus(second)
+	h.pump("等待异步拆分完成", func() bool { return !tb.splitting })
+	if tb.root.leaves() != 3 {
+		t.Fatalf("拆分后状态异常: splitting=%v leaves=%d", tb.splitting, tb.root.leaves())
+	}
+	assertPaneTreeInvariants(t, tb.root)
+	// 验证发起目标 first 与新叶子在同一个 vertical 拆分节点下。
+	foundPair := false
+	for _, sp := range tb.root.splitList() {
+		if sp.vertical && sp.first == first && sp.second == tb.focus {
+			foundPair = true
+			break
+		}
+	}
+	if !foundPair {
+		t.Fatal("异步拆分回调期间切换焦点后，新窗格未挂在发起时的目标窗格旁")
+	}
+
+	// 场景 2：异步打开 shell 期间进入重连态，回调必须中止并清理 splitting。
+	h.a.split(tb, false)
+	tb.reconnecting = true
+	tb.reconnectingSig.Set(true)
+	h.pump("等待重连态拆分回调中止", func() bool { return !tb.splitting })
+	tb.reconnecting = false
+	tb.reconnectingSig.Set(false)
+	h.tt.Frame()
+	if tb.splitting || tb.root.leaves() != 3 {
+		t.Fatalf("重连态下拆分未中止或残留标志: splitting=%v leaves=%d", tb.splitting, tb.root.leaves())
+	}
+	assertPaneTreeInvariants(t, tb.root)
 }

@@ -269,7 +269,7 @@ func (a *app) shortcuts() {
 			})
 			ui.Show(func() bool {
 				t := a.activeTabMemo.Get()
-				return t != nil && (t.local || t.client != nil)
+				return t != nil && (t.local || (t.client != nil && !t.reconnectingSig.Get())) && !t.splittingSig.Get()
 			}, func() {
 				ui.Shortcut(mods, ui.KeyD, func() {
 					if t := a.current(); t != nil {
@@ -367,10 +367,10 @@ func (a *app) handleChromeShortcut(mods ui.Modifiers, key ui.Key) bool {
 	case mods == (baseMods|ui.Alt) && key == ui.KeyRight && t.root.leaves() > 1:
 		a.focusPaneStep(t, 1)
 		return true
-	case mods == baseMods && key == ui.KeyD && (t.local || t.client != nil):
+	case mods == baseMods && key == ui.KeyD && (t.local || (t.client != nil && !t.reconnecting)) && !t.splitting:
 		a.split(t, false)
 		return true
-	case mods == (baseMods|ui.Alt) && key == ui.KeyD && (t.local || t.client != nil):
+	case mods == (baseMods|ui.Alt) && key == ui.KeyD && (t.local || (t.client != nil && !t.reconnecting)) && !t.splitting:
 		a.split(t, true)
 		return true
 	}
@@ -2617,7 +2617,7 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 					a.togglePaneBroadcast(t, p)
 				})
 				m.Separator()
-				canSplit := t.local || t.client != nil
+				canSplit := (t.local || (t.client != nil && !t.reconnectingSig.Peek())) && !t.splittingSig.Peek()
 				m.Item(locales.ViewSplitRight()).Disabled(!canSplit).OnClick(func() {
 					t.setFocus(p)
 					a.split(t, false)
