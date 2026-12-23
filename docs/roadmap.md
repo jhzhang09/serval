@@ -416,11 +416,19 @@
 
 ## M 移动端
 
-### M1 核心库的 gomobile 可行性（M）
+### M1 移动端可行性验证与启动前置条件（M，等待 MyGo 移动端就绪）
 
-- **范围**：用 gomobile 把 `core/vault`、`core/keys`、`core/hosts`、`core/sshconn` 编成 iOS 和安卓库；写一个最小示例：读取保险库、解锁、列出主机。确认 Argon2id 在中低端手机上的耗时（必要时为移动端调整 `kdf` 参数，参数写在文件里，桌面端兼容）。
-- **验收**：两个平台的示例能解锁桌面端生成的保险库；耗时数据写进 docs。
-- **依赖**：S1（需要同步才能拿到保险库）。
+- **当前决策（2026-12-23）**：优先走 **MyGo 一体化原生移动端**（`ui/mobile` + `plugins/terminal` + `Options.Conn`），单仓按 build tags 复用 `core/`（12 个子包已验证 `GOOS=android/ios CGO_ENABLED=0` 全部可编译）、`design/`、`locales/` 与共享状态逻辑；暂不抢跑重度移动端 UI 开发，等待 MyGo 补齐关键底座后再启动（若真机 PoC 体验不达标，再回退至 `core/` 外包外观层 + `gomobile`/C-ABI + 原生 SwiftUI/Compose 路线）。
+- **开工前置条件（全部满足后启动 M1 PoC）**：
+  1. MyGo 正式发布包含 **Android / iOS 预编译 `libghostty-vt`** 的版本（`plugins/terminal/mygo-plugin.json` 含 `android-arm64`、`ios-arm64`、`ios-simulator-arm64`，`mygo build -platform android/ios` 开箱可用，无需本地 Zig 维护自编译产物）；
+  2. MyGo 达到 `v1.0.0` 正式版或移动端终端的触摸滚动、长按选字复制与软键盘 IME 输入已明确稳定；
+  3. 明确首期发布节奏（优先 Android 免费 APK 验证，还是同步采购 Apple Developer 账号以推进 iOS TestFlight / App Store）。
+- **PoC 验证范围（启动后 1 周内）**：
+  - 拆分启动与路径接线（移动端改用 `mygo.App.Path(mygo.PathUserData)`，不依赖 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`），验证解锁桌面端导出的 `vault.json` 与 WebDAV/S3 同步；
+  - 实测 Argon2id（`t=3, m=64 MiB, p=4`）在中低端手机上的派生耗时与内存峰值，并将数据记录进 docs（必要时评估移动端 KDF 参数策略，保持与桌面端兼容）；
+  - 真机验证 `sshconn.Dial` 接入 `terminal.Options{Conn: shell}` 的渲染、触摸滚动、选字复制、生物识别（`SecretPresenceUser`）解锁，以及顶部自定义快捷键盘栏（`Esc`/`Tab`/`Ctrl`/方向键走 `term.Send`）点击时**不收起系统软键盘**。
+- **验收**：Android / iOS 真机（或模拟器）PoC 能通过 WebDAV/S3 拉取并解锁桌面端保险库、稳定进行 SSH 交互，并输出真机 Argon2id 耗时与终端交互实测结论；基于结论决定正式立项 Android MVP（先做解锁/同步/主机列表/SSH 终端/Android 前台服务保活，再迭代单栏 SFTP、端口转发与精简 AI Agent）。
+- **依赖**：S1（已完成）；MyGo 移动端 `libghostty-vt` 预编译包与终端触控/IME 稳定。
 
 ---
 
