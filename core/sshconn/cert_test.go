@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"errors"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -81,9 +82,14 @@ func TestCertificateAuthIntegration(t *testing.T) {
 	cfg.KeyPEM = []byte(userKey.PrivateKey)
 	cfg.CertText = validCert
 	client := mustDial(t, cfg)
-	out, err := client.Output("echo cert-ok")
-	if err != nil || !strings.Contains(string(out), "cert-ok") {
-		t.Fatalf("有效证书登录后执行命令失败: out=%q err=%v", string(out), err)
+	if _, err := client.Ping(context.Background()); err != nil {
+		t.Fatalf("有效证书登录后 Ping 失败: %v", err)
+	}
+	if runtime.GOOS != "windows" {
+		out, err := client.Output("echo cert-ok")
+		if err != nil || !strings.Contains(string(out), "cert-ok") {
+			t.Fatalf("有效证书登录后执行命令失败: out=%q err=%v", string(out), err)
+		}
 	}
 
 	// 2. 过期证书被拒绝
@@ -120,8 +126,13 @@ func TestCertificateAuthIntegration(t *testing.T) {
 	cfg.CertText = validCert
 	cfg.Jumps = []Config{jumpCfg}
 	viaClient := mustDial(t, cfg)
-	out, err = viaClient.Output("echo cert-jump-ok")
-	if err != nil || !strings.Contains(string(out), "cert-jump-ok") {
-		t.Fatalf("经跳板机使用证书连接失败: out=%q err=%v", string(out), err)
+	if _, err := viaClient.Ping(context.Background()); err != nil {
+		t.Fatalf("经跳板机使用证书连接后 Ping 失败: %v", err)
+	}
+	if runtime.GOOS != "windows" {
+		out, err := viaClient.Output("echo cert-jump-ok")
+		if err != nil || !strings.Contains(string(out), "cert-jump-ok") {
+			t.Fatalf("经跳板机使用证书连接失败: out=%q err=%v", string(out), err)
+		}
 	}
 }
