@@ -12885,3 +12885,4503 @@ func BroadcastPaneAction(verb string, host string, ordinal int) string {
 func (msgs Messages) BroadcastPaneAction(verb string, host string, ordinal int) string {
 	return Catalog.Format(msgs.locale, "broadcastPaneAction", map[string]any{"verb": verb, "host": host, "ordinal": ordinal})
 }
+
+// SyncDirInvalid says "请选择一个存在的文件夹"
+// in the language the app shows.
+func SyncDirInvalid() string {
+	return Catalog.Say("syncDirInvalid", nil)
+}
+
+// SyncDirInvalid says "请选择一个存在的文件夹"
+// in the language of msgs.
+func (msgs Messages) SyncDirInvalid() string {
+	return Catalog.Format(msgs.locale, "syncDirInvalid", nil)
+}
+
+// SyncDirUnsupported says "这台设备不能选择文件夹。"
+// in the language the app shows.
+func SyncDirUnsupported() string {
+	return Catalog.Say("syncDirUnsupported", nil)
+}
+
+// SyncDirUnsupported says "这台设备不能选择文件夹。"
+// in the language of msgs.
+func (msgs Messages) SyncDirUnsupported() string {
+	return Catalog.Format(msgs.locale, "syncDirUnsupported", nil)
+}
+
+// SyncDirOpenFailed says "没能打开文件夹选择框，请再试一次。"
+// in the language the app shows.
+func SyncDirOpenFailed() string {
+	return Catalog.Say("syncDirOpenFailed", nil)
+}
+
+// SyncDirOpenFailed says "没能打开文件夹选择框，请再试一次。"
+// in the language of msgs.
+func (msgs Messages) SyncDirOpenFailed() string {
+	return Catalog.Format(msgs.locale, "syncDirOpenFailed", nil)
+}
+
+// SyncDirEnabled says "已使用同步文件夹"
+// in the language the app shows.
+func SyncDirEnabled() string {
+	return Catalog.Say("syncDirEnabled", nil)
+}
+
+// SyncDirEnabled says "已使用同步文件夹"
+// in the language of msgs.
+func (msgs Messages) SyncDirEnabled() string {
+	return Catalog.Format(msgs.locale, "syncDirEnabled", nil)
+}
+
+// SyncDirDiffVaultNoOverwrite says "同步文件夹里是另一个保险库，没有覆盖它。"
+// in the language the app shows.
+func SyncDirDiffVaultNoOverwrite() string {
+	return Catalog.Say("syncDirDiffVaultNoOverwrite", nil)
+}
+
+// SyncDirDiffVaultNoOverwrite says "同步文件夹里是另一个保险库，没有覆盖它。"
+// in the language of msgs.
+func (msgs Messages) SyncDirDiffVaultNoOverwrite() string {
+	return Catalog.Format(msgs.locale, "syncDirDiffVaultNoOverwrite", nil)
+}
+
+// SyncDirReadVaultFailed says "没能读取同步文件夹里的保险库。"
+// in the language the app shows.
+func SyncDirReadVaultFailed() string {
+	return Catalog.Say("syncDirReadVaultFailed", nil)
+}
+
+// SyncDirReadVaultFailed says "没能读取同步文件夹里的保险库。"
+// in the language of msgs.
+func (msgs Messages) SyncDirReadVaultFailed() string {
+	return Catalog.Format(msgs.locale, "syncDirReadVaultFailed", nil)
+}
+
+// SyncDirWriteVaultFailed says "没能把保险库写进同步文件夹。"
+// in the language the app shows.
+func SyncDirWriteVaultFailed() string {
+	return Catalog.Say("syncDirWriteVaultFailed", nil)
+}
+
+// SyncDirWriteVaultFailed says "没能把保险库写进同步文件夹。"
+// in the language of msgs.
+func (msgs Messages) SyncDirWriteVaultFailed() string {
+	return Catalog.Format(msgs.locale, "syncDirWriteVaultFailed", nil)
+}
+
+// SyncDirReadFailed says "没能读取同步文件夹。"
+// in the language the app shows.
+func SyncDirReadFailed() string {
+	return Catalog.Say("syncDirReadFailed", nil)
+}
+
+// SyncDirReadFailed says "没能读取同步文件夹。"
+// in the language of msgs.
+func (msgs Messages) SyncDirReadFailed() string {
+	return Catalog.Format(msgs.locale, "syncDirReadFailed", nil)
+}
+
+// SyncDirDiffVaultNoMerge says "同步文件夹里是另一个保险库，没有合并。"
+// in the language the app shows.
+func SyncDirDiffVaultNoMerge() string {
+	return Catalog.Say("syncDirDiffVaultNoMerge", nil)
+}
+
+// SyncDirDiffVaultNoMerge says "同步文件夹里是另一个保险库，没有合并。"
+// in the language of msgs.
+func (msgs Messages) SyncDirDiffVaultNoMerge() string {
+	return Catalog.Format(msgs.locale, "syncDirDiffVaultNoMerge", nil)
+}
+
+// SyncDirMergeFailed says "没能合并同步文件夹里的保险库，本机的修改还在。"
+// in the language the app shows.
+func SyncDirMergeFailed() string {
+	return Catalog.Say("syncDirMergeFailed", nil)
+}
+
+// SyncDirMergeFailed says "没能合并同步文件夹里的保险库，本机的修改还在。"
+// in the language of msgs.
+func (msgs Messages) SyncDirMergeFailed() string {
+	return Catalog.Format(msgs.locale, "syncDirMergeFailed", nil)
+}
+
+// SyncDirEtc says "等"
+// in the language the app shows.
+func SyncDirEtc() string {
+	return Catalog.Say("syncDirEtc", nil)
+}
+
+// SyncDirEtc says "等"
+// in the language of msgs.
+func (msgs Messages) SyncDirEtc() string {
+	return Catalog.Format(msgs.locale, "syncDirEtc", nil)
+}
+
+// SyncDirConflictBody says "同步软件留下了冲突副本。确认后会把它们合并进保险库，再删除这些文件。\n"
+// in the language the app shows.
+func SyncDirConflictBody() string {
+	return Catalog.Say("syncDirConflictBody", nil)
+}
+
+// SyncDirConflictBody says "同步软件留下了冲突副本。确认后会把它们合并进保险库，再删除这些文件。\n"
+// in the language of msgs.
+func (msgs Messages) SyncDirConflictBody() string {
+	return Catalog.Format(msgs.locale, "syncDirConflictBody", nil)
+}
+
+// SyncDirConflictTitle says "发现冲突副本"
+// in the language the app shows.
+func SyncDirConflictTitle() string {
+	return Catalog.Say("syncDirConflictTitle", nil)
+}
+
+// SyncDirConflictTitle says "发现冲突副本"
+// in the language of msgs.
+func (msgs Messages) SyncDirConflictTitle() string {
+	return Catalog.Format(msgs.locale, "syncDirConflictTitle", nil)
+}
+
+// SyncDirMergeAndDelete says "合并并删除"
+// in the language the app shows.
+func SyncDirMergeAndDelete() string {
+	return Catalog.Say("syncDirMergeAndDelete", nil)
+}
+
+// SyncDirMergeAndDelete says "合并并删除"
+// in the language of msgs.
+func (msgs Messages) SyncDirMergeAndDelete() string {
+	return Catalog.Format(msgs.locale, "syncDirMergeAndDelete", nil)
+}
+
+// SyncDirConflictChanged says "有一份冲突副本刚被同步软件更新，没有合并，稍后会再问一次。"
+// in the language the app shows.
+func SyncDirConflictChanged() string {
+	return Catalog.Say("syncDirConflictChanged", nil)
+}
+
+// SyncDirConflictChanged says "有一份冲突副本刚被同步软件更新，没有合并，稍后会再问一次。"
+// in the language of msgs.
+func (msgs Messages) SyncDirConflictChanged() string {
+	return Catalog.Format(msgs.locale, "syncDirConflictChanged", nil)
+}
+
+// SyncDirConflictMergeFailed says "有一份冲突副本没能合并，文件还留在文件夹里。"
+// in the language the app shows.
+func SyncDirConflictMergeFailed() string {
+	return Catalog.Say("syncDirConflictMergeFailed", nil)
+}
+
+// SyncDirConflictMergeFailed says "有一份冲突副本没能合并，文件还留在文件夹里。"
+// in the language of msgs.
+func (msgs Messages) SyncDirConflictMergeFailed() string {
+	return Catalog.Format(msgs.locale, "syncDirConflictMergeFailed", nil)
+}
+
+// SyncDirConflictDeleteFailed says "冲突副本已经合并，但没能删掉文件。"
+// in the language the app shows.
+func SyncDirConflictDeleteFailed() string {
+	return Catalog.Say("syncDirConflictDeleteFailed", nil)
+}
+
+// SyncDirConflictDeleteFailed says "冲突副本已经合并，但没能删掉文件。"
+// in the language of msgs.
+func (msgs Messages) SyncDirConflictDeleteFailed() string {
+	return Catalog.Format(msgs.locale, "syncDirConflictDeleteFailed", nil)
+}
+
+// SyncDirFileTooLarge says "文件过大"
+// in the language the app shows.
+func SyncDirFileTooLarge() string {
+	return Catalog.Say("syncDirFileTooLarge", nil)
+}
+
+// SyncDirFileTooLarge says "文件过大"
+// in the language of msgs.
+func (msgs Messages) SyncDirFileTooLarge() string {
+	return Catalog.Format(msgs.locale, "syncDirFileTooLarge", nil)
+}
+
+// ProbeSerialMissing says "串口设备当前未检测到"
+// in the language the app shows.
+func ProbeSerialMissing() string {
+	return Catalog.Say("probeSerialMissing", nil)
+}
+
+// ProbeSerialMissing says "串口设备当前未检测到"
+// in the language of msgs.
+func (msgs Messages) ProbeSerialMissing() string {
+	return Catalog.Format(msgs.locale, "probeSerialMissing", nil)
+}
+
+// ProbeSerialReady says "{host} 串口设备可用"
+// in the language the app shows.
+func ProbeSerialReady(host string) string {
+	return Catalog.Say("probeSerialReady", map[string]any{"host": host})
+}
+
+// ProbeSerialReady says "{host} 串口设备可用"
+// in the language of msgs.
+func (msgs Messages) ProbeSerialReady(host string) string {
+	return Catalog.Format(msgs.locale, "probeSerialReady", map[string]any{"host": host})
+}
+
+// ProbeSerialNotReady says "{host} 串口未就绪"
+// in the language the app shows.
+func ProbeSerialNotReady(host string) string {
+	return Catalog.Say("probeSerialNotReady", map[string]any{"host": host})
+}
+
+// ProbeSerialNotReady says "{host} 串口未就绪"
+// in the language of msgs.
+func (msgs Messages) ProbeSerialNotReady(host string) string {
+	return Catalog.Format(msgs.locale, "probeSerialNotReady", map[string]any{"host": host})
+}
+
+// ProbeSerialNotFoundDesc says "未在系统中检测到 {path}"
+// in the language the app shows.
+func ProbeSerialNotFoundDesc(path string) string {
+	return Catalog.Say("probeSerialNotFoundDesc", map[string]any{"path": path})
+}
+
+// ProbeSerialNotFoundDesc says "未在系统中检测到 {path}"
+// in the language of msgs.
+func (msgs Messages) ProbeSerialNotFoundDesc(path string) string {
+	return Catalog.Format(msgs.locale, "probeSerialNotFoundDesc", map[string]any{"path": path})
+}
+
+// ProbeCannotCheck says "无法检测 {host}"
+// in the language the app shows.
+func ProbeCannotCheck(host string) string {
+	return Catalog.Say("probeCannotCheck", map[string]any{"host": host})
+}
+
+// ProbeCannotCheck says "无法检测 {host}"
+// in the language of msgs.
+func (msgs Messages) ProbeCannotCheck(host string) string {
+	return Catalog.Format(msgs.locale, "probeCannotCheck", map[string]any{"host": host})
+}
+
+// ProbeIncompleteConfig says "主机地址或代理配置不完整。"
+// in the language the app shows.
+func ProbeIncompleteConfig() string {
+	return Catalog.Say("probeIncompleteConfig", nil)
+}
+
+// ProbeIncompleteConfig says "主机地址或代理配置不完整。"
+// in the language of msgs.
+func (msgs Messages) ProbeIncompleteConfig() string {
+	return Catalog.Format(msgs.locale, "probeIncompleteConfig", nil)
+}
+
+// ProbeUnreachable says "{host} 不可达"
+// in the language the app shows.
+func ProbeUnreachable(host string) string {
+	return Catalog.Say("probeUnreachable", map[string]any{"host": host})
+}
+
+// ProbeUnreachable says "{host} 不可达"
+// in the language of msgs.
+func (msgs Messages) ProbeUnreachable(host string) string {
+	return Catalog.Format(msgs.locale, "probeUnreachable", map[string]any{"host": host})
+}
+
+// ProbeReachable says "{host} 可达 · {latency}"
+// in the language the app shows.
+func ProbeReachable(host string, latency string) string {
+	return Catalog.Say("probeReachable", map[string]any{"host": host, "latency": latency})
+}
+
+// ProbeReachable says "{host} 可达 · {latency}"
+// in the language of msgs.
+func (msgs Messages) ProbeReachable(host string, latency string) string {
+	return Catalog.Format(msgs.locale, "probeReachable", map[string]any{"host": host, "latency": latency})
+}
+
+// DeployCannotTitle says "无法部署公钥"
+// in the language the app shows.
+func DeployCannotTitle() string {
+	return Catalog.Say("deployCannotTitle", nil)
+}
+
+// DeployCannotTitle says "无法部署公钥"
+// in the language of msgs.
+func (msgs Messages) DeployCannotTitle() string {
+	return Catalog.Format(msgs.locale, "deployCannotTitle", nil)
+}
+
+// DeploySSHOnly says "只有 SSH 主机支持公钥部署。"
+// in the language the app shows.
+func DeploySSHOnly() string {
+	return Catalog.Say("deploySSHOnly", nil)
+}
+
+// DeploySSHOnly says "只有 SSH 主机支持公钥部署。"
+// in the language of msgs.
+func (msgs Messages) DeploySSHOnly() string {
+	return Catalog.Format(msgs.locale, "deploySSHOnly", nil)
+}
+
+// DeployNoPublicKey says "这把私钥没有关联可用的公钥。"
+// in the language the app shows.
+func DeployNoPublicKey() string {
+	return Catalog.Say("deployNoPublicKey", nil)
+}
+
+// DeployNoPublicKey says "这把私钥没有关联可用的公钥。"
+// in the language of msgs.
+func (msgs Messages) DeployNoPublicKey() string {
+	return Catalog.Format(msgs.locale, "deployNoPublicKey", nil)
+}
+
+// DeployFailedTitle says "部署公钥失败"
+// in the language the app shows.
+func DeployFailedTitle() string {
+	return Catalog.Say("deployFailedTitle", nil)
+}
+
+// DeployFailedTitle says "部署公钥失败"
+// in the language of msgs.
+func (msgs Messages) DeployFailedTitle() string {
+	return Catalog.Format(msgs.locale, "deployFailedTitle", nil)
+}
+
+// DeployProgressToast says "正在将 {key} 部署到 {host}…"
+// in the language the app shows.
+func DeployProgressToast(key string, host string) string {
+	return Catalog.Say("deployProgressToast", map[string]any{"key": key, "host": host})
+}
+
+// DeployProgressToast says "正在将 {key} 部署到 {host}…"
+// in the language of msgs.
+func (msgs Messages) DeployProgressToast(key string, host string) string {
+	return Catalog.Format(msgs.locale, "deployProgressToast", map[string]any{"key": key, "host": host})
+}
+
+// DeployAuthRequired says "认证未通过：请先在主机配置中保存密码/私钥，或先打开一次 {host} 的终端再部署。"
+// in the language the app shows.
+func DeployAuthRequired(host string) string {
+	return Catalog.Say("deployAuthRequired", map[string]any{"host": host})
+}
+
+// DeployAuthRequired says "认证未通过：请先在主机配置中保存密码/私钥，或先打开一次 {host} 的终端再部署。"
+// in the language of msgs.
+func (msgs Messages) DeployAuthRequired(host string) string {
+	return Catalog.Format(msgs.locale, "deployAuthRequired", map[string]any{"host": host})
+}
+
+// DeployCanceled says "已取消部署"
+// in the language the app shows.
+func DeployCanceled() string {
+	return Catalog.Say("deployCanceled", nil)
+}
+
+// DeployCanceled says "已取消部署"
+// in the language of msgs.
+func (msgs Messages) DeployCanceled() string {
+	return Catalog.Format(msgs.locale, "deployCanceled", nil)
+}
+
+// DeployTimeout says "连接或部署超时，请检查主机地址、端口或网络连通性"
+// in the language the app shows.
+func DeployTimeout() string {
+	return Catalog.Say("deployTimeout", nil)
+}
+
+// DeployTimeout says "连接或部署超时，请检查主机地址、端口或网络连通性"
+// in the language of msgs.
+func (msgs Messages) DeployTimeout() string {
+	return Catalog.Format(msgs.locale, "deployTimeout", nil)
+}
+
+// DeployAlreadyExistsToast says "{host} 已存在公钥 {key}"
+// in the language the app shows.
+func DeployAlreadyExistsToast(host string, key string) string {
+	return Catalog.Say("deployAlreadyExistsToast", map[string]any{"host": host, "key": key})
+}
+
+// DeployAlreadyExistsToast says "{host} 已存在公钥 {key}"
+// in the language of msgs.
+func (msgs Messages) DeployAlreadyExistsToast(host string, key string) string {
+	return Catalog.Format(msgs.locale, "deployAlreadyExistsToast", map[string]any{"host": host, "key": key})
+}
+
+// DeploySuccessToast says "公钥 {key} 已部署到 {host}"
+// in the language the app shows.
+func DeploySuccessToast(key string, host string) string {
+	return Catalog.Say("deploySuccessToast", map[string]any{"key": key, "host": host})
+}
+
+// DeploySuccessToast says "公钥 {key} 已部署到 {host}"
+// in the language of msgs.
+func (msgs Messages) DeploySuccessToast(key string, host string) string {
+	return Catalog.Format(msgs.locale, "deploySuccessToast", map[string]any{"key": key, "host": host})
+}
+
+// DeploySelectHostTitle says "请先选择 SSH 主机"
+// in the language the app shows.
+func DeploySelectHostTitle() string {
+	return Catalog.Say("deploySelectHostTitle", nil)
+}
+
+// DeploySelectHostTitle says "请先选择 SSH 主机"
+// in the language of msgs.
+func (msgs Messages) DeploySelectHostTitle() string {
+	return Catalog.Format(msgs.locale, "deploySelectHostTitle", nil)
+}
+
+// DeploySelectHostDesc says "至少勾选一台 SSH 主机后再开始部署。"
+// in the language the app shows.
+func DeploySelectHostDesc() string {
+	return Catalog.Say("deploySelectHostDesc", nil)
+}
+
+// DeploySelectHostDesc says "至少勾选一台 SSH 主机后再开始部署。"
+// in the language of msgs.
+func (msgs Messages) DeploySelectHostDesc() string {
+	return Catalog.Format(msgs.locale, "deploySelectHostDesc", nil)
+}
+
+// DeployBindHostFailed says "绑定主机私钥失败"
+// in the language the app shows.
+func DeployBindHostFailed() string {
+	return Catalog.Say("deployBindHostFailed", nil)
+}
+
+// DeployBindHostFailed says "绑定主机私钥失败"
+// in the language of msgs.
+func (msgs Messages) DeployBindHostFailed() string {
+	return Catalog.Format(msgs.locale, "deployBindHostFailed", nil)
+}
+
+// DeployBatchDone says "公钥 {key} 批量部署完成"
+// in the language the app shows.
+func DeployBatchDone(key string) string {
+	return Catalog.Say("deployBatchDone", map[string]any{"key": key})
+}
+
+// DeployBatchDone says "公钥 {key} 批量部署完成"
+// in the language of msgs.
+func (msgs Messages) DeployBatchDone(key string) string {
+	return Catalog.Format(msgs.locale, "deployBatchDone", map[string]any{"key": key})
+}
+
+// DeployBatchCanceled says "已取消批量部署"
+// in the language the app shows.
+func DeployBatchCanceled() string {
+	return Catalog.Say("deployBatchCanceled", nil)
+}
+
+// DeployBatchCanceled says "已取消批量部署"
+// in the language of msgs.
+func (msgs Messages) DeployBatchCanceled() string {
+	return Catalog.Format(msgs.locale, "deployBatchCanceled", nil)
+}
+
+// DeployBatchFailed says "批量部署失败"
+// in the language the app shows.
+func DeployBatchFailed() string {
+	return Catalog.Say("deployBatchFailed", nil)
+}
+
+// DeployBatchFailed says "批量部署失败"
+// in the language of msgs.
+func (msgs Messages) DeployBatchFailed() string {
+	return Catalog.Format(msgs.locale, "deployBatchFailed", nil)
+}
+
+// DeployBatchSummary says "新增 {added, number} 台 · 已存在 {exists, number} 台 · 失败 {failed, number} 台"
+// in the language the app shows.
+func DeployBatchSummary(added int, exists int, failed int) string {
+	return Catalog.Say("deployBatchSummary", map[string]any{"added": added, "exists": exists, "failed": failed})
+}
+
+// DeployBatchSummary says "新增 {added, number} 台 · 已存在 {exists, number} 台 · 失败 {failed, number} 台"
+// in the language of msgs.
+func (msgs Messages) DeployBatchSummary(added int, exists int, failed int) string {
+	return Catalog.Format(msgs.locale, "deployBatchSummary", map[string]any{"added": added, "exists": exists, "failed": failed})
+}
+
+// DeployBatchSummaryCanceled says " · 取消 {canceled, number} 台"
+// in the language the app shows.
+func DeployBatchSummaryCanceled(canceled int) string {
+	return Catalog.Say("deployBatchSummaryCanceled", map[string]any{"canceled": canceled})
+}
+
+// DeployBatchSummaryCanceled says " · 取消 {canceled, number} 台"
+// in the language of msgs.
+func (msgs Messages) DeployBatchSummaryCanceled(canceled int) string {
+	return Catalog.Format(msgs.locale, "deployBatchSummaryCanceled", map[string]any{"canceled": canceled})
+}
+
+// SftpSSHOnly says "仅 SSH 主机支持 SFTP 文件抽屉"
+// in the language the app shows.
+func SftpSSHOnly() string {
+	return Catalog.Say("sftpSSHOnly", nil)
+}
+
+// SftpSSHOnly says "仅 SSH 主机支持 SFTP 文件抽屉"
+// in the language of msgs.
+func (msgs Messages) SftpSSHOnly() string {
+	return Catalog.Format(msgs.locale, "sftpSSHOnly", nil)
+}
+
+// KeyGenBadgeRecommended says "通用推荐"
+// in the language the app shows.
+func KeyGenBadgeRecommended() string {
+	return Catalog.Say("keyGenBadgeRecommended", nil)
+}
+
+// KeyGenBadgeRecommended says "通用推荐"
+// in the language of msgs.
+func (msgs Messages) KeyGenBadgeRecommended() string {
+	return Catalog.Format(msgs.locale, "keyGenBadgeRecommended", nil)
+}
+
+// KeyGenDescEd25519 says "快速安全，几乎所有 SSH 服务器均支持"
+// in the language the app shows.
+func KeyGenDescEd25519() string {
+	return Catalog.Say("keyGenDescEd25519", nil)
+}
+
+// KeyGenDescEd25519 says "快速安全，几乎所有 SSH 服务器均支持"
+// in the language of msgs.
+func (msgs Messages) KeyGenDescEd25519() string {
+	return Catalog.Format(msgs.locale, "keyGenDescEd25519", nil)
+}
+
+// KeyGenBadgePQRecommended says "抗量子推荐"
+// in the language the app shows.
+func KeyGenBadgePQRecommended() string {
+	return Catalog.Say("keyGenBadgePQRecommended", nil)
+}
+
+// KeyGenBadgePQRecommended says "抗量子推荐"
+// in the language of msgs.
+func (msgs Messages) KeyGenBadgePQRecommended() string {
+	return Catalog.Format(msgs.locale, "keyGenBadgePQRecommended", nil)
+}
+
+// KeyGenDescMLDSA44 says "复合抗量子签名，兼容 OpenSSH 10.6+，支持口令"
+// in the language the app shows.
+func KeyGenDescMLDSA44() string {
+	return Catalog.Say("keyGenDescMLDSA44", nil)
+}
+
+// KeyGenDescMLDSA44 says "复合抗量子签名，兼容 OpenSSH 10.6+，支持口令"
+// in the language of msgs.
+func (msgs Messages) KeyGenDescMLDSA44() string {
+	return Catalog.Format(msgs.locale, "keyGenDescMLDSA44", nil)
+}
+
+// KeyGenDescMLDSA87 says "纯后量子最高安全级（PKCS#8），由保险库加密保护"
+// in the language the app shows.
+func KeyGenDescMLDSA87() string {
+	return Catalog.Say("keyGenDescMLDSA87", nil)
+}
+
+// KeyGenDescMLDSA87 says "纯后量子最高安全级（PKCS#8），由保险库加密保护"
+// in the language of msgs.
+func (msgs Messages) KeyGenDescMLDSA87() string {
+	return Catalog.Format(msgs.locale, "keyGenDescMLDSA87", nil)
+}
+
+// KeyGenBadgeLegacy says "传统兼容"
+// in the language the app shows.
+func KeyGenBadgeLegacy() string {
+	return Catalog.Say("keyGenBadgeLegacy", nil)
+}
+
+// KeyGenBadgeLegacy says "传统兼容"
+// in the language of msgs.
+func (msgs Messages) KeyGenBadgeLegacy() string {
+	return Catalog.Format(msgs.locale, "keyGenBadgeLegacy", nil)
+}
+
+// KeyGenDescRSA4096 says "兼容老旧设备与早期版本 SSH 服务器"
+// in the language the app shows.
+func KeyGenDescRSA4096() string {
+	return Catalog.Say("keyGenDescRSA4096", nil)
+}
+
+// KeyGenDescRSA4096 says "兼容老旧设备与早期版本 SSH 服务器"
+// in the language of msgs.
+func (msgs Messages) KeyGenDescRSA4096() string {
+	return Catalog.Format(msgs.locale, "keyGenDescRSA4096", nil)
+}
+
+// KeyVerifyEmpty says "请输入主密码"
+// in the language the app shows.
+func KeyVerifyEmpty() string {
+	return Catalog.Say("keyVerifyEmpty", nil)
+}
+
+// KeyVerifyEmpty says "请输入主密码"
+// in the language of msgs.
+func (msgs Messages) KeyVerifyEmpty() string {
+	return Catalog.Format(msgs.locale, "keyVerifyEmpty", nil)
+}
+
+// KeyVerifyWrong says "主密码不正确，请重试"
+// in the language the app shows.
+func KeyVerifyWrong() string {
+	return Catalog.Say("keyVerifyWrong", nil)
+}
+
+// KeyVerifyWrong says "主密码不正确，请重试"
+// in the language of msgs.
+func (msgs Messages) KeyVerifyWrong() string {
+	return Catalog.Format(msgs.locale, "keyVerifyWrong", nil)
+}
+
+// KeyCopiedPrivate says "已复制私钥"
+// in the language the app shows.
+func KeyCopiedPrivate() string {
+	return Catalog.Say("keyCopiedPrivate", nil)
+}
+
+// KeyCopiedPrivate says "已复制私钥"
+// in the language of msgs.
+func (msgs Messages) KeyCopiedPrivate() string {
+	return Catalog.Format(msgs.locale, "keyCopiedPrivate", nil)
+}
+
+// KeyCopiedPassphrase says "已复制私钥口令"
+// in the language the app shows.
+func KeyCopiedPassphrase() string {
+	return Catalog.Say("keyCopiedPassphrase", nil)
+}
+
+// KeyCopiedPassphrase says "已复制私钥口令"
+// in the language of msgs.
+func (msgs Messages) KeyCopiedPassphrase() string {
+	return Catalog.Format(msgs.locale, "keyCopiedPassphrase", nil)
+}
+
+// KeyExportFailed says "导出失败"
+// in the language the app shows.
+func KeyExportFailed() string {
+	return Catalog.Say("keyExportFailed", nil)
+}
+
+// KeyExportFailed says "导出失败"
+// in the language of msgs.
+func (msgs Messages) KeyExportFailed() string {
+	return Catalog.Format(msgs.locale, "keyExportFailed", nil)
+}
+
+// KeyExportNoDialog says "当前平台未配置保存文件对话框。"
+// in the language the app shows.
+func KeyExportNoDialog() string {
+	return Catalog.Say("keyExportNoDialog", nil)
+}
+
+// KeyExportNoDialog says "当前平台未配置保存文件对话框。"
+// in the language of msgs.
+func (msgs Messages) KeyExportNoDialog() string {
+	return Catalog.Format(msgs.locale, "keyExportNoDialog", nil)
+}
+
+// KeyExportNoPublic says "无法导出公钥"
+// in the language the app shows.
+func KeyExportNoPublic() string {
+	return Catalog.Say("keyExportNoPublic", nil)
+}
+
+// KeyExportNoPublic says "无法导出公钥"
+// in the language of msgs.
+func (msgs Messages) KeyExportNoPublic() string {
+	return Catalog.Format(msgs.locale, "keyExportNoPublic", nil)
+}
+
+// KeyExportNoPublicDesc says "这把密钥没有可用的公钥内容。"
+// in the language the app shows.
+func KeyExportNoPublicDesc() string {
+	return Catalog.Say("keyExportNoPublicDesc", nil)
+}
+
+// KeyExportNoPublicDesc says "这把密钥没有可用的公钥内容。"
+// in the language of msgs.
+func (msgs Messages) KeyExportNoPublicDesc() string {
+	return Catalog.Format(msgs.locale, "keyExportNoPublicDesc", nil)
+}
+
+// KeyExportNoPrivate says "无法导出私钥"
+// in the language the app shows.
+func KeyExportNoPrivate() string {
+	return Catalog.Say("keyExportNoPrivate", nil)
+}
+
+// KeyExportNoPrivate says "无法导出私钥"
+// in the language of msgs.
+func (msgs Messages) KeyExportNoPrivate() string {
+	return Catalog.Format(msgs.locale, "keyExportNoPrivate", nil)
+}
+
+// KeyExportNoPrivateDesc says "这把密钥没有可用的私钥内容。"
+// in the language the app shows.
+func KeyExportNoPrivateDesc() string {
+	return Catalog.Say("keyExportNoPrivateDesc", nil)
+}
+
+// KeyExportNoPrivateDesc says "这把密钥没有可用的私钥内容。"
+// in the language of msgs.
+func (msgs Messages) KeyExportNoPrivateDesc() string {
+	return Catalog.Format(msgs.locale, "keyExportNoPrivateDesc", nil)
+}
+
+// KeyExportedPublic says "已导出公钥"
+// in the language the app shows.
+func KeyExportedPublic() string {
+	return Catalog.Say("keyExportedPublic", nil)
+}
+
+// KeyExportedPublic says "已导出公钥"
+// in the language of msgs.
+func (msgs Messages) KeyExportedPublic() string {
+	return Catalog.Format(msgs.locale, "keyExportedPublic", nil)
+}
+
+// KeyExportedPrivate says "已导出私钥（权限 0600）"
+// in the language the app shows.
+func KeyExportedPrivate() string {
+	return Catalog.Say("keyExportedPrivate", nil)
+}
+
+// KeyExportedPrivate says "已导出私钥（权限 0600）"
+// in the language of msgs.
+func (msgs Messages) KeyExportedPrivate() string {
+	return Catalog.Format(msgs.locale, "keyExportedPrivate", nil)
+}
+
+// KeyMenuViewExportPrivate says "查看 / 导出私钥"
+// in the language the app shows.
+func KeyMenuViewExportPrivate() string {
+	return Catalog.Say("keyMenuViewExportPrivate", nil)
+}
+
+// KeyMenuViewExportPrivate says "查看 / 导出私钥"
+// in the language of msgs.
+func (msgs Messages) KeyMenuViewExportPrivate() string {
+	return Catalog.Format(msgs.locale, "keyMenuViewExportPrivate", nil)
+}
+
+// KeyMenuDeploy says "部署到主机…"
+// in the language the app shows.
+func KeyMenuDeploy() string {
+	return Catalog.Say("keyMenuDeploy", nil)
+}
+
+// KeyMenuDeploy says "部署到主机…"
+// in the language of msgs.
+func (msgs Messages) KeyMenuDeploy() string {
+	return Catalog.Format(msgs.locale, "keyMenuDeploy", nil)
+}
+
+// KeyChipPQ says "抗量子"
+// in the language the app shows.
+func KeyChipPQ() string {
+	return Catalog.Say("keyChipPQ", nil)
+}
+
+// KeyChipPQ says "抗量子"
+// in the language of msgs.
+func (msgs Messages) KeyChipPQ() string {
+	return Catalog.Format(msgs.locale, "keyChipPQ", nil)
+}
+
+// KeyGenPQHint says "复合抗量子 ML-DSA-44 + Ed25519 需 OpenSSH 10.6+；纯后量子 ML-DSA-87 采用 PKCS#8 标准格式。"
+// in the language the app shows.
+func KeyGenPQHint() string {
+	return Catalog.Say("keyGenPQHint", nil)
+}
+
+// KeyGenPQHint says "复合抗量子 ML-DSA-44 + Ed25519 需 OpenSSH 10.6+；纯后量子 ML-DSA-87 采用 PKCS#8 标准格式。"
+// in the language of msgs.
+func (msgs Messages) KeyGenPQHint() string {
+	return Catalog.Format(msgs.locale, "keyGenPQHint", nil)
+}
+
+// KeyPassphraseLabel says "私钥口令"
+// in the language the app shows.
+func KeyPassphraseLabel() string {
+	return Catalog.Say("keyPassphraseLabel", nil)
+}
+
+// KeyPassphraseLabel says "私钥口令"
+// in the language of msgs.
+func (msgs Messages) KeyPassphraseLabel() string {
+	return Catalog.Format(msgs.locale, "keyPassphraseLabel", nil)
+}
+
+// KeyMLDSA87NoPassphrase says "ML-DSA-87 使用标准 PKCS#8 格式存储，私钥由 Serval …"
+// in the language the app shows.
+func KeyMLDSA87NoPassphrase() string {
+	return Catalog.Say("keyMLDSA87NoPassphrase", nil)
+}
+
+// KeyMLDSA87NoPassphrase says "ML-DSA-87 使用标准 PKCS#8 格式存储，私钥由 Serval …"
+// in the language of msgs.
+func (msgs Messages) KeyMLDSA87NoPassphrase() string {
+	return Catalog.Format(msgs.locale, "keyMLDSA87NoPassphrase", nil)
+}
+
+// KeyExportPublicBtn says "导出公钥…"
+// in the language the app shows.
+func KeyExportPublicBtn() string {
+	return Catalog.Say("keyExportPublicBtn", nil)
+}
+
+// KeyExportPublicBtn says "导出公钥…"
+// in the language of msgs.
+func (msgs Messages) KeyExportPublicBtn() string {
+	return Catalog.Format(msgs.locale, "keyExportPublicBtn", nil)
+}
+
+// KeyDeployToHosts says "部署到主机"
+// in the language the app shows.
+func KeyDeployToHosts() string {
+	return Catalog.Say("keyDeployToHosts", nil)
+}
+
+// KeyDeployToHosts says "部署到主机"
+// in the language of msgs.
+func (msgs Messages) KeyDeployToHosts() string {
+	return Catalog.Format(msgs.locale, "keyDeployToHosts", nil)
+}
+
+// KeyHidePassphrase says "隐藏口令"
+// in the language the app shows.
+func KeyHidePassphrase() string {
+	return Catalog.Say("keyHidePassphrase", nil)
+}
+
+// KeyHidePassphrase says "隐藏口令"
+// in the language of msgs.
+func (msgs Messages) KeyHidePassphrase() string {
+	return Catalog.Format(msgs.locale, "keyHidePassphrase", nil)
+}
+
+// KeyViewPassphrase says "查看口令"
+// in the language the app shows.
+func KeyViewPassphrase() string {
+	return Catalog.Say("keyViewPassphrase", nil)
+}
+
+// KeyViewPassphrase says "查看口令"
+// in the language of msgs.
+func (msgs Messages) KeyViewPassphrase() string {
+	return Catalog.Format(msgs.locale, "keyViewPassphrase", nil)
+}
+
+// KeyCopyPassphrase says "复制口令"
+// in the language the app shows.
+func KeyCopyPassphrase() string {
+	return Catalog.Say("keyCopyPassphrase", nil)
+}
+
+// KeyCopyPassphrase says "复制口令"
+// in the language of msgs.
+func (msgs Messages) KeyCopyPassphrase() string {
+	return Catalog.Format(msgs.locale, "keyCopyPassphrase", nil)
+}
+
+// KeyPrivateLabel says "私钥"
+// in the language the app shows.
+func KeyPrivateLabel() string {
+	return Catalog.Say("keyPrivateLabel", nil)
+}
+
+// KeyPrivateLabel says "私钥"
+// in the language of msgs.
+func (msgs Messages) KeyPrivateLabel() string {
+	return Catalog.Format(msgs.locale, "keyPrivateLabel", nil)
+}
+
+// KeyPrivateUnlockedHint says "已解锁，60 秒后自动隐藏"
+// in the language the app shows.
+func KeyPrivateUnlockedHint() string {
+	return Catalog.Say("keyPrivateUnlockedHint", nil)
+}
+
+// KeyPrivateUnlockedHint says "已解锁，60 秒后自动隐藏"
+// in the language of msgs.
+func (msgs Messages) KeyPrivateUnlockedHint() string {
+	return Catalog.Format(msgs.locale, "keyPrivateUnlockedHint", nil)
+}
+
+// KeyHidePrivate says "隐藏私钥"
+// in the language the app shows.
+func KeyHidePrivate() string {
+	return Catalog.Say("keyHidePrivate", nil)
+}
+
+// KeyHidePrivate says "隐藏私钥"
+// in the language of msgs.
+func (msgs Messages) KeyHidePrivate() string {
+	return Catalog.Format(msgs.locale, "keyHidePrivate", nil)
+}
+
+// KeyCopyPrivate says "复制私钥"
+// in the language the app shows.
+func KeyCopyPrivate() string {
+	return Catalog.Say("keyCopyPrivate", nil)
+}
+
+// KeyCopyPrivate says "复制私钥"
+// in the language of msgs.
+func (msgs Messages) KeyCopyPrivate() string {
+	return Catalog.Format(msgs.locale, "keyCopyPrivate", nil)
+}
+
+// KeyExportPrivateBtn says "导出私钥…"
+// in the language the app shows.
+func KeyExportPrivateBtn() string {
+	return Catalog.Say("keyExportPrivateBtn", nil)
+}
+
+// KeyExportPrivateBtn says "导出私钥…"
+// in the language of msgs.
+func (msgs Messages) KeyExportPrivateBtn() string {
+	return Catalog.Format(msgs.locale, "keyExportPrivateBtn", nil)
+}
+
+// KeyPrivateProtected says "私钥受主密码保护"
+// in the language the app shows.
+func KeyPrivateProtected() string {
+	return Catalog.Say("keyPrivateProtected", nil)
+}
+
+// KeyPrivateProtected says "私钥受主密码保护"
+// in the language of msgs.
+func (msgs Messages) KeyPrivateProtected() string {
+	return Catalog.Format(msgs.locale, "keyPrivateProtected", nil)
+}
+
+// KeyRevealPrivate says "查看私钥"
+// in the language the app shows.
+func KeyRevealPrivate() string {
+	return Catalog.Say("keyRevealPrivate", nil)
+}
+
+// KeyRevealPrivate says "查看私钥"
+// in the language of msgs.
+func (msgs Messages) KeyRevealPrivate() string {
+	return Catalog.Format(msgs.locale, "keyRevealPrivate", nil)
+}
+
+// KeyProtectedDesc says "{format} · 需验证主密码后查看或导出，60 秒后或离开页面自动隐藏。"
+// in the language the app shows.
+func KeyProtectedDesc(format string) string {
+	return Catalog.Say("keyProtectedDesc", map[string]any{"format": format})
+}
+
+// KeyProtectedDesc says "{format} · 需验证主密码后查看或导出，60 秒后或离开页面自动隐藏。"
+// in the language of msgs.
+func (msgs Messages) KeyProtectedDesc(format string) string {
+	return Catalog.Format(msgs.locale, "keyProtectedDesc", map[string]any{"format": format})
+}
+
+// KeyVerifyTitle says "验证主密码以继续"
+// in the language the app shows.
+func KeyVerifyTitle() string {
+	return Catalog.Say("keyVerifyTitle", nil)
+}
+
+// KeyVerifyTitle says "验证主密码以继续"
+// in the language of msgs.
+func (msgs Messages) KeyVerifyTitle() string {
+	return Catalog.Format(msgs.locale, "keyVerifyTitle", nil)
+}
+
+// KeyMasterPwPlaceholder says "输入当前保险库主密码"
+// in the language the app shows.
+func KeyMasterPwPlaceholder() string {
+	return Catalog.Say("keyMasterPwPlaceholder", nil)
+}
+
+// KeyMasterPwPlaceholder says "输入当前保险库主密码"
+// in the language of msgs.
+func (msgs Messages) KeyMasterPwPlaceholder() string {
+	return Catalog.Format(msgs.locale, "keyMasterPwPlaceholder", nil)
+}
+
+// KeyVerifyCancel says "取消验证"
+// in the language the app shows.
+func KeyVerifyCancel() string {
+	return Catalog.Say("keyVerifyCancel", nil)
+}
+
+// KeyVerifyCancel says "取消验证"
+// in the language of msgs.
+func (msgs Messages) KeyVerifyCancel() string {
+	return Catalog.Format(msgs.locale, "keyVerifyCancel", nil)
+}
+
+// KeyVerifying says "正在验证…"
+// in the language the app shows.
+func KeyVerifying() string {
+	return Catalog.Say("keyVerifying", nil)
+}
+
+// KeyVerifying says "正在验证…"
+// in the language of msgs.
+func (msgs Messages) KeyVerifying() string {
+	return Catalog.Format(msgs.locale, "keyVerifying", nil)
+}
+
+// KeyVerifyContinue says "验证并继续"
+// in the language the app shows.
+func KeyVerifyContinue() string {
+	return Catalog.Say("keyVerifyContinue", nil)
+}
+
+// KeyVerifyContinue says "验证并继续"
+// in the language of msgs.
+func (msgs Messages) KeyVerifyContinue() string {
+	return Catalog.Format(msgs.locale, "keyVerifyContinue", nil)
+}
+
+// KeyDeployTitleWithName says "部署公钥 · {name}"
+// in the language the app shows.
+func KeyDeployTitleWithName(name string) string {
+	return Catalog.Say("keyDeployTitleWithName", map[string]any{"name": name})
+}
+
+// KeyDeployTitleWithName says "部署公钥 · {name}"
+// in the language of msgs.
+func (msgs Messages) KeyDeployTitleWithName(name string) string {
+	return Catalog.Format(msgs.locale, "keyDeployTitleWithName", map[string]any{"name": name})
+}
+
+// KeyDeployTitle says "部署公钥到主机"
+// in the language the app shows.
+func KeyDeployTitle() string {
+	return Catalog.Say("keyDeployTitle", nil)
+}
+
+// KeyDeployTitle says "部署公钥到主机"
+// in the language of msgs.
+func (msgs Messages) KeyDeployTitle() string {
+	return Catalog.Format(msgs.locale, "keyDeployTitle", nil)
+}
+
+// KeyDeploySearchPlaceholder says "筛选 SSH 主机名称、地址或分组"
+// in the language the app shows.
+func KeyDeploySearchPlaceholder() string {
+	return Catalog.Say("keyDeploySearchPlaceholder", nil)
+}
+
+// KeyDeploySearchPlaceholder says "筛选 SSH 主机名称、地址或分组"
+// in the language of msgs.
+func (msgs Messages) KeyDeploySearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "keyDeploySearchPlaceholder", nil)
+}
+
+// KeyDeployUnselectAll says "取消全选"
+// in the language the app shows.
+func KeyDeployUnselectAll() string {
+	return Catalog.Say("keyDeployUnselectAll", nil)
+}
+
+// KeyDeployUnselectAll says "取消全选"
+// in the language of msgs.
+func (msgs Messages) KeyDeployUnselectAll() string {
+	return Catalog.Format(msgs.locale, "keyDeployUnselectAll", nil)
+}
+
+// KeyDeploySelectAll says "全选"
+// in the language the app shows.
+func KeyDeploySelectAll() string {
+	return Catalog.Say("keyDeploySelectAll", nil)
+}
+
+// KeyDeploySelectAll says "全选"
+// in the language of msgs.
+func (msgs Messages) KeyDeploySelectAll() string {
+	return Catalog.Format(msgs.locale, "keyDeploySelectAll", nil)
+}
+
+// KeyDeployAllGroups says "全部分组"
+// in the language the app shows.
+func KeyDeployAllGroups() string {
+	return Catalog.Say("keyDeployAllGroups", nil)
+}
+
+// KeyDeployAllGroups says "全部分组"
+// in the language of msgs.
+func (msgs Messages) KeyDeployAllGroups() string {
+	return Catalog.Format(msgs.locale, "keyDeployAllGroups", nil)
+}
+
+// KeyDeployUngrouped says "未分组"
+// in the language the app shows.
+func KeyDeployUngrouped() string {
+	return Catalog.Say("keyDeployUngrouped", nil)
+}
+
+// KeyDeployUngrouped says "未分组"
+// in the language of msgs.
+func (msgs Messages) KeyDeployUngrouped() string {
+	return Catalog.Format(msgs.locale, "keyDeployUngrouped", nil)
+}
+
+// KeyDeploySelectedCount says "已选 {selected, number} / {total, number} 台 SSH 主机"
+// in the language the app shows.
+func KeyDeploySelectedCount(selected int, total int) string {
+	return Catalog.Say("keyDeploySelectedCount", map[string]any{"selected": selected, "total": total})
+}
+
+// KeyDeploySelectedCount says "已选 {selected, number} / {total, number} 台 SSH 主机"
+// in the language of msgs.
+func (msgs Messages) KeyDeploySelectedCount(selected int, total int) string {
+	return Catalog.Format(msgs.locale, "keyDeploySelectedCount", map[string]any{"selected": selected, "total": total})
+}
+
+// KeyDeployProgressSummary says "进度 {done, number}/{total, number} · 新增 {added, number} · 已存在 {exists, number} · 失败 {failed, number}"
+// in the language the app shows.
+func KeyDeployProgressSummary(done int, total int, added int, exists int, failed int) string {
+	return Catalog.Say("keyDeployProgressSummary", map[string]any{"done": done, "total": total, "added": added, "exists": exists, "failed": failed})
+}
+
+// KeyDeployProgressSummary says "进度 {done, number}/{total, number} · 新增 {added, number} · 已存在 {exists, number} · 失败 {failed, number}"
+// in the language of msgs.
+func (msgs Messages) KeyDeployProgressSummary(done int, total int, added int, exists int, failed int) string {
+	return Catalog.Format(msgs.locale, "keyDeployProgressSummary", map[string]any{"done": done, "total": total, "added": added, "exists": exists, "failed": failed})
+}
+
+// KeyDeployNoHosts says "暂无可部署的 SSH 主机"
+// in the language the app shows.
+func KeyDeployNoHosts() string {
+	return Catalog.Say("keyDeployNoHosts", nil)
+}
+
+// KeyDeployNoHosts says "暂无可部署的 SSH 主机"
+// in the language of msgs.
+func (msgs Messages) KeyDeployNoHosts() string {
+	return Catalog.Format(msgs.locale, "keyDeployNoHosts", nil)
+}
+
+// KeyDeployNoMatches says "没有匹配的 SSH 主机"
+// in the language the app shows.
+func KeyDeployNoMatches() string {
+	return Catalog.Say("keyDeployNoMatches", nil)
+}
+
+// KeyDeployNoMatches says "没有匹配的 SSH 主机"
+// in the language of msgs.
+func (msgs Messages) KeyDeployNoMatches() string {
+	return Catalog.Format(msgs.locale, "keyDeployNoMatches", nil)
+}
+
+// KeyDeploySelectHostLabel says "选择 {host}"
+// in the language the app shows.
+func KeyDeploySelectHostLabel(host string) string {
+	return Catalog.Say("keyDeploySelectHostLabel", map[string]any{"host": host})
+}
+
+// KeyDeploySelectHostLabel says "选择 {host}"
+// in the language of msgs.
+func (msgs Messages) KeyDeploySelectHostLabel(host string) string {
+	return Catalog.Format(msgs.locale, "keyDeploySelectHostLabel", map[string]any{"host": host})
+}
+
+// KeyDeployStatusQueued says "排队中"
+// in the language the app shows.
+func KeyDeployStatusQueued() string {
+	return Catalog.Say("keyDeployStatusQueued", nil)
+}
+
+// KeyDeployStatusQueued says "排队中"
+// in the language of msgs.
+func (msgs Messages) KeyDeployStatusQueued() string {
+	return Catalog.Format(msgs.locale, "keyDeployStatusQueued", nil)
+}
+
+// KeyDeployStatusRunning says "部署中…"
+// in the language the app shows.
+func KeyDeployStatusRunning() string {
+	return Catalog.Say("keyDeployStatusRunning", nil)
+}
+
+// KeyDeployStatusRunning says "部署中…"
+// in the language of msgs.
+func (msgs Messages) KeyDeployStatusRunning() string {
+	return Catalog.Format(msgs.locale, "keyDeployStatusRunning", nil)
+}
+
+// KeyDeployStatusDone says "已部署"
+// in the language the app shows.
+func KeyDeployStatusDone() string {
+	return Catalog.Say("keyDeployStatusDone", nil)
+}
+
+// KeyDeployStatusDone says "已部署"
+// in the language of msgs.
+func (msgs Messages) KeyDeployStatusDone() string {
+	return Catalog.Format(msgs.locale, "keyDeployStatusDone", nil)
+}
+
+// KeyDeployStatusExists says "已存在"
+// in the language the app shows.
+func KeyDeployStatusExists() string {
+	return Catalog.Say("keyDeployStatusExists", nil)
+}
+
+// KeyDeployStatusExists says "已存在"
+// in the language of msgs.
+func (msgs Messages) KeyDeployStatusExists() string {
+	return Catalog.Format(msgs.locale, "keyDeployStatusExists", nil)
+}
+
+// KeyDeployStatusFailed says "失败"
+// in the language the app shows.
+func KeyDeployStatusFailed() string {
+	return Catalog.Say("keyDeployStatusFailed", nil)
+}
+
+// KeyDeployStatusFailed says "失败"
+// in the language of msgs.
+func (msgs Messages) KeyDeployStatusFailed() string {
+	return Catalog.Format(msgs.locale, "keyDeployStatusFailed", nil)
+}
+
+// KeyDeployBindHostLabel says "部署成功后将所选主机切换为使用此私钥"
+// in the language the app shows.
+func KeyDeployBindHostLabel() string {
+	return Catalog.Say("keyDeployBindHostLabel", nil)
+}
+
+// KeyDeployBindHostLabel says "部署成功后将所选主机切换为使用此私钥"
+// in the language of msgs.
+func (msgs Messages) KeyDeployBindHostLabel() string {
+	return Catalog.Format(msgs.locale, "keyDeployBindHostLabel", nil)
+}
+
+// KeyDeployRetryFailed says "重试失败项"
+// in the language the app shows.
+func KeyDeployRetryFailed() string {
+	return Catalog.Say("keyDeployRetryFailed", nil)
+}
+
+// KeyDeployRetryFailed says "重试失败项"
+// in the language of msgs.
+func (msgs Messages) KeyDeployRetryFailed() string {
+	return Catalog.Format(msgs.locale, "keyDeployRetryFailed", nil)
+}
+
+// KeyDeployAll says "一键部署全部"
+// in the language the app shows.
+func KeyDeployAll() string {
+	return Catalog.Say("keyDeployAll", nil)
+}
+
+// KeyDeployAll says "一键部署全部"
+// in the language of msgs.
+func (msgs Messages) KeyDeployAll() string {
+	return Catalog.Format(msgs.locale, "keyDeployAll", nil)
+}
+
+// KeyDeployPickHostFirst says "选择主机后部署"
+// in the language the app shows.
+func KeyDeployPickHostFirst() string {
+	return Catalog.Say("keyDeployPickHostFirst", nil)
+}
+
+// KeyDeployPickHostFirst says "选择主机后部署"
+// in the language of msgs.
+func (msgs Messages) KeyDeployPickHostFirst() string {
+	return Catalog.Format(msgs.locale, "keyDeployPickHostFirst", nil)
+}
+
+// KeyDeployCountBtn says "部署到 {count, number} 台主机"
+// in the language the app shows.
+func KeyDeployCountBtn(count int) string {
+	return Catalog.Say("keyDeployCountBtn", map[string]any{"count": count})
+}
+
+// KeyDeployCountBtn says "部署到 {count, number} 台主机"
+// in the language of msgs.
+func (msgs Messages) KeyDeployCountBtn(count int) string {
+	return Catalog.Format(msgs.locale, "keyDeployCountBtn", map[string]any{"count": count})
+}
+
+// AppPhaseEstablishing says "正在建立连接与验证身份…"
+// in the language the app shows.
+func AppPhaseEstablishing() string {
+	return Catalog.Say("appPhaseEstablishing", nil)
+}
+
+// AppPhaseEstablishing says "正在建立连接与验证身份…"
+// in the language of msgs.
+func (msgs Messages) AppPhaseEstablishing() string {
+	return Catalog.Format(msgs.locale, "appPhaseEstablishing", nil)
+}
+
+// AppPhaseOpeningShell says "正在打开远程终端…"
+// in the language the app shows.
+func AppPhaseOpeningShell() string {
+	return Catalog.Say("appPhaseOpeningShell", nil)
+}
+
+// AppPhaseOpeningShell says "正在打开远程终端…"
+// in the language of msgs.
+func (msgs Messages) AppPhaseOpeningShell() string {
+	return Catalog.Format(msgs.locale, "appPhaseOpeningShell", nil)
+}
+
+// AppNoLocalSSHAgent says "没有连接 {host}：这台主机开启了转发 ssh-agent，但本机没有可用的 ssh-agent。先启动 ssh-agen…"
+// in the language the app shows.
+func AppNoLocalSSHAgent(host string) string {
+	return Catalog.Say("appNoLocalSSHAgent", map[string]any{"host": host})
+}
+
+// AppNoLocalSSHAgent says "没有连接 {host}：这台主机开启了转发 ssh-agent，但本机没有可用的 ssh-agent。先启动 ssh-agen…"
+// in the language of msgs.
+func (msgs Messages) AppNoLocalSSHAgent(host string) string {
+	return Catalog.Format(msgs.locale, "appNoLocalSSHAgent", map[string]any{"host": host})
+}
+
+// AppSSHAgentRejected says "{host} 拒绝转发 ssh-agent。请在主机设置里关掉“转发 ssh-agent…"
+// in the language the app shows.
+func AppSSHAgentRejected(host string) string {
+	return Catalog.Say("appSSHAgentRejected", map[string]any{"host": host})
+}
+
+// AppSSHAgentRejected says "{host} 拒绝转发 ssh-agent。请在主机设置里关掉“转发 ssh-agent…"
+// in the language of msgs.
+func (msgs Messages) AppSSHAgentRejected(host string) string {
+	return Catalog.Format(msgs.locale, "appSSHAgentRejected", map[string]any{"host": host})
+}
+
+// AppPhaseConnectingTelnet says "正在连接 Telnet…"
+// in the language the app shows.
+func AppPhaseConnectingTelnet() string {
+	return Catalog.Say("appPhaseConnectingTelnet", nil)
+}
+
+// AppPhaseConnectingTelnet says "正在连接 Telnet…"
+// in the language of msgs.
+func (msgs Messages) AppPhaseConnectingTelnet() string {
+	return Catalog.Format(msgs.locale, "appPhaseConnectingTelnet", nil)
+}
+
+// AppPhaseOpeningSerial says "正在打开串口…"
+// in the language the app shows.
+func AppPhaseOpeningSerial() string {
+	return Catalog.Say("appPhaseOpeningSerial", nil)
+}
+
+// AppPhaseOpeningSerial says "正在打开串口…"
+// in the language of msgs.
+func (msgs Messages) AppPhaseOpeningSerial() string {
+	return Catalog.Format(msgs.locale, "appPhaseOpeningSerial", nil)
+}
+
+// AppLocalHostName says "本机"
+// in the language the app shows.
+func AppLocalHostName() string {
+	return Catalog.Say("appLocalHostName", nil)
+}
+
+// AppLocalHostName says "本机"
+// in the language of msgs.
+func (msgs Messages) AppLocalHostName() string {
+	return Catalog.Format(msgs.locale, "appLocalHostName", nil)
+}
+
+// AppSplitPaneFailed says "拆分窗格失败：{reason}"
+// in the language the app shows.
+func AppSplitPaneFailed(reason string) string {
+	return Catalog.Say("appSplitPaneFailed", map[string]any{"reason": reason})
+}
+
+// AppSplitPaneFailed says "拆分窗格失败：{reason}"
+// in the language of msgs.
+func (msgs Messages) AppSplitPaneFailed(reason string) string {
+	return Catalog.Format(msgs.locale, "appSplitPaneFailed", map[string]any{"reason": reason})
+}
+
+// AppClipboardClearSoon says "稍后将自动清空剪贴板"
+// in the language the app shows.
+func AppClipboardClearSoon() string {
+	return Catalog.Say("appClipboardClearSoon", nil)
+}
+
+// AppClipboardClearSoon says "稍后将自动清空剪贴板"
+// in the language of msgs.
+func (msgs Messages) AppClipboardClearSoon() string {
+	return Catalog.Format(msgs.locale, "appClipboardClearSoon", nil)
+}
+
+// AppClipboardClearIn says "{seconds, number} 秒后将自动清空剪贴板"
+// in the language the app shows.
+func AppClipboardClearIn(seconds int) string {
+	return Catalog.Say("appClipboardClearIn", map[string]any{"seconds": seconds})
+}
+
+// AppClipboardClearIn says "{seconds, number} 秒后将自动清空剪贴板"
+// in the language of msgs.
+func (msgs Messages) AppClipboardClearIn(seconds int) string {
+	return Catalog.Format(msgs.locale, "appClipboardClearIn", map[string]any{"seconds": seconds})
+}
+
+// AppSaveGroupFoldFailed says "保存分组折叠状态失败：{err}"
+// in the language the app shows.
+func AppSaveGroupFoldFailed(err string) string {
+	return Catalog.Say("appSaveGroupFoldFailed", map[string]any{"err": err})
+}
+
+// AppSaveGroupFoldFailed says "保存分组折叠状态失败：{err}"
+// in the language of msgs.
+func (msgs Messages) AppSaveGroupFoldFailed(err string) string {
+	return Catalog.Format(msgs.locale, "appSaveGroupFoldFailed", map[string]any{"err": err})
+}
+
+// AppSaveAIKeyFailed says "保存 AI 密钥失败：{err}"
+// in the language the app shows.
+func AppSaveAIKeyFailed(err string) string {
+	return Catalog.Say("appSaveAIKeyFailed", map[string]any{"err": err})
+}
+
+// AppSaveAIKeyFailed says "保存 AI 密钥失败：{err}"
+// in the language of msgs.
+func (msgs Messages) AppSaveAIKeyFailed(err string) string {
+	return Catalog.Format(msgs.locale, "appSaveAIKeyFailed", map[string]any{"err": err})
+}
+
+// AppAINoAPIKey says "尚未配置 API Key，请打开「设置 → AI」填写"
+// in the language the app shows.
+func AppAINoAPIKey() string {
+	return Catalog.Say("appAINoAPIKey", nil)
+}
+
+// AppAINoAPIKey says "尚未配置 API Key，请打开「设置 → AI」填写"
+// in the language of msgs.
+func (msgs Messages) AppAINoAPIKey() string {
+	return Catalog.Format(msgs.locale, "appAINoAPIKey", nil)
+}
+
+// AppAIInvalidEndpoint says "API 端点地址格式不正确，请检查是否包含 http:// 或 https://"
+// in the language the app shows.
+func AppAIInvalidEndpoint() string {
+	return Catalog.Say("appAIInvalidEndpoint", nil)
+}
+
+// AppAIInvalidEndpoint says "API 端点地址格式不正确，请检查是否包含 http:// 或 https://"
+// in the language of msgs.
+func (msgs Messages) AppAIInvalidEndpoint() string {
+	return Catalog.Format(msgs.locale, "appAIInvalidEndpoint", nil)
+}
+
+// AppAIUnauthorized says "API Key 无效或没有权限，请到“设置 → AI”核对密钥"
+// in the language the app shows.
+func AppAIUnauthorized() string {
+	return Catalog.Say("appAIUnauthorized", nil)
+}
+
+// AppAIUnauthorized says "API Key 无效或没有权限，请到“设置 → AI”核对密钥"
+// in the language of msgs.
+func (msgs Messages) AppAIUnauthorized() string {
+	return Catalog.Format(msgs.locale, "appAIUnauthorized", nil)
+}
+
+// AppAIRateLimited says "请求过于频繁或账号额度已用尽，请稍后再试"
+// in the language the app shows.
+func AppAIRateLimited() string {
+	return Catalog.Say("appAIRateLimited", nil)
+}
+
+// AppAIRateLimited says "请求过于频繁或账号额度已用尽，请稍后再试"
+// in the language of msgs.
+func (msgs Messages) AppAIRateLimited() string {
+	return Catalog.Format(msgs.locale, "appAIRateLimited", nil)
+}
+
+// AppAIBadGateway says "AI 服务暂时不可用，请稍后重试或切换模型"
+// in the language the app shows.
+func AppAIBadGateway() string {
+	return Catalog.Say("appAIBadGateway", nil)
+}
+
+// AppAIBadGateway says "AI 服务暂时不可用，请稍后重试或切换模型"
+// in the language of msgs.
+func (msgs Messages) AppAIBadGateway() string {
+	return Catalog.Format(msgs.locale, "appAIBadGateway", nil)
+}
+
+// AppAITimeout says "AI 服务响应超时，请稍后重试或检查网络与代理设置"
+// in the language the app shows.
+func AppAITimeout() string {
+	return Catalog.Say("appAITimeout", nil)
+}
+
+// AppAITimeout says "AI 服务响应超时，请稍后重试或检查网络与代理设置"
+// in the language of msgs.
+func (msgs Messages) AppAITimeout() string {
+	return Catalog.Format(msgs.locale, "appAITimeout", nil)
+}
+
+// AppAIStreamInterrupted says "AI 响应连接中途断开，请点击重试"
+// in the language the app shows.
+func AppAIStreamInterrupted() string {
+	return Catalog.Say("appAIStreamInterrupted", nil)
+}
+
+// AppAIStreamInterrupted says "AI 响应连接中途断开，请点击重试"
+// in the language of msgs.
+func (msgs Messages) AppAIStreamInterrupted() string {
+	return Catalog.Format(msgs.locale, "appAIStreamInterrupted", nil)
+}
+
+// AppAIInvalidResponse says "AI 服务返回了无法解析的数据格式，请检查端点地址是否为 OpenAI 兼容接口"
+// in the language the app shows.
+func AppAIInvalidResponse() string {
+	return Catalog.Say("appAIInvalidResponse", nil)
+}
+
+// AppAIInvalidResponse says "AI 服务返回了无法解析的数据格式，请检查端点地址是否为 OpenAI 兼容接口"
+// in the language of msgs.
+func (msgs Messages) AppAIInvalidResponse() string {
+	return Catalog.Format(msgs.locale, "appAIInvalidResponse", nil)
+}
+
+// AppAIEmptyResponse says "AI 服务返回了空内容，请换个描述再试"
+// in the language the app shows.
+func AppAIEmptyResponse() string {
+	return Catalog.Say("appAIEmptyResponse", nil)
+}
+
+// AppAIEmptyResponse says "AI 服务返回了空内容，请换个描述再试"
+// in the language of msgs.
+func (msgs Messages) AppAIEmptyResponse() string {
+	return Catalog.Format(msgs.locale, "appAIEmptyResponse", nil)
+}
+
+// AppAIModelNotFoundMsg says "所选模型或接口路径不可用（{msg}），请切换其他模型或检查 Base URL"
+// in the language the app shows.
+func AppAIModelNotFoundMsg(msg string) string {
+	return Catalog.Say("appAIModelNotFoundMsg", map[string]any{"msg": msg})
+}
+
+// AppAIModelNotFoundMsg says "所选模型或接口路径不可用（{msg}），请切换其他模型或检查 Base URL"
+// in the language of msgs.
+func (msgs Messages) AppAIModelNotFoundMsg(msg string) string {
+	return Catalog.Format(msgs.locale, "appAIModelNotFoundMsg", map[string]any{"msg": msg})
+}
+
+// AppAIModelNotFound says "所选模型或接口路径不存在（HTTP 404），请切换其他模型或检查 Base URL"
+// in the language the app shows.
+func AppAIModelNotFound() string {
+	return Catalog.Say("appAIModelNotFound", nil)
+}
+
+// AppAIModelNotFound says "所选模型或接口路径不存在（HTTP 404），请切换其他模型或检查 Base URL"
+// in the language of msgs.
+func (msgs Messages) AppAIModelNotFound() string {
+	return Catalog.Format(msgs.locale, "appAIModelNotFound", nil)
+}
+
+// AppAIRequestRejectedMsg says "AI 服务拒绝了请求（{msg}），请尝试切换其他模型"
+// in the language the app shows.
+func AppAIRequestRejectedMsg(msg string) string {
+	return Catalog.Say("appAIRequestRejectedMsg", map[string]any{"msg": msg})
+}
+
+// AppAIRequestRejectedMsg says "AI 服务拒绝了请求（{msg}），请尝试切换其他模型"
+// in the language of msgs.
+func (msgs Messages) AppAIRequestRejectedMsg(msg string) string {
+	return Catalog.Format(msgs.locale, "appAIRequestRejectedMsg", map[string]any{"msg": msg})
+}
+
+// AppAIRequestRejected says "AI 服务请求参数或模型不受支持（HTTP 400），请尝试切换其他模型"
+// in the language the app shows.
+func AppAIRequestRejected() string {
+	return Catalog.Say("appAIRequestRejected", nil)
+}
+
+// AppAIRequestRejected says "AI 服务请求参数或模型不受支持（HTTP 400），请尝试切换其他模型"
+// in the language of msgs.
+func (msgs Messages) AppAIRequestRejected() string {
+	return Catalog.Format(msgs.locale, "appAIRequestRejected", nil)
+}
+
+// AppAIErrorHTTPMsg says "AI 服务返回错误（HTTP {code, number}：{msg}）"
+// in the language the app shows.
+func AppAIErrorHTTPMsg(code int, msg string) string {
+	return Catalog.Say("appAIErrorHTTPMsg", map[string]any{"code": code, "msg": msg})
+}
+
+// AppAIErrorHTTPMsg says "AI 服务返回错误（HTTP {code, number}：{msg}）"
+// in the language of msgs.
+func (msgs Messages) AppAIErrorHTTPMsg(code int, msg string) string {
+	return Catalog.Format(msgs.locale, "appAIErrorHTTPMsg", map[string]any{"code": code, "msg": msg})
+}
+
+// AppAIErrorHTTP says "AI 服务返回异常状态（HTTP {code, number}）"
+// in the language the app shows.
+func AppAIErrorHTTP(code int) string {
+	return Catalog.Say("appAIErrorHTTP", map[string]any{"code": code})
+}
+
+// AppAIErrorHTTP says "AI 服务返回异常状态（HTTP {code, number}）"
+// in the language of msgs.
+func (msgs Messages) AppAIErrorHTTP(code int) string {
+	return Catalog.Format(msgs.locale, "appAIErrorHTTP", map[string]any{"code": code})
+}
+
+// AppAITLSError says "AI 服务的 TLS 证书校验失败，请检查系统时间、代理证书或端点地址"
+// in the language the app shows.
+func AppAITLSError() string {
+	return Catalog.Say("appAITLSError", nil)
+}
+
+// AppAITLSError says "AI 服务的 TLS 证书校验失败，请检查系统时间、代理证书或端点地址"
+// in the language of msgs.
+func (msgs Messages) AppAITLSError() string {
+	return Catalog.Format(msgs.locale, "appAITLSError", nil)
+}
+
+// AppAIDNSError says "无法解析 AI 服务域名，请检查网络、DNS 或端点地址"
+// in the language the app shows.
+func AppAIDNSError() string {
+	return Catalog.Say("appAIDNSError", nil)
+}
+
+// AppAIDNSError says "无法解析 AI 服务域名，请检查网络、DNS 或端点地址"
+// in the language of msgs.
+func (msgs Messages) AppAIDNSError() string {
+	return Catalog.Format(msgs.locale, "appAIDNSError", nil)
+}
+
+// AppAIConnRefused says "目标 AI 服务拒绝连接，请确认服务已启动且端点端口正确"
+// in the language the app shows.
+func AppAIConnRefused() string {
+	return Catalog.Say("appAIConnRefused", nil)
+}
+
+// AppAIConnRefused says "目标 AI 服务拒绝连接，请确认服务已启动且端点端口正确"
+// in the language of msgs.
+func (msgs Messages) AppAIConnRefused() string {
+	return Catalog.Format(msgs.locale, "appAIConnRefused", nil)
+}
+
+// AppAIConnFailed says "无法连接到 AI 服务，请检查网络和端点地址"
+// in the language the app shows.
+func AppAIConnFailed() string {
+	return Catalog.Say("appAIConnFailed", nil)
+}
+
+// AppAIConnFailed says "无法连接到 AI 服务，请检查网络和端点地址"
+// in the language of msgs.
+func (msgs Messages) AppAIConnFailed() string {
+	return Catalog.Format(msgs.locale, "appAIConnFailed", nil)
+}
+
+// AppTelnetRefused says "目标主机拒绝了 Telnet 连接，请确认端口是否正确且服务端已启动"
+// in the language the app shows.
+func AppTelnetRefused() string {
+	return Catalog.Say("appTelnetRefused", nil)
+}
+
+// AppTelnetRefused says "目标主机拒绝了 Telnet 连接，请确认端口是否正确且服务端已启动"
+// in the language of msgs.
+func (msgs Messages) AppTelnetRefused() string {
+	return Catalog.Format(msgs.locale, "appTelnetRefused", nil)
+}
+
+// AppTelnetTimeout says "Telnet 连接超时，请检查目标地址、端口和网络连通性"
+// in the language the app shows.
+func AppTelnetTimeout() string {
+	return Catalog.Say("appTelnetTimeout", nil)
+}
+
+// AppTelnetTimeout says "Telnet 连接超时，请检查目标地址、端口和网络连通性"
+// in the language of msgs.
+func (msgs Messages) AppTelnetTimeout() string {
+	return Catalog.Format(msgs.locale, "appTelnetTimeout", nil)
+}
+
+// AppTelnetUnreachable says "网络不可达，无法连接到目标 Telnet 主机"
+// in the language the app shows.
+func AppTelnetUnreachable() string {
+	return Catalog.Say("appTelnetUnreachable", nil)
+}
+
+// AppTelnetUnreachable says "网络不可达，无法连接到目标 Telnet 主机"
+// in the language of msgs.
+func (msgs Messages) AppTelnetUnreachable() string {
+	return Catalog.Format(msgs.locale, "appTelnetUnreachable", nil)
+}
+
+// AppTelnetFailed says "Telnet 连接失败，请检查地址和端口设置"
+// in the language the app shows.
+func AppTelnetFailed() string {
+	return Catalog.Say("appTelnetFailed", nil)
+}
+
+// AppTelnetFailed says "Telnet 连接失败，请检查地址和端口设置"
+// in the language of msgs.
+func (msgs Messages) AppTelnetFailed() string {
+	return Catalog.Format(msgs.locale, "appTelnetFailed", nil)
+}
+
+// AppSerialPermission says "没有权限打开串口 {dev}。Linux 上请将当前用户加入 dialout 组后重新登录"
+// in the language the app shows.
+func AppSerialPermission(dev string) string {
+	return Catalog.Say("appSerialPermission", map[string]any{"dev": dev})
+}
+
+// AppSerialPermission says "没有权限打开串口 {dev}。Linux 上请将当前用户加入 dialout 组后重新登录"
+// in the language of msgs.
+func (msgs Messages) AppSerialPermission(dev string) string {
+	return Catalog.Format(msgs.locale, "appSerialPermission", map[string]any{"dev": dev})
+}
+
+// AppSerialNotFound says "找不到串口设备 {dev}，请确认数据线已插好并刷新设备列表"
+// in the language the app shows.
+func AppSerialNotFound(dev string) string {
+	return Catalog.Say("appSerialNotFound", map[string]any{"dev": dev})
+}
+
+// AppSerialNotFound says "找不到串口设备 {dev}，请确认数据线已插好并刷新设备列表"
+// in the language of msgs.
+func (msgs Messages) AppSerialNotFound(dev string) string {
+	return Catalog.Format(msgs.locale, "appSerialNotFound", map[string]any{"dev": dev})
+}
+
+// AppSerialBusy says "串口 {dev} 正被其他程序占用，请关闭占用程序后再试"
+// in the language the app shows.
+func AppSerialBusy(dev string) string {
+	return Catalog.Say("appSerialBusy", map[string]any{"dev": dev})
+}
+
+// AppSerialBusy says "串口 {dev} 正被其他程序占用，请关闭占用程序后再试"
+// in the language of msgs.
+func (msgs Messages) AppSerialBusy(dev string) string {
+	return Catalog.Format(msgs.locale, "appSerialBusy", map[string]any{"dev": dev})
+}
+
+// AppSerialUnsupportedBaud says "系统不支持当前选择的波特率，请尝试 115200 或 9600"
+// in the language the app shows.
+func AppSerialUnsupportedBaud() string {
+	return Catalog.Say("appSerialUnsupportedBaud", nil)
+}
+
+// AppSerialUnsupportedBaud says "系统不支持当前选择的波特率，请尝试 115200 或 9600"
+// in the language of msgs.
+func (msgs Messages) AppSerialUnsupportedBaud() string {
+	return Catalog.Format(msgs.locale, "appSerialUnsupportedBaud", nil)
+}
+
+// AppSerialOpenFailed says "无法打开串口 {dev}，请检查设备路径和参数设置"
+// in the language the app shows.
+func AppSerialOpenFailed(dev string) string {
+	return Catalog.Say("appSerialOpenFailed", map[string]any{"dev": dev})
+}
+
+// AppSerialOpenFailed says "无法打开串口 {dev}，请检查设备路径和参数设置"
+// in the language of msgs.
+func (msgs Messages) AppSerialOpenFailed(dev string) string {
+	return Catalog.Format(msgs.locale, "appSerialOpenFailed", map[string]any{"dev": dev})
+}
+
+// AppConnectFailedWithReason says "连接失败：{reason}"
+// in the language the app shows.
+func AppConnectFailedWithReason(reason string) string {
+	return Catalog.Say("appConnectFailedWithReason", map[string]any{"reason": reason})
+}
+
+// AppConnectFailedWithReason says "连接失败：{reason}"
+// in the language of msgs.
+func (msgs Messages) AppConnectFailedWithReason(reason string) string {
+	return Catalog.Format(msgs.locale, "appConnectFailedWithReason", map[string]any{"reason": reason})
+}
+
+// AppConnectFailedHostWithReason says "无法连接 {host}：{reason}"
+// in the language the app shows.
+func AppConnectFailedHostWithReason(host string, reason string) string {
+	return Catalog.Say("appConnectFailedHostWithReason", map[string]any{"host": host, "reason": reason})
+}
+
+// AppConnectFailedHostWithReason says "无法连接 {host}：{reason}"
+// in the language of msgs.
+func (msgs Messages) AppConnectFailedHostWithReason(host string, reason string) string {
+	return Catalog.Format(msgs.locale, "appConnectFailedHostWithReason", map[string]any{"host": host, "reason": reason})
+}
+
+// AppSSHReasonEOF says "服务器在 SSH 握手阶段断开了连接，请检查 SSH …"
+// in the language the app shows.
+func AppSSHReasonEOF() string {
+	return Catalog.Say("appSSHReasonEOF", nil)
+}
+
+// AppSSHReasonEOF says "服务器在 SSH 握手阶段断开了连接，请检查 SSH …"
+// in the language of msgs.
+func (msgs Messages) AppSSHReasonEOF() string {
+	return Catalog.Format(msgs.locale, "appSSHReasonEOF", nil)
+}
+
+// AppSSHReasonRefused says "目标端口拒绝连接，请确认 SSH 服务已启动且端口号正确"
+// in the language the app shows.
+func AppSSHReasonRefused() string {
+	return Catalog.Say("appSSHReasonRefused", nil)
+}
+
+// AppSSHReasonRefused says "目标端口拒绝连接，请确认 SSH 服务已启动且端口号正确"
+// in the language of msgs.
+func (msgs Messages) AppSSHReasonRefused() string {
+	return Catalog.Format(msgs.locale, "appSSHReasonRefused", nil)
+}
+
+// AppSSHReasonTimeout says "连接超时，请检查主机地址、端口、网络连通性或代理设置"
+// in the language the app shows.
+func AppSSHReasonTimeout() string {
+	return Catalog.Say("appSSHReasonTimeout", nil)
+}
+
+// AppSSHReasonTimeout says "连接超时，请检查主机地址、端口、网络连通性或代理设置"
+// in the language of msgs.
+func (msgs Messages) AppSSHReasonTimeout() string {
+	return Catalog.Format(msgs.locale, "appSSHReasonTimeout", nil)
+}
+
+// AppSSHReasonDNS says "无法解析主机域名，请检查地址拼写或 DNS 设置"
+// in the language the app shows.
+func AppSSHReasonDNS() string {
+	return Catalog.Say("appSSHReasonDNS", nil)
+}
+
+// AppSSHReasonDNS says "无法解析主机域名，请检查地址拼写或 DNS 设置"
+// in the language of msgs.
+func (msgs Messages) AppSSHReasonDNS() string {
+	return Catalog.Format(msgs.locale, "appSSHReasonDNS", nil)
+}
+
+// AppSSHReasonUnreachable says "网络不可达，请检查网络路由、VPN 或跳板机配置"
+// in the language the app shows.
+func AppSSHReasonUnreachable() string {
+	return Catalog.Say("appSSHReasonUnreachable", nil)
+}
+
+// AppSSHReasonUnreachable says "网络不可达，请检查网络路由、VPN 或跳板机配置"
+// in the language of msgs.
+func (msgs Messages) AppSSHReasonUnreachable() string {
+	return Catalog.Format(msgs.locale, "appSSHReasonUnreachable", nil)
+}
+
+// AppSSHReasonReset says "连接被远端重置，请检查服务器 SSH 配置或网络稳定性"
+// in the language the app shows.
+func AppSSHReasonReset() string {
+	return Catalog.Say("appSSHReasonReset", nil)
+}
+
+// AppSSHReasonReset says "连接被远端重置，请检查服务器 SSH 配置或网络稳定性"
+// in the language of msgs.
+func (msgs Messages) AppSSHReasonReset() string {
+	return Catalog.Format(msgs.locale, "appSSHReasonReset", nil)
+}
+
+// AppSSHReasonProxy says "代理连接失败，请检查代理地址、端口和认证信息"
+// in the language the app shows.
+func AppSSHReasonProxy() string {
+	return Catalog.Say("appSSHReasonProxy", nil)
+}
+
+// AppSSHReasonProxy says "代理连接失败，请检查代理地址、端口和认证信息"
+// in the language of msgs.
+func (msgs Messages) AppSSHReasonProxy() string {
+	return Catalog.Format(msgs.locale, "appSSHReasonProxy", nil)
+}
+
+// AppSSHReasonHandshake says "SSH 握手失败，请检查端口、加密算法或服务器 SSH 配置"
+// in the language the app shows.
+func AppSSHReasonHandshake() string {
+	return Catalog.Say("appSSHReasonHandshake", nil)
+}
+
+// AppSSHReasonHandshake says "SSH 握手失败，请检查端口、加密算法或服务器 SSH 配置"
+// in the language of msgs.
+func (msgs Messages) AppSSHReasonHandshake() string {
+	return Catalog.Format(msgs.locale, "appSSHReasonHandshake", nil)
+}
+
+// SetRightClickMenu says "右键菜单"
+// in the language the app shows.
+func SetRightClickMenu() string {
+	return Catalog.Say("setRightClickMenu", nil)
+}
+
+// SetRightClickMenu says "右键菜单"
+// in the language of msgs.
+func (msgs Messages) SetRightClickMenu() string {
+	return Catalog.Format(msgs.locale, "setRightClickMenu", nil)
+}
+
+// SetRightClickPaste says "直接粘贴"
+// in the language the app shows.
+func SetRightClickPaste() string {
+	return Catalog.Say("setRightClickPaste", nil)
+}
+
+// SetRightClickPaste says "直接粘贴"
+// in the language of msgs.
+func (msgs Messages) SetRightClickPaste() string {
+	return Catalog.Format(msgs.locale, "setRightClickPaste", nil)
+}
+
+// SetRightClickCopyOrPaste says "有选中则复制/否则粘贴"
+// in the language the app shows.
+func SetRightClickCopyOrPaste() string {
+	return Catalog.Say("setRightClickCopyOrPaste", nil)
+}
+
+// SetRightClickCopyOrPaste says "有选中则复制/否则粘贴"
+// in the language of msgs.
+func (msgs Messages) SetRightClickCopyOrPaste() string {
+	return Catalog.Format(msgs.locale, "setRightClickCopyOrPaste", nil)
+}
+
+// SetTabSecurity says "安全"
+// in the language the app shows.
+func SetTabSecurity() string {
+	return Catalog.Say("setTabSecurity", nil)
+}
+
+// SetTabSecurity says "安全"
+// in the language of msgs.
+func (msgs Messages) SetTabSecurity() string {
+	return Catalog.Format(msgs.locale, "setTabSecurity", nil)
+}
+
+// SetTabSync says "同步"
+// in the language the app shows.
+func SetTabSync() string {
+	return Catalog.Say("setTabSync", nil)
+}
+
+// SetTabSync says "同步"
+// in the language of msgs.
+func (msgs Messages) SetTabSync() string {
+	return Catalog.Format(msgs.locale, "setTabSync", nil)
+}
+
+// SetTabAbout says "关于"
+// in the language the app shows.
+func SetTabAbout() string {
+	return Catalog.Say("setTabAbout", nil)
+}
+
+// SetTabAbout says "关于"
+// in the language of msgs.
+func (msgs Messages) SetTabAbout() string {
+	return Catalog.Format(msgs.locale, "setTabAbout", nil)
+}
+
+// SetSessionLogField says "会话日志"
+// in the language the app shows.
+func SetSessionLogField() string {
+	return Catalog.Say("setSessionLogField", nil)
+}
+
+// SetSessionLogField says "会话日志"
+// in the language of msgs.
+func (msgs Messages) SetSessionLogField() string {
+	return Catalog.Format(msgs.locale, "setSessionLogField", nil)
+}
+
+// SetSessionLogToggle says "记录终端输出"
+// in the language the app shows.
+func SetSessionLogToggle() string {
+	return Catalog.Say("setSessionLogToggle", nil)
+}
+
+// SetSessionLogToggle says "记录终端输出"
+// in the language of msgs.
+func (msgs Messages) SetSessionLogToggle() string {
+	return Catalog.Format(msgs.locale, "setSessionLogToggle", nil)
+}
+
+// SetSessionLogChooseDir says "选择日志文件夹"
+// in the language the app shows.
+func SetSessionLogChooseDir() string {
+	return Catalog.Say("setSessionLogChooseDir", nil)
+}
+
+// SetSessionLogChooseDir says "选择日志文件夹"
+// in the language of msgs.
+func (msgs Messages) SetSessionLogChooseDir() string {
+	return Catalog.Format(msgs.locale, "setSessionLogChooseDir", nil)
+}
+
+// SetSessionLogNoDir says "还没有选择"
+// in the language the app shows.
+func SetSessionLogNoDir() string {
+	return Catalog.Say("setSessionLogNoDir", nil)
+}
+
+// SetSessionLogNoDir says "还没有选择"
+// in the language of msgs.
+func (msgs Messages) SetSessionLogNoDir() string {
+	return Catalog.Format(msgs.locale, "setSessionLogNoDir", nil)
+}
+
+// SetSessionLogDesc says "…"
+// in the language the app shows.
+func SetSessionLogDesc() string {
+	return Catalog.Say("setSessionLogDesc", nil)
+}
+
+// SetSessionLogDesc says "…"
+// in the language of msgs.
+func (msgs Messages) SetSessionLogDesc() string {
+	return Catalog.Format(msgs.locale, "setSessionLogDesc", nil)
+}
+
+// SetMonitorField says "服务器监控"
+// in the language the app shows.
+func SetMonitorField() string {
+	return Catalog.Say("setMonitorField", nil)
+}
+
+// SetMonitorField says "服务器监控"
+// in the language of msgs.
+func (msgs Messages) SetMonitorField() string {
+	return Catalog.Format(msgs.locale, "setMonitorField", nil)
+}
+
+// SetMonitorToggle says "新建 SSH 会话时默认开启顶栏监控"
+// in the language the app shows.
+func SetMonitorToggle() string {
+	return Catalog.Say("setMonitorToggle", nil)
+}
+
+// SetMonitorToggle says "新建 SSH 会话时默认开启顶栏监控"
+// in the language of msgs.
+func (msgs Messages) SetMonitorToggle() string {
+	return Catalog.Format(msgs.locale, "setMonitorToggle", nil)
+}
+
+// SetMonitorDesc says "默认开启。每次连接 SSH 服务器都会自动探测并展示 CPU、内存等轻量状态。仅保存在本机。"
+// in the language the app shows.
+func SetMonitorDesc() string {
+	return Catalog.Say("setMonitorDesc", nil)
+}
+
+// SetMonitorDesc says "默认开启。每次连接 SSH 服务器都会自动探测并展示 CPU、内存等轻量状态。仅保存在本机。"
+// in the language of msgs.
+func (msgs Messages) SetMonitorDesc() string {
+	return Catalog.Format(msgs.locale, "setMonitorDesc", nil)
+}
+
+// SetDistroField says "系统识别"
+// in the language the app shows.
+func SetDistroField() string {
+	return Catalog.Say("setDistroField", nil)
+}
+
+// SetDistroField says "系统识别"
+// in the language of msgs.
+func (msgs Messages) SetDistroField() string {
+	return Catalog.Format(msgs.locale, "setDistroField", nil)
+}
+
+// SetDistroToggle says "首次连接时自动识别操作系统发行版"
+// in the language the app shows.
+func SetDistroToggle() string {
+	return Catalog.Say("setDistroToggle", nil)
+}
+
+// SetDistroToggle says "首次连接时自动识别操作系统发行版"
+// in the language of msgs.
+func (msgs Messages) SetDistroToggle() string {
+	return Catalog.Format(msgs.locale, "setDistroToggle", nil)
+}
+
+// SetDistroDesc says "连接后会在远端执行一次只读命令读取 /etc/os-release…"
+// in the language the app shows.
+func SetDistroDesc() string {
+	return Catalog.Say("setDistroDesc", nil)
+}
+
+// SetDistroDesc says "连接后会在远端执行一次只读命令读取 /etc/os-release…"
+// in the language of msgs.
+func (msgs Messages) SetDistroDesc() string {
+	return Catalog.Format(msgs.locale, "setDistroDesc", nil)
+}
+
+// SetCopyOnSelectField says "鼠标选中"
+// in the language the app shows.
+func SetCopyOnSelectField() string {
+	return Catalog.Say("setCopyOnSelectField", nil)
+}
+
+// SetCopyOnSelectField says "鼠标选中"
+// in the language of msgs.
+func (msgs Messages) SetCopyOnSelectField() string {
+	return Catalog.Format(msgs.locale, "setCopyOnSelectField", nil)
+}
+
+// SetCopyOnSelectToggle says "选中文本时自动复制到剪贴板"
+// in the language the app shows.
+func SetCopyOnSelectToggle() string {
+	return Catalog.Say("setCopyOnSelectToggle", nil)
+}
+
+// SetCopyOnSelectToggle says "选中文本时自动复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) SetCopyOnSelectToggle() string {
+	return Catalog.Format(msgs.locale, "setCopyOnSelectToggle", nil)
+}
+
+// SetCopyOnSelectDesc says "开启后，在终端里鼠标拖选文字松开即自动复制；同时也会更新 AI …"
+// in the language the app shows.
+func SetCopyOnSelectDesc() string {
+	return Catalog.Say("setCopyOnSelectDesc", nil)
+}
+
+// SetCopyOnSelectDesc says "开启后，在终端里鼠标拖选文字松开即自动复制；同时也会更新 AI …"
+// in the language of msgs.
+func (msgs Messages) SetCopyOnSelectDesc() string {
+	return Catalog.Format(msgs.locale, "setCopyOnSelectDesc", nil)
+}
+
+// SetRightClickField says "右键点击行为"
+// in the language the app shows.
+func SetRightClickField() string {
+	return Catalog.Say("setRightClickField", nil)
+}
+
+// SetRightClickField says "右键点击行为"
+// in the language of msgs.
+func (msgs Messages) SetRightClickField() string {
+	return Catalog.Format(msgs.locale, "setRightClickField", nil)
+}
+
+// SetRightClickDesc says "选择“右键菜单”可进行复制、粘贴等操作；更改后已打开的终端立即生效。"
+// in the language the app shows.
+func SetRightClickDesc() string {
+	return Catalog.Say("setRightClickDesc", nil)
+}
+
+// SetRightClickDesc says "选择“右键菜单”可进行复制、粘贴等操作；更改后已打开的终端立即生效。"
+// in the language of msgs.
+func (msgs Messages) SetRightClickDesc() string {
+	return Catalog.Format(msgs.locale, "setRightClickDesc", nil)
+}
+
+// SetBackupSaveDialogErr says "无法打开保存对话框：{err}"
+// in the language the app shows.
+func SetBackupSaveDialogErr(err string) string {
+	return Catalog.Say("setBackupSaveDialogErr", map[string]any{"err": err})
+}
+
+// SetBackupSaveDialogErr says "无法打开保存对话框：{err}"
+// in the language of msgs.
+func (msgs Messages) SetBackupSaveDialogErr(err string) string {
+	return Catalog.Format(msgs.locale, "setBackupSaveDialogErr", map[string]any{"err": err})
+}
+
+// SetBackupExportErr says "导出备份失败：{err}"
+// in the language the app shows.
+func SetBackupExportErr(err string) string {
+	return Catalog.Say("setBackupExportErr", map[string]any{"err": err})
+}
+
+// SetBackupExportErr says "导出备份失败：{err}"
+// in the language of msgs.
+func (msgs Messages) SetBackupExportErr(err string) string {
+	return Catalog.Format(msgs.locale, "setBackupExportErr", map[string]any{"err": err})
+}
+
+// SetBackupChooseErr says "选择备份文件失败：{err}"
+// in the language the app shows.
+func SetBackupChooseErr(err string) string {
+	return Catalog.Say("setBackupChooseErr", map[string]any{"err": err})
+}
+
+// SetBackupChooseErr says "选择备份文件失败：{err}"
+// in the language of msgs.
+func (msgs Messages) SetBackupChooseErr(err string) string {
+	return Catalog.Format(msgs.locale, "setBackupChooseErr", map[string]any{"err": err})
+}
+
+// SetBackupReadErr says "读取备份文件失败：{err}"
+// in the language the app shows.
+func SetBackupReadErr(err string) string {
+	return Catalog.Say("setBackupReadErr", map[string]any{"err": err})
+}
+
+// SetBackupReadErr says "读取备份文件失败：{err}"
+// in the language of msgs.
+func (msgs Messages) SetBackupReadErr(err string) string {
+	return Catalog.Format(msgs.locale, "setBackupReadErr", map[string]any{"err": err})
+}
+
+// SetBackupSuffix says "{name} (备份)"
+// in the language the app shows.
+func SetBackupSuffix(name string) string {
+	return Catalog.Say("setBackupSuffix", map[string]any{"name": name})
+}
+
+// SetBackupSuffix says "{name} (备份)"
+// in the language of msgs.
+func (msgs Messages) SetBackupSuffix(name string) string {
+	return Catalog.Format(msgs.locale, "setBackupSuffix", map[string]any{"name": name})
+}
+
+// SetBackupSuffixN says "{name} (备份 {n, number})"
+// in the language the app shows.
+func SetBackupSuffixN(name string, n int) string {
+	return Catalog.Say("setBackupSuffixN", map[string]any{"name": name, "n": n})
+}
+
+// SetBackupSuffixN says "{name} (备份 {n, number})"
+// in the language of msgs.
+func (msgs Messages) SetBackupSuffixN(name string, n int) string {
+	return Catalog.Format(msgs.locale, "setBackupSuffixN", map[string]any{"name": name, "n": n})
+}
+
+// SetBackupReadWrapErr says "无法读取备份文件"
+// in the language the app shows.
+func SetBackupReadWrapErr() string {
+	return Catalog.Say("setBackupReadWrapErr", nil)
+}
+
+// SetBackupReadWrapErr says "无法读取备份文件"
+// in the language of msgs.
+func (msgs Messages) SetBackupReadWrapErr() string {
+	return Catalog.Format(msgs.locale, "setBackupReadWrapErr", nil)
+}
+
+// SetBackupInvalidFormat says "备份文件格式无效或已损坏"
+// in the language the app shows.
+func SetBackupInvalidFormat() string {
+	return Catalog.Say("setBackupInvalidFormat", nil)
+}
+
+// SetBackupInvalidFormat says "备份文件格式无效或已损坏"
+// in the language of msgs.
+func (msgs Messages) SetBackupInvalidFormat() string {
+	return Catalog.Format(msgs.locale, "setBackupInvalidFormat", nil)
+}
+
+// SetSyncKindField says "同步方式"
+// in the language the app shows.
+func SetSyncKindField() string {
+	return Catalog.Say("setSyncKindField", nil)
+}
+
+// SetSyncKindField says "同步方式"
+// in the language of msgs.
+func (msgs Messages) SetSyncKindField() string {
+	return Catalog.Format(msgs.locale, "setSyncKindField", nil)
+}
+
+// SetS3SecretKeepHint says "留空则保持现有密钥"
+// in the language the app shows.
+func SetS3SecretKeepHint() string {
+	return Catalog.Say("setS3SecretKeepHint", nil)
+}
+
+// SetS3SecretKeepHint says "留空则保持现有密钥"
+// in the language of msgs.
+func (msgs Messages) SetS3SecretKeepHint() string {
+	return Catalog.Format(msgs.locale, "setS3SecretKeepHint", nil)
+}
+
+// SetWebdavPasswordPlaceholder says "应用密码（坚果云请使用“第三方应用密码”）"
+// in the language the app shows.
+func SetWebdavPasswordPlaceholder() string {
+	return Catalog.Say("setWebdavPasswordPlaceholder", nil)
+}
+
+// SetWebdavPasswordPlaceholder says "应用密码（坚果云请使用“第三方应用密码”）"
+// in the language of msgs.
+func (msgs Messages) SetWebdavPasswordPlaceholder() string {
+	return Catalog.Format(msgs.locale, "setWebdavPasswordPlaceholder", nil)
+}
+
+// SetSubDirDefaultPlaceholder says "默认 serval"
+// in the language the app shows.
+func SetSubDirDefaultPlaceholder() string {
+	return Catalog.Say("setSubDirDefaultPlaceholder", nil)
+}
+
+// SetSubDirDefaultPlaceholder says "默认 serval"
+// in the language of msgs.
+func (msgs Messages) SetSubDirDefaultPlaceholder() string {
+	return Catalog.Format(msgs.locale, "setSubDirDefaultPlaceholder", nil)
+}
+
+// SetSyncAutoToggle says "自动同步"
+// in the language the app shows.
+func SetSyncAutoToggle() string {
+	return Catalog.Say("setSyncAutoToggle", nil)
+}
+
+// SetSyncAutoToggle says "自动同步"
+// in the language of msgs.
+func (msgs Messages) SetSyncAutoToggle() string {
+	return Catalog.Format(msgs.locale, "setSyncAutoToggle", nil)
+}
+
+// SetSyncEmptyHint says "这台设备还没有数据。要下载另一台设备上的保险库，用侧栏的“从同步恢复”。"
+// in the language the app shows.
+func SetSyncEmptyHint() string {
+	return Catalog.Say("setSyncEmptyHint", nil)
+}
+
+// SetSyncEmptyHint says "这台设备还没有数据。要下载另一台设备上的保险库，用侧栏的“从同步恢复”。"
+// in the language of msgs.
+func (msgs Messages) SetSyncEmptyHint() string {
+	return Catalog.Format(msgs.locale, "setSyncEmptyHint", nil)
+}
+
+// SetSyncAutoHint says "开启后，每次修改或启动解锁时都会自动合并与同步。"
+// in the language the app shows.
+func SetSyncAutoHint() string {
+	return Catalog.Say("setSyncAutoHint", nil)
+}
+
+// SetSyncAutoHint says "开启后，每次修改或启动解锁时都会自动合并与同步。"
+// in the language of msgs.
+func (msgs Messages) SetSyncAutoHint() string {
+	return Catalog.Format(msgs.locale, "setSyncAutoHint", nil)
+}
+
+// SetSyncTesting says "正在测试连接"
+// in the language the app shows.
+func SetSyncTesting() string {
+	return Catalog.Say("setSyncTesting", nil)
+}
+
+// SetSyncTesting says "正在测试连接"
+// in the language of msgs.
+func (msgs Messages) SetSyncTesting() string {
+	return Catalog.Format(msgs.locale, "setSyncTesting", nil)
+}
+
+// SetSyncTest says "测试连接"
+// in the language the app shows.
+func SetSyncTest() string {
+	return Catalog.Say("setSyncTest", nil)
+}
+
+// SetSyncTest says "测试连接"
+// in the language of msgs.
+func (msgs Messages) SetSyncTest() string {
+	return Catalog.Format(msgs.locale, "setSyncTest", nil)
+}
+
+// SetSyncSave says "保存配置"
+// in the language the app shows.
+func SetSyncSave() string {
+	return Catalog.Say("setSyncSave", nil)
+}
+
+// SetSyncSave says "保存配置"
+// in the language of msgs.
+func (msgs Messages) SetSyncSave() string {
+	return Catalog.Format(msgs.locale, "setSyncSave", nil)
+}
+
+// SetSyncClear says "清除配置"
+// in the language the app shows.
+func SetSyncClear() string {
+	return Catalog.Say("setSyncClear", nil)
+}
+
+// SetSyncClear says "清除配置"
+// in the language of msgs.
+func (msgs Messages) SetSyncClear() string {
+	return Catalog.Format(msgs.locale, "setSyncClear", nil)
+}
+
+// SetSyncCleared says "已清除同步配置"
+// in the language the app shows.
+func SetSyncCleared() string {
+	return Catalog.Say("setSyncCleared", nil)
+}
+
+// SetSyncCleared says "已清除同步配置"
+// in the language of msgs.
+func (msgs Messages) SetSyncCleared() string {
+	return Catalog.Format(msgs.locale, "setSyncCleared", nil)
+}
+
+// SetSyncing says "正在同步"
+// in the language the app shows.
+func SetSyncing() string {
+	return Catalog.Say("setSyncing", nil)
+}
+
+// SetSyncing says "正在同步"
+// in the language of msgs.
+func (msgs Messages) SetSyncing() string {
+	return Catalog.Format(msgs.locale, "setSyncing", nil)
+}
+
+// SetSyncingEllipsis says "正在同步…"
+// in the language the app shows.
+func SetSyncingEllipsis() string {
+	return Catalog.Say("setSyncingEllipsis", nil)
+}
+
+// SetSyncingEllipsis says "正在同步…"
+// in the language of msgs.
+func (msgs Messages) SetSyncingEllipsis() string {
+	return Catalog.Format(msgs.locale, "setSyncingEllipsis", nil)
+}
+
+// SetSyncLastAt says "上次同步 {time}"
+// in the language the app shows.
+func SetSyncLastAt(time_ string) string {
+	return Catalog.Say("setSyncLastAt", map[string]any{"time": time_})
+}
+
+// SetSyncLastAt says "上次同步 {time}"
+// in the language of msgs.
+func (msgs Messages) SetSyncLastAt(time_ string) string {
+	return Catalog.Format(msgs.locale, "setSyncLastAt", map[string]any{"time": time_})
+}
+
+// SetSyncOverwriteBtn says "用本机覆盖远端"
+// in the language the app shows.
+func SetSyncOverwriteBtn() string {
+	return Catalog.Say("setSyncOverwriteBtn", nil)
+}
+
+// SetSyncOverwriteBtn says "用本机覆盖远端"
+// in the language of msgs.
+func (msgs Messages) SetSyncOverwriteBtn() string {
+	return Catalog.Format(msgs.locale, "setSyncOverwriteBtn", nil)
+}
+
+// SetSyncNowBtn says "立即同步"
+// in the language the app shows.
+func SetSyncNowBtn() string {
+	return Catalog.Say("setSyncNowBtn", nil)
+}
+
+// SetSyncNowBtn says "立即同步"
+// in the language of msgs.
+func (msgs Messages) SetSyncNowBtn() string {
+	return Catalog.Format(msgs.locale, "setSyncNowBtn", nil)
+}
+
+// SetSyncNowHint says "基于记录版本自动与远端双向合并同步"
+// in the language the app shows.
+func SetSyncNowHint() string {
+	return Catalog.Say("setSyncNowHint", nil)
+}
+
+// SetSyncNowHint says "基于记录版本自动与远端双向合并同步"
+// in the language of msgs.
+func (msgs Messages) SetSyncNowHint() string {
+	return Catalog.Format(msgs.locale, "setSyncNowHint", nil)
+}
+
+// SetSyncAIChatsToggle says "同步 AI 会话历史（独立加密分片）"
+// in the language the app shows.
+func SetSyncAIChatsToggle() string {
+	return Catalog.Say("setSyncAIChatsToggle", nil)
+}
+
+// SetSyncAIChatsToggle says "同步 AI 会话历史（独立加密分片）"
+// in the language of msgs.
+func (msgs Messages) SetSyncAIChatsToggle() string {
+	return Catalog.Format(msgs.locale, "setSyncAIChatsToggle", nil)
+}
+
+// SetSyncAIChatsHint says "AI 对话加密保存在独立的 aichat.vault.json …"
+// in the language the app shows.
+func SetSyncAIChatsHint() string {
+	return Catalog.Say("setSyncAIChatsHint", nil)
+}
+
+// SetSyncAIChatsHint says "AI 对话加密保存在独立的 aichat.vault.json …"
+// in the language of msgs.
+func (msgs Messages) SetSyncAIChatsHint() string {
+	return Catalog.Format(msgs.locale, "setSyncAIChatsHint", nil)
+}
+
+// SetSyncDirField says "本地同步文件夹"
+// in the language the app shows.
+func SetSyncDirField() string {
+	return Catalog.Say("setSyncDirField", nil)
+}
+
+// SetSyncDirField says "本地同步文件夹"
+// in the language of msgs.
+func (msgs Messages) SetSyncDirField() string {
+	return Catalog.Format(msgs.locale, "setSyncDirField", nil)
+}
+
+// SetSyncDirNone says "未选择文件夹"
+// in the language the app shows.
+func SetSyncDirNone() string {
+	return Catalog.Say("setSyncDirNone", nil)
+}
+
+// SetSyncDirNone says "未选择文件夹"
+// in the language of msgs.
+func (msgs Messages) SetSyncDirNone() string {
+	return Catalog.Format(msgs.locale, "setSyncDirNone", nil)
+}
+
+// SetSyncDirHint says "将加密的保险库镜像保存至 iCloud Drive、Dropbox 或 Syncthing 文件夹。与云同步独立运作。"
+// in the language the app shows.
+func SetSyncDirHint() string {
+	return Catalog.Say("setSyncDirHint", nil)
+}
+
+// SetSyncDirHint says "将加密的保险库镜像保存至 iCloud Drive、Dropbox 或 Syncthing 文件夹。与云同步独立运作。"
+// in the language of msgs.
+func (msgs Messages) SetSyncDirHint() string {
+	return Catalog.Format(msgs.locale, "setSyncDirHint", nil)
+}
+
+// SetSyncDirChoose says "选择同步文件夹"
+// in the language the app shows.
+func SetSyncDirChoose() string {
+	return Catalog.Say("setSyncDirChoose", nil)
+}
+
+// SetSyncDirChoose says "选择同步文件夹"
+// in the language of msgs.
+func (msgs Messages) SetSyncDirChoose() string {
+	return Catalog.Format(msgs.locale, "setSyncDirChoose", nil)
+}
+
+// SetSyncDirStop says "停止使用此文件夹"
+// in the language the app shows.
+func SetSyncDirStop() string {
+	return Catalog.Say("setSyncDirStop", nil)
+}
+
+// SetSyncDirStop says "停止使用此文件夹"
+// in the language of msgs.
+func (msgs Messages) SetSyncDirStop() string {
+	return Catalog.Format(msgs.locale, "setSyncDirStop", nil)
+}
+
+// SetKnownFilterPlaceholder says "按主机名、地址或端口筛选"
+// in the language the app shows.
+func SetKnownFilterPlaceholder() string {
+	return Catalog.Say("setKnownFilterPlaceholder", nil)
+}
+
+// SetKnownFilterPlaceholder says "按主机名、地址或端口筛选"
+// in the language of msgs.
+func (msgs Messages) SetKnownFilterPlaceholder() string {
+	return Catalog.Format(msgs.locale, "setKnownFilterPlaceholder", nil)
+}
+
+// SetKnownFilterLabel says "筛选已知主机"
+// in the language the app shows.
+func SetKnownFilterLabel() string {
+	return Catalog.Say("setKnownFilterLabel", nil)
+}
+
+// SetKnownFilterLabel says "筛选已知主机"
+// in the language of msgs.
+func (msgs Messages) SetKnownFilterLabel() string {
+	return Catalog.Format(msgs.locale, "setKnownFilterLabel", nil)
+}
+
+// SetKnownNoMatches says "没有匹配的已知主机"
+// in the language the app shows.
+func SetKnownNoMatches() string {
+	return Catalog.Say("setKnownNoMatches", nil)
+}
+
+// SetKnownNoMatches says "没有匹配的已知主机"
+// in the language of msgs.
+func (msgs Messages) SetKnownNoMatches() string {
+	return Catalog.Format(msgs.locale, "setKnownNoMatches", nil)
+}
+
+// SetKnownDeleteTooltip says "删除已知主机 {host}"
+// in the language the app shows.
+func SetKnownDeleteTooltip(host string) string {
+	return Catalog.Say("setKnownDeleteTooltip", map[string]any{"host": host})
+}
+
+// SetKnownDeleteTooltip says "删除已知主机 {host}"
+// in the language of msgs.
+func (msgs Messages) SetKnownDeleteTooltip(host string) string {
+	return Catalog.Format(msgs.locale, "setKnownDeleteTooltip", map[string]any{"host": host})
+}
+
+// SyncKindS3 says "S3 兼容存储"
+// in the language the app shows.
+func SyncKindS3() string {
+	return Catalog.Say("syncKindS3", nil)
+}
+
+// SyncKindS3 says "S3 兼容存储"
+// in the language of msgs.
+func (msgs Messages) SyncKindS3() string {
+	return Catalog.Format(msgs.locale, "syncKindS3", nil)
+}
+
+// SyncVendorCustom says "自定义"
+// in the language the app shows.
+func SyncVendorCustom() string {
+	return Catalog.Say("syncVendorCustom", nil)
+}
+
+// SyncVendorCustom says "自定义"
+// in the language of msgs.
+func (msgs Messages) SyncVendorCustom() string {
+	return Catalog.Format(msgs.locale, "syncVendorCustom", nil)
+}
+
+// SyncVendorJianguoyun says "坚果云"
+// in the language the app shows.
+func SyncVendorJianguoyun() string {
+	return Catalog.Say("syncVendorJianguoyun", nil)
+}
+
+// SyncVendorJianguoyun says "坚果云"
+// in the language of msgs.
+func (msgs Messages) SyncVendorJianguoyun() string {
+	return Catalog.Format(msgs.locale, "syncVendorJianguoyun", nil)
+}
+
+// SyncVendorSynology says "群晖 NAS"
+// in the language the app shows.
+func SyncVendorSynology() string {
+	return Catalog.Say("syncVendorSynology", nil)
+}
+
+// SyncVendorSynology says "群晖 NAS"
+// in the language of msgs.
+func (msgs Messages) SyncVendorSynology() string {
+	return Catalog.Format(msgs.locale, "syncVendorSynology", nil)
+}
+
+// SyncVendorAliyunOSS says "阿里云 OSS"
+// in the language the app shows.
+func SyncVendorAliyunOSS() string {
+	return Catalog.Say("syncVendorAliyunOSS", nil)
+}
+
+// SyncVendorAliyunOSS says "阿里云 OSS"
+// in the language of msgs.
+func (msgs Messages) SyncVendorAliyunOSS() string {
+	return Catalog.Format(msgs.locale, "syncVendorAliyunOSS", nil)
+}
+
+// SyncVendorTencentCOS says "腾讯云 COS"
+// in the language the app shows.
+func SyncVendorTencentCOS() string {
+	return Catalog.Say("syncVendorTencentCOS", nil)
+}
+
+// SyncVendorTencentCOS says "腾讯云 COS"
+// in the language of msgs.
+func (msgs Messages) SyncVendorTencentCOS() string {
+	return Catalog.Format(msgs.locale, "syncVendorTencentCOS", nil)
+}
+
+// SyncVendorHuaweiOBS says "华为云 OBS"
+// in the language the app shows.
+func SyncVendorHuaweiOBS() string {
+	return Catalog.Say("syncVendorHuaweiOBS", nil)
+}
+
+// SyncVendorHuaweiOBS says "华为云 OBS"
+// in the language of msgs.
+func (msgs Messages) SyncVendorHuaweiOBS() string {
+	return Catalog.Format(msgs.locale, "syncVendorHuaweiOBS", nil)
+}
+
+// SyncVendorS3Custom says "S3 兼容服务（自定义）"
+// in the language the app shows.
+func SyncVendorS3Custom() string {
+	return Catalog.Say("syncVendorS3Custom", nil)
+}
+
+// SyncVendorS3Custom says "S3 兼容服务（自定义）"
+// in the language of msgs.
+func (msgs Messages) SyncVendorS3Custom() string {
+	return Catalog.Format(msgs.locale, "syncVendorS3Custom", nil)
+}
+
+// S3AWSRegionPH says "如 us-east-1 / ap-southeast-1"
+// in the language the app shows.
+func S3AWSRegionPH() string {
+	return Catalog.Say("s3AWSRegionPH", nil)
+}
+
+// S3AWSRegionPH says "如 us-east-1 / ap-southeast-1"
+// in the language of msgs.
+func (msgs Messages) S3AWSRegionPH() string {
+	return Catalog.Format(msgs.locale, "s3AWSRegionPH", nil)
+}
+
+// S3AWSBucketPH says "存储桶名称（全局唯一）"
+// in the language the app shows.
+func S3AWSBucketPH() string {
+	return Catalog.Say("s3AWSBucketPH", nil)
+}
+
+// S3AWSBucketPH says "存储桶名称（全局唯一）"
+// in the language of msgs.
+func (msgs Messages) S3AWSBucketPH() string {
+	return Catalog.Format(msgs.locale, "s3AWSBucketPH", nil)
+}
+
+// S3AWSEndpointPH says "AWS S3 可留空"
+// in the language the app shows.
+func S3AWSEndpointPH() string {
+	return Catalog.Say("s3AWSEndpointPH", nil)
+}
+
+// S3AWSEndpointPH says "AWS S3 可留空"
+// in the language of msgs.
+func (msgs Messages) S3AWSEndpointPH() string {
+	return Catalog.Format(msgs.locale, "s3AWSEndpointPH", nil)
+}
+
+// S3AWSEndpointHint says "官方 AWS S3 留空即可，将按 Region 自动匹配区域地址。"
+// in the language the app shows.
+func S3AWSEndpointHint() string {
+	return Catalog.Say("s3AWSEndpointHint", nil)
+}
+
+// S3AWSEndpointHint says "官方 AWS S3 留空即可，将按 Region 自动匹配区域地址。"
+// in the language of msgs.
+func (msgs Messages) S3AWSEndpointHint() string {
+	return Catalog.Format(msgs.locale, "s3AWSEndpointHint", nil)
+}
+
+// S3AWSAccessIDPH says "IAM 用户的 Access key ID（如 AKIA...）"
+// in the language the app shows.
+func S3AWSAccessIDPH() string {
+	return Catalog.Say("s3AWSAccessIDPH", nil)
+}
+
+// S3AWSAccessIDPH says "IAM 用户的 Access key ID（如 AKIA...）"
+// in the language of msgs.
+func (msgs Messages) S3AWSAccessIDPH() string {
+	return Catalog.Format(msgs.locale, "s3AWSAccessIDPH", nil)
+}
+
+// S3AWSSecretHint says "填入对应 Secret access key（只保存在本机系统安全存储中）。"
+// in the language the app shows.
+func S3AWSSecretHint() string {
+	return Catalog.Say("s3AWSSecretHint", nil)
+}
+
+// S3AWSSecretHint says "填入对应 Secret access key（只保存在本机系统安全存储中）。"
+// in the language of msgs.
+func (msgs Messages) S3AWSSecretHint() string {
+	return Catalog.Format(msgs.locale, "s3AWSSecretHint", nil)
+}
+
+// S3AWSSummary says "S3 私有桶 + IAM 子用户读写密钥；Endpoint 可留空。"
+// in the language the app shows.
+func S3AWSSummary() string {
+	return Catalog.Say("s3AWSSummary", nil)
+}
+
+// S3AWSSummary says "S3 私有桶 + IAM 子用户读写密钥；Endpoint 可留空。"
+// in the language of msgs.
+func (msgs Messages) S3AWSSummary() string {
+	return Catalog.Format(msgs.locale, "s3AWSSummary", nil)
+}
+
+// S3AWSStep1 says "1. 在 S3 控制台新建私有 Bucket，记下桶名和所在 Region（如 ap-southeast-1）。"
+// in the language the app shows.
+func S3AWSStep1() string {
+	return Catalog.Say("s3AWSStep1", nil)
+}
+
+// S3AWSStep1 says "1. 在 S3 控制台新建私有 Bucket，记下桶名和所在 Region（如 ap-southeast-1）。"
+// in the language of msgs.
+func (msgs Messages) S3AWSStep1() string {
+	return Catalog.Format(msgs.locale, "s3AWSStep1", nil)
+}
+
+// S3AWSStep2 says "2. 到 IAM → 用户创建访问密钥（CLI 用途），授予该桶 GetObject/PutObject/HeadObject 权限。"
+// in the language the app shows.
+func S3AWSStep2() string {
+	return Catalog.Say("s3AWSStep2", nil)
+}
+
+// S3AWSStep2 says "2. 到 IAM → 用户创建访问密钥（CLI 用途），授予该桶 GetObject/PutObject/HeadObject 权限。"
+// in the language of msgs.
+func (msgs Messages) S3AWSStep2() string {
+	return Catalog.Format(msgs.locale, "s3AWSStep2", nil)
+}
+
+// S3AWSStep3 says "3. Endpoint 留空，分别填入 Region、Bucket、Access key ID 与 Secret access key。"
+// in the language the app shows.
+func S3AWSStep3() string {
+	return Catalog.Say("s3AWSStep3", nil)
+}
+
+// S3AWSStep3 says "3. Endpoint 留空，分别填入 Region、Bucket、Access key ID 与 Secret access key。"
+// in the language of msgs.
+func (msgs Messages) S3AWSStep3() string {
+	return Catalog.Format(msgs.locale, "s3AWSStep3", nil)
+}
+
+// S3AWSLinkConsole says "打开 S3 控制台"
+// in the language the app shows.
+func S3AWSLinkConsole() string {
+	return Catalog.Say("s3AWSLinkConsole", nil)
+}
+
+// S3AWSLinkConsole says "打开 S3 控制台"
+// in the language of msgs.
+func (msgs Messages) S3AWSLinkConsole() string {
+	return Catalog.Format(msgs.locale, "s3AWSLinkConsole", nil)
+}
+
+// S3AWSLinkIAM says "打开 IAM 控制台"
+// in the language the app shows.
+func S3AWSLinkIAM() string {
+	return Catalog.Say("s3AWSLinkIAM", nil)
+}
+
+// S3AWSLinkIAM says "打开 IAM 控制台"
+// in the language of msgs.
+func (msgs Messages) S3AWSLinkIAM() string {
+	return Catalog.Format(msgs.locale, "s3AWSLinkIAM", nil)
+}
+
+// S3R2RegionPH says "固定填 auto"
+// in the language the app shows.
+func S3R2RegionPH() string {
+	return Catalog.Say("s3R2RegionPH", nil)
+}
+
+// S3R2RegionPH says "固定填 auto"
+// in the language of msgs.
+func (msgs Messages) S3R2RegionPH() string {
+	return Catalog.Format(msgs.locale, "s3R2RegionPH", nil)
+}
+
+// S3BucketPH says "存储桶名称"
+// in the language the app shows.
+func S3BucketPH() string {
+	return Catalog.Say("s3BucketPH", nil)
+}
+
+// S3BucketPH says "存储桶名称"
+// in the language of msgs.
+func (msgs Messages) S3BucketPH() string {
+	return Catalog.Format(msgs.locale, "s3BucketPH", nil)
+}
+
+// S3R2EndpointPH says "https://<账户ID>.r2.cloudflarestorage.com"
+// in the language the app shows.
+func S3R2EndpointPH() string {
+	return Catalog.Say("s3R2EndpointPH", nil)
+}
+
+// S3R2EndpointPH says "https://<账户ID>.r2.cloudflarestorage.com"
+// in the language of msgs.
+func (msgs Messages) S3R2EndpointPH() string {
+	return Catalog.Format(msgs.locale, "s3R2EndpointPH", nil)
+}
+
+// S3R2EndpointHint says "在 R2 存储桶「设置」页复制“S3 API”地址（切勿填公开域名 r2.dev）。"
+// in the language the app shows.
+func S3R2EndpointHint() string {
+	return Catalog.Say("s3R2EndpointHint", nil)
+}
+
+// S3R2EndpointHint says "在 R2 存储桶「设置」页复制“S3 API”地址（切勿填公开域名 r2.dev）。"
+// in the language of msgs.
+func (msgs Messages) S3R2EndpointHint() string {
+	return Catalog.Format(msgs.locale, "s3R2EndpointHint", nil)
+}
+
+// S3R2AccessIDPH says "R2 API 令牌里的 Access Key ID"
+// in the language the app shows.
+func S3R2AccessIDPH() string {
+	return Catalog.Say("s3R2AccessIDPH", nil)
+}
+
+// S3R2AccessIDPH says "R2 API 令牌里的 Access Key ID"
+// in the language of msgs.
+func (msgs Messages) S3R2AccessIDPH() string {
+	return Catalog.Format(msgs.locale, "s3R2AccessIDPH", nil)
+}
+
+// S3R2SecretHint says "填入令牌创建页显示的 Secret Access Key（仅创建时展示一次）。"
+// in the language the app shows.
+func S3R2SecretHint() string {
+	return Catalog.Say("s3R2SecretHint", nil)
+}
+
+// S3R2SecretHint says "填入令牌创建页显示的 Secret Access Key（仅创建时展示一次）。"
+// in the language of msgs.
+func (msgs Messages) S3R2SecretHint() string {
+	return Catalog.Format(msgs.locale, "s3R2SecretHint", nil)
+}
+
+// S3R2Summary says "Region 填 auto；到「管理 R2 API 令牌」生成对象读写密钥与 S3 API 地址。"
+// in the language the app shows.
+func S3R2Summary() string {
+	return Catalog.Say("s3R2Summary", nil)
+}
+
+// S3R2Summary says "Region 填 auto；到「管理 R2 API 令牌」生成对象读写密钥与 S3 API 地址。"
+// in the language of msgs.
+func (msgs Messages) S3R2Summary() string {
+	return Catalog.Format(msgs.locale, "s3R2Summary", nil)
+}
+
+// S3R2Step1 says "1. 打开 R2 控制台建一个 Bucket，进入「管理 R2 API 令牌 → 创建 API 令牌」。"
+// in the language the app shows.
+func S3R2Step1() string {
+	return Catalog.Say("s3R2Step1", nil)
+}
+
+// S3R2Step1 says "1. 打开 R2 控制台建一个 Bucket，进入「管理 R2 API 令牌 → 创建 API 令牌」。"
+// in the language of msgs.
+func (msgs Messages) S3R2Step1() string {
+	return Catalog.Format(msgs.locale, "s3R2Step1", nil)
+}
+
+// S3R2Step2 says "2. 权限选择「对象读与写」，创建后复制 Access Key ID、Secret Access Key 与管辖端点。"
+// in the language the app shows.
+func S3R2Step2() string {
+	return Catalog.Say("s3R2Step2", nil)
+}
+
+// S3R2Step2 says "2. 权限选择「对象读与写」，创建后复制 Access Key ID、Secret Access Key 与管辖端点。"
+// in the language of msgs.
+func (msgs Messages) S3R2Step2() string {
+	return Catalog.Format(msgs.locale, "s3R2Step2", nil)
+}
+
+// S3R2Step3 says "3. Endpoint 填页面上提供的 S3 API 地址，Region 保持 auto，Bucket 填桶名。"
+// in the language the app shows.
+func S3R2Step3() string {
+	return Catalog.Say("s3R2Step3", nil)
+}
+
+// S3R2Step3 says "3. Endpoint 填页面上提供的 S3 API 地址，Region 保持 auto，Bucket 填桶名。"
+// in the language of msgs.
+func (msgs Messages) S3R2Step3() string {
+	return Catalog.Format(msgs.locale, "s3R2Step3", nil)
+}
+
+// S3R2LinkConsole says "打开 R2 控制台"
+// in the language the app shows.
+func S3R2LinkConsole() string {
+	return Catalog.Say("s3R2LinkConsole", nil)
+}
+
+// S3R2LinkConsole says "打开 R2 控制台"
+// in the language of msgs.
+func (msgs Messages) S3R2LinkConsole() string {
+	return Catalog.Format(msgs.locale, "s3R2LinkConsole", nil)
+}
+
+// S3MinioRegionPH says "一般填 us-east-1"
+// in the language the app shows.
+func S3MinioRegionPH() string {
+	return Catalog.Say("s3MinioRegionPH", nil)
+}
+
+// S3MinioRegionPH says "一般填 us-east-1"
+// in the language of msgs.
+func (msgs Messages) S3MinioRegionPH() string {
+	return Catalog.Format(msgs.locale, "s3MinioRegionPH", nil)
+}
+
+// S3MinioEndpointPH says "例如 http://127.0.0.1:9000"
+// in the language the app shows.
+func S3MinioEndpointPH() string {
+	return Catalog.Say("s3MinioEndpointPH", nil)
+}
+
+// S3MinioEndpointPH says "例如 http://127.0.0.1:9000"
+// in the language of msgs.
+func (msgs Messages) S3MinioEndpointPH() string {
+	return Catalog.Format(msgs.locale, "s3MinioEndpointPH", nil)
+}
+
+// S3MinioEndpointHint says "填写 MinIO S3 API 地址（通常为 9000 端口，而非控制台网页端口 9001）。"
+// in the language the app shows.
+func S3MinioEndpointHint() string {
+	return Catalog.Say("s3MinioEndpointHint", nil)
+}
+
+// S3MinioEndpointHint says "填写 MinIO S3 API 地址（通常为 9000 端口，而非控制台网页端口 9001）。"
+// in the language of msgs.
+func (msgs Messages) S3MinioEndpointHint() string {
+	return Catalog.Format(msgs.locale, "s3MinioEndpointHint", nil)
+}
+
+// S3MinioAccessIDPH says "MinIO Access Key"
+// in the language the app shows.
+func S3MinioAccessIDPH() string {
+	return Catalog.Say("s3MinioAccessIDPH", nil)
+}
+
+// S3MinioAccessIDPH says "MinIO Access Key"
+// in the language of msgs.
+func (msgs Messages) S3MinioAccessIDPH() string {
+	return Catalog.Format(msgs.locale, "s3MinioAccessIDPH", nil)
+}
+
+// S3MinioSecretHint says "填入对应 Secret Key（仅保存在本机系统安全存储中）。"
+// in the language the app shows.
+func S3MinioSecretHint() string {
+	return Catalog.Say("s3MinioSecretHint", nil)
+}
+
+// S3MinioSecretHint says "填入对应 Secret Key（仅保存在本机系统安全存储中）。"
+// in the language of msgs.
+func (msgs Messages) S3MinioSecretHint() string {
+	return Catalog.Format(msgs.locale, "s3MinioSecretHint", nil)
+}
+
+// S3MinioSummary says "Endpoint 填 API 端口（如 9000）；在后台「Access Keys」生成读写密钥。"
+// in the language the app shows.
+func S3MinioSummary() string {
+	return Catalog.Say("s3MinioSummary", nil)
+}
+
+// S3MinioSummary says "Endpoint 填 API 端口（如 9000）；在后台「Access Keys」生成读写密钥。"
+// in the language of msgs.
+func (msgs Messages) S3MinioSummary() string {
+	return Catalog.Format(msgs.locale, "s3MinioSummary", nil)
+}
+
+// S3MinioStep1 says "1. 登录 MinIO 控制台创建一个私有 Bucket。"
+// in the language the app shows.
+func S3MinioStep1() string {
+	return Catalog.Say("s3MinioStep1", nil)
+}
+
+// S3MinioStep1 says "1. 登录 MinIO 控制台创建一个私有 Bucket。"
+// in the language of msgs.
+func (msgs Messages) S3MinioStep1() string {
+	return Catalog.Format(msgs.locale, "s3MinioStep1", nil)
+}
+
+// S3MinioStep2 says "2. 左侧进入「Access Keys → Create access key」生成一组 Access Key 与 Secret Key。"
+// in the language the app shows.
+func S3MinioStep2() string {
+	return Catalog.Say("s3MinioStep2", nil)
+}
+
+// S3MinioStep2 says "2. 左侧进入「Access Keys → Create access key」生成一组 Access Key 与 Secret Key。"
+// in the language of msgs.
+func (msgs Messages) S3MinioStep2() string {
+	return Catalog.Format(msgs.locale, "s3MinioStep2", nil)
+}
+
+// S3MinioStep3 says "3. Endpoint 填 API 地址（默认 9000 端口），Region 保持 us-east-1 即可。"
+// in the language the app shows.
+func S3MinioStep3() string {
+	return Catalog.Say("s3MinioStep3", nil)
+}
+
+// S3MinioStep3 says "3. Endpoint 填 API 地址（默认 9000 端口），Region 保持 us-east-1 即可。"
+// in the language of msgs.
+func (msgs Messages) S3MinioStep3() string {
+	return Catalog.Format(msgs.locale, "s3MinioStep3", nil)
+}
+
+// S3MinioLinkDocs says "查看 MinIO 文档"
+// in the language the app shows.
+func S3MinioLinkDocs() string {
+	return Catalog.Say("s3MinioLinkDocs", nil)
+}
+
+// S3MinioLinkDocs says "查看 MinIO 文档"
+// in the language of msgs.
+func (msgs Messages) S3MinioLinkDocs() string {
+	return Catalog.Format(msgs.locale, "s3MinioLinkDocs", nil)
+}
+
+// S3OSSRegionPH says "如 oss-cn-hangzhou（填 Endpoint 后自动识别）"
+// in the language the app shows.
+func S3OSSRegionPH() string {
+	return Catalog.Say("s3OSSRegionPH", nil)
+}
+
+// S3OSSRegionPH says "如 oss-cn-hangzhou（填 Endpoint 后自动识别）"
+// in the language of msgs.
+func (msgs Messages) S3OSSRegionPH() string {
+	return Catalog.Format(msgs.locale, "s3OSSRegionPH", nil)
+}
+
+// S3OSSEndpointPH says "https://oss-cn-hangzhou.aliyuncs.com"
+// in the language the app shows.
+func S3OSSEndpointPH() string {
+	return Catalog.Say("s3OSSEndpointPH", nil)
+}
+
+// S3OSSEndpointPH says "https://oss-cn-hangzhou.aliyuncs.com"
+// in the language of msgs.
+func (msgs Messages) S3OSSEndpointPH() string {
+	return Catalog.Format(msgs.locale, "s3OSSEndpointPH", nil)
+}
+
+// S3OSSEndpointHint says "在 OSS Bucket「概览 → 访问域名」复制“外网访问 Endpoint”（不带桶名前缀）。"
+// in the language the app shows.
+func S3OSSEndpointHint() string {
+	return Catalog.Say("s3OSSEndpointHint", nil)
+}
+
+// S3OSSEndpointHint says "在 OSS Bucket「概览 → 访问域名」复制“外网访问 Endpoint”（不带桶名前缀）。"
+// in the language of msgs.
+func (msgs Messages) S3OSSEndpointHint() string {
+	return Catalog.Format(msgs.locale, "s3OSSEndpointHint", nil)
+}
+
+// S3OSSAccessIDPH says "RAM 用户的 AccessKey ID"
+// in the language the app shows.
+func S3OSSAccessIDPH() string {
+	return Catalog.Say("s3OSSAccessIDPH", nil)
+}
+
+// S3OSSAccessIDPH says "RAM 用户的 AccessKey ID"
+// in the language of msgs.
+func (msgs Messages) S3OSSAccessIDPH() string {
+	return Catalog.Format(msgs.locale, "s3OSSAccessIDPH", nil)
+}
+
+// S3OSSSecretHint says "对应阿里云的 AccessKey Secret（仅创建时展示，保存在系统安全存储中）。"
+// in the language the app shows.
+func S3OSSSecretHint() string {
+	return Catalog.Say("s3OSSSecretHint", nil)
+}
+
+// S3OSSSecretHint says "对应阿里云的 AccessKey Secret（仅创建时展示，保存在系统安全存储中）。"
+// in the language of msgs.
+func (msgs Messages) S3OSSSecretHint() string {
+	return Catalog.Format(msgs.locale, "s3OSSSecretHint", nil)
+}
+
+// S3OSSSummary says "填外网 Endpoint 后自动带出 oss-* Region；在 RAM 创建读写密钥。"
+// in the language the app shows.
+func S3OSSSummary() string {
+	return Catalog.Say("s3OSSSummary", nil)
+}
+
+// S3OSSSummary says "填外网 Endpoint 后自动带出 oss-* Region；在 RAM 创建读写密钥。"
+// in the language of msgs.
+func (msgs Messages) S3OSSSummary() string {
+	return Catalog.Format(msgs.locale, "s3OSSSummary", nil)
+}
+
+// S3OSSStep1 says "1. 在 OSS 控制台新建“私有”读写 Bucket，在「概览」复制外网 Endpoint（填后自动推导 Regio…"
+// in the language the app shows.
+func S3OSSStep1() string {
+	return Catalog.Say("s3OSSStep1", nil)
+}
+
+// S3OSSStep1 says "1. 在 OSS 控制台新建“私有”读写 Bucket，在「概览」复制外网 Endpoint（填后自动推导 Regio…"
+// in the language of msgs.
+func (msgs Messages) S3OSSStep1() string {
+	return Catalog.Format(msgs.locale, "s3OSSStep1", nil)
+}
+
+// S3OSSStep2 says "2. 到 RAM 访问控制创建子用户（OpenAPI 调用访问），授权目标桶读写（AliyunOSSFullAccess …"
+// in the language the app shows.
+func S3OSSStep2() string {
+	return Catalog.Say("s3OSSStep2", nil)
+}
+
+// S3OSSStep2 says "2. 到 RAM 访问控制创建子用户（OpenAPI 调用访问），授权目标桶读写（AliyunOSSFullAccess …"
+// in the language of msgs.
+func (msgs Messages) S3OSSStep2() string {
+	return Catalog.Format(msgs.locale, "s3OSSStep2", nil)
+}
+
+// S3OSSStep3 says "3. 把子用户的 AccessKey ID 和 AccessKey Secret 分别填入下方两栏。"
+// in the language the app shows.
+func S3OSSStep3() string {
+	return Catalog.Say("s3OSSStep3", nil)
+}
+
+// S3OSSStep3 says "3. 把子用户的 AccessKey ID 和 AccessKey Secret 分别填入下方两栏。"
+// in the language of msgs.
+func (msgs Messages) S3OSSStep3() string {
+	return Catalog.Format(msgs.locale, "s3OSSStep3", nil)
+}
+
+// S3OSSLinkConsole says "打开 OSS 控制台"
+// in the language the app shows.
+func S3OSSLinkConsole() string {
+	return Catalog.Say("s3OSSLinkConsole", nil)
+}
+
+// S3OSSLinkConsole says "打开 OSS 控制台"
+// in the language of msgs.
+func (msgs Messages) S3OSSLinkConsole() string {
+	return Catalog.Format(msgs.locale, "s3OSSLinkConsole", nil)
+}
+
+// S3OSSLinkRAM says "打开 RAM 访问控制"
+// in the language the app shows.
+func S3OSSLinkRAM() string {
+	return Catalog.Say("s3OSSLinkRAM", nil)
+}
+
+// S3OSSLinkRAM says "打开 RAM 访问控制"
+// in the language of msgs.
+func (msgs Messages) S3OSSLinkRAM() string {
+	return Catalog.Format(msgs.locale, "s3OSSLinkRAM", nil)
+}
+
+// S3COSRegionPH says "如 ap-guangzhou（填 Endpoint 后自动识别）"
+// in the language the app shows.
+func S3COSRegionPH() string {
+	return Catalog.Say("s3COSRegionPH", nil)
+}
+
+// S3COSRegionPH says "如 ap-guangzhou（填 Endpoint 后自动识别）"
+// in the language of msgs.
+func (msgs Messages) S3COSRegionPH() string {
+	return Catalog.Format(msgs.locale, "s3COSRegionPH", nil)
+}
+
+// S3COSBucketPH says "完整桶名（必须带 -AppID，如 serval-1250000000）"
+// in the language the app shows.
+func S3COSBucketPH() string {
+	return Catalog.Say("s3COSBucketPH", nil)
+}
+
+// S3COSBucketPH says "完整桶名（必须带 -AppID，如 serval-1250000000）"
+// in the language of msgs.
+func (msgs Messages) S3COSBucketPH() string {
+	return Catalog.Format(msgs.locale, "s3COSBucketPH", nil)
+}
+
+// S3COSEndpointPH says "https://cos.ap-guangzhou.myqcloud.com"
+// in the language the app shows.
+func S3COSEndpointPH() string {
+	return Catalog.Say("s3COSEndpointPH", nil)
+}
+
+// S3COSEndpointPH says "https://cos.ap-guangzhou.myqcloud.com"
+// in the language of msgs.
+func (msgs Messages) S3COSEndpointPH() string {
+	return Catalog.Format(msgs.locale, "s3COSEndpointPH", nil)
+}
+
+// S3COSEndpointHint says "在 COS 桶「概览」看访问域名，去掉前面桶名后的部分（如 https://cos.ap-guangzhou.myqcloud.com…"
+// in the language the app shows.
+func S3COSEndpointHint() string {
+	return Catalog.Say("s3COSEndpointHint", nil)
+}
+
+// S3COSEndpointHint says "在 COS 桶「概览」看访问域名，去掉前面桶名后的部分（如 https://cos.ap-guangzhou.myqcloud.com…"
+// in the language of msgs.
+func (msgs Messages) S3COSEndpointHint() string {
+	return Catalog.Format(msgs.locale, "s3COSEndpointHint", nil)
+}
+
+// S3COSAccessIDPH says "对应腾讯云 CAM 密钥里的 SecretId"
+// in the language the app shows.
+func S3COSAccessIDPH() string {
+	return Catalog.Say("s3COSAccessIDPH", nil)
+}
+
+// S3COSAccessIDPH says "对应腾讯云 CAM 密钥里的 SecretId"
+// in the language of msgs.
+func (msgs Messages) S3COSAccessIDPH() string {
+	return Catalog.Format(msgs.locale, "s3COSAccessIDPH", nil)
+}
+
+// S3COSSecretHint says "对应腾讯云的 SecretKey（只创建时显示一次，保存在本机系统安全存储中）。"
+// in the language the app shows.
+func S3COSSecretHint() string {
+	return Catalog.Say("s3COSSecretHint", nil)
+}
+
+// S3COSSecretHint says "对应腾讯云的 SecretKey（只创建时显示一次，保存在本机系统安全存储中）。"
+// in the language of msgs.
+func (msgs Messages) S3COSSecretHint() string {
+	return Catalog.Format(msgs.locale, "s3COSSecretHint", nil)
+}
+
+// S3COSSummary says "Bucket 需带 -AppID；Access Key ID 填 SecretId，Secret 填 SecretKey。"
+// in the language the app shows.
+func S3COSSummary() string {
+	return Catalog.Say("s3COSSummary", nil)
+}
+
+// S3COSSummary says "Bucket 需带 -AppID；Access Key ID 填 SecretId，Secret 填 SecretKey。"
+// in the language of msgs.
+func (msgs Messages) S3COSSummary() string {
+	return Catalog.Format(msgs.locale, "s3COSSummary", nil)
+}
+
+// S3COSStep1 says "1. 在 COS 控制台建“私有读写”存储桶，桶名末尾必须保留 -AppID（如 serval-1250000000）。"
+// in the language the app shows.
+func S3COSStep1() string {
+	return Catalog.Say("s3COSStep1", nil)
+}
+
+// S3COSStep1 says "1. 在 COS 控制台建“私有读写”存储桶，桶名末尾必须保留 -AppID（如 serval-1250000000）。"
+// in the language of msgs.
+func (msgs Messages) S3COSStep1() string {
+	return Catalog.Format(msgs.locale, "s3COSStep1", nil)
+}
+
+// S3COSStep2 says "2. 到访问管理 CAM → 用户，新建「编程访问」子账号并授予 COS 读写权限，生成 SecretId …"
+// in the language the app shows.
+func S3COSStep2() string {
+	return Catalog.Say("s3COSStep2", nil)
+}
+
+// S3COSStep2 says "2. 到访问管理 CAM → 用户，新建「编程访问」子账号并授予 COS 读写权限，生成 SecretId …"
+// in the language of msgs.
+func (msgs Messages) S3COSStep2() string {
+	return Catalog.Format(msgs.locale, "s3COSStep2", nil)
+}
+
+// S3COSStep3 says "3. 填完 Endpoint 会自动填充 Region；Access Key ID 填 SecretId，Secret 栏填 SecretKey。"
+// in the language the app shows.
+func S3COSStep3() string {
+	return Catalog.Say("s3COSStep3", nil)
+}
+
+// S3COSStep3 says "3. 填完 Endpoint 会自动填充 Region；Access Key ID 填 SecretId，Secret 栏填 SecretKey。"
+// in the language of msgs.
+func (msgs Messages) S3COSStep3() string {
+	return Catalog.Format(msgs.locale, "s3COSStep3", nil)
+}
+
+// S3COSLinkConsole says "打开 COS 控制台"
+// in the language the app shows.
+func S3COSLinkConsole() string {
+	return Catalog.Say("s3COSLinkConsole", nil)
+}
+
+// S3COSLinkConsole says "打开 COS 控制台"
+// in the language of msgs.
+func (msgs Messages) S3COSLinkConsole() string {
+	return Catalog.Format(msgs.locale, "s3COSLinkConsole", nil)
+}
+
+// S3COSLinkCAM says "打开 CAM 访问管理"
+// in the language the app shows.
+func S3COSLinkCAM() string {
+	return Catalog.Say("s3COSLinkCAM", nil)
+}
+
+// S3COSLinkCAM says "打开 CAM 访问管理"
+// in the language of msgs.
+func (msgs Messages) S3COSLinkCAM() string {
+	return Catalog.Format(msgs.locale, "s3COSLinkCAM", nil)
+}
+
+// S3OBSRegionPH says "如 cn-north-4（填 Endpoint 后自动识别）"
+// in the language the app shows.
+func S3OBSRegionPH() string {
+	return Catalog.Say("s3OBSRegionPH", nil)
+}
+
+// S3OBSRegionPH says "如 cn-north-4（填 Endpoint 后自动识别）"
+// in the language of msgs.
+func (msgs Messages) S3OBSRegionPH() string {
+	return Catalog.Format(msgs.locale, "s3OBSRegionPH", nil)
+}
+
+// S3OBSEndpointPH says "https://obs.cn-north-4.myhuaweicloud.com"
+// in the language the app shows.
+func S3OBSEndpointPH() string {
+	return Catalog.Say("s3OBSEndpointPH", nil)
+}
+
+// S3OBSEndpointPH says "https://obs.cn-north-4.myhuaweicloud.com"
+// in the language of msgs.
+func (msgs Messages) S3OBSEndpointPH() string {
+	return Catalog.Format(msgs.locale, "s3OBSEndpointPH", nil)
+}
+
+// S3OBSEndpointHint says "在 OBS 桶「概览 → 基本信息」复制 Endpoint（不带桶名前缀）。"
+// in the language the app shows.
+func S3OBSEndpointHint() string {
+	return Catalog.Say("s3OBSEndpointHint", nil)
+}
+
+// S3OBSEndpointHint says "在 OBS 桶「概览 → 基本信息」复制 Endpoint（不带桶名前缀）。"
+// in the language of msgs.
+func (msgs Messages) S3OBSEndpointHint() string {
+	return Catalog.Format(msgs.locale, "s3OBSEndpointHint", nil)
+}
+
+// S3OBSAccessIDPH says "华为云「我的凭证」里的 AK（Access Key ID）"
+// in the language the app shows.
+func S3OBSAccessIDPH() string {
+	return Catalog.Say("s3OBSAccessIDPH", nil)
+}
+
+// S3OBSAccessIDPH says "华为云「我的凭证」里的 AK（Access Key ID）"
+// in the language of msgs.
+func (msgs Messages) S3OBSAccessIDPH() string {
+	return Catalog.Format(msgs.locale, "s3OBSAccessIDPH", nil)
+}
+
+// S3OBSSecretHint says "对应「我的凭证」下载文件里的 SK（Secret Access Key）。"
+// in the language the app shows.
+func S3OBSSecretHint() string {
+	return Catalog.Say("s3OBSSecretHint", nil)
+}
+
+// S3OBSSecretHint says "对应「我的凭证」下载文件里的 SK（Secret Access Key）。"
+// in the language of msgs.
+func (msgs Messages) S3OBSSecretHint() string {
+	return Catalog.Format(msgs.locale, "s3OBSSecretHint", nil)
+}
+
+// S3OBSSummary says "填 Endpoint 自动带出 Region；在「我的凭证」获取 AK 和 SK。"
+// in the language the app shows.
+func S3OBSSummary() string {
+	return Catalog.Say("s3OBSSummary", nil)
+}
+
+// S3OBSSummary says "填 Endpoint 自动带出 Region；在「我的凭证」获取 AK 和 SK。"
+// in the language of msgs.
+func (msgs Messages) S3OBSSummary() string {
+	return Catalog.Format(msgs.locale, "s3OBSSummary", nil)
+}
+
+// S3OBSStep1 says "1. 在 OBS 控制台创建“私有”存储桶，在「概览」复制 Endpoint（粘贴后自动推导 Region）。"
+// in the language the app shows.
+func S3OBSStep1() string {
+	return Catalog.Say("s3OBSStep1", nil)
+}
+
+// S3OBSStep1 says "1. 在 OBS 控制台创建“私有”存储桶，在「概览」复制 Endpoint（粘贴后自动推导 Region）。"
+// in the language of msgs.
+func (msgs Messages) S3OBSStep1() string {
+	return Catalog.Format(msgs.locale, "s3OBSStep1", nil)
+}
+
+// S3OBSStep2 says "2. 右上角账号 →「我的凭证 → 访问密钥」新增访问密钥（或使用授权 OBS 读写的 IAM …"
+// in the language the app shows.
+func S3OBSStep2() string {
+	return Catalog.Say("s3OBSStep2", nil)
+}
+
+// S3OBSStep2 says "2. 右上角账号 →「我的凭证 → 访问密钥」新增访问密钥（或使用授权 OBS 读写的 IAM …"
+// in the language of msgs.
+func (msgs Messages) S3OBSStep2() string {
+	return Catalog.Format(msgs.locale, "s3OBSStep2", nil)
+}
+
+// S3OBSStep3 says "3. 将下载到的 Access Key Id (AK) 与 Secret Access Key (SK) 填入下方。"
+// in the language the app shows.
+func S3OBSStep3() string {
+	return Catalog.Say("s3OBSStep3", nil)
+}
+
+// S3OBSStep3 says "3. 将下载到的 Access Key Id (AK) 与 Secret Access Key (SK) 填入下方。"
+// in the language of msgs.
+func (msgs Messages) S3OBSStep3() string {
+	return Catalog.Format(msgs.locale, "s3OBSStep3", nil)
+}
+
+// S3OBSLinkConsole says "打开 OBS 控制台"
+// in the language the app shows.
+func S3OBSLinkConsole() string {
+	return Catalog.Say("s3OBSLinkConsole", nil)
+}
+
+// S3OBSLinkConsole says "打开 OBS 控制台"
+// in the language of msgs.
+func (msgs Messages) S3OBSLinkConsole() string {
+	return Catalog.Format(msgs.locale, "s3OBSLinkConsole", nil)
+}
+
+// S3OBSLinkCred says "打开我的凭证"
+// in the language the app shows.
+func S3OBSLinkCred() string {
+	return Catalog.Say("s3OBSLinkCred", nil)
+}
+
+// S3OBSLinkCred says "打开我的凭证"
+// in the language of msgs.
+func (msgs Messages) S3OBSLinkCred() string {
+	return Catalog.Format(msgs.locale, "s3OBSLinkCred", nil)
+}
+
+// S3CustomRegionPH says "服务商要求填写的 Region，一般为 us-east-1"
+// in the language the app shows.
+func S3CustomRegionPH() string {
+	return Catalog.Say("s3CustomRegionPH", nil)
+}
+
+// S3CustomRegionPH says "服务商要求填写的 Region，一般为 us-east-1"
+// in the language of msgs.
+func (msgs Messages) S3CustomRegionPH() string {
+	return Catalog.Format(msgs.locale, "s3CustomRegionPH", nil)
+}
+
+// S3CustomEndpointPH says "https://s3.your-provider.com"
+// in the language the app shows.
+func S3CustomEndpointPH() string {
+	return Catalog.Say("s3CustomEndpointPH", nil)
+}
+
+// S3CustomEndpointPH says "https://s3.your-provider.com"
+// in the language of msgs.
+func (msgs Messages) S3CustomEndpointPH() string {
+	return Catalog.Format(msgs.locale, "s3CustomEndpointPH", nil)
+}
+
+// S3CustomEndpointHint says "填写第三方对象存储提供的 S3 API 终端地址。"
+// in the language the app shows.
+func S3CustomEndpointHint() string {
+	return Catalog.Say("s3CustomEndpointHint", nil)
+}
+
+// S3CustomEndpointHint says "填写第三方对象存储提供的 S3 API 终端地址。"
+// in the language of msgs.
+func (msgs Messages) S3CustomEndpointHint() string {
+	return Catalog.Format(msgs.locale, "s3CustomEndpointHint", nil)
+}
+
+// S3CustomAccessIDPH says "访问密钥 ID（Access Key ID）"
+// in the language the app shows.
+func S3CustomAccessIDPH() string {
+	return Catalog.Say("s3CustomAccessIDPH", nil)
+}
+
+// S3CustomAccessIDPH says "访问密钥 ID（Access Key ID）"
+// in the language of msgs.
+func (msgs Messages) S3CustomAccessIDPH() string {
+	return Catalog.Format(msgs.locale, "s3CustomAccessIDPH", nil)
+}
+
+// S3CustomSecretHint says "填入对应的访问密钥（Secret Access Key），只保存在系统安全存储中。"
+// in the language the app shows.
+func S3CustomSecretHint() string {
+	return Catalog.Say("s3CustomSecretHint", nil)
+}
+
+// S3CustomSecretHint says "填入对应的访问密钥（Secret Access Key），只保存在系统安全存储中。"
+// in the language of msgs.
+func (msgs Messages) S3CustomSecretHint() string {
+	return Catalog.Format(msgs.locale, "s3CustomSecretHint", nil)
+}
+
+// S3CustomSummary says "支持 Backblaze B2、Wasabi、Ceph RGW 等 S3 SigV4 兼容存储。"
+// in the language the app shows.
+func S3CustomSummary() string {
+	return Catalog.Say("s3CustomSummary", nil)
+}
+
+// S3CustomSummary says "支持 Backblaze B2、Wasabi、Ceph RGW 等 S3 SigV4 兼容存储。"
+// in the language of msgs.
+func (msgs Messages) S3CustomSummary() string {
+	return Catalog.Format(msgs.locale, "s3CustomSummary", nil)
+}
+
+// S3CustomStep1 says "1. 适用于 Backblaze B2、Wasabi、Ceph RGW、Garage 等兼容 S3 SigV4 协议的存储。"
+// in the language the app shows.
+func S3CustomStep1() string {
+	return Catalog.Say("s3CustomStep1", nil)
+}
+
+// S3CustomStep1 says "1. 适用于 Backblaze B2、Wasabi、Ceph RGW、Garage 等兼容 S3 SigV4 协议的存储。"
+// in the language of msgs.
+func (msgs Messages) S3CustomStep1() string {
+	return Catalog.Format(msgs.locale, "s3CustomStep1", nil)
+}
+
+// S3CustomStep2 says "2. 在对应后台新建私有 Bucket，获取具备对象读写权限的 Key ID、Secret 与 Endpoint。"
+// in the language the app shows.
+func S3CustomStep2() string {
+	return Catalog.Say("s3CustomStep2", nil)
+}
+
+// S3CustomStep2 says "2. 在对应后台新建私有 Bucket，获取具备对象读写权限的 Key ID、Secret 与 Endpoint。"
+// in the language of msgs.
+func (msgs Messages) S3CustomStep2() string {
+	return Catalog.Format(msgs.locale, "s3CustomStep2", nil)
+}
+
+// SyncGuideSteps says "配置步骤"
+// in the language the app shows.
+func SyncGuideSteps() string {
+	return Catalog.Say("syncGuideSteps", nil)
+}
+
+// SyncGuideSteps says "配置步骤"
+// in the language of msgs.
+func (msgs Messages) SyncGuideSteps() string {
+	return Catalog.Format(msgs.locale, "syncGuideSteps", nil)
+}
+
+// SyncWebdavJgySummary says "坚果云请到「安全选项 → 第三方应用管理」生成专用应用密码（勿填登录密码）。"
+// in the language the app shows.
+func SyncWebdavJgySummary() string {
+	return Catalog.Say("syncWebdavJgySummary", nil)
+}
+
+// SyncWebdavJgySummary says "坚果云请到「安全选项 → 第三方应用管理」生成专用应用密码（勿填登录密码）。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavJgySummary() string {
+	return Catalog.Format(msgs.locale, "syncWebdavJgySummary", nil)
+}
+
+// SyncWebdavJgyStep1 says "1. 登录坚果云网页端，点右上角账号 →「账户信息 → 安全选项 → 第三方应用管理」。"
+// in the language the app shows.
+func SyncWebdavJgyStep1() string {
+	return Catalog.Say("syncWebdavJgyStep1", nil)
+}
+
+// SyncWebdavJgyStep1 says "1. 登录坚果云网页端，点右上角账号 →「账户信息 → 安全选项 → 第三方应用管理」。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavJgyStep1() string {
+	return Catalog.Format(msgs.locale, "syncWebdavJgyStep1", nil)
+}
+
+// SyncWebdavJgyStep2 says "2. 添加应用（名称填 Serval）生成专用应用密码，将邮箱与该应用密码填入下方。"
+// in the language the app shows.
+func SyncWebdavJgyStep2() string {
+	return Catalog.Say("syncWebdavJgyStep2", nil)
+}
+
+// SyncWebdavJgyStep2 says "2. 添加应用（名称填 Serval）生成专用应用密码，将邮箱与该应用密码填入下方。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavJgyStep2() string {
+	return Catalog.Format(msgs.locale, "syncWebdavJgyStep2", nil)
+}
+
+// SyncWebdavJgyLink says "打开坚果云官网"
+// in the language the app shows.
+func SyncWebdavJgyLink() string {
+	return Catalog.Say("syncWebdavJgyLink", nil)
+}
+
+// SyncWebdavJgyLink says "打开坚果云官网"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavJgyLink() string {
+	return Catalog.Format(msgs.locale, "syncWebdavJgyLink", nil)
+}
+
+// SyncWebdavNCSummary says "在 Nextcloud「文件设置」左下角复制 WebDAV 地址；开两步验证需用应用密码。"
+// in the language the app shows.
+func SyncWebdavNCSummary() string {
+	return Catalog.Say("syncWebdavNCSummary", nil)
+}
+
+// SyncWebdavNCSummary says "在 Nextcloud「文件设置」左下角复制 WebDAV 地址；开两步验证需用应用密码。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavNCSummary() string {
+	return Catalog.Format(msgs.locale, "syncWebdavNCSummary", nil)
+}
+
+// SyncWebdavNCStep1 says "1. 打开 Nextcloud「文件」页面，在左下角「文件设置」里复制你的 WebDAV 地址。"
+// in the language the app shows.
+func SyncWebdavNCStep1() string {
+	return Catalog.Say("syncWebdavNCStep1", nil)
+}
+
+// SyncWebdavNCStep1 says "1. 打开 Nextcloud「文件」页面，在左下角「文件设置」里复制你的 WebDAV 地址。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavNCStep1() string {
+	return Catalog.Format(msgs.locale, "syncWebdavNCStep1", nil)
+}
+
+// SyncWebdavNCStep2 says "2. 若开启了两步验证，需到「个人设置 → 安全 → 设备与应用」创建专用应用密码。"
+// in the language the app shows.
+func SyncWebdavNCStep2() string {
+	return Catalog.Say("syncWebdavNCStep2", nil)
+}
+
+// SyncWebdavNCStep2 says "2. 若开启了两步验证，需到「个人设置 → 安全 → 设备与应用」创建专用应用密码。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavNCStep2() string {
+	return Catalog.Format(msgs.locale, "syncWebdavNCStep2", nil)
+}
+
+// SyncWebdavSynSummary says "需在套件中心启用 WebDAV Server，建议使用 HTTPS 5006 端口。"
+// in the language the app shows.
+func SyncWebdavSynSummary() string {
+	return Catalog.Say("syncWebdavSynSummary", nil)
+}
+
+// SyncWebdavSynSummary says "需在套件中心启用 WebDAV Server，建议使用 HTTPS 5006 端口。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavSynSummary() string {
+	return Catalog.Format(msgs.locale, "syncWebdavSynSummary", nil)
+}
+
+// SyncWebdavSynStep1 says "1. 在 DSM「套件中心」安装并启动 WebDAV Server，启用 HTTPS 端口（默认 5006）。"
+// in the language the app shows.
+func SyncWebdavSynStep1() string {
+	return Catalog.Say("syncWebdavSynStep1", nil)
+}
+
+// SyncWebdavSynStep1 says "1. 在 DSM「套件中心」安装并启动 WebDAV Server，启用 HTTPS 端口（默认 5006）。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavSynStep1() string {
+	return Catalog.Format(msgs.locale, "syncWebdavSynStep1", nil)
+}
+
+// SyncWebdavSynStep2 says "2. 地址通常为 https://你的NAS地址:5006/home/，建议单独开一个同步用权限账号。"
+// in the language the app shows.
+func SyncWebdavSynStep2() string {
+	return Catalog.Say("syncWebdavSynStep2", nil)
+}
+
+// SyncWebdavSynStep2 says "2. 地址通常为 https://你的NAS地址:5006/home/，建议单独开一个同步用权限账号。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavSynStep2() string {
+	return Catalog.Format(msgs.locale, "syncWebdavSynStep2", nil)
+}
+
+// SyncVendorField says "服务商"
+// in the language the app shows.
+func SyncVendorField() string {
+	return Catalog.Say("syncVendorField", nil)
+}
+
+// SyncVendorField says "服务商"
+// in the language of msgs.
+func (msgs Messages) SyncVendorField() string {
+	return Catalog.Format(msgs.locale, "syncVendorField", nil)
+}
+
+// SyncWebdavURLField says "WebDAV 服务器地址"
+// in the language the app shows.
+func SyncWebdavURLField() string {
+	return Catalog.Say("syncWebdavURLField", nil)
+}
+
+// SyncWebdavURLField says "WebDAV 服务器地址"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavURLField() string {
+	return Catalog.Format(msgs.locale, "syncWebdavURLField", nil)
+}
+
+// SyncWebdavURLDesc says "填服务器目录地址即可，无需手动写 /vault.json。"
+// in the language the app shows.
+func SyncWebdavURLDesc() string {
+	return Catalog.Say("syncWebdavURLDesc", nil)
+}
+
+// SyncWebdavURLDesc says "填服务器目录地址即可，无需手动写 /vault.json。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavURLDesc() string {
+	return Catalog.Format(msgs.locale, "syncWebdavURLDesc", nil)
+}
+
+// SyncWebdavUserField says "WebDAV 账户"
+// in the language the app shows.
+func SyncWebdavUserField() string {
+	return Catalog.Say("syncWebdavUserField", nil)
+}
+
+// SyncWebdavUserField says "WebDAV 账户"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavUserField() string {
+	return Catalog.Format(msgs.locale, "syncWebdavUserField", nil)
+}
+
+// SyncWebdavUserPH says "账号或邮箱"
+// in the language the app shows.
+func SyncWebdavUserPH() string {
+	return Catalog.Say("syncWebdavUserPH", nil)
+}
+
+// SyncWebdavUserPH says "账号或邮箱"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavUserPH() string {
+	return Catalog.Format(msgs.locale, "syncWebdavUserPH", nil)
+}
+
+// SyncWebdavPwField says "WebDAV 密码"
+// in the language the app shows.
+func SyncWebdavPwField() string {
+	return Catalog.Say("syncWebdavPwField", nil)
+}
+
+// SyncWebdavPwField says "WebDAV 密码"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavPwField() string {
+	return Catalog.Format(msgs.locale, "syncWebdavPwField", nil)
+}
+
+// SyncCredsDeviceOnly says "凭据只保存在这台设备的系统安全存储中。"
+// in the language the app shows.
+func SyncCredsDeviceOnly() string {
+	return Catalog.Say("syncCredsDeviceOnly", nil)
+}
+
+// SyncCredsDeviceOnly says "凭据只保存在这台设备的系统安全存储中。"
+// in the language of msgs.
+func (msgs Messages) SyncCredsDeviceOnly() string {
+	return Catalog.Format(msgs.locale, "syncCredsDeviceOnly", nil)
+}
+
+// SyncWebdavDirDesc says "数据将保存在该目录下（例如 serval/vault.json），便于多应用分类管理。"
+// in the language the app shows.
+func SyncWebdavDirDesc() string {
+	return Catalog.Say("syncWebdavDirDesc", nil)
+}
+
+// SyncWebdavDirDesc says "数据将保存在该目录下（例如 serval/vault.json），便于多应用分类管理。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavDirDesc() string {
+	return Catalog.Format(msgs.locale, "syncWebdavDirDesc", nil)
+}
+
+// SyncWebdavRestoreDirDesc says "如另一台设备保留默认子目录 serval 可填 serval；若直接存在服务器根目录请留空。"
+// in the language the app shows.
+func SyncWebdavRestoreDirDesc() string {
+	return Catalog.Say("syncWebdavRestoreDirDesc", nil)
+}
+
+// SyncWebdavRestoreDirDesc says "如另一台设备保留默认子目录 serval 可填 serval；若直接存在服务器根目录请留空。"
+// in the language of msgs.
+func (msgs Messages) SyncWebdavRestoreDirDesc() string {
+	return Catalog.Format(msgs.locale, "syncWebdavRestoreDirDesc", nil)
+}
+
+// SyncRemoteRootField says "远程根目录"
+// in the language the app shows.
+func SyncRemoteRootField() string {
+	return Catalog.Say("syncRemoteRootField", nil)
+}
+
+// SyncRemoteRootField says "远程根目录"
+// in the language of msgs.
+func (msgs Messages) SyncRemoteRootField() string {
+	return Catalog.Format(msgs.locale, "syncRemoteRootField", nil)
+}
+
+// S3EndpointField says "Endpoint 终端节点"
+// in the language the app shows.
+func S3EndpointField() string {
+	return Catalog.Say("s3EndpointField", nil)
+}
+
+// S3EndpointField says "Endpoint 终端节点"
+// in the language of msgs.
+func (msgs Messages) S3EndpointField() string {
+	return Catalog.Format(msgs.locale, "s3EndpointField", nil)
+}
+
+// S3RegionField says "区域 (Region)"
+// in the language the app shows.
+func S3RegionField() string {
+	return Catalog.Say("s3RegionField", nil)
+}
+
+// S3RegionField says "区域 (Region)"
+// in the language of msgs.
+func (msgs Messages) S3RegionField() string {
+	return Catalog.Format(msgs.locale, "s3RegionField", nil)
+}
+
+// S3BucketField says "存储桶 (Bucket)"
+// in the language the app shows.
+func S3BucketField() string {
+	return Catalog.Say("s3BucketField", nil)
+}
+
+// S3BucketField says "存储桶 (Bucket)"
+// in the language of msgs.
+func (msgs Messages) S3BucketField() string {
+	return Catalog.Format(msgs.locale, "s3BucketField", nil)
+}
+
+// S3SecretDeviceOnly says "密钥只保存在这台设备的系统安全存储中。"
+// in the language the app shows.
+func S3SecretDeviceOnly() string {
+	return Catalog.Say("s3SecretDeviceOnly", nil)
+}
+
+// S3SecretDeviceOnly says "密钥只保存在这台设备的系统安全存储中。"
+// in the language of msgs.
+func (msgs Messages) S3SecretDeviceOnly() string {
+	return Catalog.Format(msgs.locale, "s3SecretDeviceOnly", nil)
+}
+
+// S3DirDesc says "数据将保存在该目录下（例如 serval/vault.json），多设备恢复时请保持一致。"
+// in the language the app shows.
+func S3DirDesc() string {
+	return Catalog.Say("s3DirDesc", nil)
+}
+
+// S3DirDesc says "数据将保存在该目录下（例如 serval/vault.json），多设备恢复时请保持一致。"
+// in the language of msgs.
+func (msgs Messages) S3DirDesc() string {
+	return Catalog.Format(msgs.locale, "s3DirDesc", nil)
+}
+
+// SyncErrNeedURL says "请填写同步地址"
+// in the language the app shows.
+func SyncErrNeedURL() string {
+	return Catalog.Say("syncErrNeedURL", nil)
+}
+
+// SyncErrNeedURL says "请填写同步地址"
+// in the language of msgs.
+func (msgs Messages) SyncErrNeedURL() string {
+	return Catalog.Format(msgs.locale, "syncErrNeedURL", nil)
+}
+
+// SyncErrNeedBucket says "请填写存储桶 (Bucket)"
+// in the language the app shows.
+func SyncErrNeedBucket() string {
+	return Catalog.Say("syncErrNeedBucket", nil)
+}
+
+// SyncErrNeedBucket says "请填写存储桶 (Bucket)"
+// in the language of msgs.
+func (msgs Messages) SyncErrNeedBucket() string {
+	return Catalog.Format(msgs.locale, "syncErrNeedBucket", nil)
+}
+
+// SyncErrNeedWebdavURL says "请填写 WebDAV 服务器地址"
+// in the language the app shows.
+func SyncErrNeedWebdavURL() string {
+	return Catalog.Say("syncErrNeedWebdavURL", nil)
+}
+
+// SyncErrNeedWebdavURL says "请填写 WebDAV 服务器地址"
+// in the language of msgs.
+func (msgs Messages) SyncErrNeedWebdavURL() string {
+	return Catalog.Format(msgs.locale, "syncErrNeedWebdavURL", nil)
+}
+
+// SyncErrNoDeviceStore says "当前系统未提供安全存储（Secret Service / 凭据管理器），无法保存同步密码"
+// in the language the app shows.
+func SyncErrNoDeviceStore() string {
+	return Catalog.Say("syncErrNoDeviceStore", nil)
+}
+
+// SyncErrNoDeviceStore says "当前系统未提供安全存储（Secret Service / 凭据管理器），无法保存同步密码"
+// in the language of msgs.
+func (msgs Messages) SyncErrNoDeviceStore() string {
+	return Catalog.Format(msgs.locale, "syncErrNoDeviceStore", nil)
+}
+
+// SyncErrStorePasswordFailed says "没能把同步密码放进系统安全存储"
+// in the language the app shows.
+func SyncErrStorePasswordFailed() string {
+	return Catalog.Say("syncErrStorePasswordFailed", nil)
+}
+
+// SyncErrStorePasswordFailed says "没能把同步密码放进系统安全存储"
+// in the language of msgs.
+func (msgs Messages) SyncErrStorePasswordFailed() string {
+	return Catalog.Format(msgs.locale, "syncErrStorePasswordFailed", nil)
+}
+
+// SyncSavedToast says "已保存同步设置"
+// in the language the app shows.
+func SyncSavedToast() string {
+	return Catalog.Say("syncSavedToast", nil)
+}
+
+// SyncSavedToast says "已保存同步设置"
+// in the language of msgs.
+func (msgs Messages) SyncSavedToast() string {
+	return Catalog.Format(msgs.locale, "syncSavedToast", nil)
+}
+
+// SyncWindowNotReady says "窗口还没准备好，稍后再试。"
+// in the language the app shows.
+func SyncWindowNotReady() string {
+	return Catalog.Say("syncWindowNotReady", nil)
+}
+
+// SyncWindowNotReady says "窗口还没准备好，稍后再试。"
+// in the language of msgs.
+func (msgs Messages) SyncWindowNotReady() string {
+	return Catalog.Format(msgs.locale, "syncWindowNotReady", nil)
+}
+
+// SyncTestOK says "可以连接。"
+// in the language the app shows.
+func SyncTestOK() string {
+	return Catalog.Say("syncTestOK", nil)
+}
+
+// SyncTestOK says "可以连接。"
+// in the language of msgs.
+func (msgs Messages) SyncTestOK() string {
+	return Catalog.Format(msgs.locale, "syncTestOK", nil)
+}
+
+// SyncRestoreTitle says "恢复保险库"
+// in the language the app shows.
+func SyncRestoreTitle() string {
+	return Catalog.Say("syncRestoreTitle", nil)
+}
+
+// SyncRestoreTitle says "恢复保险库"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreTitle() string {
+	return Catalog.Format(msgs.locale, "syncRestoreTitle", nil)
+}
+
+// SyncRestoreSubtitle says "选择你在原设备使用的同步服务；下载后输入原来的主密码即可解锁全部主机与密钥。"
+// in the language the app shows.
+func SyncRestoreSubtitle() string {
+	return Catalog.Say("syncRestoreSubtitle", nil)
+}
+
+// SyncRestoreSubtitle says "选择你在原设备使用的同步服务；下载后输入原来的主密码即可解锁全部主机与密钥。"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreSubtitle() string {
+	return Catalog.Format(msgs.locale, "syncRestoreSubtitle", nil)
+}
+
+// SyncRestoreSecretPH says "输入 Secret Access Key"
+// in the language the app shows.
+func SyncRestoreSecretPH() string {
+	return Catalog.Say("syncRestoreSecretPH", nil)
+}
+
+// SyncRestoreSecretPH says "输入 Secret Access Key"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreSecretPH() string {
+	return Catalog.Format(msgs.locale, "syncRestoreSecretPH", nil)
+}
+
+// SyncRestorePwPH says "输入同步密码（坚果云填第三方应用密码）"
+// in the language the app shows.
+func SyncRestorePwPH() string {
+	return Catalog.Say("syncRestorePwPH", nil)
+}
+
+// SyncRestorePwPH says "输入同步密码（坚果云填第三方应用密码）"
+// in the language of msgs.
+func (msgs Messages) SyncRestorePwPH() string {
+	return Catalog.Format(msgs.locale, "syncRestorePwPH", nil)
+}
+
+// SyncRestoreDirPH says "通常为 serval，若直接存在根目录可留空"
+// in the language the app shows.
+func SyncRestoreDirPH() string {
+	return Catalog.Say("syncRestoreDirPH", nil)
+}
+
+// SyncRestoreDirPH says "通常为 serval，若直接存在根目录可留空"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreDirPH() string {
+	return Catalog.Format(msgs.locale, "syncRestoreDirPH", nil)
+}
+
+// SyncRestoreBusy says "正在恢复…"
+// in the language the app shows.
+func SyncRestoreBusy() string {
+	return Catalog.Say("syncRestoreBusy", nil)
+}
+
+// SyncRestoreBusy says "正在恢复…"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreBusy() string {
+	return Catalog.Format(msgs.locale, "syncRestoreBusy", nil)
+}
+
+// SyncRestoreSubmit says "开始恢复"
+// in the language the app shows.
+func SyncRestoreSubmit() string {
+	return Catalog.Say("syncRestoreSubmit", nil)
+}
+
+// SyncRestoreSubmit says "开始恢复"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreSubmit() string {
+	return Catalog.Format(msgs.locale, "syncRestoreSubmit", nil)
+}
+
+// SyncMergeTitle says "与已有数据合并？"
+// in the language the app shows.
+func SyncMergeTitle() string {
+	return Catalog.Say("syncMergeTitle", nil)
+}
+
+// SyncMergeTitle says "与已有数据合并？"
+// in the language of msgs.
+func (msgs Messages) SyncMergeTitle() string {
+	return Catalog.Format(msgs.locale, "syncMergeTitle", nil)
+}
+
+// SyncMergeBody says "这台设备上已经有数据。同步会按记录合并，不会用一边覆盖另一边。"
+// in the language the app shows.
+func SyncMergeBody() string {
+	return Catalog.Say("syncMergeBody", nil)
+}
+
+// SyncMergeBody says "这台设备上已经有数据。同步会按记录合并，不会用一边覆盖另一边。"
+// in the language of msgs.
+func (msgs Messages) SyncMergeBody() string {
+	return Catalog.Format(msgs.locale, "syncMergeBody", nil)
+}
+
+// SyncMergeConfirm says "合并并同步"
+// in the language the app shows.
+func SyncMergeConfirm() string {
+	return Catalog.Say("syncMergeConfirm", nil)
+}
+
+// SyncMergeConfirm says "合并并同步"
+// in the language of msgs.
+func (msgs Messages) SyncMergeConfirm() string {
+	return Catalog.Format(msgs.locale, "syncMergeConfirm", nil)
+}
+
+// SyncOverwriteTitle says "用本机数据覆盖远端？"
+// in the language the app shows.
+func SyncOverwriteTitle() string {
+	return Catalog.Say("syncOverwriteTitle", nil)
+}
+
+// SyncOverwriteTitle says "用本机数据覆盖远端？"
+// in the language of msgs.
+func (msgs Messages) SyncOverwriteTitle() string {
+	return Catalog.Format(msgs.locale, "syncOverwriteTitle", nil)
+}
+
+// SyncOverwriteBody says "…"
+// in the language the app shows.
+func SyncOverwriteBody() string {
+	return Catalog.Say("syncOverwriteBody", nil)
+}
+
+// SyncOverwriteBody says "…"
+// in the language of msgs.
+func (msgs Messages) SyncOverwriteBody() string {
+	return Catalog.Format(msgs.locale, "syncOverwriteBody", nil)
+}
+
+// SyncOverwriteConfirm says "覆盖远端"
+// in the language the app shows.
+func SyncOverwriteConfirm() string {
+	return Catalog.Say("syncOverwriteConfirm", nil)
+}
+
+// SyncOverwriteConfirm says "覆盖远端"
+// in the language of msgs.
+func (msgs Messages) SyncOverwriteConfirm() string {
+	return Catalog.Format(msgs.locale, "syncOverwriteConfirm", nil)
+}
+
+// SyncOverwriteFailed says "覆盖失败"
+// in the language the app shows.
+func SyncOverwriteFailed() string {
+	return Catalog.Say("syncOverwriteFailed", nil)
+}
+
+// SyncOverwriteFailed says "覆盖失败"
+// in the language of msgs.
+func (msgs Messages) SyncOverwriteFailed() string {
+	return Catalog.Format(msgs.locale, "syncOverwriteFailed", nil)
+}
+
+// SyncOverwriteDone says "已用本机覆盖远端"
+// in the language the app shows.
+func SyncOverwriteDone() string {
+	return Catalog.Say("syncOverwriteDone", nil)
+}
+
+// SyncOverwriteDone says "已用本机覆盖远端"
+// in the language of msgs.
+func (msgs Messages) SyncOverwriteDone() string {
+	return Catalog.Format(msgs.locale, "syncOverwriteDone", nil)
+}
+
+// SyncRestoreHasLocalData says "这台设备已有数据，不能整份替换。请在设置的“同步”里开启同步，两边会按记录合并。"
+// in the language the app shows.
+func SyncRestoreHasLocalData() string {
+	return Catalog.Say("syncRestoreHasLocalData", nil)
+}
+
+// SyncRestoreHasLocalData says "这台设备已有数据，不能整份替换。请在设置的“同步”里开启同步，两边会按记录合并。"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreHasLocalData() string {
+	return Catalog.Format(msgs.locale, "syncRestoreHasLocalData", nil)
+}
+
+// SyncRestoreNoRemote says "远端还没有保险库。如果这是第一台设备，请在设置里开启同步，把本机数据传上去。"
+// in the language the app shows.
+func SyncRestoreNoRemote() string {
+	return Catalog.Say("syncRestoreNoRemote", nil)
+}
+
+// SyncRestoreNoRemote says "远端还没有保险库。如果这是第一台设备，请在设置里开启同步，把本机数据传上去。"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreNoRemote() string {
+	return Catalog.Format(msgs.locale, "syncRestoreNoRemote", nil)
+}
+
+// SyncRestoreDownloadedTitle says "已下载保险库"
+// in the language the app shows.
+func SyncRestoreDownloadedTitle() string {
+	return Catalog.Say("syncRestoreDownloadedTitle", nil)
+}
+
+// SyncRestoreDownloadedTitle says "已下载保险库"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreDownloadedTitle() string {
+	return Catalog.Format(msgs.locale, "syncRestoreDownloadedTitle", nil)
+}
+
+// SyncRestoreDownloadedDesc says "输入原来的主密码即可解锁。"
+// in the language the app shows.
+func SyncRestoreDownloadedDesc() string {
+	return Catalog.Say("syncRestoreDownloadedDesc", nil)
+}
+
+// SyncRestoreDownloadedDesc says "输入原来的主密码即可解锁。"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreDownloadedDesc() string {
+	return Catalog.Format(msgs.locale, "syncRestoreDownloadedDesc", nil)
+}
+
+// SyncRestoreSuccess says "已从同步恢复"
+// in the language the app shows.
+func SyncRestoreSuccess() string {
+	return Catalog.Say("syncRestoreSuccess", nil)
+}
+
+// SyncRestoreSuccess says "已从同步恢复"
+// in the language of msgs.
+func (msgs Messages) SyncRestoreSuccess() string {
+	return Catalog.Format(msgs.locale, "syncRestoreSuccess", nil)
+}
+
+// SyncLockedTitle says "请先解锁保险库"
+// in the language the app shows.
+func SyncLockedTitle() string {
+	return Catalog.Say("syncLockedTitle", nil)
+}
+
+// SyncLockedTitle says "请先解锁保险库"
+// in the language of msgs.
+func (msgs Messages) SyncLockedTitle() string {
+	return Catalog.Format(msgs.locale, "syncLockedTitle", nil)
+}
+
+// SyncLockedDesc says "锁定时不能同步。"
+// in the language the app shows.
+func SyncLockedDesc() string {
+	return Catalog.Say("syncLockedDesc", nil)
+}
+
+// SyncLockedDesc says "锁定时不能同步。"
+// in the language of msgs.
+func (msgs Messages) SyncLockedDesc() string {
+	return Catalog.Format(msgs.locale, "syncLockedDesc", nil)
+}
+
+// SyncNotConfiguredTitle says "还没有开启同步"
+// in the language the app shows.
+func SyncNotConfiguredTitle() string {
+	return Catalog.Say("syncNotConfiguredTitle", nil)
+}
+
+// SyncNotConfiguredTitle says "还没有开启同步"
+// in the language of msgs.
+func (msgs Messages) SyncNotConfiguredTitle() string {
+	return Catalog.Format(msgs.locale, "syncNotConfiguredTitle", nil)
+}
+
+// SyncNotConfiguredDesc says "同步地址和账号记在这台设备上，密码只放在系统安全存储里。"
+// in the language the app shows.
+func SyncNotConfiguredDesc() string {
+	return Catalog.Say("syncNotConfiguredDesc", nil)
+}
+
+// SyncNotConfiguredDesc says "同步地址和账号记在这台设备上，密码只放在系统安全存储里。"
+// in the language of msgs.
+func (msgs Messages) SyncNotConfiguredDesc() string {
+	return Catalog.Format(msgs.locale, "syncNotConfiguredDesc", nil)
+}
+
+// SyncDiffVaultEmptyDevice says "远端是另一个保险库。这台设备还是空的，请用侧栏的“从同步恢复”。"
+// in the language the app shows.
+func SyncDiffVaultEmptyDevice() string {
+	return Catalog.Say("syncDiffVaultEmptyDevice", nil)
+}
+
+// SyncDiffVaultEmptyDevice says "远端是另一个保险库。这台设备还是空的，请用侧栏的“从同步恢复”。"
+// in the language of msgs.
+func (msgs Messages) SyncDiffVaultEmptyDevice() string {
+	return Catalog.Format(msgs.locale, "syncDiffVaultEmptyDevice", nil)
+}
+
+// SyncFailedTitle says "没能同步"
+// in the language the app shows.
+func SyncFailedTitle() string {
+	return Catalog.Say("syncFailedTitle", nil)
+}
+
+// SyncFailedTitle says "没能同步"
+// in the language of msgs.
+func (msgs Messages) SyncFailedTitle() string {
+	return Catalog.Format(msgs.locale, "syncFailedTitle", nil)
+}
+
+// SyncAIShardFailedPrefix says "主保险库已同步，AI 会话分片同步失败：{err}"
+// in the language the app shows.
+func SyncAIShardFailedPrefix(err string) string {
+	return Catalog.Say("syncAIShardFailedPrefix", map[string]any{"err": err})
+}
+
+// SyncAIShardFailedPrefix says "主保险库已同步，AI 会话分片同步失败：{err}"
+// in the language of msgs.
+func (msgs Messages) SyncAIShardFailedPrefix(err string) string {
+	return Catalog.Format(msgs.locale, "syncAIShardFailedPrefix", map[string]any{"err": err})
+}
+
+// SyncAIShardFailedTitle says "AI 会话同步失败"
+// in the language the app shows.
+func SyncAIShardFailedTitle() string {
+	return Catalog.Say("syncAIShardFailedTitle", nil)
+}
+
+// SyncAIShardFailedTitle says "AI 会话同步失败"
+// in the language of msgs.
+func (msgs Messages) SyncAIShardFailedTitle() string {
+	return Catalog.Format(msgs.locale, "syncAIShardFailedTitle", nil)
+}
+
+// SyncDoneToast says "已同步"
+// in the language the app shows.
+func SyncDoneToast() string {
+	return Catalog.Say("syncDoneToast", nil)
+}
+
+// SyncDoneToast says "已同步"
+// in the language of msgs.
+func (msgs Messages) SyncDoneToast() string {
+	return Catalog.Format(msgs.locale, "syncDoneToast", nil)
+}
+
+// SyncErrAuth says "同步账号或密码不正确。"
+// in the language the app shows.
+func SyncErrAuth() string {
+	return Catalog.Say("syncErrAuth", nil)
+}
+
+// SyncErrAuth says "同步账号或密码不正确。"
+// in the language of msgs.
+func (msgs Messages) SyncErrAuth() string {
+	return Catalog.Format(msgs.locale, "syncErrAuth", nil)
+}
+
+// SyncErrUnavailable says "连不上同步服务"
+// in the language the app shows.
+func SyncErrUnavailable() string {
+	return Catalog.Say("syncErrUnavailable", nil)
+}
+
+// SyncErrUnavailable says "连不上同步服务"
+// in the language of msgs.
+func (msgs Messages) SyncErrUnavailable() string {
+	return Catalog.Format(msgs.locale, "syncErrUnavailable", nil)
+}
+
+// SyncErrConflict says "同步时和其他设备改到了一起，请稍后再试。"
+// in the language the app shows.
+func SyncErrConflict() string {
+	return Catalog.Say("syncErrConflict", nil)
+}
+
+// SyncErrConflict says "同步时和其他设备改到了一起，请稍后再试。"
+// in the language of msgs.
+func (msgs Messages) SyncErrConflict() string {
+	return Catalog.Format(msgs.locale, "syncErrConflict", nil)
+}
+
+// SyncErrNoFolder says "同步地址下还没有这个文件夹，请先在服务器上建好。"
+// in the language the app shows.
+func SyncErrNoFolder() string {
+	return Catalog.Say("syncErrNoFolder", nil)
+}
+
+// SyncErrNoFolder says "同步地址下还没有这个文件夹，请先在服务器上建好。"
+// in the language of msgs.
+func (msgs Messages) SyncErrNoFolder() string {
+	return Catalog.Format(msgs.locale, "syncErrNoFolder", nil)
+}
+
+// SyncErrNoETag says "同步服务没有返回文件版本，为避免覆盖已取消上传。"
+// in the language the app shows.
+func SyncErrNoETag() string {
+	return Catalog.Say("syncErrNoETag", nil)
+}
+
+// SyncErrNoETag says "同步服务没有返回文件版本，为避免覆盖已取消上传。"
+// in the language of msgs.
+func (msgs Messages) SyncErrNoETag() string {
+	return Catalog.Format(msgs.locale, "syncErrNoETag", nil)
+}
+
+// SyncErrDiffVault says "远端是另一个保险库，不能合并到这台设备上。"
+// in the language the app shows.
+func SyncErrDiffVault() string {
+	return Catalog.Say("syncErrDiffVault", nil)
+}
+
+// SyncErrDiffVault says "远端是另一个保险库，不能合并到这台设备上。"
+// in the language of msgs.
+func (msgs Messages) SyncErrDiffVault() string {
+	return Catalog.Format(msgs.locale, "syncErrDiffVault", nil)
+}
+
+// SyncErrLocked says "保险库已锁定，解锁后再同步。"
+// in the language the app shows.
+func SyncErrLocked() string {
+	return Catalog.Say("syncErrLocked", nil)
+}
+
+// SyncErrLocked says "保险库已锁定，解锁后再同步。"
+// in the language of msgs.
+func (msgs Messages) SyncErrLocked() string {
+	return Catalog.Format(msgs.locale, "syncErrLocked", nil)
+}
+
+// SyncErrDefault says "没能完成同步，本机的修改还在。"
+// in the language the app shows.
+func SyncErrDefault() string {
+	return Catalog.Say("syncErrDefault", nil)
+}
+
+// SyncErrDefault says "没能完成同步，本机的修改还在。"
+// in the language of msgs.
+func (msgs Messages) SyncErrDefault() string {
+	return Catalog.Format(msgs.locale, "syncErrDefault", nil)
+}
+
+// KeyDeployStatusCanceled says "已取消"
+// in the language the app shows.
+func KeyDeployStatusCanceled() string {
+	return Catalog.Say("keyDeployStatusCanceled", nil)
+}
+
+// KeyDeployStatusCanceled says "已取消"
+// in the language of msgs.
+func (msgs Messages) KeyDeployStatusCanceled() string {
+	return Catalog.Format(msgs.locale, "keyDeployStatusCanceled", nil)
+}
+
+// KeyDeployCancelBtn says "取消部署"
+// in the language the app shows.
+func KeyDeployCancelBtn() string {
+	return Catalog.Say("keyDeployCancelBtn", nil)
+}
+
+// KeyDeployCancelBtn says "取消部署"
+// in the language of msgs.
+func (msgs Messages) KeyDeployCancelBtn() string {
+	return Catalog.Format(msgs.locale, "keyDeployCancelBtn", nil)
+}

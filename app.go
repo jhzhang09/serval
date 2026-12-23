@@ -1332,7 +1332,7 @@ func (a *app) connectWithLayout(h hosts.Host, creds map[int]credential, layout *
 		a.notice.Set(err.Error())
 		return
 	}
-	connKey := a.beginConnect(h, ctx, cancel, "正在建立连接与验证身份…")
+	connKey := a.beginConnect(h, ctx, cancel, locales.AppPhaseEstablishing())
 
 	leafCount := 1
 	if layout != nil {
@@ -1355,7 +1355,7 @@ func (a *app) connectWithLayout(h hosts.Host, creds map[int]credential, layout *
 					return
 				}
 				if _, ok := a.connecting[connKey]; ok {
-					a.connectingPhase[connKey] = "正在打开远程终端…"
+					a.connectingPhase[connKey] = locales.AppPhaseOpeningShell()
 					a.emitConnecting()
 				}
 			})
@@ -1678,9 +1678,9 @@ func (a *app) connectFailed(ctx context.Context, h hosts.Host, route []hosts.Hos
 		a.askSecret(h, who, hop, creds, false, "")
 		return
 	case errors.Is(err, sshconn.ErrAgentUnavailable):
-		a.notice.Set(fmt.Sprintf("没有连接 %s：这台主机开启了转发 ssh-agent，但本机没有可用的 ssh-agent。先启动 ssh-agent，或编辑这台主机关掉转发。", who.Name))
+		a.notice.Set(locales.AppNoLocalSSHAgent(who.Name))
 	case errors.Is(err, sshconn.ErrAgentForwardDenied):
-		a.notice.Set(fmt.Sprintf("%s 拒绝转发 ssh-agent。请在主机设置里关掉“转发 ssh-agent”，或换一台允许转发的服务器。", who.Name))
+		a.notice.Set(locales.AppSSHAgentRejected(who.Name))
 	case errors.Is(err, sshconn.ErrAuthFailed):
 		// 这次带了密码还失败，说明是密码本身不对；否则只是还没输入过。
 		message := ""
@@ -1819,7 +1819,7 @@ func (a *app) connectTelnet(h hosts.Host) {
 	}
 	a.notice.Set("")
 	ctx, cancel := context.WithCancel(context.Background())
-	connKey := a.beginConnect(h, ctx, cancel, "正在连接 Telnet…")
+	connKey := a.beginConnect(h, ctx, cancel, locales.AppPhaseConnectingTelnet())
 
 	port := h.Port
 	if port <= 0 {
@@ -1854,7 +1854,7 @@ func (a *app) connectSerial(h hosts.Host) {
 	}
 	a.notice.Set("")
 	ctx, cancel := context.WithCancel(context.Background())
-	connKey := a.beginConnect(h, ctx, cancel, "正在打开串口…")
+	connKey := a.beginConnect(h, ctx, cancel, locales.AppPhaseOpeningSerial())
 
 	stopBits := serial.StopBits1
 	if h.EffectiveStopBits() == 2 {
@@ -2073,7 +2073,7 @@ func (a *app) openLocalTerminal() {
 		// 标签名不用“本地终端”：侧栏的按钮已经叫这个名字，同一界面里可点击的文字不能重复。
 		host: hosts.Host{
 			ID:   "local",
-			Name: "本机",
+			Name: locales.AppLocalHostName(),
 		},
 	}
 	t.initSignals()
@@ -2416,7 +2416,7 @@ func (a *app) split(t *tab, vertical bool) {
 			t.splitting = false
 			t.splittingSig.Set(false)
 			if err != nil {
-				a.notice.Set("拆分窗格失败：" + strings.TrimPrefix(friendlySSHConnectError("", err), "连接失败："))
+				a.notice.Set(locales.AppSplitPaneFailed(friendlySSHConnectReason(err)))
 				return
 			}
 			if !slices.Contains(a.tabs, t) || (!isLocal && t.client != client) {
@@ -2771,10 +2771,10 @@ func (a *app) copySecretToClipboard(secret, toastTitle string) {
 			})
 		})
 	}
-	desc := "稍后将自动清空剪贴板"
+	desc := locales.AppClipboardClearSoon()
 	if ttl >= time.Second {
 		sec := max(int(ttl.Round(time.Second).Seconds()), 1)
-		desc = fmt.Sprintf("%d 秒后将自动清空剪贴板", sec)
+		desc = locales.AppClipboardClearIn(sec)
 	}
 	a.toast(ui.Toast{ID: "copy", Title: toastTitle, Description: desc})
 }
@@ -2897,7 +2897,7 @@ func (a *app) stopReconnect(t *tab, err error) {
 		a.notice.Set(locales.AppHostKeyMismatchReconnect(t.host.Name))
 		return
 	}
-	a.notice.Set(locales.AppReconnectStopped(t.host.Name, strings.TrimPrefix(friendlySSHConnectError("", err), "连接失败：")))
+	a.notice.Set(locales.AppReconnectStopped(t.host.Name, friendlySSHConnectReason(err)))
 }
 
 func (a *app) shellTimeout() time.Duration {
@@ -3607,7 +3607,7 @@ func (a *app) toggleGroup(name string) {
 		next.CollapsedGroups = append(slices.Clone(a.local.CollapsedGroups), name)
 	}
 	if err := a.saveLocal(next); err != nil {
-		a.notice.Set("保存分组折叠状态失败：" + err.Error())
+		a.notice.Set(locales.AppSaveGroupFoldFailed(err.Error()))
 	}
 }
 
@@ -3978,7 +3978,7 @@ func (a *app) setAIKey(k string) {
 		next.AIProfiles = profiles
 	}
 	if err := a.saveSettings(next); err != nil {
-		a.notice.Set("保存 AI 密钥失败：" + err.Error())
+		a.notice.Set(locales.AppSaveAIKeyFailed(err.Error()))
 		return
 	}
 	if a.settingsPanel.open.Peek() {
@@ -4140,42 +4140,42 @@ func (a *app) aiClient() *ai.Client {
 func friendlyAIError(err error) string {
 	switch {
 	case errors.Is(err, ai.ErrNoAPIKey):
-		return "尚未配置 API Key，请打开「设置 → AI」填写"
+		return locales.AppAINoAPIKey()
 	case errors.Is(err, ai.ErrInvalidEndpoint):
-		return "API 端点地址格式不正确，请检查是否包含 http:// 或 https://"
+		return locales.AppAIInvalidEndpoint()
 	case errors.Is(err, ai.ErrUnauthorized):
-		return "API Key 无效或没有权限，请到“设置 → AI”核对密钥"
+		return locales.AppAIUnauthorized()
 	case errors.Is(err, ai.ErrRateLimited):
-		return "请求过于频繁或账号额度已用尽，请稍后再试"
+		return locales.AppAIRateLimited()
 	case errors.Is(err, ai.ErrBadGateway):
-		return "AI 服务暂时不可用，请稍后重试或切换模型"
+		return locales.AppAIBadGateway()
 	case errors.Is(err, ai.ErrTimeout) || errors.Is(err, context.DeadlineExceeded):
-		return "AI 服务响应超时，请稍后重试或检查网络与代理设置"
+		return locales.AppAITimeout()
 	case errors.Is(err, ai.ErrStreamInterrupted):
-		return "AI 响应连接中途断开，请点击重试"
+		return locales.AppAIStreamInterrupted()
 	case errors.Is(err, ai.ErrInvalidResponse):
-		return "AI 服务返回了无法解析的数据格式，请检查端点地址是否为 OpenAI 兼容接口"
+		return locales.AppAIInvalidResponse()
 	case errors.Is(err, ai.ErrEmptyResponse):
-		return "AI 服务返回了空内容，请换个描述再试"
+		return locales.AppAIEmptyResponse()
 	}
 	var apiErr *ai.APIError
 	if errors.As(err, &apiErr) {
 		switch apiErr.StatusCode {
 		case http.StatusNotFound:
 			if apiErr.Message != "" {
-				return "所选模型或接口路径不可用（" + apiErr.Message + "），请切换其他模型或检查 Base URL"
+				return locales.AppAIModelNotFoundMsg(apiErr.Message)
 			}
-			return "所选模型或接口路径不存在（HTTP 404），请切换其他模型或检查 Base URL"
+			return locales.AppAIModelNotFound()
 		case http.StatusBadRequest, http.StatusUnprocessableEntity:
 			if apiErr.Message != "" {
-				return "AI 服务拒绝了请求（" + apiErr.Message + "），请尝试切换其他模型"
+				return locales.AppAIRequestRejectedMsg(apiErr.Message)
 			}
-			return "AI 服务请求参数或模型不受支持（HTTP 400），请尝试切换其他模型"
+			return locales.AppAIRequestRejected()
 		default:
 			if apiErr.Message != "" {
-				return fmt.Sprintf("AI 服务返回错误（HTTP %d：%s）", apiErr.StatusCode, apiErr.Message)
+				return locales.AppAIErrorHTTPMsg(apiErr.StatusCode, apiErr.Message)
 			}
-			return fmt.Sprintf("AI 服务返回异常状态（HTTP %d）", apiErr.StatusCode)
+			return locales.AppAIErrorHTTP(apiErr.StatusCode)
 		}
 	}
 	var (
@@ -4187,43 +4187,43 @@ func friendlyAIError(err error) string {
 	)
 	switch {
 	case errors.As(err, &unknownCA), errors.As(err, &hostErr), errors.As(err, &certInv), errors.As(err, &recErr):
-		return "AI 服务的 TLS 证书校验失败，请检查系统时间、代理证书或端点地址"
+		return locales.AppAITLSError()
 	case errors.As(err, &dnsErr):
-		return "无法解析 AI 服务域名，请检查网络、DNS 或端点地址"
+		return locales.AppAIDNSError()
 	case errors.Is(err, syscall.ECONNREFUSED):
-		return "目标 AI 服务拒绝连接，请确认服务已启动且端点端口正确"
+		return locales.AppAIConnRefused()
 	}
 	if err != nil && strings.HasPrefix(err.Error(), "AI 服务返回错误") {
 		return err.Error()
 	}
-	return "无法连接到 AI 服务，请检查网络和端点地址"
+	return locales.AppAIConnFailed()
 }
 
 func friendlyTelnetError(err error) string {
 	switch {
 	case errors.Is(err, telnet.ErrRefused):
-		return "目标主机拒绝了 Telnet 连接，请确认端口是否正确且服务端已启动"
+		return locales.AppTelnetRefused()
 	case errors.Is(err, telnet.ErrTimeout):
-		return "Telnet 连接超时，请检查目标地址、端口和网络连通性"
+		return locales.AppTelnetTimeout()
 	case errors.Is(err, telnet.ErrUnreachable):
-		return "网络不可达，无法连接到目标 Telnet 主机"
+		return locales.AppTelnetUnreachable()
 	default:
-		return "Telnet 连接失败，请检查地址和端口设置"
+		return locales.AppTelnetFailed()
 	}
 }
 
 func friendlySerialError(err error, dev string) string {
 	switch {
 	case errors.Is(err, serial.ErrPermission):
-		return fmt.Sprintf("没有权限打开串口 %s。Linux 上请将当前用户加入 dialout 组后重新登录", dev)
+		return locales.AppSerialPermission(dev)
 	case errors.Is(err, serial.ErrNotFound):
-		return fmt.Sprintf("找不到串口设备 %s，请确认数据线已插好并刷新设备列表", dev)
+		return locales.AppSerialNotFound(dev)
 	case errors.Is(err, serial.ErrBusy):
-		return fmt.Sprintf("串口 %s 正被其他程序占用，请关闭占用程序后再试", dev)
+		return locales.AppSerialBusy(dev)
 	case errors.Is(err, serial.ErrUnsupportedBaudRate):
-		return "系统不支持当前选择的波特率，请尝试 115200 或 9600"
+		return locales.AppSerialUnsupportedBaud()
 	default:
-		return fmt.Sprintf("无法打开串口 %s，请检查设备路径和参数设置", dev)
+		return locales.AppSerialOpenFailed(dev)
 	}
 }
 
@@ -4262,16 +4262,10 @@ func (a *app) hasRunningAI() bool {
 	return false
 }
 
-// friendlySSHConnectError 将底层 SSH/TCP/DNS/代理握手错误转换为清晰的中文提示与排查建议，
-// 避免直接暴露 "handshake failed: EOF" 等底层英文细节。
-func friendlySSHConnectError(hostName string, err error) string {
+// friendlySSHConnectReason 返回去掉“连接失败：”前缀后的排查原因，供其他错误提示直接拼接。
+func friendlySSHConnectReason(err error) string {
 	if err == nil {
 		return ""
-	}
-	target := strings.TrimSpace(hostName)
-	prefix := "连接失败"
-	if target != "" {
-		prefix = fmt.Sprintf("无法连接 %s", target)
 	}
 	raw := err.Error()
 	low := strings.ToLower(raw)
@@ -4279,25 +4273,38 @@ func friendlySSHConnectError(hostName string, err error) string {
 	var dnsErr *net.DNSError
 	switch {
 	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF), strings.Contains(low, "handshake failed: eof"), strings.HasSuffix(low, ": eof"):
-		return prefix + "：服务器在 SSH 握手阶段断开了连接，请检查 SSH 服务是否正常、端口是否正确，或是否被防火墙/IP 白名单拦截"
+		return locales.AppSSHReasonEOF()
 	case errors.Is(err, syscall.ECONNREFUSED), strings.Contains(low, "connection refused"):
-		return prefix + "：目标端口拒绝连接，请确认 SSH 服务已启动且端口号正确"
+		return locales.AppSSHReasonRefused()
 	case errors.Is(err, context.DeadlineExceeded), strings.Contains(low, "i/o timeout"), strings.Contains(low, "timed out"):
-		return prefix + "：连接超时，请检查主机地址、端口、网络连通性或代理设置"
+		return locales.AppSSHReasonTimeout()
 	case errors.As(err, &dnsErr), strings.Contains(low, "no such host"):
-		return prefix + "：无法解析主机域名，请检查地址拼写或 DNS 设置"
+		return locales.AppSSHReasonDNS()
 	case errors.Is(err, syscall.EHOSTUNREACH), errors.Is(err, syscall.ENETUNREACH), strings.Contains(low, "no route to host"), strings.Contains(low, "network is unreachable"):
-		return prefix + "：网络不可达，请检查网络路由、VPN 或跳板机配置"
+		return locales.AppSSHReasonUnreachable()
 	case errors.Is(err, syscall.ECONNRESET), strings.Contains(low, "connection reset by peer"):
-		return prefix + "：连接被远端重置，请检查服务器 SSH 配置或网络稳定性"
+		return locales.AppSSHReasonReset()
 	case strings.Contains(low, "proxy"), strings.Contains(low, "socks"):
-		return prefix + "：代理连接失败，请检查代理地址、端口和认证信息"
+		return locales.AppSSHReasonProxy()
 	case strings.Contains(low, "handshake failed"), strings.Contains(low, "unable to authenticate"), strings.Contains(low, "ssh:"):
-		return prefix + "：SSH 握手失败，请检查端口、加密算法或服务器 SSH 配置"
+		return locales.AppSSHReasonHandshake()
 	}
 	var netErr net.Error
 	if errors.As(err, &netErr) && netErr.Timeout() {
-		return prefix + "：连接超时，请检查主机地址、端口、网络连通性或代理设置"
+		return locales.AppSSHReasonTimeout()
 	}
-	return prefix + "：" + raw
+	return raw
+}
+
+// friendlySSHConnectError 将底层 SSH/TCP/DNS/代理握手错误转换为清晰的本地化提示与排查建议，
+// 避免直接暴露 "handshake failed: EOF" 等底层英文细节。
+func friendlySSHConnectError(hostName string, err error) string {
+	if err == nil {
+		return ""
+	}
+	reason := friendlySSHConnectReason(err)
+	if target := strings.TrimSpace(hostName); target != "" {
+		return locales.AppConnectFailedHostWithReason(target, reason)
+	}
+	return locales.AppConnectFailedWithReason(reason)
 }

@@ -53,7 +53,7 @@ func friendlyProbeError(err error) string {
 	if strings.Contains(raw, "SSH 服务响应") || strings.Contains(raw, "未收到有效") {
 		return raw
 	}
-	return strings.TrimPrefix(friendlySSHConnectError("", err), "连接失败：")
+	return friendlySSHConnectReason(err)
 }
 
 // probeTarget 返回主机应探测的目标地址、可选代理及协议校验方式。
@@ -133,7 +133,7 @@ func (a *app) probeAllHosts(force bool) {
 			if force {
 				ports := serial.ListPorts()
 				state := probeFail
-				errText := "串口设备当前未检测到"
+				errText := locales.ProbeSerialMissing()
 				if slices.Contains(ports, h.Address) {
 					state = probeOK
 					errText = ""
@@ -206,16 +206,16 @@ func (a *app) probeOneHost(h hosts.Host) {
 		ports := serial.ListPorts()
 		if slices.Contains(ports, h.Address) {
 			a.setHostHealth(h.ID, hostHealth{state: probeOK, at: time.Now()})
-			a.toast(ui.Toast{Title: fmt.Sprintf("%s 串口设备可用", h.Name)})
+			a.toast(ui.Toast{Title: locales.ProbeSerialReady(h.Name)})
 		} else {
-			a.setHostHealth(h.ID, hostHealth{state: probeFail, err: "串口设备当前未检测到", at: time.Now()})
-			a.toast(ui.Toast{Title: fmt.Sprintf("%s 串口未就绪", h.Name), Description: "未在系统中检测到 " + h.Address, Type: "error"})
+			a.setHostHealth(h.ID, hostHealth{state: probeFail, err: locales.ProbeSerialMissing(), at: time.Now()})
+			a.toast(ui.Toast{Title: locales.ProbeSerialNotReady(h.Name), Description: locales.ProbeSerialNotFoundDesc(h.Address), Type: "error"})
 		}
 		return
 	}
 	spec, ok := a.probeTarget(h)
 	if !ok {
-		a.toast(ui.Toast{Title: fmt.Sprintf("无法检测 %s", h.Name), Description: "主机地址或代理配置不完整。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.ProbeCannotCheck(h.Name), Description: locales.ProbeIncompleteConfig(), Type: "error"})
 		return
 	}
 	a.setHostHealth(h.ID, hostHealth{state: probeChecking, at: time.Now()})
@@ -242,11 +242,11 @@ func (a *app) probeOneHost(h hosts.Host) {
 			if err != nil {
 				msg := friendlyProbeError(err)
 				a.setHostHealth(h.ID, hostHealth{state: probeFail, err: msg, at: time.Now()})
-				a.toast(ui.Toast{Title: fmt.Sprintf("%s 不可达", h.Name), Description: msg, Type: "error"})
+				a.toast(ui.Toast{Title: locales.ProbeUnreachable(h.Name), Description: msg, Type: "error"})
 				return
 			}
 			a.setHostHealth(h.ID, hostHealth{state: probeOK, latency: rtt, at: time.Now()})
-			a.toast(ui.Toast{Title: fmt.Sprintf("%s 可达 · %s", h.Name, formatLatency(rtt))})
+			a.toast(ui.Toast{Title: locales.ProbeReachable(h.Name, formatLatency(rtt))})
 		})
 	}()
 }
@@ -302,11 +302,11 @@ func sshCommandForHost(h hosts.Host, all []hosts.Host, localUser string) string 
 // deployKeyToHost 将保险库里的公钥幂等地写入目标主机的 ~/.ssh/authorized_keys。
 func (a *app) deployKeyToHost(h hosts.Host, k keys.Key) {
 	if h.EffectiveProtocol() != hosts.ProtocolSSH {
-		a.toast(ui.Toast{Title: "无法部署公钥", Description: "只有 SSH 主机支持公钥部署。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.DeployCannotTitle(), Description: locales.DeploySSHOnly(), Type: "error"})
 		return
 	}
 	if strings.TrimSpace(k.PublicKey) == "" {
-		a.toast(ui.Toast{Title: "无法部署公钥", Description: "这把私钥没有关联可用的公钥。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.DeployCannotTitle(), Description: locales.DeployNoPublicKey(), Type: "error"})
 		return
 	}
 
@@ -337,10 +337,10 @@ func (a *app) deployKeyToHost(h hosts.Host, k keys.Key) {
 	cfg, _, _, _, err := a.prepareDialConfig(ctx, h, nil)
 	if err != nil {
 		cancel()
-		a.toast(ui.Toast{Title: "部署公钥失败", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.DeployFailedTitle(), Description: err.Error(), Type: "error"})
 		return
 	}
-	a.toast(ui.Toast{Title: fmt.Sprintf("正在将 %s 部署到 %s…", k.Name, h.Name)})
+	a.toast(ui.Toast{Title: locales.DeployProgressToast(k.Name, h.Name)})
 	go func() {
 		defer cancel()
 		client, err := sshconn.Dial(ctx, cfg)
@@ -376,13 +376,13 @@ func friendlyDeployKeyError(hostName string, err error) string {
 		return locales.AppHostKeyNotTrusted(hostName)
 	case errors.Is(err, sshconn.ErrAuthFailed), errors.Is(err, sshconn.ErrNoAuthMethod),
 		errors.Is(err, sshconn.ErrKeyEncrypted), errors.Is(err, sshconn.ErrBadPassphrase):
-		return fmt.Sprintf("认证未通过：请先在主机配置中保存密码/私钥，或先打开一次 %s 的终端再部署。", hostName)
+		return locales.DeployAuthRequired(hostName)
 	case errors.Is(err, context.Canceled):
-		return "已取消部署"
+		return locales.DeployCanceled()
 	case errors.Is(err, context.DeadlineExceeded):
-		return "连接或部署超时，请检查主机地址、端口或网络连通性"
+		return locales.DeployTimeout()
 	default:
-		msg := strings.TrimPrefix(friendlySSHConnectError(hostName, err), "连接失败：")
+		msg := friendlySSHConnectError(hostName, err)
 		if msg == "" {
 			return err.Error()
 		}
@@ -392,14 +392,14 @@ func friendlyDeployKeyError(hostName string, err error) string {
 
 func (a *app) finishDeployKeyToast(h hosts.Host, k keys.Key, res sshconn.DeployPublicKeyResult, err error) {
 	if err != nil {
-		a.toast(ui.Toast{Title: "部署公钥失败", Description: friendlyDeployKeyError(h.Name, err), Type: "error"})
+		a.toast(ui.Toast{Title: locales.DeployFailedTitle(), Description: friendlyDeployKeyError(h.Name, err), Type: "error"})
 		return
 	}
 	if res.AlreadyPresent {
-		a.toast(ui.Toast{Title: fmt.Sprintf("%s 已存在公钥 %s", h.Name, k.Name)})
+		a.toast(ui.Toast{Title: locales.DeployAlreadyExistsToast(h.Name, k.Name)})
 		return
 	}
-	a.toast(ui.Toast{Title: fmt.Sprintf("公钥 %s 已部署到 %s", k.Name, h.Name)})
+	a.toast(ui.Toast{Title: locales.DeploySuccessToast(k.Name, h.Name)})
 }
 
 type batchDeployTask struct {
@@ -412,7 +412,7 @@ type batchDeployTask struct {
 func (a *app) openDeployKey(keyID string, returnPage int) {
 	k, ok := a.keyByID(keyID)
 	if !ok || strings.TrimSpace(k.PublicKey) == "" {
-		a.toast(ui.Toast{Title: "无法部署公钥", Description: "这把私钥没有关联可用的公钥。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.DeployCannotTitle(), Description: locales.DeployNoPublicKey(), Type: "error"})
 		return
 	}
 	p := &a.keyPanel
@@ -432,7 +432,7 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 	p := &a.keyPanel
 	k, ok := a.keyByID(keyID)
 	if !ok || strings.TrimSpace(k.PublicKey) == "" {
-		a.toast(ui.Toast{Title: "无法部署公钥", Description: "这把私钥没有关联可用的公钥。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.DeployCannotTitle(), Description: locales.DeployNoPublicKey(), Type: "error"})
 		return
 	}
 
@@ -450,7 +450,7 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 		targets = append(targets, h)
 	}
 	if len(targets) == 0 {
-		a.toast(ui.Toast{Title: "请先选择 SSH 主机", Description: "至少勾选一台 SSH 主机后再开始部署。", Type: "error"})
+		a.toast(ui.Toast{Title: locales.DeploySelectHostTitle(), Description: locales.DeploySelectHostDesc(), Type: "error"})
 		return
 	}
 
@@ -536,7 +536,7 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 							if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
 								return
 							}
-							a.updateDeployItem(tk.host.ID, deployCanceled, "已取消部署")
+							a.updateDeployItem(tk.host.ID, deployCanceled, locales.DeployCanceled())
 						})
 					}
 					return
@@ -547,7 +547,7 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 							if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
 								return
 							}
-							a.updateDeployItem(tk.host.ID, deployCanceled, "已取消部署")
+							a.updateDeployItem(tk.host.ID, deployCanceled, locales.DeployCanceled())
 						})
 					}
 					return
@@ -569,7 +569,7 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 					if err != nil {
 						st, msg := deployFailed, friendlyDeployKeyError(tk.host.Name, err)
 						if errors.Is(err, context.Canceled) || batchCtx.Err() != nil {
-							st, msg = deployCanceled, "已取消部署"
+							st, msg = deployCanceled, locales.DeployCanceled()
 						}
 						if a.post != nil {
 							a.post(func() {
@@ -591,7 +591,7 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 				if err != nil {
 					st, msg := deployFailed, friendlyDeployKeyError(tk.host.Name, err)
 					if errors.Is(err, context.Canceled) || batchCtx.Err() != nil {
-						st, msg = deployCanceled, "已取消部署"
+						st, msg = deployCanceled, locales.DeployCanceled()
 					}
 					if a.post != nil {
 						a.post(func() {
@@ -681,24 +681,24 @@ func (a *app) finishBatchDeploy(k keys.Key, gen uint64) {
 			}
 			if len(changes) > 0 {
 				if err := a.apply(changes...); err != nil {
-					a.toast(ui.Toast{Title: "绑定主机私钥失败", Description: err.Error(), Type: "error"})
+					a.toast(ui.Toast{Title: locales.DeployBindHostFailed(), Description: err.Error(), Type: "error"})
 				}
 			}
 		}
 	}
 
-	title := fmt.Sprintf("公钥 %s 批量部署完成", k.Name)
+	title := locales.DeployBatchDone(k.Name)
 	toastType := ""
 	switch {
 	case canceled > 0 && added+exists+failed == 0:
-		title = "已取消批量部署"
+		title = locales.DeployBatchCanceled()
 	case added+exists == 0 && failed > 0:
-		title = "批量部署失败"
+		title = locales.DeployBatchFailed()
 		toastType = "error"
 	}
-	desc := fmt.Sprintf("新增 %d 台 · 已存在 %d 台 · 失败 %d 台", added, exists, failed)
+	desc := locales.DeployBatchSummary(added, exists, failed)
 	if canceled > 0 {
-		desc += fmt.Sprintf(" · 取消 %d 台", canceled)
+		desc += locales.DeployBatchSummaryCanceled(canceled)
 	}
 	a.toast(ui.Toast{Title: title, Description: desc, Type: toastType})
 }
@@ -753,7 +753,7 @@ func (a *app) openSplit(h hosts.Host, vertical bool) {
 // openFilesForHost 从侧栏直达主机的 SFTP 文件抽屉；尚未连接时先连接并在就绪后展开文件抽屉。
 func (a *app) openFilesForHost(h hosts.Host) {
 	if h.EffectiveProtocol() != hosts.ProtocolSSH {
-		a.toast(ui.Toast{Title: "仅 SSH 主机支持 SFTP 文件抽屉"})
+		a.toast(ui.Toast{Title: locales.SftpSSHOnly()})
 		return
 	}
 	for i, t := range a.tabs {

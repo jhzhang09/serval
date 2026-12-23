@@ -15,6 +15,7 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"serval/locales"
 )
 
 type syncGuideLink struct {
@@ -36,149 +37,257 @@ type s3VendorMeta struct {
 	Links               []syncGuideLink
 }
 
-var s3VendorMetas = []s3VendorMeta{
-	{
-		Name:                "AWS S3",
-		DefaultRegion:       "us-east-1",
-		RegionPlaceholder:   "如 us-east-1 / ap-southeast-1",
-		BucketPlaceholder:   "存储桶名称（全局唯一）",
-		EndpointPlaceholder: "AWS S3 可留空",
-		EndpointHint:        "官方 AWS S3 留空即可，将按 Region 自动匹配区域地址。",
-		AccessIDPlaceholder: "IAM 用户的 Access key ID（如 AKIA...）",
-		SecretHint:          "填入对应 Secret access key（只保存在本机系统安全存储中）。",
-		Summary:             "S3 私有桶 + IAM 子用户读写密钥；Endpoint 可留空。",
-		Steps: []string{
-			"1. 在 S3 控制台新建私有 Bucket，记下桶名和所在 Region（如 ap-southeast-1）。",
-			"2. 到 IAM → 用户创建访问密钥（CLI 用途），授予该桶 GetObject/PutObject/HeadObject 权限。",
-			"3. Endpoint 留空，分别填入 Region、Bucket、Access key ID 与 Secret access key。",
+// Canonical stored values persisted in device.json and matched by tests.
+const (
+	syncKindWebDAVCanonical = "WebDAV"
+	syncKindS3Canonical     = "S3 兼容存储"
+
+	syncVendorCustomCanonical     = "自定义"
+	syncVendorJianguoyunCanonical = "坚果云"
+	syncVendorNextcloudCanonical  = "Nextcloud"
+	syncVendorSynologyCanonical   = "群晖 NAS"
+
+	s3VendorAWSCanonical    = "AWS S3"
+	s3VendorMinioCanonical  = "MinIO"
+	s3VendorR2Canonical     = "Cloudflare R2"
+	s3VendorOSSCanonical    = "阿里云 OSS"
+	s3VendorCOSCanonical    = "腾讯云 COS"
+	s3VendorOBSCanonical    = "华为云 OBS"
+	s3VendorCustomCanonical = "S3 兼容服务（自定义）"
+)
+
+func syncKindOptions() []string {
+	return []string{syncKindWebDAVCanonical, locales.SyncKindS3()}
+}
+
+func webdavVendors() []string {
+	return []string{locales.SyncVendorCustom(), locales.SyncVendorJianguoyun(), syncVendorNextcloudCanonical, locales.SyncVendorSynology()}
+}
+
+func s3Vendors() []string {
+	return []string{
+		s3VendorAWSCanonical,
+		s3VendorMinioCanonical,
+		s3VendorR2Canonical,
+		locales.SyncVendorAliyunOSS(),
+		locales.SyncVendorTencentCOS(),
+		locales.SyncVendorHuaweiOBS(),
+		locales.SyncVendorS3Custom(),
+	}
+}
+
+func isS3SyncKind(k string) bool {
+	k = strings.TrimSpace(k)
+	return k == syncKindS3Canonical || k == locales.SyncKindS3()
+}
+
+func syncKindDisplay(stored string) string {
+	if isS3SyncKind(stored) {
+		return locales.SyncKindS3()
+	}
+	return syncKindWebDAVCanonical
+}
+
+func syncKindCanonical(display string) string {
+	if isS3SyncKind(display) {
+		return syncKindS3Canonical
+	}
+	return syncKindWebDAVCanonical
+}
+
+func webdavVendorDisplay(stored string) string {
+	switch webdavVendorCanonical(stored) {
+	case syncVendorJianguoyunCanonical:
+		return locales.SyncVendorJianguoyun()
+	case syncVendorNextcloudCanonical:
+		return syncVendorNextcloudCanonical
+	case syncVendorSynologyCanonical:
+		return locales.SyncVendorSynology()
+	default:
+		return locales.SyncVendorCustom()
+	}
+}
+
+func webdavVendorCanonical(v string) string {
+	v = strings.TrimSpace(v)
+	switch v {
+	case syncVendorJianguoyunCanonical, locales.SyncVendorJianguoyun(), locales.In("zh-Hans").SyncVendorJianguoyun(), locales.In("en").SyncVendorJianguoyun():
+		return syncVendorJianguoyunCanonical
+	case syncVendorNextcloudCanonical:
+		return syncVendorNextcloudCanonical
+	case syncVendorSynologyCanonical, locales.SyncVendorSynology(), locales.In("zh-Hans").SyncVendorSynology(), locales.In("en").SyncVendorSynology():
+		return syncVendorSynologyCanonical
+	case syncVendorCustomCanonical, locales.SyncVendorCustom(), locales.In("zh-Hans").SyncVendorCustom(), locales.In("en").SyncVendorCustom():
+		return syncVendorCustomCanonical
+	default:
+		return v
+	}
+}
+
+func s3VendorDisplay(stored string) string {
+	switch s3VendorCanonical(stored) {
+	case s3VendorMinioCanonical:
+		return s3VendorMinioCanonical
+	case s3VendorR2Canonical:
+		return s3VendorR2Canonical
+	case s3VendorOSSCanonical:
+		return locales.SyncVendorAliyunOSS()
+	case s3VendorCOSCanonical:
+		return locales.SyncVendorTencentCOS()
+	case s3VendorOBSCanonical:
+		return locales.SyncVendorHuaweiOBS()
+	case s3VendorCustomCanonical:
+		return locales.SyncVendorS3Custom()
+	default:
+		return s3VendorAWSCanonical
+	}
+}
+
+func s3VendorCanonical(v string) string {
+	v = strings.TrimSpace(v)
+	switch v {
+	case s3VendorAWSCanonical, s3VendorMinioCanonical, s3VendorR2Canonical:
+		return v
+	case s3VendorOSSCanonical, locales.SyncVendorAliyunOSS(), locales.In("zh-Hans").SyncVendorAliyunOSS(), locales.In("en").SyncVendorAliyunOSS():
+		return s3VendorOSSCanonical
+	case s3VendorCOSCanonical, locales.SyncVendorTencentCOS(), locales.In("zh-Hans").SyncVendorTencentCOS(), locales.In("en").SyncVendorTencentCOS():
+		return s3VendorCOSCanonical
+	case s3VendorOBSCanonical, locales.SyncVendorHuaweiOBS(), locales.In("zh-Hans").SyncVendorHuaweiOBS(), locales.In("en").SyncVendorHuaweiOBS():
+		return s3VendorOBSCanonical
+	case s3VendorCustomCanonical, locales.SyncVendorS3Custom(), locales.In("zh-Hans").SyncVendorS3Custom(), locales.In("en").SyncVendorS3Custom():
+		return s3VendorCustomCanonical
+	default:
+		return v
+	}
+}
+
+func syncVendorCanonical(kind, vendor string) string {
+	if isS3SyncKind(kind) {
+		return s3VendorCanonical(vendor)
+	}
+	return webdavVendorCanonical(vendor)
+}
+
+func s3VendorMetas() []s3VendorMeta {
+	return []s3VendorMeta{
+		{
+			Name:                s3VendorAWSCanonical,
+			DefaultRegion:       "us-east-1",
+			RegionPlaceholder:   locales.S3AWSRegionPH(),
+			BucketPlaceholder:   locales.S3AWSBucketPH(),
+			EndpointPlaceholder: locales.S3AWSEndpointPH(),
+			EndpointHint:        locales.S3AWSEndpointHint(),
+			AccessIDPlaceholder: locales.S3AWSAccessIDPH(),
+			SecretHint:          locales.S3AWSSecretHint(),
+			Summary:             locales.S3AWSSummary(),
+			Steps:               []string{locales.S3AWSStep1(), locales.S3AWSStep2(), locales.S3AWSStep3()},
+			Links: []syncGuideLink{
+				{Label: locales.S3AWSLinkConsole(), URL: "https://s3.console.aws.amazon.com/"},
+				{Label: locales.S3AWSLinkIAM(), URL: "https://console.aws.amazon.com/iam/"},
+			},
 		},
-		Links: []syncGuideLink{
-			{Label: "打开 S3 控制台", URL: "https://s3.console.aws.amazon.com/"},
-			{Label: "打开 IAM 控制台", URL: "https://console.aws.amazon.com/iam/"},
+		{
+			Name:                s3VendorR2Canonical,
+			DefaultRegion:       "auto",
+			RegionPlaceholder:   locales.S3R2RegionPH(),
+			BucketPlaceholder:   locales.S3BucketPH(),
+			EndpointPlaceholder: locales.S3R2EndpointPH(),
+			EndpointHint:        locales.S3R2EndpointHint(),
+			AccessIDPlaceholder: locales.S3R2AccessIDPH(),
+			SecretHint:          locales.S3R2SecretHint(),
+			Summary:             locales.S3R2Summary(),
+			Steps:               []string{locales.S3R2Step1(), locales.S3R2Step2(), locales.S3R2Step3()},
+			Links: []syncGuideLink{
+				{Label: locales.S3R2LinkConsole(), URL: "https://dash.cloudflare.com/?to=/:account/r2"},
+			},
 		},
-	},
-	{
-		Name:                "Cloudflare R2",
-		DefaultRegion:       "auto",
-		RegionPlaceholder:   "固定填 auto",
-		BucketPlaceholder:   "存储桶名称",
-		EndpointPlaceholder: "https://<账户ID>.r2.cloudflarestorage.com",
-		EndpointHint:        "在 R2 存储桶「设置」页复制“S3 API”地址（切勿填公开域名 r2.dev）。",
-		AccessIDPlaceholder: "R2 API 令牌里的 Access Key ID",
-		SecretHint:          "填入令牌创建页显示的 Secret Access Key（仅创建时展示一次）。",
-		Summary:             "Region 填 auto；到「管理 R2 API 令牌」生成对象读写密钥与 S3 API 地址。",
-		Steps: []string{
-			"1. 打开 R2 控制台建一个 Bucket，进入「管理 R2 API 令牌 → 创建 API 令牌」。",
-			"2. 权限选择「对象读与写」，创建后复制 Access Key ID、Secret Access Key 与管辖端点。",
-			"3. Endpoint 填页面上提供的 S3 API 地址，Region 保持 auto，Bucket 填桶名。",
+		{
+			Name:                s3VendorMinioCanonical,
+			DefaultRegion:       "us-east-1",
+			RegionPlaceholder:   locales.S3MinioRegionPH(),
+			BucketPlaceholder:   locales.S3BucketPH(),
+			EndpointPlaceholder: locales.S3MinioEndpointPH(),
+			EndpointHint:        locales.S3MinioEndpointHint(),
+			AccessIDPlaceholder: locales.S3MinioAccessIDPH(),
+			SecretHint:          locales.S3MinioSecretHint(),
+			Summary:             locales.S3MinioSummary(),
+			Steps:               []string{locales.S3MinioStep1(), locales.S3MinioStep2(), locales.S3MinioStep3()},
+			Links: []syncGuideLink{
+				{Label: locales.S3MinioLinkDocs(), URL: "https://min.io/docs/minio/linux/index.html"},
+			},
 		},
-		Links: []syncGuideLink{
-			{Label: "打开 R2 控制台", URL: "https://dash.cloudflare.com/?to=/:account/r2"},
+		{
+			Name:                s3VendorOSSCanonical,
+			DefaultRegion:       "oss-cn-hangzhou",
+			RegionPlaceholder:   locales.S3OSSRegionPH(),
+			BucketPlaceholder:   locales.S3BucketPH(),
+			EndpointPlaceholder: locales.S3OSSEndpointPH(),
+			EndpointHint:        locales.S3OSSEndpointHint(),
+			AccessIDPlaceholder: locales.S3OSSAccessIDPH(),
+			SecretHint:          locales.S3OSSSecretHint(),
+			Summary:             locales.S3OSSSummary(),
+			Steps:               []string{locales.S3OSSStep1(), locales.S3OSSStep2(), locales.S3OSSStep3()},
+			Links: []syncGuideLink{
+				{Label: locales.S3OSSLinkConsole(), URL: "https://oss.console.aliyun.com/"},
+				{Label: locales.S3OSSLinkRAM(), URL: "https://ram.console.aliyun.com/"},
+			},
 		},
-	},
-	{
-		Name:                "MinIO",
-		DefaultRegion:       "us-east-1",
-		RegionPlaceholder:   "一般填 us-east-1",
-		BucketPlaceholder:   "存储桶名称",
-		EndpointPlaceholder: "例如 http://127.0.0.1:9000",
-		EndpointHint:        "填写 MinIO S3 API 地址（通常为 9000 端口，而非控制台网页端口 9001）。",
-		AccessIDPlaceholder: "MinIO Access Key",
-		SecretHint:          "填入对应 Secret Key（仅保存在本机系统安全存储中）。",
-		Summary:             "Endpoint 填 API 端口（如 9000）；在后台「Access Keys」生成读写密钥。",
-		Steps: []string{
-			"1. 登录 MinIO 控制台创建一个私有 Bucket。",
-			"2. 左侧进入「Access Keys → Create access key」生成一组 Access Key 与 Secret Key。",
-			"3. Endpoint 填 API 地址（默认 9000 端口），Region 保持 us-east-1 即可。",
+		{
+			Name:                s3VendorCOSCanonical,
+			DefaultRegion:       "ap-guangzhou",
+			RegionPlaceholder:   locales.S3COSRegionPH(),
+			BucketPlaceholder:   locales.S3COSBucketPH(),
+			EndpointPlaceholder: locales.S3COSEndpointPH(),
+			EndpointHint:        locales.S3COSEndpointHint(),
+			AccessIDPlaceholder: locales.S3COSAccessIDPH(),
+			SecretHint:          locales.S3COSSecretHint(),
+			Summary:             locales.S3COSSummary(),
+			Steps:               []string{locales.S3COSStep1(), locales.S3COSStep2(), locales.S3COSStep3()},
+			Links: []syncGuideLink{
+				{Label: locales.S3COSLinkConsole(), URL: "https://console.cloud.tencent.com/cos"},
+				{Label: locales.S3COSLinkCAM(), URL: "https://console.cloud.tencent.com/cam"},
+			},
 		},
-		Links: []syncGuideLink{
-			{Label: "查看 MinIO 文档", URL: "https://min.io/docs/minio/linux/index.html"},
+		{
+			Name:                s3VendorOBSCanonical,
+			DefaultRegion:       "cn-north-4",
+			RegionPlaceholder:   locales.S3OBSRegionPH(),
+			BucketPlaceholder:   locales.S3BucketPH(),
+			EndpointPlaceholder: locales.S3OBSEndpointPH(),
+			EndpointHint:        locales.S3OBSEndpointHint(),
+			AccessIDPlaceholder: locales.S3OBSAccessIDPH(),
+			SecretHint:          locales.S3OBSSecretHint(),
+			Summary:             locales.S3OBSSummary(),
+			Steps:               []string{locales.S3OBSStep1(), locales.S3OBSStep2(), locales.S3OBSStep3()},
+			Links: []syncGuideLink{
+				{Label: locales.S3OBSLinkConsole(), URL: "https://console.huaweicloud.com/obs/"},
+				{Label: locales.S3OBSLinkCred(), URL: "https://console.huaweicloud.com/home/?locale=zh-cn#/kps/myCredential"},
+			},
 		},
-	},
-	{
-		Name:                "阿里云 OSS",
-		DefaultRegion:       "oss-cn-hangzhou",
-		RegionPlaceholder:   "如 oss-cn-hangzhou（填 Endpoint 后自动识别）",
-		BucketPlaceholder:   "存储桶名称",
-		EndpointPlaceholder: "https://oss-cn-hangzhou.aliyuncs.com",
-		EndpointHint:        "在 OSS Bucket「概览 → 访问域名」复制“外网访问 Endpoint”（不带桶名前缀）。",
-		AccessIDPlaceholder: "RAM 用户的 AccessKey ID",
-		SecretHint:          "对应阿里云的 AccessKey Secret（仅创建时展示，保存在系统安全存储中）。",
-		Summary:             "填外网 Endpoint 后自动带出 oss-* Region；在 RAM 创建读写密钥。",
-		Steps: []string{
-			"1. 在 OSS 控制台新建“私有”读写 Bucket，在「概览」复制外网 Endpoint（填后自动推导 Region）。",
-			"2. 到 RAM 访问控制创建子用户（OpenAPI 调用访问），授权目标桶读写（AliyunOSSFullAccess 或单桶策略）。",
-			"3. 把子用户的 AccessKey ID 和 AccessKey Secret 分别填入下方两栏。",
+		{
+			Name:                s3VendorCustomCanonical,
+			DefaultRegion:       "us-east-1",
+			RegionPlaceholder:   locales.S3CustomRegionPH(),
+			BucketPlaceholder:   locales.S3BucketPH(),
+			EndpointPlaceholder: locales.S3CustomEndpointPH(),
+			EndpointHint:        locales.S3CustomEndpointHint(),
+			AccessIDPlaceholder: locales.S3CustomAccessIDPH(),
+			SecretHint:          locales.S3CustomSecretHint(),
+			Summary:             locales.S3CustomSummary(),
+			Steps:               []string{locales.S3CustomStep1(), locales.S3CustomStep2()},
 		},
-		Links: []syncGuideLink{
-			{Label: "打开 OSS 控制台", URL: "https://oss.console.aliyun.com/"},
-			{Label: "打开 RAM 访问控制", URL: "https://ram.console.aliyun.com/"},
-		},
-	},
-	{
-		Name:                "腾讯云 COS",
-		DefaultRegion:       "ap-guangzhou",
-		RegionPlaceholder:   "如 ap-guangzhou（填 Endpoint 后自动识别）",
-		BucketPlaceholder:   "完整桶名（必须带 -AppID，如 serval-1250000000）",
-		EndpointPlaceholder: "https://cos.ap-guangzhou.myqcloud.com",
-		EndpointHint:        "在 COS 桶「概览」看访问域名，去掉前面桶名后的部分（如 https://cos.ap-guangzhou.myqcloud.com）。",
-		AccessIDPlaceholder: "对应腾讯云 CAM 密钥里的 SecretId",
-		SecretHint:          "对应腾讯云的 SecretKey（只创建时显示一次，保存在本机系统安全存储中）。",
-		Summary:             "Bucket 需带 -AppID；Access Key ID 填 SecretId，Secret 填 SecretKey。",
-		Steps: []string{
-			"1. 在 COS 控制台建“私有读写”存储桶，桶名末尾必须保留 -AppID（如 serval-1250000000）。",
-			"2. 到访问管理 CAM → 用户，新建「编程访问」子账号并授予 COS 读写权限，生成 SecretId 与 SecretKey。",
-			"3. 填完 Endpoint 会自动填充 Region；Access Key ID 填 SecretId，Secret 栏填 SecretKey。",
-		},
-		Links: []syncGuideLink{
-			{Label: "打开 COS 控制台", URL: "https://console.cloud.tencent.com/cos"},
-			{Label: "打开 CAM 访问管理", URL: "https://console.cloud.tencent.com/cam"},
-		},
-	},
-	{
-		Name:                "华为云 OBS",
-		DefaultRegion:       "cn-north-4",
-		RegionPlaceholder:   "如 cn-north-4（填 Endpoint 后自动识别）",
-		BucketPlaceholder:   "存储桶名称",
-		EndpointPlaceholder: "https://obs.cn-north-4.myhuaweicloud.com",
-		EndpointHint:        "在 OBS 桶「概览 → 基本信息」复制 Endpoint（不带桶名前缀）。",
-		AccessIDPlaceholder: "华为云「我的凭证」里的 AK（Access Key ID）",
-		SecretHint:          "对应「我的凭证」下载文件里的 SK（Secret Access Key）。",
-		Summary:             "填 Endpoint 自动带出 Region；在「我的凭证」获取 AK 和 SK。",
-		Steps: []string{
-			"1. 在 OBS 控制台创建“私有”存储桶，在「概览」复制 Endpoint（粘贴后自动推导 Region）。",
-			"2. 右上角账号 →「我的凭证 → 访问密钥」新增访问密钥（或使用授权 OBS 读写的 IAM 子用户 AK/SK）。",
-			"3. 将下载到的 Access Key Id (AK) 与 Secret Access Key (SK) 填入下方。",
-		},
-		Links: []syncGuideLink{
-			{Label: "打开 OBS 控制台", URL: "https://console.huaweicloud.com/obs/"},
-			{Label: "打开我的凭证", URL: "https://console.huaweicloud.com/home/?locale=zh-cn#/kps/myCredential"},
-		},
-	},
-	{
-		Name:                "S3 兼容服务（自定义）",
-		DefaultRegion:       "us-east-1",
-		RegionPlaceholder:   "服务商要求填写的 Region，一般为 us-east-1",
-		BucketPlaceholder:   "存储桶名称",
-		EndpointPlaceholder: "https://s3.your-provider.com",
-		EndpointHint:        "填写第三方对象存储提供的 S3 API 终端地址。",
-		AccessIDPlaceholder: "访问密钥 ID（Access Key ID）",
-		SecretHint:          "填入对应的访问密钥（Secret Access Key），只保存在系统安全存储中。",
-		Summary:             "支持 Backblaze B2、Wasabi、Ceph RGW 等 S3 SigV4 兼容存储。",
-		Steps: []string{
-			"1. 适用于 Backblaze B2、Wasabi、Ceph RGW、Garage 等兼容 S3 SigV4 协议的存储。",
-			"2. 在对应后台新建私有 Bucket，获取具备对象读写权限的 Key ID、Secret 与 Endpoint。",
-		},
-	},
+	}
 }
 
 func s3MetaFor(vendor string) s3VendorMeta {
-	for _, m := range s3VendorMetas {
-		if m.Name == vendor {
+	canon := s3VendorCanonical(vendor)
+	metas := s3VendorMetas()
+	for _, m := range metas {
+		if m.Name == canon {
 			return m
 		}
 	}
-	return s3VendorMetas[0]
+	return metas[0]
 }
 
 // inferS3Region 尝试从常见云厂商的 Endpoint 域名中自动提取 Region，降低配置出错率。
@@ -221,7 +330,7 @@ func inferS3Region(vendor, endpoint string) string {
 			return parts[1]
 		}
 	}
-	if vendor == "Cloudflare R2" {
+	if s3VendorCanonical(vendor) == s3VendorR2Canonical {
 		return "auto"
 	}
 	return ""
@@ -261,7 +370,7 @@ func (a *app) syncGuideCard(keyPrefix, summary string, expanded *ui.Signal[bool]
 			})
 		}
 		if len(steps) > 0 && expanded != nil {
-			configDisclosure(nil, keyPrefix+"GuideToggle", "info", "配置步骤", expanded, func() {
+			configDisclosure(nil, keyPrefix+"GuideToggle", "info", locales.SyncGuideSteps(), expanded, func() {
 				for _, step := range steps {
 					ui.Text(step).Style(design.TextSmallStyle, design.TextMutedStyle)
 				}
@@ -273,28 +382,28 @@ func (a *app) syncGuideCard(keyPrefix, summary string, expanded *ui.Signal[bool]
 func webdavGuideForVendor(vendor string) (placeholder, summary string, steps []string, links []syncGuideLink) {
 	placeholder = "https://example.com/dav/"
 
-	switch vendor {
-	case "坚果云":
+	switch webdavVendorCanonical(vendor) {
+	case syncVendorJianguoyunCanonical:
 		placeholder = "https://dav.jianguoyun.com/dav/"
-		summary = "坚果云请到「安全选项 → 第三方应用管理」生成专用应用密码（勿填登录密码）。"
+		summary = locales.SyncWebdavJgySummary()
 		steps = []string{
-			"1. 登录坚果云网页端，点右上角账号 →「账户信息 → 安全选项 → 第三方应用管理」。",
-			"2. 添加应用（名称填 Serval）生成专用应用密码，将邮箱与该应用密码填入下方。",
+			locales.SyncWebdavJgyStep1(),
+			locales.SyncWebdavJgyStep2(),
 		}
-		links = []syncGuideLink{{Label: "打开坚果云官网", URL: "https://www.jianguoyun.com/"}}
+		links = []syncGuideLink{{Label: locales.SyncWebdavJgyLink(), URL: "https://www.jianguoyun.com/"}}
 	case "Nextcloud":
 		placeholder = "https://your-domain.com/remote.php/dav/files/username/"
-		summary = "在 Nextcloud「文件设置」左下角复制 WebDAV 地址；开两步验证需用应用密码。"
+		summary = locales.SyncWebdavNCSummary()
 		steps = []string{
-			"1. 打开 Nextcloud「文件」页面，在左下角「文件设置」里复制你的 WebDAV 地址。",
-			"2. 若开启了两步验证，需到「个人设置 → 安全 → 设备与应用」创建专用应用密码。",
+			locales.SyncWebdavNCStep1(),
+			locales.SyncWebdavNCStep2(),
 		}
-	case "群晖 NAS":
+	case syncVendorSynologyCanonical:
 		placeholder = "https://nas-ip:5006/home/"
-		summary = "需在套件中心启用 WebDAV Server，建议使用 HTTPS 5006 端口。"
+		summary = locales.SyncWebdavSynSummary()
 		steps = []string{
-			"1. 在 DSM「套件中心」安装并启动 WebDAV Server，启用 HTTPS 端口（默认 5006）。",
-			"2. 地址通常为 https://你的NAS地址:5006/home/，建议单独开一个同步用权限账号。",
+			locales.SyncWebdavSynStep1(),
+			locales.SyncWebdavSynStep2(),
 		}
 	}
 	return
@@ -309,9 +418,9 @@ func (a *app) webdavConfigFields(keys webdavFieldKeys,
 			onDirty()
 		}
 	}
-	ui.Field("服务商", func() {
-		ui.Select(vendor, webdavVendors).Key(keys.vendor).OnChange(func() {
-			if vendor.Peek() == "坚果云" && server.Peek() == "" {
+	ui.Field(locales.SyncVendorField(), func() {
+		ui.Select(vendor, webdavVendors()).Key(keys.vendor).OnChange(func() {
+			if webdavVendorCanonical(vendor.Peek()) == syncVendorJianguoyunCanonical && server.Peek() == "" {
 				server.Set("https://dav.jianguoyun.com/dav/")
 			}
 			touch()
@@ -325,7 +434,7 @@ func (a *app) webdavConfigFields(keys webdavFieldKeys,
 		}
 	})
 
-	ui.Field("WebDAV 服务器地址", func() {
+	ui.Field(locales.SyncWebdavURLField(), func() {
 		ui.TextInput(server).
 			Keyboard(ui.KeyboardURL).
 			InputMethod(false).
@@ -335,23 +444,23 @@ func (a *app) webdavConfigFields(keys webdavFieldKeys,
 			}).
 			OnChange(touch).
 			Key(keys.server)
-	}).Description("填服务器目录地址即可，无需手动写 /vault.json。")
+	}).Description(locales.SyncWebdavURLDesc())
 
-	ui.Field("WebDAV 账户", func() {
-		ui.TextInput(user).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder("账号或邮箱").OnChange(touch).Key(keys.user)
+	ui.Field(locales.SyncWebdavUserField(), func() {
+		ui.TextInput(user).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder(locales.SyncWebdavUserPH()).OnChange(touch).Key(keys.user)
 	})
 
-	ui.Field("WebDAV 密码", func() {
-		passwordInput(keys.password, "WebDAV 密码", password, showPassword, func(el *ui.TextInputElement) {
+	ui.Field(locales.SyncWebdavPwField(), func() {
+		passwordInput(keys.password, locales.SyncWebdavPwField(), password, showPassword, func(el *ui.TextInputElement) {
 			el.Placeholder(passwordPlaceholder).OnChange(touch)
 		})
-	}).Description("凭据只保存在这台设备的系统安全存储中。")
+	}).Description(locales.SyncCredsDeviceOnly())
 
-	dirDesc := "数据将保存在该目录下（例如 serval/vault.json），便于多应用分类管理。"
+	dirDesc := locales.SyncWebdavDirDesc()
 	if !fillDefaultDir {
-		dirDesc = "如另一台设备保留默认子目录 serval 可填 serval；若直接存在服务器根目录请留空。"
+		dirDesc = locales.SyncWebdavRestoreDirDesc()
 	}
-	ui.Field("远程根目录", func() {
+	ui.Field(locales.SyncRemoteRootField(), func() {
 		ui.TextInput(subDir).Placeholder(subDirPlaceholder).OnChange(touch).Key(keys.subDir)
 	}).Description(dirDesc)
 }
@@ -368,12 +477,13 @@ func (a *app) s3ConfigFields(keys s3FieldKeys,
 	}
 	applyVendor := func(curVendor string) {
 		meta := s3MetaFor(curVendor)
-		if *lastVendor != curVendor {
+		curCanon := s3VendorCanonical(curVendor)
+		if s3VendorCanonical(*lastVendor) != curCanon {
 			prevMeta := s3MetaFor(*lastVendor)
 			if region.Peek() == "" || region.Peek() == prevMeta.DefaultRegion {
 				region.Set(meta.DefaultRegion)
 			}
-			*lastVendor = curVendor
+			*lastVendor = curCanon
 		}
 		if region.Peek() == "" && meta.DefaultRegion != "" {
 			region.Set(meta.DefaultRegion)
@@ -398,8 +508,8 @@ func (a *app) s3ConfigFields(keys s3FieldKeys,
 		applyEndpoint(curEndpoint)
 	})
 
-	ui.Field("服务商", func() {
-		ui.Select(vendor, s3Vendors).Key(keys.vendor).OnChange(func() {
+	ui.Field(locales.SyncVendorField(), func() {
+		ui.Select(vendor, s3Vendors()).Key(keys.vendor).OnChange(func() {
 			applyVendor(vendor.Peek())
 			touch()
 		})
@@ -410,7 +520,7 @@ func (a *app) s3ConfigFields(keys s3FieldKeys,
 		a.syncGuideCard(keys.vendor, meta.Summary, showGuide, meta.Steps, meta.Links)
 	})
 
-	ui.Field("Endpoint 终端节点", func() {
+	ui.Field(locales.S3EndpointField(), func() {
 		ui.TextInput(endpoint).
 			Keyboard(ui.KeyboardURL).
 			InputMethod(false).
@@ -422,7 +532,7 @@ func (a *app) s3ConfigFields(keys s3FieldKeys,
 			Key(keys.endpoint)
 	}).Description(func() string { return s3MetaFor(vendor.Get()).EndpointHint })
 
-	ui.Field("区域 (Region)", func() {
+	ui.Field(locales.S3RegionField(), func() {
 		ui.TextInput(region).
 			Keyboard(ui.KeyboardASCII).
 			InputMethod(false).
@@ -431,7 +541,7 @@ func (a *app) s3ConfigFields(keys s3FieldKeys,
 			Key(keys.region)
 	})
 
-	ui.Field("存储桶 (Bucket)", func() {
+	ui.Field(locales.S3BucketField(), func() {
 		ui.TextInput(bucket).
 			Keyboard(ui.KeyboardASCII).
 			InputMethod(false).
@@ -457,12 +567,12 @@ func (a *app) s3ConfigFields(keys s3FieldKeys,
 		if hint := s3MetaFor(vendor.Get()).SecretHint; hint != "" {
 			return hint
 		}
-		return "密钥只保存在这台设备的系统安全存储中。"
+		return locales.S3SecretDeviceOnly()
 	})
 
-	ui.Field("远程根目录", func() {
-		ui.TextInput(subDir).Placeholder("默认 serval").OnChange(touch).Key(keys.subDir)
-	}).Description("数据将保存在该目录下（例如 serval/vault.json），多设备恢复时请保持一致。")
+	ui.Field(locales.SyncRemoteRootField(), func() {
+		ui.TextInput(subDir).Placeholder(locales.SetSubDirDefaultPlaceholder()).OnChange(touch).Key(keys.subDir)
+	}).Description(locales.S3DirDesc())
 }
 
 // syncSecretName 是系统安全存储里 WebDAV 密码的名字。地址和账号在 device.json，密码不进文件。
@@ -486,7 +596,7 @@ func (a *app) vaultOpen() bool {
 func normalizeSyncURL(raw string) (string, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
-		return "", errors.New("请填写同步地址")
+		return "", errors.New(locales.SyncErrNeedURL())
 	}
 	if syncer.IsS3URL(s) {
 		target, err := syncer.ParseS3URL(s)
@@ -525,7 +635,7 @@ func probeSyncRemote(ctx context.Context, fileURL, user, password string) error 
 func (d *syncDraft) buildS3FileURL() (string, error) {
 	bucket := strings.TrimSpace(d.s3Bucket.Peek())
 	if bucket == "" {
-		return "", errors.New("请填写存储桶 (Bucket)")
+		return "", errors.New(locales.SyncErrNeedBucket())
 	}
 	cleanSub := strings.Trim(strings.TrimSpace(d.syncSubDir.Peek()), "/")
 	key := "vault.json"
@@ -544,7 +654,7 @@ func (d *syncDraft) buildS3FileURL() (string, error) {
 func (p *settingsPanel) buildDraftConfig() (fileURL string, user string, password string, err error) {
 	subDir := strings.TrimSpace(p.syncSubDir.Peek())
 	kind := strings.TrimSpace(p.syncKind.Peek())
-	if kind == "S3 兼容存储" || syncer.IsS3URL(p.syncURL.Peek()) {
+	if isS3SyncKind(kind) || syncer.IsS3URL(p.syncURL.Peek()) {
 		fileURL, err = p.buildS3FileURL()
 		if err != nil {
 			return "", "", "", err
@@ -560,7 +670,7 @@ func (p *settingsPanel) buildDraftConfig() (fileURL string, user string, passwor
 		server = strings.TrimSpace(p.syncURL.Peek())
 	}
 	if server == "" {
-		return "", "", "", errors.New("请填写 WebDAV 服务器地址")
+		return "", "", "", errors.New(locales.SyncErrNeedWebdavURL())
 	}
 	fileURL, err = syncer.FileURLWithDir(server, subDir)
 	if err != nil {
@@ -586,18 +696,18 @@ func (a *app) configureSyncWithMeta(rawURL, user, password string, enabled bool,
 			return err
 		}
 	} else if enabled {
-		return errors.New("请填写同步地址")
+		return errors.New(locales.SyncErrNeedURL())
 	}
 	if password != "" {
 		if !a.deviceAvailable() {
-			return errors.New("当前系统未提供安全存储（Secret Service / 凭据管理器），无法保存同步密码")
+			return errors.New(locales.SyncErrNoDeviceStore())
 		}
 		if err := a.device.Set(syncSecretName, []byte(password)); err != nil {
 			if errors.Is(err, errors.ErrUnsupported) {
 				a.deviceSupported = false
-				return errors.New("当前系统未提供安全存储（Secret Service / 凭据管理器），无法保存同步密码")
+				return errors.New(locales.SyncErrNoDeviceStore())
 			}
-			return errors.New("没能把同步密码放进系统安全存储")
+			return errors.New(locales.SyncErrStorePasswordFailed())
 		}
 		a.syncPassCached = true
 		a.syncPassValue = password
@@ -608,8 +718,8 @@ func (a *app) configureSyncWithMeta(rawURL, user, password string, enabled bool,
 	next.SyncUser = strings.TrimSpace(user)
 	next.SyncOn = enabled
 	next.SyncSubDir = strings.TrimSpace(subDir)
-	next.SyncVendor = strings.TrimSpace(vendor)
-	next.SyncKind = strings.TrimSpace(kind)
+	next.SyncKind = syncKindCanonical(kind)
+	next.SyncVendor = syncVendorCanonical(kind, vendor)
 	if err := a.saveLocal(next); err != nil {
 		return err
 	}
@@ -667,7 +777,7 @@ func (a *app) saveSyncSettings() {
 	p.syncURL.Set(a.local.SyncURL)
 	p.syncUser.Set(a.local.SyncUser)
 	p.syncOn.Set(a.local.SyncOn)
-	a.toast(ui.Toast{Title: "已保存同步设置"})
+	a.toast(ui.Toast{Title: locales.SyncSavedToast()})
 }
 
 // commitSyncDraft 在离开同步分页或关闭设置面板时，若用户填写/修改了有效的同步配置草稿则自动持久化。
@@ -690,8 +800,8 @@ func (a *app) commitSyncDraft() {
 		user != a.local.SyncUser ||
 		password != "" ||
 		wantOn != a.local.SyncOn ||
-		(a.local.SyncVendor != "" && strings.TrimSpace(p.syncVendor.Peek()) != a.local.SyncVendor) ||
-		(a.local.SyncKind != "" && strings.TrimSpace(p.syncKind.Peek()) != a.local.SyncKind) ||
+		(a.local.SyncVendor != "" && syncVendorCanonical(p.syncKind.Peek(), p.syncVendor.Peek()) != a.local.SyncVendor) ||
+		(a.local.SyncKind != "" && syncKindCanonical(p.syncKind.Peek()) != a.local.SyncKind) ||
 		(a.local.SyncURL != "" && strings.TrimSpace(p.syncSubDir.Peek()) != a.local.SyncSubDir)
 	if !changed {
 		return
@@ -737,7 +847,7 @@ func (a *app) testSyncFromPanel() {
 	}
 	if a.post == nil {
 		p.probeOK.Set(false)
-		p.probeMsg.Set("窗口还没准备好，稍后再试。")
+		p.probeMsg.Set(locales.SyncWindowNotReady())
 		return
 	}
 	p.probeBusy.Set(true)
@@ -748,7 +858,7 @@ func (a *app) testSyncFromPanel() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		err := probeSyncRemote(ctx, fileURL, user, password)
-		msg := "可以连接。"
+		msg := locales.SyncTestOK()
 		ok := err == nil
 		if err != nil {
 			msg = syncUserMessage(err)
@@ -772,7 +882,7 @@ func (a *app) openRestore() {
 	a.settingsPanel.reset()
 	a.restore.reset()
 	a.restore.syncKind.Set("WebDAV")
-	a.restore.syncVendor.Set("自定义")
+	a.restore.syncVendor.Set(locales.SyncVendorCustom())
 	a.restore.lastS3Vendor = "AWS S3"
 	a.restore.s3Region.Set("us-east-1")
 	a.restore.open.Set(true)
@@ -801,19 +911,19 @@ func (a *app) restoreDialog() {
 	ui.Show(func() bool { return !a.setup.open.Get() }, func() {
 		showSheetBase(p.open, []style.Attr{style.Width(520), style.Padding(22)}, func() {
 			ui.Column().Style(style.Gap(12)).Children(func() {
-				panelTitle("cloud", "恢复保险库")
-				ui.Text("选择你在原设备使用的同步服务；下载后输入原来的主密码即可解锁全部主机与密钥。").
+				panelTitle("cloud", locales.SyncRestoreTitle())
+				ui.Text(locales.SyncRestoreSubtitle()).
 					Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-				ui.Field("同步方式", func() {
-					ui.Select(p.syncKind, syncKindOptions).Key("restoreKind").OnChange(func() {
-						if p.syncKind.Peek() == "S3 兼容存储" && p.syncSubDir.Peek() == "" && p.lastS3Vendor == "AWS S3" && p.s3Bucket.Peek() == "" && p.s3Endpoint.Peek() == "" {
+				ui.Field(locales.SetSyncKindField(), func() {
+					ui.Select(p.syncKind, syncKindOptions()).Key("restoreKind").OnChange(func() {
+						if isS3SyncKind(p.syncKind.Peek()) && p.syncSubDir.Peek() == "" && p.lastS3Vendor == "AWS S3" && p.s3Bucket.Peek() == "" && p.s3Endpoint.Peek() == "" {
 							p.syncSubDir.Set("serval")
 						}
 					})
 				})
 				panelScroll().Key("restoreScroll").Style(style.MaxHeight(maxH)).Children(func() {
 					ui.Column().Style(design.ConfigGroup).Children(func() {
-						ui.DynamicOn(func() bool { return p.syncKind.Get() == "S3 兼容存储" }, func(isS3 bool) {
+						ui.DynamicOn(func() bool { return isS3SyncKind(p.syncKind.Get()) }, func(isS3 bool) {
 							if isS3 {
 								a.s3ConfigFields(s3FieldKeys{
 									vendor:   "restoreS3Vendor",
@@ -825,7 +935,7 @@ func (a *app) restoreDialog() {
 									subDir:   "restoreS3SubDir",
 								}, p.syncVendor, &p.lastS3Vendor, &p.lastS3Endpoint,
 									p.s3Region, p.s3Bucket, p.user, p.password, p.showPassword, p.s3Endpoint, p.syncSubDir,
-									p.showSyncGuide, "输入 Secret Access Key", nil)
+									p.showSyncGuide, locales.SyncRestoreSecretPH(), nil)
 							} else {
 								a.webdavConfigFields(webdavFieldKeys{
 									vendor:   "restoreWebdavVendor",
@@ -834,7 +944,7 @@ func (a *app) restoreDialog() {
 									password: "restorePassword",
 									subDir:   "restoreSubDir",
 								}, p.syncVendor, p.url, p.user, p.password, p.showPassword, p.syncSubDir,
-									p.showSyncGuide, "输入同步密码（坚果云填第三方应用密码）", "通常为 serval，若直接存在根目录可留空", false, nil)
+									p.showSyncGuide, locales.SyncRestorePwPH(), locales.SyncRestoreDirPH(), false, nil)
 							}
 						})
 					})
@@ -843,14 +953,14 @@ func (a *app) restoreDialog() {
 					ui.Text(p.err).Key("restoreError").Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger)).Selectable()
 				})
 				ui.Row().Style(style.Justify(style.End), style.Gap(8)).Children(func() {
-					design.Button("取消").Key("restoreCancel").Disabled(p.busy).OnClick(func() {
+					design.Button(locales.Cancel()).Key("restoreCancel").Disabled(p.busy).OnClick(func() {
 						p.reset()
 					})
 					design.PrimaryButton(func() string {
 						if p.busy.Get() {
-							return "正在恢复…"
+							return locales.SyncRestoreBusy()
 						}
-						return "开始恢复"
+						return locales.SyncRestoreSubmit()
 					}).Key("restoreSubmit").Disabled(p.busy).OnClick(a.submitRestore)
 				})
 			})
@@ -879,9 +989,9 @@ func (a *app) syncMergeDialog() {
 				dismiss()
 			}
 		})
-		ui.AlertDialog(open, "与已有数据合并？",
-			"这台设备上已经有数据。同步会按记录合并，不会用一边覆盖另一边。",
-			ui.AlertButton{Label: "合并并同步", OnClick: func() {
+		ui.AlertDialog(open, locales.SyncMergeTitle(),
+			locales.SyncMergeBody(),
+			ui.AlertButton{Label: locales.SyncMergeConfirm(), OnClick: func() {
 				if handled {
 					return
 				}
@@ -890,7 +1000,7 @@ func (a *app) syncMergeDialog() {
 				p.allowMerge = true
 				a.saveSyncSettings()
 			}},
-			ui.AlertButton{Label: "取消", OnClick: dismiss},
+			ui.AlertButton{Label: locales.Cancel(), OnClick: dismiss},
 		)
 	})
 }
@@ -916,9 +1026,9 @@ func (a *app) syncOverwriteDialog() {
 				dismiss()
 			}
 		})
-		ui.AlertDialog(open, "用本机数据覆盖远端？",
-			"远端已存在属于另一个保险库的文件（可能是历史测试遗留数据）。覆盖后远端历史文件将被替换为当前设备的数据。",
-			ui.AlertButton{Label: "覆盖远端", Destructive: true, OnClick: func() {
+		ui.AlertDialog(open, locales.SyncOverwriteTitle(),
+			locales.SyncOverwriteBody(),
+			ui.AlertButton{Label: locales.SyncOverwriteConfirm(), Destructive: true, OnClick: func() {
 				if handled {
 					return
 				}
@@ -927,7 +1037,7 @@ func (a *app) syncOverwriteDialog() {
 				a.emitSync()
 				a.overwriteRemote()
 			}},
-			ui.AlertButton{Label: "取消", OnClick: dismiss},
+			ui.AlertButton{Label: locales.Cancel(), OnClick: dismiss},
 		)
 	})
 }
@@ -975,13 +1085,13 @@ func (a *app) overwriteRemote() {
 			}
 			if err != nil {
 				a.syncErr = syncUserMessage(err)
-				a.toast(ui.Toast{Title: "覆盖失败", Description: a.syncErr, Type: "error"})
+				a.toast(ui.Toast{Title: locales.SyncOverwriteFailed(), Description: a.syncErr, Type: "error"})
 			} else {
 				a.syncErr = ""
 				a.syncDifferentVault = false
 				a.lastSync = time.Now()
 				a.reload()
-				a.toast(ui.Toast{Title: "已用本机覆盖远端"})
+				a.toast(ui.Toast{Title: locales.SyncOverwriteDone()})
 			}
 			a.emitSync()
 		})
@@ -1011,13 +1121,13 @@ func (p *restorePanel) buildRestoreTarget() (fileURL, fallbackURL, kind, vendor,
 				subDir = ""
 			}
 		}
-		return fileURL, "", "S3 兼容存储", vendor, subDir, nil
+		return fileURL, "", syncKindS3Canonical, s3VendorCanonical(vendor), subDir, nil
 	}
 
-	if kind == "S3 兼容存储" {
+	if isS3SyncKind(kind) {
 		bucket := strings.TrimSpace(p.s3Bucket.Peek())
 		if bucket == "" {
-			return "", "", "", "", "", errors.New("请填写存储桶 (Bucket)")
+			return "", "", "", "", "", errors.New(locales.SyncErrNeedBucket())
 		}
 		cleanSub := strings.Trim(subDir, "/")
 		key := "vault.json"
@@ -1053,7 +1163,7 @@ func (p *restorePanel) buildRestoreTarget() (fileURL, fallbackURL, kind, vendor,
 	}
 
 	if rawURL == "" {
-		return "", "", "", "", "", errors.New("请填写同步地址")
+		return "", "", "", "", "", errors.New(locales.SyncErrNeedURL())
 	}
 	fileURL, err = syncer.FileURLWithDir(rawURL, subDir)
 	if err != nil {
@@ -1080,11 +1190,11 @@ func (a *app) submitRestore() {
 		return
 	}
 	if a.vault == nil || !a.vault.Empty() {
-		p.err.Set("这台设备已有数据，不能整份替换。请在设置的“同步”里开启同步，两边会按记录合并。")
+		p.err.Set(locales.SyncRestoreHasLocalData())
 		return
 	}
 	if a.post == nil {
-		p.err.Set("窗口还没准备好，稍后再试。")
+		p.err.Set(locales.SyncWindowNotReady())
 		return
 	}
 	user, password := strings.TrimSpace(p.user.Peek()), p.password.Peek()
@@ -1135,7 +1245,7 @@ func (a *app) submitRestore() {
 			}
 			if err != nil {
 				if errors.Is(err, syncer.ErrNotFound) {
-					p.err.Set("远端还没有保险库。如果这是第一台设备，请在设置里开启同步，把本机数据传上去。")
+					p.err.Set(locales.SyncRestoreNoRemote())
 					return
 				}
 				p.err.Set(syncUserMessage(err))
@@ -1156,11 +1266,11 @@ func (a *app) submitRestore() {
 			if a.vault.State() == vault.Locked {
 				a.unlock.reset(a.deviceAvailable())
 				a.vaultLocked.Set(true)
-				a.toast(ui.Toast{Title: "已下载保险库", Description: "输入原来的主密码即可解锁。"})
+				a.toast(ui.Toast{Title: locales.SyncRestoreDownloadedTitle(), Description: locales.SyncRestoreDownloadedDesc()})
 				return
 			}
 			a.reload()
-			a.toast(ui.Toast{Title: "已从同步恢复"})
+			a.toast(ui.Toast{Title: locales.SyncRestoreSuccess()})
 		})
 	}()
 }
@@ -1325,13 +1435,13 @@ func (a *app) stopSyncLoop() {
 func (a *app) syncNow(manual bool) {
 	if !a.vaultOpen() {
 		if manual {
-			a.toast(ui.Toast{Title: "请先解锁保险库", Description: "锁定时不能同步。"})
+			a.toast(ui.Toast{Title: locales.SyncLockedTitle(), Description: locales.SyncLockedDesc()})
 		}
 		return
 	}
 	if !a.syncConfigured() {
 		if manual {
-			a.toast(ui.Toast{Title: "还没有开启同步", Description: "同步地址和账号记在这台设备上，密码只放在系统安全存储里。"})
+			a.toast(ui.Toast{Title: locales.SyncNotConfiguredTitle(), Description: locales.SyncNotConfiguredDesc()})
 		}
 		return
 	}
@@ -1382,24 +1492,24 @@ func (a *app) syncNow(manual bool) {
 				a.syncErr = syncUserMessage(err)
 				a.syncDifferentVault = errors.Is(err, vault.ErrDifferentVault)
 				if a.syncDifferentVault && a.vault.Empty() {
-					a.syncErr = "远端是另一个保险库。这台设备还是空的，请用侧栏的“从同步恢复”。"
+					a.syncErr = locales.SyncDiffVaultEmptyDevice()
 				}
 				if manual {
-					a.toast(ui.Toast{Title: "没能同步", Description: a.syncErr, Type: "error"})
+					a.toast(ui.Toast{Title: locales.SyncFailedTitle(), Description: a.syncErr, Type: "error"})
 				}
 			} else {
 				a.syncDifferentVault = false
 				a.lastSync = time.Now()
 				a.reload()
 				if aiErr != nil {
-					a.syncErr = "主保险库已同步，AI 会话分片同步失败：" + syncUserMessage(aiErr)
+					a.syncErr = locales.SyncAIShardFailedPrefix(syncUserMessage(aiErr))
 					if manual {
-						a.toast(ui.Toast{Title: "AI 会话同步失败", Description: a.syncErr, Type: "error"})
+						a.toast(ui.Toast{Title: locales.SyncAIShardFailedTitle(), Description: a.syncErr, Type: "error"})
 					}
 				} else {
 					a.syncErr = ""
 					if manual {
-						a.toast(ui.Toast{Title: "已同步"})
+						a.toast(ui.Toast{Title: locales.SyncDoneToast()})
 					}
 				}
 			}
@@ -1420,32 +1530,36 @@ func syncUserMessage(err error) string {
 		if detail != "" {
 			return detail
 		}
-		return "同步账号或密码不正确。"
+		return locales.SyncErrAuth()
 	case errors.Is(err, syncer.ErrUnavailable):
 		s := err.Error()
-		if !strings.HasPrefix(s, "连不上同步服务") {
-			s = "连不上同步服务: " + s
+		prefix := locales.SyncErrUnavailable()
+		if strings.HasPrefix(s, syncer.ErrUnavailable.Error()) {
+			return prefix + strings.TrimPrefix(s, syncer.ErrUnavailable.Error())
+		}
+		if !strings.HasPrefix(s, prefix) {
+			return prefix + ": " + s
 		}
 		return s
 	case errors.Is(err, syncer.ErrConflict):
-		return "同步时和其他设备改到了一起，请稍后再试。"
+		return locales.SyncErrConflict()
 	case errors.Is(err, syncer.ErrNoFolder):
 		detail := strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(err.Error(), syncer.ErrNoFolder.Error()), ":"))
 		if detail != "" {
 			return detail
 		}
-		return "同步地址下还没有这个文件夹，请先在服务器上建好。"
+		return locales.SyncErrNoFolder()
 	case errors.Is(err, syncer.ErrNoETag):
-		return "同步服务没有返回文件版本，为避免覆盖已取消上传。"
+		return locales.SyncErrNoETag()
 	case errors.Is(err, vault.ErrDifferentVault):
-		return "远端是另一个保险库，不能合并到这台设备上。"
+		return locales.SyncErrDiffVault()
 	case errors.Is(err, vault.ErrLocked):
-		return "保险库已锁定，解锁后再同步。"
+		return locales.SyncErrLocked()
 	default:
 		msg := strings.TrimSpace(err.Error())
 		if msg != "" {
 			return msg
 		}
-		return "没能完成同步，本机的修改还在。"
+		return locales.SyncErrDefault()
 	}
 }

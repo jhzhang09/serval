@@ -16,6 +16,7 @@ import (
 	"serval/core/vault"
 
 	"github.com/egoist/mygo/ui"
+	"serval/locales"
 )
 
 const defaultSyncDirEvery = 5 * time.Second
@@ -141,7 +142,7 @@ func (a *app) setSyncDir(dir string) error {
 	if dir != "" {
 		info, err := os.Stat(dir)
 		if err != nil || !info.IsDir() {
-			return errors.New("请选择一个存在的文件夹")
+			return errors.New(locales.SyncDirInvalid())
 		}
 	}
 	next := a.local
@@ -160,7 +161,7 @@ func (a *app) setSyncDir(dir string) error {
 // chooseSyncDir 弹出系统的文件夹选择框。选择框会阻塞，放在后台，结果回到主线程。
 func (a *app) chooseSyncDir() {
 	if a.chooseFolder == nil {
-		a.settingsPanel.err.Set("这台设备不能选择文件夹。")
+		a.settingsPanel.err.Set(locales.SyncDirUnsupported())
 		return
 	}
 	choose := a.chooseFolder
@@ -168,7 +169,7 @@ func (a *app) chooseSyncDir() {
 		dir, err := choose()
 		a.post(func() {
 			if err != nil {
-				a.settingsPanel.err.Set("没能打开文件夹选择框，请再试一次。")
+				a.settingsPanel.err.Set(locales.SyncDirOpenFailed())
 				return
 			}
 			if dir == "" {
@@ -179,7 +180,7 @@ func (a *app) chooseSyncDir() {
 				return
 			}
 			a.settingsPanel.err.Set("")
-			a.toast(ui.Toast{Title: "已使用同步文件夹"})
+			a.toast(ui.Toast{Title: locales.SyncDirEnabled()})
 		})
 	}()
 }
@@ -202,17 +203,17 @@ func (a *app) exportSyncDir() {
 			return
 		}
 		if id := fileVaultID(existing); id != "" && id != a.vault.ID() {
-			a.syncErr = "同步文件夹里是另一个保险库，没有覆盖它。"
+			a.syncErr = locales.SyncDirDiffVaultNoOverwrite()
 			a.emitSync()
 			return
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
-		a.syncErr = "没能读取同步文件夹里的保险库。"
+		a.syncErr = locales.SyncDirReadVaultFailed()
 		a.emitSync()
 		return
 	}
 	if err := writePrivateFile(path, body); err != nil {
-		a.syncErr = "没能把保险库写进同步文件夹。"
+		a.syncErr = locales.SyncDirWriteVaultFailed()
 		a.emitSync()
 	}
 }
@@ -242,7 +243,7 @@ func (a *app) exportAISyncDir(dir string) {
 
 func (a *app) consumeSyncDir(snap syncDirSnap) {
 	if snap.err != nil {
-		a.syncErr = "没能读取同步文件夹。"
+		a.syncErr = locales.SyncDirReadFailed()
 		a.emitSync()
 		return
 	}
@@ -255,9 +256,9 @@ func (a *app) consumeSyncDir(snap syncDirSnap) {
 			changed, err := a.vault.Merge(snap.vault)
 			if err != nil {
 				if errors.Is(err, vault.ErrDifferentVault) {
-					a.syncErr = "同步文件夹里是另一个保险库，没有合并。"
+					a.syncErr = locales.SyncDirDiffVaultNoMerge()
 				} else {
-					a.syncErr = "没能合并同步文件夹里的保险库，本机的修改还在。"
+					a.syncErr = locales.SyncDirMergeFailed()
 				}
 				syncChanged = true
 			} else if changed {
@@ -330,12 +331,12 @@ func (a *app) syncConflictDialog() {
 		names := make([]string, 0, len(a.pendingConflicts))
 		for i, f := range a.pendingConflicts {
 			if i == 5 {
-				names = append(names, "等")
+				names = append(names, locales.SyncDirEtc())
 				break
 			}
 			names = append(names, f.name)
 		}
-		message := "同步软件留下了冲突副本。确认后会把它们合并进保险库，再删除这些文件。\n" + strings.Join(names, "\n")
+		message := locales.SyncDirConflictBody() + strings.Join(names, "\n")
 		open := ui.NewSignal(true)
 		handled := false
 		ignore := func() {
@@ -359,8 +360,8 @@ func (a *app) syncConflictDialog() {
 				ignore()
 			}
 		})
-		ui.AlertDialog(open, "发现冲突副本", message,
-			ui.AlertButton{Label: "合并并删除", OnClick: func() {
+		ui.AlertDialog(open, locales.SyncDirConflictTitle(), message,
+			ui.AlertButton{Label: locales.SyncDirMergeAndDelete(), OnClick: func() {
 				if handled {
 					return
 				}
@@ -371,7 +372,7 @@ func (a *app) syncConflictDialog() {
 				a.emitSync()
 				a.mergeConflictCopies(pending)
 			}},
-			ui.AlertButton{Label: "取消", OnClick: ignore},
+			ui.AlertButton{Label: locales.Cancel(), OnClick: ignore},
 		)
 	})
 }
@@ -386,7 +387,7 @@ func (a *app) mergeConflictCopies(files []syncConflict) {
 		// 从读盘到用户确认之间，同步软件可能又写了一版。这时不能按当初读到的
 		// 旧内容合并删除，否则最新一版会丢：跳过它，等下一轮重新读、重新询问。
 		if now, err := os.ReadFile(f.path); err != nil || !bytes.Equal(now, f.body) {
-			lastErr = "有一份冲突副本刚被同步软件更新，没有合并，稍后会再问一次。"
+			lastErr = locales.SyncDirConflictChanged()
 			continue
 		}
 		target := a.vault
@@ -394,11 +395,11 @@ func (a *app) mergeConflictCopies(files []syncConflict) {
 			target = a.aiVault
 		}
 		if _, err := target.Merge(f.body); err != nil {
-			lastErr = "有一份冲突副本没能合并，文件还留在文件夹里。"
+			lastErr = locales.SyncDirConflictMergeFailed()
 			continue
 		}
 		if err := os.Remove(f.path); err != nil {
-			lastErr = "冲突副本已经合并，但没能删掉文件。"
+			lastErr = locales.SyncDirConflictDeleteFailed()
 			continue
 		}
 		merged = true
@@ -422,7 +423,7 @@ func readSyncDir(dir string) syncDirSnap {
 		snap.err = err
 		return snap
 	case len(body) > 32<<20:
-		snap.err = errors.New("文件过大")
+		snap.err = errors.New(locales.SyncDirFileTooLarge())
 		return snap
 	default:
 		snap.vault = body

@@ -58,7 +58,7 @@ func cursorStyleLabels() []string {
 var rightClickModes = []string{"", "paste", "copy_or_paste"}
 
 func rightClickModeLabels() []string {
-	return []string{"右键菜单", "直接粘贴", "有选中则复制/否则粘贴"}
+	return []string{locales.SetRightClickMenu(), locales.SetRightClickPaste(), locales.SetRightClickCopyOrPaste()}
 }
 
 // 回滚缓冲区按容量设置：终端插件的 Scrollback 单位是字节，一行占多少字节取决于内容，
@@ -622,7 +622,7 @@ func (a *app) openSettingsAt(tab settingsTab, revealKnown bool) {
 	}
 	vendor := a.local.SyncVendor
 	if syncer.IsS3URL(a.local.SyncURL) {
-		p.syncKind.Set("S3 兼容存储")
+		p.syncKind.Set(locales.SyncKindS3())
 		target, err := syncer.ParseS3URL(a.local.SyncURL)
 		if err == nil {
 			p.s3Bucket.Set(target.Bucket)
@@ -652,12 +652,17 @@ func (a *app) openSettingsAt(tab settingsTab, revealKnown bool) {
 		}
 		p.webdavUser.Set(a.local.SyncUser)
 		if vendor == "" {
-			vendor = "自定义"
+			vendor = syncVendorCustomCanonical
 		}
 	}
 	p.syncSubDir.Set(subDir)
-	p.syncVendor.Set(vendor)
-	p.lastS3Vendor = vendor
+	if isS3SyncKind(p.syncKind.Peek()) {
+		p.syncVendor.Set(s3VendorDisplay(vendor))
+		p.lastS3Vendor = s3VendorCanonical(vendor)
+	} else {
+		p.syncVendor.Set(webdavVendorDisplay(vendor))
+		p.lastS3Vendor = s3VendorAWSCanonical
+	}
 
 	profiles, activeID := dedupAIProfiles(a.settings.AIProfiles, a.settings.ActiveAIProfile)
 	if len(profiles) > 0 {
@@ -931,7 +936,7 @@ func (a *app) settingsDialog() {
 				ui.Row().Style(style.Align(style.Center), style.Gap(12)).Children(func() {
 					panelTitle("settings", locales.Settings)
 					ui.Spacer()
-					tabs := configChoice(tabIdx, locales.SetGeneral(), "安全", locales.SetTerminal(), "同步", "AI", "关于")
+					tabs := configChoice(tabIdx, locales.SetGeneral(), locales.SetTabSecurity(), locales.SetTerminal(), locales.SetTabSync(), "AI", locales.SetTabAbout())
 					tabs.Choice(tabIdx.Peek()).AutoFocus()
 					tabs.Key("settingsTab").Style(style.Width(426)).
 						OnChange(func() {
@@ -1002,30 +1007,30 @@ func (a *app) settingsGeneralSection() {
 					})
 			}).Description(locales.SetRestoreHint())
 
-			ui.Field("会话日志", func() {
+			ui.Field(locales.SetSessionLogField(), func() {
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-					ui.Checkbox(p.sessionLog, "记录终端输出").
+					ui.Checkbox(p.sessionLog, locales.SetSessionLogToggle()).
 						Key("settingsSessionLog").
 						OnChange(func() {
 							a.setSessionLog(p.sessionLog.Peek())
 						})
-					design.Button("选择日志文件夹").Key("settingsLogDir").OnClick(func() {
+					design.Button(locales.SetSessionLogChooseDir()).Key("settingsLogDir").OnClick(func() {
 						a.pickSessionLogDir(false)
 					})
 					ui.Text(func() string {
 						if d := a.localSig.Get().SessionLogDir; d != "" {
 							return d
 						}
-						return "还没有选择"
+						return locales.SetSessionLogNoDir()
 					}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0)).
 						TruncateStart().TooltipTruncated()
 				})
-			}).Description("默认关闭。只记录远程会话的输出，存成纯文本并去掉颜色和控制字符。文件在所选文件夹里，不进保险库。本机终端不记录。")
+			}).Description(locales.SetSessionLogDesc())
 		})
 		ui.Column().Style(design.ConfigGroup).Children(func() {
 			defMon := syncedSignal(func() bool { return !a.localSig.Get().DisableDefaultMonitor })
-			ui.Field("服务器监控", func() {
-				ui.Checkbox(defMon, "新建 SSH 会话时默认开启顶栏监控").
+			ui.Field(locales.SetMonitorField(), func() {
+				ui.Checkbox(defMon, locales.SetMonitorToggle()).
 					Key("settingsDefaultMonitor").
 					OnChange(func() {
 						next := a.local
@@ -1034,11 +1039,11 @@ func (a *app) settingsGeneralSection() {
 							p.err.Set(err.Error())
 						}
 					})
-			}).Description("默认开启。每次连接 SSH 服务器都会自动探测并展示 CPU、内存等轻量状态。仅保存在本机。")
+			}).Description(locales.SetMonitorDesc())
 
 			probeOn := syncedSignal(func() bool { return !a.localSig.Get().DisableDistroProbe })
-			ui.Field("系统识别", func() {
-				ui.Checkbox(probeOn, "首次连接时自动识别操作系统发行版").
+			ui.Field(locales.SetDistroField(), func() {
+				ui.Checkbox(probeOn, locales.SetDistroToggle()).
 					Key("settingsDistroProbe").
 					OnChange(func() {
 						next := a.local
@@ -1047,7 +1052,7 @@ func (a *app) settingsGeneralSection() {
 							p.err.Set(err.Error())
 						}
 					})
-			}).Description("连接后会在远端执行一次只读命令读取 /etc/os-release。对审计严格的服务器可关闭此项，改在主机编辑里手动指定。")
+			}).Description(locales.SetDistroDesc())
 		})
 	})
 }
@@ -1118,26 +1123,26 @@ func (a *app) settingsTerminalSection() {
 		})
 		ui.Column().Style(design.ConfigGroup).Children(func() {
 			copyOnSelect := syncedSignal(func() bool { return a.settingsSig.Get().TerminalCopyOnSelect })
-			ui.Field("鼠标选中", func() {
-				ui.Checkbox(copyOnSelect, "选中文本时自动复制到剪贴板").
+			ui.Field(locales.SetCopyOnSelectField(), func() {
+				ui.Checkbox(copyOnSelect, locales.SetCopyOnSelectToggle()).
 					Key("settingsCopyOnSelect").
 					OnChange(func() {
 						p.err.Set("")
 						a.setTerminalCopyOnSelect(copyOnSelect.Peek())
 					})
-			}).Description("开启后，在终端里鼠标拖选文字松开即自动复制；同时也会更新 AI 的“最近复制”上下文。")
+			}).Description(locales.SetCopyOnSelectDesc())
 
 			rightClickIdx := syncedSignal(func() int {
 				return indexOr(rightClickModes, a.settingsSig.Get().TerminalRightClick, 0)
 			})
-			ui.Field("右键点击行为", func() {
+			ui.Field(locales.SetRightClickField(), func() {
 				configChoice(rightClickIdx, rightClickModeLabels()...).
 					Key("settingsRightClick").
 					OnChange(func() {
 						p.err.Set("")
 						a.setTerminalRightClick(rightClickModes[rightClickIdx.Peek()])
 					})
-			}).Description("选择“右键菜单”可进行复制、粘贴等操作；更改后已打开的终端立即生效。")
+			}).Description(locales.SetRightClickDesc())
 		})
 		ui.Column().Style(design.ConfigGroup).Children(func() {
 			darkThemeIdx := syncedSignal(func() int {
@@ -1402,7 +1407,7 @@ func (a *app) exportVaultBackup() {
 	defaultName := fmt.Sprintf("serval-backup-%s.json", time.Now().Format("20060102"))
 	savePath, err := a.chooseSavePath(defaultName)
 	if err != nil {
-		p.err.Set("无法打开保存对话框：" + err.Error())
+		p.err.Set(locales.SetBackupSaveDialogErr(err.Error()))
 		return
 	}
 	if savePath == "" {
@@ -1410,15 +1415,15 @@ func (a *app) exportVaultBackup() {
 	}
 	data, err := a.vault.Bytes()
 	if err != nil {
-		p.err.Set("导出备份失败：" + err.Error())
+		p.err.Set(locales.SetBackupExportErr(err.Error()))
 		return
 	}
 	if err := os.MkdirAll(filepath.Dir(savePath), 0o700); err != nil {
-		p.err.Set("导出备份失败：" + err.Error())
+		p.err.Set(locales.SetBackupExportErr(err.Error()))
 		return
 	}
 	if err := writePrivateFile(savePath, data); err != nil {
-		p.err.Set("导出备份失败：" + err.Error())
+		p.err.Set(locales.SetBackupExportErr(err.Error()))
 		return
 	}
 	a.toast(ui.Toast{Title: locales.SetBackupExported(), Description: filepath.Base(savePath)})
@@ -1432,7 +1437,7 @@ func (a *app) startRestoreBackup() {
 	p.err.Set("")
 	backupPath, err := a.chooseBackupFile()
 	if err != nil {
-		p.err.Set("选择备份文件失败：" + err.Error())
+		p.err.Set(locales.SetBackupChooseErr(err.Error()))
 		return
 	}
 	if backupPath == "" {
@@ -1440,7 +1445,7 @@ func (a *app) startRestoreBackup() {
 	}
 	raw, err := os.ReadFile(backupPath)
 	if err != nil {
-		p.err.Set("读取备份文件失败：" + err.Error())
+		p.err.Set(locales.SetBackupReadErr(err.Error()))
 		return
 	}
 	bv, err := openVaultBytes(raw)
@@ -1723,9 +1728,9 @@ func uniqueImportedName(name string, used map[string]bool) string {
 		used[name] = true
 		return name
 	}
-	candidate := name + " (备份)"
+	candidate := locales.SetBackupSuffix(name)
 	for i := 2; used[candidate]; i++ {
-		candidate = fmt.Sprintf("%s (备份 %d)", name, i)
+		candidate = locales.SetBackupSuffixN(name, i)
 	}
 	used[candidate] = true
 	return candidate
@@ -1742,28 +1747,22 @@ func hasNonEmptySettings(s settings) bool {
 func openVaultBytes(raw []byte) (*vault.Vault, error) {
 	dir, err := os.MkdirTemp("", "serval-backup-*")
 	if err != nil {
-		return nil, fmt.Errorf("无法读取备份文件: %w", err)
+		return nil, fmt.Errorf("%s: %w", locales.SetBackupReadWrapErr(), err)
 	}
 	defer os.RemoveAll(dir)
 	p := filepath.Join(dir, "vault.json")
 	if err := os.WriteFile(p, raw, 0o600); err != nil {
-		return nil, fmt.Errorf("无法读取备份文件: %w", err)
+		return nil, fmt.Errorf("%s: %w", locales.SetBackupReadWrapErr(), err)
 	}
 	bv, err := vault.Open(p, "backup")
 	if err != nil {
 		return nil, err
 	}
 	if bv.ID() == "" {
-		return nil, errors.New("备份文件格式无效或已损坏")
+		return nil, errors.New(locales.SetBackupInvalidFormat())
 	}
 	return bv, nil
 }
-
-var (
-	syncKindOptions = []string{"WebDAV", "S3 兼容存储"}
-	webdavVendors   = []string{"自定义", "坚果云", "Nextcloud", "群晖 NAS"}
-	s3Vendors       = []string{"AWS S3", "MinIO", "Cloudflare R2", "阿里云 OSS", "腾讯云 COS", "华为云 OBS", "S3 兼容服务（自定义）"}
-)
 
 // syncSettingsSection 是设置里的“同步”页。
 func (a *app) syncSettingsSection() {
@@ -1774,13 +1773,13 @@ func (a *app) syncSettingsSection() {
 	}
 
 	ui.Form(func() {
-		ui.Field("同步方式", func() {
-			ui.Select(p.syncKind, syncKindOptions).Key("syncKind").OnChange(func() {
+		ui.Field(locales.SetSyncKindField(), func() {
+			ui.Select(p.syncKind, syncKindOptions()).Key("syncKind").OnChange(func() {
 				clearProbe()
 			})
 		})
 
-		ui.DynamicOn(func() bool { return p.syncKind.Get() == "S3 兼容存储" }, func(isS3 bool) {
+		ui.DynamicOn(func() bool { return isS3SyncKind(p.syncKind.Get()) }, func(isS3 bool) {
 			if isS3 {
 				a.s3ConfigFields(s3FieldKeys{
 					vendor:   "s3Vendor",
@@ -1792,7 +1791,7 @@ func (a *app) syncSettingsSection() {
 					subDir:   "syncSubDir",
 				}, p.syncVendor, &p.lastS3Vendor, &p.lastS3Endpoint,
 					p.s3Region, p.s3Bucket, p.s3AccessID, p.s3Secret, p.showS3Secret, p.s3Endpoint, p.syncSubDir,
-					p.showSyncGuide, "留空则保持现有密钥", clearProbe)
+					p.showSyncGuide, locales.SetS3SecretKeepHint(), clearProbe)
 			} else {
 				a.webdavConfigFields(webdavFieldKeys{
 					vendor:   "webdavVendor",
@@ -1801,13 +1800,13 @@ func (a *app) syncSettingsSection() {
 					password: "webdavPassword",
 					subDir:   "syncSubDir",
 				}, p.syncVendor, p.webdavServer, p.webdavUser, p.webdavPassword, p.showSyncPassword, p.syncSubDir,
-					p.showSyncGuide, "应用密码（坚果云请使用“第三方应用密码”）", "默认 serval", true, clearProbe)
+					p.showSyncGuide, locales.SetWebdavPasswordPlaceholder(), locales.SetSubDirDefaultPlaceholder(), true, clearProbe)
 			}
 		})
 
 	}).Style(design.ConfigGroup)
 	ui.Column().Style(design.ConfigGroup).Children(func() {
-		ui.Checkbox(p.syncOn, "自动同步").Key("syncEnabled")
+		ui.Checkbox(p.syncOn, locales.SetSyncAutoToggle()).Key("syncEnabled")
 		ui.Text(func() string {
 			_ = a.hostsSig.Get()
 			_ = a.keysSig.Get()
@@ -1816,24 +1815,24 @@ func (a *app) syncSettingsSection() {
 			_ = a.snippetsSig.Get()
 			_ = a.settingsSig.Get()
 			if a.vault != nil && a.vault.Empty() {
-				return "这台设备还没有数据。要下载另一台设备上的保险库，用侧栏的“从同步恢复”。"
+				return locales.SetSyncEmptyHint()
 			}
-			return "开启后，每次修改或启动解锁时都会自动合并与同步。"
+			return locales.SetSyncAutoHint()
 		}).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 
 		ui.Row().Style(style.Gap(8)).Children(func() {
 			loadingButton("syncTest", func() string {
 				if p.probeBusy.Get() {
-					return "正在测试连接"
+					return locales.SetSyncTesting()
 				}
-				return "测试连接"
+				return locales.SetSyncTest()
 			}, false, p.probeBusy, a.testSyncFromPanel)
-			design.PrimaryButton("保存配置").Key("syncSave").OnClick(a.saveSyncSettings)
+			design.PrimaryButton(locales.SetSyncSave()).Key("syncSave").OnClick(a.saveSyncSettings)
 			ui.Show(func() bool {
 				l := a.localSig.Get()
 				return l.SyncOn || l.SyncURL != ""
 			}, func() {
-				design.Button("清除配置").Key("syncClear").OnClick(func() {
+				design.Button(locales.SetSyncClear()).Key("syncClear").OnClick(func() {
 					p.syncOn.Set(false)
 					p.syncURL.Set("")
 					p.syncUser.Set("")
@@ -1849,7 +1848,7 @@ func (a *app) syncSettingsSection() {
 					p.showS3Secret.Set(false)
 					clearProbe()
 					_ = a.configureSync("", "", "", false)
-					a.toast(ui.Toast{Title: "已清除同步配置"})
+					a.toast(ui.Toast{Title: locales.SetSyncCleared()})
 				})
 			})
 		})
@@ -1875,13 +1874,13 @@ func (a *app) syncSettingsSection() {
 			switch st {
 			case 1:
 				ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-					loading.Arc(loading.Options{Size: 12, Color: style.Palette.Accent}).Label("正在同步").Style(style.NoShrink(true))
-					ui.Text("正在同步…").Key("syncProgress").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+					loading.Arc(loading.Options{Size: 12, Color: style.Palette.Accent}).Label(locales.SetSyncing()).Style(style.NoShrink(true))
+					ui.Text(locales.SetSyncingEllipsis()).Key("syncProgress").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 				})
 			case 2:
 				ui.Text(func() string {
 					_ = a.syncRev.Get()
-					return "上次同步 " + formatSyncTime(a.lastSync)
+					return locales.SetSyncLastAt(formatSyncTime(a.lastSync))
 				}).Key("syncLast").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 			}
 		})
@@ -1898,7 +1897,7 @@ func (a *app) syncSettingsSection() {
 				_ = a.hostsSig.Get()
 				return a.syncDifferentVault && a.vault != nil && !a.vault.Empty()
 			}, func() {
-				design.Button("用本机覆盖远端").Key("syncOverwriteBtn").OnClick(func() {
+				design.Button(locales.SetSyncOverwriteBtn()).Key("syncOverwriteBtn").OnClick(func() {
 					a.syncOverwriteAsk = true
 					a.emitSync()
 				})
@@ -1910,20 +1909,20 @@ func (a *app) syncSettingsSection() {
 			return l.SyncOn && strings.TrimSpace(l.SyncURL) != ""
 		}, func() {
 			ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
-				design.PrimaryButton("立即同步").Key("syncNowBtn").Disabled(func() bool {
+				design.PrimaryButton(locales.SetSyncNowBtn()).Key("syncNowBtn").Disabled(func() bool {
 					_ = a.syncRev.Get()
 					return a.syncing
 				}).OnClick(func() {
 					a.syncNow(true)
 				})
-				ui.Text("基于记录版本自动与远端双向合并同步").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+				ui.Text(locales.SetSyncNowHint()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 			})
 		})
 
 	})
 	ui.Column().Style(design.ConfigGroup, style.Gap(4)).Children(func() {
 		syncAI := syncedSignal(func() bool { return a.localSig.Get().SyncAIChats })
-		ui.Checkbox(syncAI, "同步 AI 会话历史（独立加密分片）").Key("syncAIChatsToggle").OnChange(func() {
+		ui.Checkbox(syncAI, locales.SetSyncAIChatsToggle()).Key("syncAIChatsToggle").OnChange(func() {
 			on := syncAI.Peek()
 			next := a.local
 			next.SyncAIChats = on
@@ -1935,25 +1934,25 @@ func (a *app) syncSettingsSection() {
 				}
 			}
 		})
-		ui.Text("AI 对话加密保存在独立的 aichat.vault.json 中；开启后随云同步与同步文件夹双向合并，关闭时仅在本机加密保存。").
+		ui.Text(locales.SetSyncAIChatsHint()).
 			Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 	})
 
 	ui.Column().Style(design.ConfigGroup).Children(func() {
 		// 本地同步文件夹（独立解耦，用于本地离线/云盘同步备份）
-		ui.Field("本地同步文件夹", func() {
+		ui.Field(locales.SetSyncDirField(), func() {
 			ui.Text(func() string {
 				if d := a.localSig.Get().SyncDir; d != "" {
 					return d
 				}
-				return "未选择文件夹"
+				return locales.SetSyncDirNone()
 			}).Key("syncDirPath").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…")).
 				TruncateStart().TooltipTruncated()
-		}).Description("将加密的保险库镜像保存至 iCloud Drive、Dropbox 或 Syncthing 文件夹。与云同步独立运作。")
+		}).Description(locales.SetSyncDirHint())
 		ui.Row().Style(style.Gap(8)).Children(func() {
-			design.Button("选择同步文件夹").Key("syncDirChoose").OnClick(a.chooseSyncDir)
+			design.Button(locales.SetSyncDirChoose()).Key("syncDirChoose").OnClick(a.chooseSyncDir)
 			ui.Show(func() bool { return a.localSig.Get().SyncDir != "" }, func() {
-				design.Button("停止使用此文件夹").Key("syncDirStop").OnClick(func() {
+				design.Button(locales.SetSyncDirStop()).Key("syncDirStop").OnClick(func() {
 					if err := a.setSyncDir(""); err != nil {
 						p.err.Set(err.Error())
 					}
@@ -1978,7 +1977,7 @@ func (a *app) knownHostsSection() {
 				return
 			}
 			ui.Show(func() bool { return filter.Get() != "" || len(known) > 5 }, func() {
-				ui.SearchField(filter).Placeholder("按主机名、地址或端口筛选").Key("knownFilter").Label("筛选已知主机")
+				ui.SearchField(filter).Placeholder(locales.SetKnownFilterPlaceholder()).Key("knownFilter").Label(locales.SetKnownFilterLabel())
 			})
 			matches := ui.NewMemoFunc(func() []knownHost {
 				q := strings.ToLower(strings.TrimSpace(filter.Get()))
@@ -1994,7 +1993,7 @@ func (a *app) knownHostsSection() {
 				return rows
 			}, nil)
 			ui.Show(func() bool { return len(matches.Get()) == 0 }, func() {
-				ui.Text("没有匹配的已知主机").Style(design.TextMutedStyle, design.TextSmallStyle)
+				ui.Text(locales.SetKnownNoMatches()).Style(design.TextMutedStyle, design.TextSmallStyle)
 			})
 			ui.Column().Children(func() {
 				ui.For(matches, func(k knownHost) string { return k.Host }, a.knownHostRow)
@@ -2018,7 +2017,7 @@ func (a *app) knownHostRow(k knownHost) {
 				ui.Text(sum).Style(style.Font(design.FontTerminal), style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…")).TooltipTruncated().Selectable()
 			}
 		})
-		design.Button(locales.Delete).Key("knownDelete:"+host).Tooltip("删除已知主机 "+host).Style(style.NoShrink(true), style.Height(26), style.Padding(0, 9), style.TextColor(design.ColorDanger), style.Background(style.Transparent), style.BorderWidth(0), style.Hover(style.Background(design.ColorDangerSoft))).OnClick(func() {
+		design.Button(locales.Delete).Key("knownDelete:"+host).Tooltip(locales.SetKnownDeleteTooltip(host)).Style(style.NoShrink(true), style.Height(26), style.Padding(0, 9), style.TextColor(design.ColorDanger), style.Background(style.Transparent), style.BorderWidth(0), style.Hover(style.Background(design.ColorDangerSoft))).OnClick(func() {
 			a.deleteKnownHost(host)
 		})
 	})
