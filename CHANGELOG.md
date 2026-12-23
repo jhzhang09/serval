@@ -2,6 +2,27 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-12-23
+
+### Added · 新增
+
+- **内置文本编辑器升级（语法高亮、查找替换、撤销重做） / Upgraded Built-In Text Editor (Syntax Highlighting, Find/Replace, Undo/Redo)**：内置编辑器迁移至 `ui/editor` + `ui/syntax`，支持自动语法高亮与语言徽章、查找替换、撤销重做、状态栏与冷调靛蓝主题。Migrated the built-in text editor to `ui/editor` + `ui/syntax` with automatic syntax highlighting and language badges, find/replace, undo/redo, a status bar, and the cool indigo theme.
+- **可复用身份管理 / Reusable Identities**：新增 `identity` 保险库记录与“身份”管理面板，支持多台主机复用用户名、私钥、密码与 TOTP；连接成功后按“记住”写回原身份，删除时原子解除主机绑定并保留主机用户名。Added the `identity` vault record and Identities panel to share usernames, keys, passwords, and TOTP across hosts, writing updates back on remember and atomically unbinding hosts while preserving host usernames on deletion.
+- **可选生物识别 / 系统用户验证解锁 / Optional Biometric & System Presence Unlock**：接入 `mygo.Secrets` 的 `SecretPresenceUser` 与 `Prompt` 验证解锁；开启后跳过无提示自动解锁，避免误触发系统验证弹窗。Integrated `mygo.Secrets` `SecretPresenceUser` and `Prompt` unlock flows, skipping silent auto-unlock when enabled to avoid unexpected system prompts.
+- **OpenSSH 用户证书（`*-cert.pub`）认证与管理 / OpenSSH User Certificate (`*-cert.pub`) Auth & Management**：支持直连与跳板机 CA 签发用户证书登录（`ssh.NewCertSigner`）；密钥面板支持导入时自动预填同目录 `<key>-cert.pub`、手动选择/粘贴、列表状态徽章，以及详情页元数据查看与附加/更换/清除，证书加密保存在保险库中。Added CA-signed OpenSSH user certificate auth for direct and jump-host SSH (`ssh.NewCertSigner`), with sibling `<key>-cert.pub` auto-load, manual file pick/paste, status badges, metadata inspection, and attach/replace/clear actions stored in the encrypted vault.
+- **全量中英文双语界面 / Full English & Simplified Chinese Localization**：主界面、表单、面板、双栏 SFTP、广播、同步、更新、密钥、OpenSSH 证书、设置、AI Agent、行内 AI、MCP 与 AI 设置页全部迁入 `locales/zh-Hans.json` 与 `locales/en.json`（共 `1,901` 个词条），并通过目录一致性与英文页面渲染测试验证。Localized the core UI, forms, panels, dual-pane SFTP, broadcast, sync, updater, keys, OpenSSH certificates, settings, AI Agent, inline AI, MCP, and AI settings across `1,901` catalog keys verified by parity and English rendering tests.
+
+### Changed · 变更
+
+- **升级至 MyGo `v1.0.0-beta.15` 与依赖更新 / Upgraded to MyGo `v1.0.0-beta.15` & Dependency Updates**：升级 MyGo 至 `v1.0.0-beta.15` 并适配新特性，同时升级 `golang.org/x/crypto` 至 `v0.62.0`、`github.com/yuin/goldmark` 至 `v1.8.8`。Upgraded MyGo to `v1.0.0-beta.15` along with `golang.org/x/crypto` `v0.62.0` and `github.com/yuin/goldmark` `v1.8.8`.
+- **跨端引导与热点文件结构拆分 / Cross-Platform Bootstrap & Modular File Refactoring**：抽离跨端可复用的 `bootstrap.go`（`appBootstrapOptions`、`bootstrapApp`、`startAppLifecycle`、`shutdownApp`），并将 `app`、`settings`、`aipanel`、`view`、`aiagent`、`keyspanel`、`hostform` 与 `sync` 按职责拆分为共享状态/逻辑与桌面视图模块。Extracted `bootstrap.go` for cross-platform startup/lifecycle and split `app`, `settings`, `aipanel`, `view`, `aiagent`, `keyspanel`, `hostform`, and `sync` into clean shared state/logic and desktop view modules.
+- **CI 门禁增强与基准重测 / Stronger CI Gates & Updated Benchmarks**：检查与发布流水线新增 Linux `lrzsz`（`rz`/`sz` 互通）与根包 UI 测试；重测微基准数据，并同步更新架构、存储、路线图（含 `M1` 移动端启动前置条件）与中英文 README。Added Linux `lrzsz` ZMODEM interop and root UI tests to Check and Release workflows, refreshed microbenchmarks, and synced architecture, storage, roadmap (including `M1` mobile preconditions), and bilingual READMEs.
+
+### Fixed · 修复
+
+- **窗格拆分异步目标校验与重连防护 / Hardened Pane Split Targeting & Reconnect Guards**：加固异步拆分前目标窗格捕获、重连或连接变更中止、空指针防护与失败回滚，在全部拆分入口补齐 `!reconnecting && !splitting` 守卫并新增回归测试。Hardened async pane split target capture, abort on reconnect/session change, nil guards, and focus rollback, adding `!reconnecting && !splitting` guards across all split entry points with regression tests.
+- **测试稳定性与跨平台兼容修复 / Test Reliability & Cross-Platform Fixes**：修复侧栏键盘测试对 `22` 端口的隐含依赖、消除 `TestImportKeyFileAndConnect` 短口令与 base64 密文尾部的偶发碰撞，并修复 `TestCertificateAuthIntegration` 在 Windows 无 `/bin/sh` 时的兼容性问题。Removed the port-22 assumption in the sidebar keyboard test, eliminated random base64 tail collisions in `TestImportKeyFileAndConnect`, and fixed Windows compatibility in `TestCertificateAuthIntegration`.
+
 ## [0.12.1] - 2026-12-18
 
 ### Added · 新增
