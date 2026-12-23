@@ -58,10 +58,12 @@ func main() {
 	a.devicePath = filepath.Join(dir, "device.json")
 	a.device = mygoDeviceStore{}
 	a.probeDeviceSecrets()
+	a.loadLocal()
 	if !a.unlockWithRemembered() {
 		a.reload() // 未加密时直接读出；锁定时 reload 什么都读不到，界面显示解锁页面
+	} else {
+		a.migrateAIKey()
 	}
-	a.loadLocal()
 	a.unlock.remember.Set(a.deviceAvailable())
 	installSystemDialogs(a)
 	a.updater = mygoAppUpdater{}
@@ -93,6 +95,8 @@ func main() {
 		a.onVaultReady()
 		if a.vault.State() != vault.Locked {
 			a.restoreSession()
+		} else if a.canBiometricUnlock() {
+			a.unlockWithBiometric()
 		}
 		a.probeAllHosts(false)
 		win.OnClosed(func() {
@@ -108,9 +112,20 @@ func main() {
 	}
 }
 
-// mygoDeviceStore 适配 mygo.Secrets 到 deviceStore 接口，不传递需要额外签名的可选参数。
+// mygoDeviceStore 适配 mygo.Secrets 到 deviceStore / presenceDeviceStore 接口。
 type mygoDeviceStore struct{}
 
 func (mygoDeviceStore) Get(key string) ([]byte, error)   { return mygo.Secrets.Get(key) }
 func (mygoDeviceStore) Set(key string, val []byte) error { return mygo.Secrets.Set(key, val) }
 func (mygoDeviceStore) Delete(key string) error          { return mygo.Secrets.Delete(key) }
+
+func (mygoDeviceStore) SetWithPresence(key string, val []byte) error {
+	return mygo.Secrets.Set(key, val, mygo.SecretOptions{
+		ThisDeviceOnly: true,
+		Presence:       mygo.SecretPresenceUser,
+	})
+}
+
+func (mygoDeviceStore) GetWithPrompt(key, reason string) ([]byte, error) {
+	return mygo.Secrets.Prompt(reason).Get(key)
+}

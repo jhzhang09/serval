@@ -622,5 +622,16 @@
   "identityHasTOTP": "验证码",
   "identityAuthAuto": "自动",
   "appSelectedIdentityDeleted": "{name} 选用的身份已经删除，请编辑这台主机，重新选择身份或改为单独配置",
-  "keyDeleteIdentitiesInUse": "\n\n以下身份正在使用这把私钥：{identities}。删除后它们将改回“自动”认证。"
+  "keyDeleteIdentitiesInUse": "\n\n以下身份正在使用这把私钥：{identities}。删除后它们将改回“自动”认证。",
+  "setBiometricUnlock": "解锁时要求生物识别或系统验证",
+  "setBiometricUnlockHint": "使用 Touch ID、面容或设备密码保护本机记住的保险库密钥（需要签名版 macOS 或移动端，不支持的环境将自动回退）。",
+  "setBiometricEnabled": "已开启生物识别解锁",
+  "setBiometricDisabled": "已关闭生物识别解锁",
+  "setBiometricUnsupported": "当前平台或构建不支持系统生物识别验证（需要签名版 macOS、iOS 或 Android 11+）。",
+  "setBiometricSaveFailed": "无法更新生物识别解锁设置",
+  "biometricUnlockButton": "使用生物识别解锁",
+  "biometricUnlockReason": "验证身份以解锁 Serval 保险库",
+  "biometricUnlockCanceled": "已取消验证，可重试或输入主密码解锁。",
+  "biometricUnlockInvalidated": "生物识别凭据已失效，请使用主密码解锁。",
+  "biometricUnlockFailed": "生物识别验证失败：{reason}"
 }

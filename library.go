@@ -14,6 +14,7 @@ import (
 	"serval/core/vault"
 	"serval/locales"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -38,6 +39,13 @@ type deviceStore interface {
 	Get(key string) ([]byte, error)
 	Set(key string, value []byte) error
 	Delete(key string) error
+}
+
+// presenceDeviceStore 是支持用户生物识别/系统密码验证的扩展安全存储接口。
+type presenceDeviceStore interface {
+	deviceStore
+	SetWithPresence(key string, value []byte) error
+	GetWithPrompt(key, reason string) ([]byte, error)
 }
 
 func rememberedKeyName(vaultID string) string { return "vault-key/" + vaultID }
@@ -498,6 +506,37 @@ func (a *app) submitSetup() {
 	}()
 }
 
+// supportsPresenceUnlock 报告当前设备存储是否可用且实现了用户验证接口。
+func (a *app) supportsPresenceUnlock() bool {
+	if !a.deviceAvailable() {
+		return false
+	}
+	_, ok := a.device.(presenceDeviceStore)
+	return ok
+}
+
+// canBiometricUnlock 报告本机是否已开启生物识别解锁且存储实现支持用户验证。
+func (a *app) canBiometricUnlock() bool {
+	return a.local.BiometricUnlock && a.supportsPresenceUnlock()
+}
+
+func (a *app) persistBiometricFlag(on bool) {
+	if a.local.BiometricUnlock == on {
+		return
+	}
+	next := a.local
+	next.BiometricUnlock = on
+	if a.devicePath != "" {
+		if err := a.saveLocal(next); err != nil {
+			a.toast(ui.Toast{Title: locales.SetBiometricSaveFailed(), Description: err.Error(), Type: "error"})
+			return
+		}
+		return
+	}
+	a.local = next
+	a.emitLocalData()
+}
+
 // rememberOnDevice 按用户的选择在系统安全存储里保存或删除保险库密钥。
 func (a *app) rememberOnDevice(remember bool) {
 	if !a.deviceAvailable() {
@@ -509,13 +548,29 @@ func (a *app) rememberOnDevice(remember bool) {
 			a.deviceSupported = false
 			return
 		}
+		a.persistBiometricFlag(false)
 		a.rememberedKnown = true
 		a.rememberedValue = false
 		a.rememberedVaultID = a.vault.ID()
 		a.rememberedDev = a.device
 		return
 	}
-	if err := a.device.Set(name, a.vault.Key()); err != nil {
+	var err error
+	if a.local.BiometricUnlock {
+		if ps, ok := a.device.(presenceDeviceStore); ok {
+			err = ps.SetWithPresence(name, a.vault.Key())
+			if errors.Is(err, errors.ErrUnsupported) {
+				a.persistBiometricFlag(false)
+				err = a.device.Set(name, a.vault.Key())
+			}
+		} else {
+			a.persistBiometricFlag(false)
+			err = a.device.Set(name, a.vault.Key())
+		}
+	} else {
+		err = a.device.Set(name, a.vault.Key())
+	}
+	if err != nil {
 		if errors.Is(err, errors.ErrUnsupported) {
 			a.deviceSupported = false
 			return
@@ -529,11 +584,55 @@ func (a *app) rememberOnDevice(remember bool) {
 	a.rememberedDev = a.device
 }
 
+// setBiometricUnlock 切换“解锁时要求生物识别或系统验证”，返回切换后的实际状态。
+func (a *app) setBiometricUnlock(enable bool) bool {
+	if a.vault == nil || a.vault.State() != vault.Unlocked {
+		return a.local.BiometricUnlock
+	}
+	name := rememberedKeyName(a.vault.ID())
+	if enable {
+		ps, ok := a.device.(presenceDeviceStore)
+		if !ok || !a.deviceAvailable() {
+			a.toast(ui.Toast{Title: locales.SetBiometricUnsupported(), Type: "error"})
+			return false
+		}
+		err := ps.SetWithPresence(name, a.vault.Key())
+		if errors.Is(err, errors.ErrUnsupported) {
+			a.toast(ui.Toast{Title: locales.SetBiometricUnsupported(), Type: "error"})
+			return false
+		}
+		if err != nil {
+			a.toast(ui.Toast{Title: locales.SetBiometricSaveFailed(), Description: err.Error(), Type: "error"})
+			return false
+		}
+		a.persistBiometricFlag(true)
+		a.rememberedKnown = true
+		a.rememberedValue = true
+		a.rememberedVaultID = a.vault.ID()
+		a.rememberedDev = a.device
+		a.toast(ui.Toast{Title: locales.SetBiometricEnabled()})
+		return true
+	}
+	if a.isRememberedOnDevice() {
+		if err := a.device.Set(name, a.vault.Key()); err != nil {
+			a.toast(ui.Toast{Title: locales.SetBiometricSaveFailed(), Description: err.Error(), Type: "error"})
+			return a.local.BiometricUnlock
+		}
+	}
+	a.persistBiometricFlag(false)
+	a.toast(ui.Toast{Title: locales.SetBiometricDisabled()})
+	return false
+}
+
 // isRememberedOnDevice 检查这台设备的安全存储里是否记住了保险库密钥。
 // 读取一次后在当前会话内缓存，避免每次打开设置或锁定保险库都重复触发系统钥匙串弹窗。
+// 开启生物识别解锁时直接返回 true，绝不为了探测状态调用 Get 而误弹 Touch ID。
 func (a *app) isRememberedOnDevice() bool {
 	if !a.deviceAvailable() || a.vault == nil {
 		return false
+	}
+	if a.local.BiometricUnlock {
+		return true
 	}
 	vid := a.vault.ID()
 	if a.rememberedKnown && a.rememberedVaultID == vid && a.rememberedDev == a.device {
@@ -552,10 +651,17 @@ func (a *app) isRememberedOnDevice() bool {
 	return ok
 }
 
-// unlockWithRemembered 启动时用本机记住的密钥自动解锁。没有记住或者密钥失效时返回 false，
-// 由界面请用户输入主密码。
+// unlockWithRemembered 启动时用本机记住的密钥自动解锁。启用生物识别解锁时不调用 Get，
+// 避免在窗口就绪前阻塞或弹窗，由 lockScreen 与异步 unlockWithBiometric 处理。
 func (a *app) unlockWithRemembered() bool {
 	if a.vault.State() != vault.Locked || !a.deviceAvailable() {
+		return false
+	}
+	if a.local.BiometricUnlock {
+		a.rememberedKnown = true
+		a.rememberedValue = true
+		a.rememberedVaultID = a.vault.ID()
+		a.rememberedDev = a.device
 		return false
 	}
 	vid := a.vault.ID()
@@ -580,6 +686,78 @@ func (a *app) unlockWithRemembered() bool {
 	a.rememberedValue = true
 	a.reload()
 	return true
+}
+
+// unlockWithBiometric 在后台调用系统生物识别/用户验证读取保险库密钥并解锁。
+func (a *app) unlockWithBiometric() {
+	if a.vault == nil || a.vault.State() != vault.Locked || !a.canBiometricUnlock() {
+		return
+	}
+	ps, ok := a.device.(presenceDeviceStore)
+	if !ok {
+		return
+	}
+	u := &a.unlock
+	u.init()
+	if u.busy.Peek() {
+		return
+	}
+	u.busy.Set(true)
+	u.err.Set("")
+	vid := a.vault.ID()
+	reason := locales.BiometricUnlockReason()
+	go func() {
+		key, err := ps.GetWithPrompt(rememberedKeyName(vid), reason)
+		if a.post == nil {
+			return
+		}
+		a.post(func() {
+			u.busy.Set(false)
+			if a.vault == nil || a.vault.State() != vault.Locked {
+				return
+			}
+			switch {
+			case errors.Is(err, mygo.ErrSecretCanceled):
+				u.err.Set(locales.BiometricUnlockCanceled())
+				return
+			case errors.Is(err, mygo.ErrSecretInvalidated), errors.Is(err, mygo.ErrSecretNotFound):
+				_ = a.device.Delete(rememberedKeyName(vid))
+				a.persistBiometricFlag(false)
+				a.rememberedKnown = true
+				a.rememberedValue = false
+				a.rememberedVaultID = vid
+				a.rememberedDev = a.device
+				u.err.Set(locales.BiometricUnlockInvalidated())
+				return
+			case errors.Is(err, errors.ErrUnsupported):
+				a.persistBiometricFlag(false)
+				u.err.Set(locales.SetBiometricUnsupported())
+				return
+			case err != nil:
+				u.err.Set(locales.BiometricUnlockFailed(err.Error()))
+				return
+			}
+			if err := a.vault.UnlockWithKey(key); err != nil {
+				_ = a.device.Delete(rememberedKeyName(vid))
+				a.persistBiometricFlag(false)
+				a.rememberedKnown = true
+				a.rememberedValue = false
+				a.rememberedVaultID = vid
+				a.rememberedDev = a.device
+				u.err.Set(locales.BiometricUnlockInvalidated())
+				return
+			}
+			a.rememberedKnown = true
+			a.rememberedValue = true
+			a.rememberedVaultID = vid
+			a.rememberedDev = a.device
+			a.unlock.reset(false)
+			a.reload()
+			a.migrateAIKey()
+			a.restoreSession()
+			a.onVaultReady()
+		})
+	}()
 }
 
 // unlockState 是锁定页面的输入。

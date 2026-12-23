@@ -437,6 +437,22 @@ func (a *app) lockScreen() {
 				}
 				return locales.SheetUnlock()
 			}
+			ui.Show(func() bool {
+				return a.localSig.Get().BiometricUnlock && a.supportsPresenceUnlock()
+			}, func() {
+				ui.ButtonBase().Key("unlockBiometric").Label(locales.BiometricUnlockButton()).Disabled(u.busy).
+					Style(
+						s.Width(s.Fill), s.Height(36), s.Radius(design.RadiusRow),
+						s.Align(s.Center), s.Justify(s.Center), s.Gap(8),
+						s.Background(design.ColorChip), s.Hover(s.Background(design.ColorHover)),
+						s.BorderWidth(1), s.BorderColor(design.ColorHairline), design.Hover,
+					).
+					Children(func() {
+						ui.Icon(design.Icon("shield-check")).Style(s.FontSize(16), s.TextColor(s.Palette.Accent))
+						ui.Text(locales.BiometricUnlockButton()).Style(s.FontWeight(500), s.TextColor(s.Palette.Text))
+					}).
+					OnClick(a.unlockWithBiometric)
+			})
 			loadingButton("unlockSubmit", btnLabel, true, u.busy, submit)
 		})
 	})

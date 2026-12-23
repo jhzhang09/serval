@@ -622,5 +622,16 @@
   "identityHasTOTP": "TOTP",
   "identityAuthAuto": "Auto",
   "appSelectedIdentityDeleted": "The identity used by {name} was deleted. Edit this host to pick another identity or configure credentials directly.",
-  "keyDeleteIdentitiesInUse": "\n\nUsed by identities: {identities}. Deleting it will switch them back to Auto auth."
+  "keyDeleteIdentitiesInUse": "\n\nUsed by identities: {identities}. Deleting it will switch them back to Auto auth.",
+  "setBiometricUnlock": "Require biometrics or device verification to unlock",
+  "setBiometricUnlockHint": "Protect the remembered vault key with Touch ID, Face ID, or device passcode (requires signed macOS or mobile builds; falls back gracefully where unsupported).",
+  "setBiometricEnabled": "Biometric unlock enabled",
+  "setBiometricDisabled": "Biometric unlock disabled",
+  "setBiometricUnsupported": "This platform or build does not support biometric/presence verification (requires signed macOS, iOS, or Android 11+).",
+  "setBiometricSaveFailed": "Failed to update biometric unlock setting",
+  "biometricUnlockButton": "Unlock with biometrics",
+  "biometricUnlockReason": "Verify your identity to unlock the Serval vault",
+  "biometricUnlockCanceled": "Verification canceled. Try again or enter your master password.",
+  "biometricUnlockInvalidated": "Biometric credentials are no longer valid. Unlock with your master password.",
+  "biometricUnlockFailed": "Biometric verification failed: {reason}"
 }

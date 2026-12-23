@@ -224,6 +224,8 @@ type deviceSettings struct {
 	AIKeyMigrated bool `json:"aiKeyMigrated,omitempty"`
 	// EditorNoWrap 为真时内置文本编辑器不自动折行，长行可横向滚动。
 	EditorNoWrap bool `json:"editorNoWrap,omitempty"`
+	// BiometricUnlock 为真时使用系统生物识别/用户验证保护本机记住的保险库密钥。
+	BiometricUnlock bool `json:"biometricUnlock,omitempty"`
 }
 
 // savedPane 保存一个窗格或窗格拆分。叶子窗格（终端）时 First 和 Second 为空。
@@ -284,8 +286,9 @@ type settingsPanel struct {
 	tab         *ui.Signal[settingsTab]
 	err         *ui.Signal[string]
 
-	rememberDevice *ui.Signal[bool]
-	sessionLog     *ui.Signal[bool]
+	rememberDevice  *ui.Signal[bool]
+	biometricUnlock *ui.Signal[bool]
+	sessionLog      *ui.Signal[bool]
 
 	// 修改主密码表单
 	changePwOpen    *ui.Signal[bool]
@@ -412,6 +415,7 @@ func (p *settingsPanel) init() {
 	p.tab = ui.NewSignal(settingsTabGeneral)
 	p.err = ui.NewSignal("")
 	p.rememberDevice = ui.NewSignal(false)
+	p.biometricUnlock = ui.NewSignal(false)
 	p.sessionLog = ui.NewSignal(false)
 	p.changePwOpen = ui.NewSignal(false)
 	p.currentPassword = ui.NewSignal("")
@@ -487,6 +491,7 @@ func (p *settingsPanel) reset() {
 	p.tab.Set(settingsTabGeneral)
 	p.err.Set("")
 	p.rememberDevice.Set(false)
+	p.biometricUnlock.Set(false)
 	p.sessionLog.Set(false)
 	p.changePwOpen.Set(false)
 	p.currentPassword.Set("")
@@ -604,6 +609,7 @@ func (a *app) openSettingsAt(tab settingsTab, revealKnown bool) {
 	p := &a.settingsPanel
 	p.reset()
 	p.rememberDevice.Set(a.isRememberedOnDevice())
+	p.biometricUnlock.Set(a.local.BiometricUnlock)
 	p.restoreSession.Set(!a.local.DisableRestoreSession)
 	p.sessionLog.Set(a.local.SessionLog)
 	p.syncURL.Set(a.local.SyncURL)
@@ -1241,6 +1247,9 @@ func (a *app) settingsSecuritySection() {
 						OnChange(func() {
 							rem := p.rememberDevice.Peek()
 							a.rememberOnDevice(rem)
+							if !rem {
+								p.biometricUnlock.Set(false)
+							}
 							if rem {
 								a.toast(ui.Toast{Title: locales.SetRemembered()})
 							} else {
@@ -1248,6 +1257,23 @@ func (a *app) settingsSecuritySection() {
 							}
 						})
 				}).Description(locales.SetRememberHint())
+				ui.Show(func() bool {
+					return p.rememberDevice.Get() && a.supportsPresenceUnlock()
+				}, func() {
+					ui.Column().Style(style.Gap(2)).Children(func() {
+						ui.Checkbox(p.biometricUnlock, locales.SetBiometricUnlock()).
+							Key("settingsBiometricUnlock").
+							OnChange(func() {
+								want := p.biometricUnlock.Peek()
+								actual := a.setBiometricUnlock(want)
+								if actual != want {
+									p.biometricUnlock.Set(actual)
+								}
+							})
+						ui.Text(locales.SetBiometricUnlockHint()).
+							Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+					})
+				})
 			}
 
 			ui.Show(func() bool { return !p.changePwOpen.Get() }, func() {

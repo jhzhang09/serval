@@ -7509,3 +7509,135 @@ func KeyDeleteIdentitiesInUse(identities string) string {
 func (msgs Messages) KeyDeleteIdentitiesInUse(identities string) string {
 	return Catalog.Format(msgs.locale, "keyDeleteIdentitiesInUse", map[string]any{"identities": identities})
 }
+
+// SetBiometricUnlock says "解锁时要求生物识别或系统验证"
+// in the language the app shows.
+func SetBiometricUnlock() string {
+	return Catalog.Say("setBiometricUnlock", nil)
+}
+
+// SetBiometricUnlock says "解锁时要求生物识别或系统验证"
+// in the language of msgs.
+func (msgs Messages) SetBiometricUnlock() string {
+	return Catalog.Format(msgs.locale, "setBiometricUnlock", nil)
+}
+
+// SetBiometricUnlockHint says "使用 Touch ID、面容或设备密码保护本机记住的保险库密钥（需要签名版 macOS …"
+// in the language the app shows.
+func SetBiometricUnlockHint() string {
+	return Catalog.Say("setBiometricUnlockHint", nil)
+}
+
+// SetBiometricUnlockHint says "使用 Touch ID、面容或设备密码保护本机记住的保险库密钥（需要签名版 macOS …"
+// in the language of msgs.
+func (msgs Messages) SetBiometricUnlockHint() string {
+	return Catalog.Format(msgs.locale, "setBiometricUnlockHint", nil)
+}
+
+// SetBiometricEnabled says "已开启生物识别解锁"
+// in the language the app shows.
+func SetBiometricEnabled() string {
+	return Catalog.Say("setBiometricEnabled", nil)
+}
+
+// SetBiometricEnabled says "已开启生物识别解锁"
+// in the language of msgs.
+func (msgs Messages) SetBiometricEnabled() string {
+	return Catalog.Format(msgs.locale, "setBiometricEnabled", nil)
+}
+
+// SetBiometricDisabled says "已关闭生物识别解锁"
+// in the language the app shows.
+func SetBiometricDisabled() string {
+	return Catalog.Say("setBiometricDisabled", nil)
+}
+
+// SetBiometricDisabled says "已关闭生物识别解锁"
+// in the language of msgs.
+func (msgs Messages) SetBiometricDisabled() string {
+	return Catalog.Format(msgs.locale, "setBiometricDisabled", nil)
+}
+
+// SetBiometricUnsupported says "当前平台或构建不支持系统生物识别验证（需要签名版 macOS、iOS 或 Android 11+）。"
+// in the language the app shows.
+func SetBiometricUnsupported() string {
+	return Catalog.Say("setBiometricUnsupported", nil)
+}
+
+// SetBiometricUnsupported says "当前平台或构建不支持系统生物识别验证（需要签名版 macOS、iOS 或 Android 11+）。"
+// in the language of msgs.
+func (msgs Messages) SetBiometricUnsupported() string {
+	return Catalog.Format(msgs.locale, "setBiometricUnsupported", nil)
+}
+
+// SetBiometricSaveFailed says "无法更新生物识别解锁设置"
+// in the language the app shows.
+func SetBiometricSaveFailed() string {
+	return Catalog.Say("setBiometricSaveFailed", nil)
+}
+
+// SetBiometricSaveFailed says "无法更新生物识别解锁设置"
+// in the language of msgs.
+func (msgs Messages) SetBiometricSaveFailed() string {
+	return Catalog.Format(msgs.locale, "setBiometricSaveFailed", nil)
+}
+
+// BiometricUnlockButton says "使用生物识别解锁"
+// in the language the app shows.
+func BiometricUnlockButton() string {
+	return Catalog.Say("biometricUnlockButton", nil)
+}
+
+// BiometricUnlockButton says "使用生物识别解锁"
+// in the language of msgs.
+func (msgs Messages) BiometricUnlockButton() string {
+	return Catalog.Format(msgs.locale, "biometricUnlockButton", nil)
+}
+
+// BiometricUnlockReason says "验证身份以解锁 Serval 保险库"
+// in the language the app shows.
+func BiometricUnlockReason() string {
+	return Catalog.Say("biometricUnlockReason", nil)
+}
+
+// BiometricUnlockReason says "验证身份以解锁 Serval 保险库"
+// in the language of msgs.
+func (msgs Messages) BiometricUnlockReason() string {
+	return Catalog.Format(msgs.locale, "biometricUnlockReason", nil)
+}
+
+// BiometricUnlockCanceled says "已取消验证，可重试或输入主密码解锁。"
+// in the language the app shows.
+func BiometricUnlockCanceled() string {
+	return Catalog.Say("biometricUnlockCanceled", nil)
+}
+
+// BiometricUnlockCanceled says "已取消验证，可重试或输入主密码解锁。"
+// in the language of msgs.
+func (msgs Messages) BiometricUnlockCanceled() string {
+	return Catalog.Format(msgs.locale, "biometricUnlockCanceled", nil)
+}
+
+// BiometricUnlockInvalidated says "生物识别凭据已失效，请使用主密码解锁。"
+// in the language the app shows.
+func BiometricUnlockInvalidated() string {
+	return Catalog.Say("biometricUnlockInvalidated", nil)
+}
+
+// BiometricUnlockInvalidated says "生物识别凭据已失效，请使用主密码解锁。"
+// in the language of msgs.
+func (msgs Messages) BiometricUnlockInvalidated() string {
+	return Catalog.Format(msgs.locale, "biometricUnlockInvalidated", nil)
+}
+
+// BiometricUnlockFailed says "生物识别验证失败：{reason}"
+// in the language the app shows.
+func BiometricUnlockFailed(reason string) string {
+	return Catalog.Say("biometricUnlockFailed", map[string]any{"reason": reason})
+}
+
+// BiometricUnlockFailed says "生物识别验证失败：{reason}"
+// in the language of msgs.
+func (msgs Messages) BiometricUnlockFailed(reason string) string {
+	return Catalog.Format(msgs.locale, "biometricUnlockFailed", map[string]any{"reason": reason})
+}
