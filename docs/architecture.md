@@ -77,7 +77,10 @@ flowchart TB
 | 文件 | 职责 |
 |---|---|
 | `main.go` | 启动：配置目录、设备 ID、打开保险库、自动解锁（支持 `mygoDeviceStore` 的 `SecretPresenceUser` 与 `Prompt(reason).Get(key)` 生物识别/用户验证解锁，在 `WhenReady` 后由后台 goroutine 触发）、加载本机设置、创建窗口、接上 `a.post`、探测系统安全存储可用性与后台主机连通性 |
-| `app.go` | `app` 状态结构、保险库会话生命周期树（`vaultCtx`/`vaultCancel`）与派生数据缓存版本号（`dataRev`）；连接流程（`connect`、`connectFailed`、`askSecret`、`submitSecret`、`rememberCredentials`）；敏感剪贴板限时自动清空（`copySecretToClipboard`）；标签和窗格树（拆分、关闭、重连）；保活；文件抽屉；登录后脚本触发 |
+| `app.go` | `app`、`tab`、`pane` 核心状态结构、保险库会话生命周期树（`vaultCtx`/`vaultCancel`）、通用 signal emit、标签关闭与清理、侧栏与抽屉调度、主机过滤与分组计算 |
+| `app_connect.go` | 连接与认证流程编排（`open`、`connect`、`connectWithLayout`、`hopConfig`、`fillSaved`、`rememberCredentials`、`connectFailed`、`askSecret`、`submitSecret`、`confirmHostKey`、`askChallenge`、`autoTOTP`、Telnet/串口建连） |
+| `app_terminal.go` | 终端实例创建、窗格树（拆分/替换/关闭/焦点步进）、保活探测、断线自动重连、会话布局保存与恢复、终端元信息与提示符同步 |
+| `app_ai_state.go` | 敏感剪贴板限时自动清空（`copySecretToClipboard`）与 `app` 级 AI 配置、服务商切换、客户端构建与友好错误助手 |
 | `components.go` | 跨面板共享 UI 组件与通用状态更新辅助（`panelScroll`、`panelTitle`、`configChoice`、`configDisclosure`、`confirmDeleteDialog`、`secretClearField`、`listSheet`、`updateSettings`） |
 | `library.go` | 保险库与界面之间的数据层：`reload`、`apply`、`hostChange`/`identityChange`/`keyChange`/`settingsChange`、`effectiveHost`；本机设置（`device.json`）读写；设置主密码（`requireProtection`、`submitSetup`）；解锁、“在这台设备上记住”与 `presenceDeviceStore` 生物识别/用户验证解锁；探测系统安全存储是否受支持（`ErrUnsupported` 降级） |
 | `sync.go`、`syncdir.go` | WebDAV / S3 同步的触发，以及同步文件夹：本地写入后导出、轮询合并、冲突副本确认后删除。密码只进出系统安全存储，文件夹路径在本机设置 |
@@ -90,7 +93,12 @@ flowchart TB
 | `proxypanel.go` | 代理独立管理面板（列表、添加、编辑、删除、密码管理） |
 | `forwardpanel.go` | 端口转发面板：规则的增删改、手动启停；绑定主机的规则随连接自动开启 |
 | `keyspanel.go` | 密钥面板（列表、4 算法卡片网格生成含抗量子密钥、导入、详情、主密码核验后查看/限时隐藏/自动清空剪贴板与 `0600`/`0644` 原子导出、多主机筛选批量部署页） |
-| `settings.go` | 设置结构（随同步 `settings`含空自定义分组，与本机 `deviceSettings` 含侧栏宽度、收起状态与 `biometricUnlock`）、六分页设置面板（通用、安全、终端、同步、AI、关于）与最近使用主机记录 |
+| `settings.go` | 设置结构（随同步 `settings` 含空自定义分组，与本机 `deviceSettings` 含侧栏宽度、收起状态与 `biometricUnlock`）、设置面板主体弹窗（通用、安全、终端、同步、已知主机、关于）与最近使用主机记录 |
+| `settings_backup.go` | 加密保险库备份导出（`0600`）与恢复/跨库合并（`Adopt` / `Merge`） |
+| `settings_ai.go` | AI 提供商预设、规范化与去重、配置增删改查、拉取模型列表、代理/正则/Header 辅助及 AI 设置与安全规则/MCP 配置 UI |
+| `aipanel.go` | AI 面板状态模型、多标签会话切换、历史会话持久化/淘汰与分片同步 |
+| `aipanel_actions.go` | AI Agent 执行流、命令安全填入、斜杠命令、会话置顶/分支/压缩/导出、图片附件、回滚与审批回调 |
+| `aipanel_view.go` | AI 抽屉、顶层模态弹窗、计划栏、历史列表、消息流、工具卡片、Unified Diff 渲染与输入合成器 |
 | `update.go` | `mygo.Updater` 签名增量自更新（下载进度、取消重试、重启切换）与 GitHub Releases 最新版本检查、语义化版本比对、关于与更新设置区 |
 | `sessionlog.go` | 远程终端输出的纯文本会话日志；开关和目录在本机 `device.json`，默认关闭 |
 | `view.go` | 根视图、可拖拽调整宽度的侧栏、标签/分组过滤、可横向滚动标签栏与 `+` 新建、连接中胶囊、窗格状态栏（含 `PQ` 抗量子 KEX 指示）、窗格卡片与自适应文件/AI 抽屉调度、快捷键 |
