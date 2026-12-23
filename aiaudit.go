@@ -11,6 +11,7 @@ import (
 
 	"serval/core/ai"
 	"serval/design"
+	"serval/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -114,8 +115,8 @@ func (a *app) aiAuditModal() {
 			entries := a.snapshotAIAudit()
 			ui.Column().Style(s.Gap(10)).Children(func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
-					ui.Textf("AI 操作审计记录（%d）", len(entries)).Style(s.FontSize(design.TextHeading), s.FontWeight(600), s.Grow(1))
-					design.Button("复制 JSONL").Key("aiAuditCopyBtn").Style(s.Height(26), s.Padding(0, 10)).OnClick(func() {
+					ui.Text(locales.AiAuditTitle(len(entries))).Style(s.FontSize(design.TextHeading), s.FontWeight(600), s.Grow(1))
+					design.Button(locales.AiAuditCopyJSONL()).Key("aiAuditCopyBtn").Style(s.Height(26), s.Padding(0, 10)).OnClick(func() {
 						var sb strings.Builder
 						for _, e := range entries {
 							if b, err := json.Marshal(e); err == nil {
@@ -124,9 +125,9 @@ func (a *app) aiAuditModal() {
 							}
 						}
 						c.WriteClipboard(sb.String())
-						a.toast(ui.Toast{Title: "审计记录已复制到剪贴板"})
+						a.toast(ui.Toast{Title: locales.AiAuditCopiedToast()})
 					})
-					iconButton("x", "关闭审计记录", func() {
+					iconButton("x", locales.AiAuditClose(), func() {
 						a.ai.auditOpen.Set(false)
 					})
 				})
@@ -139,7 +140,7 @@ func (a *app) aiAuditModal() {
 					ui.ScrollView().Key("aiAuditScroll").Style(s.Width(s.Fill), s.Height(s.Fill)).TrackScroll(a.ai.auditScroll).Children(func() {
 						ui.Column().Style(s.Padding(10, design.ScrollGutter, 10, 10), s.Gap(6)).Children(func() {
 							if len(entries) == 0 {
-								ui.Text("当前会话暂无 AI 工具执行或文件变更审计记录。").Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+								ui.Text(locales.AiAuditEmpty()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
 								return
 							}
 							for i := len(entries) - 1; i >= 0; i-- {

@@ -50,11 +50,11 @@ func (m aiPermissionMode) label() string {
 func (m aiPermissionMode) description() string {
 	switch m {
 	case aiModeObserver:
-		return "只读终端/主机/SFTP，不执行命令"
+		return locales.AiModeObserverDesc()
 	case aiModeConfirm:
-		return "执行每条命令前弹窗/卡片确认"
+		return locales.AiModeConfirmDesc()
 	default:
-		return "自动执行常规命令，高危/生产变更仍拦截"
+		return locales.AiModeAutoDesc()
 	}
 }
 
@@ -736,29 +736,29 @@ func summarizeToolCall(tc ai.ToolCall) (summary, argsPretty string) {
 			}
 			return "$ " + cmd, argsPretty
 		}
-		return "执行远端命令", argsPretty
+		return locales.AiToolSumExec(), argsPretty
 	case "terminal_read":
-		return "读取当前终端输出", argsPretty
+		return locales.AiToolSumReadTerm(), argsPretty
 	case "host_info":
-		return "读取当前主机信息", argsPretty
+		return locales.AiToolSumHostInfo(), argsPretty
 	case "sftp_list":
 		var p struct {
 			Path string `json:"path"`
 		}
 		_ = json.Unmarshal([]byte(rawArgs), &p)
 		if p.Path != "" {
-			return "列出目录 " + p.Path, argsPretty
+			return locales.AiToolSumListDir(p.Path), argsPretty
 		}
-		return "列出当前目录", argsPretty
+		return locales.AiToolSumListCurDir(), argsPretty
 	case "sftp_read":
 		var p struct {
 			Path string `json:"path"`
 		}
 		_ = json.Unmarshal([]byte(rawArgs), &p)
 		if p.Path != "" {
-			return "读取文件 " + p.Path, argsPretty
+			return locales.AiToolSumReadFile(p.Path), argsPretty
 		}
-		return "读取文件", argsPretty
+		return locales.AiToolSumReadFileGeneric(), argsPretty
 	case "sftp_write":
 		var p struct {
 			Path   string `json:"path"`
@@ -769,9 +769,9 @@ func summarizeToolCall(tc ai.ToolCall) (summary, argsPretty string) {
 			if p.Reason != "" {
 				argsPretty = p.Reason + "\n写入 " + p.Path
 			}
-			return "写入文件 " + p.Path, argsPretty
+			return locales.AiToolSumWriteFile(p.Path), argsPretty
 		}
-		return "写入文件", argsPretty
+		return locales.AiToolSumWriteFileGeneric(), argsPretty
 	case "sftp_edit":
 		var p struct {
 			Path   string `json:"path"`
@@ -782,9 +782,9 @@ func summarizeToolCall(tc ai.ToolCall) (summary, argsPretty string) {
 			if p.Reason != "" {
 				argsPretty = p.Reason + "\n修改 " + p.Path
 			}
-			return "编辑文件 " + p.Path, argsPretty
+			return locales.AiToolSumEditFile(p.Path), argsPretty
 		}
-		return "编辑文件", argsPretty
+		return locales.AiToolSumEditFileGeneric(), argsPretty
 	case "tool_output_read":
 		var p struct {
 			HandleID string `json:"handle_id"`
@@ -793,11 +793,11 @@ func summarizeToolCall(tc ai.ToolCall) (summary, argsPretty string) {
 		_ = json.Unmarshal([]byte(rawArgs), &p)
 		if p.HandleID != "" {
 			if p.Grep != "" {
-				return fmt.Sprintf("检索输出 %s (%s)", p.HandleID, p.Grep), argsPretty
+				return locales.AiToolSumGrepOut(p.HandleID, p.Grep), argsPretty
 			}
-			return "读取完整输出 " + p.HandleID, argsPretty
+			return locales.AiToolSumReadOut(p.HandleID), argsPretty
 		}
-		return "读取完整输出", argsPretty
+		return locales.AiToolSumReadOutGeneric(), argsPretty
 	case "update_plan":
 		var p struct {
 			Steps []aiPlanStep `json:"steps"`
@@ -809,66 +809,66 @@ func summarizeToolCall(tc ai.ToolCall) (summary, argsPretty string) {
 					done++
 				}
 			}
-			return fmt.Sprintf("更新执行计划（已完成 %d/%d）", done, len(p.Steps)), argsPretty
+			return locales.AiToolSumPlanDone(done, len(p.Steps)), argsPretty
 		}
-		return "更新执行计划", argsPretty
+		return locales.AiToolSumPlan(), argsPretty
 	case "terminal_insert":
 		var p struct {
 			Command string `json:"command"`
 		}
 		_ = json.Unmarshal([]byte(rawArgs), &p)
 		if p.Command != "" {
-			return "填入终端：" + strings.TrimSpace(p.Command), "$ " + strings.TrimSpace(p.Command)
+			return locales.AiToolSumInsert(strings.TrimSpace(p.Command)), "$ " + strings.TrimSpace(p.Command)
 		}
-		return "填入命令到终端", argsPretty
+		return locales.AiToolSumInsertGeneric(), argsPretty
 	case "exec_start":
 		var p struct {
 			Command string `json:"command"`
 		}
 		_ = json.Unmarshal([]byte(rawArgs), &p)
 		if p.Command != "" {
-			return "后台运行：$ " + strings.TrimSpace(p.Command), "$ " + strings.TrimSpace(p.Command)
+			return locales.AiToolSumBgRun(strings.TrimSpace(p.Command)), "$ " + strings.TrimSpace(p.Command)
 		}
-		return "启动后台任务", argsPretty
+		return locales.AiToolSumBgStart(), argsPretty
 	case "exec_poll":
 		var p struct {
 			JobID string `json:"job_id"`
 		}
 		_ = json.Unmarshal([]byte(rawArgs), &p)
-		return "轮询后台任务 " + p.JobID, argsPretty
+		return locales.AiToolSumBgPoll(p.JobID), argsPretty
 	case "exec_stop":
 		var p struct {
 			JobID string `json:"job_id"`
 		}
 		_ = json.Unmarshal([]byte(rawArgs), &p)
-		return "中止后台任务 " + p.JobID, argsPretty
+		return locales.AiToolSumBgStop(p.JobID), argsPretty
 	case "sftp_grep":
 		var p struct {
 			Pattern string `json:"pattern"`
 		}
 		_ = json.Unmarshal([]byte(rawArgs), &p)
-		return "检索文件：" + p.Pattern, argsPretty
+		return locales.AiToolSumGrepFiles(p.Pattern), argsPretty
 	case "sftp_find":
 		var p struct {
 			Pattern string `json:"pattern"`
 		}
 		_ = json.Unmarshal([]byte(rawArgs), &p)
-		return "查找文件：" + p.Pattern, argsPretty
+		return locales.AiToolSumFindFiles(p.Pattern), argsPretty
 	case "forward_list":
-		return "列出端口转发规则", argsPretty
+		return locales.AiToolSumFwdList(), argsPretty
 	case "forward_create":
-		return "创建端口转发规则", argsPretty
+		return locales.AiToolSumFwdCreate(), argsPretty
 	case "sessions_list":
-		return "列出已打开终端会话", argsPretty
+		return locales.AiToolSumSessList(), argsPretty
 	case "session_read":
-		return "读取指定终端输出", argsPretty
+		return locales.AiToolSumSessRead(), argsPretty
 	case "multi_host_exec":
 		var p struct {
 			Command string `json:"command"`
 			TabIDs  []int  `json:"tab_ids"`
 		}
 		_ = json.Unmarshal([]byte(rawArgs), &p)
-		return fmt.Sprintf("批量执行（%d 台）：$ %s", len(p.TabIDs), strings.TrimSpace(p.Command)), argsPretty
+		return locales.AiToolSumMultiExec(len(p.TabIDs), strings.TrimSpace(p.Command)), argsPretty
 	default:
 		return tc.Function.Name, argsPretty
 	}
@@ -1044,10 +1044,10 @@ func (a *app) requestAgentApproval(ctx context.Context, tabID int, convID string
 		sess.init()
 		if convID == "" && seq == 0 {
 			sess.open.Set(true)
-			if reason != "" && !strings.HasPrefix(reason, "[外部 MCP]") {
-				reason = "[外部 MCP] " + reason
+			if reason != "" && !strings.HasPrefix(reason, locales.AiApprovalMCPTag()) {
+				reason = locales.AiApprovalMCPTag() + " " + reason
 			} else if reason == "" {
-				reason = "[外部 MCP] 外部 AI 客户端请求执行"
+				reason = locales.AiApprovalMCPDefaultReason()
 			}
 		}
 		_, hasSuspicious := ai.EscapeSuspiciousForDisplay(cmd)
@@ -1450,11 +1450,11 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		var highLoadReasons []string
 		if memHigh && (risk.IsHeavyScan || ai.ShouldApplyMemorySandbox(cmd)) {
 			highLoadBrake = true
-			highLoadReasons = append(highLoadReasons, "当前主机内存使用率已超过 80%，执行扫描命令前需人工确认")
+			highLoadReasons = append(highLoadReasons, locales.AiApprovalHighMemReason())
 		}
 		if diskHigh && risk.IsHeavyScan {
 			highLoadBrake = true
-			highLoadReasons = append(highLoadReasons, "当前主机磁盘使用率已超过 90%，执行扫描/打包命令前需人工确认")
+			highLoadReasons = append(highLoadReasons, locales.AiApprovalHighDiskReason())
 		}
 
 		dangerous := risk.Level == ai.RiskDangerous
@@ -1477,7 +1477,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			}
 			reasons = append(reasons, highLoadReasons...)
 			if snap.production {
-				reasons = append(reasons, "目标为生产环境主机")
+				reasons = append(reasons, locales.AiApprovalProdHostReason())
 			}
 			target := snap.hostName
 			if snap.liveUser != "" && snap.hostAddr != "" {
@@ -1528,7 +1528,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 					})
 				}
 				if !wasDangerous && dangerous {
-					dec2, err2 := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, "编辑后的命令包含高危操作，请二次确认", target, "", "", allowScope, true, snap.production, editedRisk.Reasons...)
+					dec2, err2 := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, locales.AiApprovalEditedDangerReason(), target, "", "", allowScope, true, snap.production, editedRisk.Reasons...)
 					if err2 != nil || !dec2.approved {
 						a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "ssh_exec", ApprovedBy: "denied", Summary: cmd, Outcome: "error"})
 						return "用户取消执行编辑后的高危命令。", true
@@ -1717,7 +1717,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			if snap.liveUser != "" && snap.hostAddr != "" {
 				target = snap.liveUser + "@" + snap.hostAddr
 			}
-			dec, aErr := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, "读取敏感文件："+p, "该文件可能包含私钥、口令或环境变量凭据", target, "", p, "", true, snap.production, "读取敏感凭据或密钥文件")
+			dec, aErr := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, locales.AiApprovalReadSensitiveCmd(p), locales.AiApprovalReadSensitiveReason(), target, "", p, "", true, snap.production, locales.AiApprovalReadSensitiveRisk())
 			if aErr != nil || !dec.approved {
 				if toolRec != nil {
 					_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
@@ -2119,7 +2119,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		}
 		dangerous := ai.IsDangerousCommand(cmd)
 		if mode == aiModeConfirm || dangerous {
-			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalInsert, cmd, "填入当前终端输入框（不回车）", snap.hostName, "", "", "", dangerous, snap.production)
+			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalInsert, cmd, locales.AiApprovalInsertReason(), snap.hostName, "", "", "", dangerous, snap.production)
 			if err != nil || !dec.approved {
 				return "已取消填入终端。", true
 			}
@@ -2313,7 +2313,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			if mode == aiModeObserver {
 				return "当前权限模式为「只读观察」，已阻止调用外部 MCP 工具。", true
 			}
-			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, tc.Function.Name+" "+tc.Function.Arguments, "调用外部 MCP 工具 ("+ext.Server.Name+")", ext.Server.Name, "", "", "", false, snap.production)
+			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, tc.Function.Name+" "+tc.Function.Arguments, locales.AiApprovalExternalMCPReason(ext.Server.Name), ext.Server.Name, "", "", "", false, snap.production)
 			if err != nil || !dec.approved {
 				a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: snap.hostName, Mode: mode.label(), Tool: tc.Function.Name, ApprovedBy: "denied", Summary: tc.Function.Arguments, Outcome: "error"})
 				return "用户拒绝调用外部 MCP 工具。", true

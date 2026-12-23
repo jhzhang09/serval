@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"serval/locales"
 	"strings"
 	"sync"
 	"time"
@@ -123,7 +124,7 @@ func (a *app) startBackgroundJob(snap aiSessionSnapshot, cmd string, timeout tim
 	}
 	if activeForTab >= 4 {
 		reg.mu.Unlock()
-		return "", fmt.Errorf("当前会话后台任务数已达上限（最多 4 个并发），请先等待或停止已有任务")
+		return "", fmt.Errorf("%s", locales.AiJobLimitErr())
 	}
 	reg.seq++
 	id := fmt.Sprintf("job_%d", reg.seq)
@@ -186,7 +187,7 @@ func (a *app) pollBackgroundJob(jobID string, offset, limit int, redact bool) (s
 	jb := reg.jobs[strings.TrimSpace(jobID)]
 	reg.mu.Unlock()
 	if jb == nil {
-		return fmt.Sprintf("未找到后台任务 %q", jobID), true
+		return locales.AiJobNotFound(fmt.Sprintf("%q", jobID)), true
 	}
 	done, code, errText, total, out := jb.snapshot(offset, limit, redact)
 	status := "running"
@@ -201,7 +202,7 @@ func (a *app) pollBackgroundJob(jobID string, offset, limit int, redact bool) (s
 	if out != "" {
 		b.WriteString(ai.WrapUntrustedOutput("exec_poll", out))
 	} else {
-		b.WriteString("(暂无新输出)")
+		b.WriteString(locales.AiJobNoNewOutput())
 	}
 	return strings.TrimSpace(b.String()), false
 }
@@ -212,12 +213,12 @@ func (a *app) stopBackgroundJob(jobID string) (string, bool) {
 	jb := reg.jobs[strings.TrimSpace(jobID)]
 	reg.mu.Unlock()
 	if jb == nil {
-		return fmt.Sprintf("未找到后台任务 %q", jobID), true
+		return locales.AiJobNotFound(fmt.Sprintf("%q", jobID)), true
 	}
 	if jb.cancel != nil {
 		jb.cancel()
 	}
-	return fmt.Sprintf("已发送中止信号给后台任务 %s", jb.id), false
+	return locales.AiJobStopSent(jb.id), false
 }
 
 func (a *app) stopBackgroundJobsForTab(tabID int) {

@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"serval/locales"
 	"time"
 
 	"serval/core/sshconn"
@@ -32,7 +33,7 @@ type agentFS interface {
 
 type localAgentFS struct{}
 
-func (localAgentFS) Label() string { return "本地" }
+func (localAgentFS) Label() string { return locales.AiFSLocal() }
 
 func (localAgentFS) ResolvePath(p, liveDir string) string {
 	return resolveLocalAgentPath(p, liveDir)
@@ -92,7 +93,7 @@ type sftpAgentFS struct {
 	files *sshconn.Files
 }
 
-func (sftpAgentFS) Label() string { return "远端" }
+func (sftpAgentFS) Label() string { return locales.AiFSRemote() }
 
 func (s sftpAgentFS) ResolvePath(p, liveDir string) string {
 	return resolveRemoteAgentPath(p, liveDir, s.files)
@@ -149,7 +150,7 @@ func openAgentFS(snap aiSessionSnapshot, turnState *aiTurnExecState) (agentFS, e
 	}
 	files, err := turnState.filesFor(snap.client)
 	if err != nil {
-		return nil, fmt.Errorf("打开 SFTP 通道失败：%w", err)
+		return nil, fmt.Errorf("%s", locales.AiFSSFTPOpenFailed(err.Error()))
 	}
 	return sftpAgentFS{files: files}, nil
 }
@@ -210,7 +211,7 @@ func writeLocalFileAtomic(targetPath string, data []byte, expectExists bool, exp
 	switch {
 	case err == nil:
 		if !info.Mode().IsRegular() {
-			return errors.New("目标路径不是普通文件")
+			return errors.New(locales.AiFSNotRegular())
 		}
 		if !expectExists || info.Size() != expectSize || info.ModTime().Unix() != expectUnix {
 			return sshconn.ErrRemoteChanged

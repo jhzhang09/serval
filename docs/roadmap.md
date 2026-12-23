@@ -411,7 +411,7 @@
 - **内置编辑器升级**：`editor.go` 迁至 `ui/editor` + `ui/syntax`，支持语法高亮与语言徽章、查找替换、撤销重做与冷调靛蓝主题。
 - **可复用身份（`identity`）**：新增 `core/hosts/identity.go` 与 `identitypanel.go`，支持在多台主机间复用用户名、私钥、密码与 TOTP，连接成功后按“记住”写回原身份，删除时原子解除绑定并保留主机用户名。
 - **可选生物识别 / 系统用户验证解锁**：接入 `mygo.Secrets` 的 `SecretPresenceUser` 与 `Prompt(reason).Get(key)`，开启时跳过无提示直解，避免误触发系统弹窗。
-- **非 AI 界面多语言补全**：主界面、表单、面板、双栏 SFTP、广播、同步、更新、密钥与设置（除 AI 外）全部迁入 `locales/zh-Hans.json` 与 `locales/en.json`（共 1,447 个键），并新增 `i18n_test.go`（`TestLocaleCatalogParity` + `TestEnglishCatalogPagesRender`）。AI / MCP 界面及提示词（`aipanel.go`、`aiinline.go`、`aiagent*.go`、`aimcp*.go`、`aiaudit.go` 与 `settings.go` AI 配置区）暂保留在后续独立 AI 多语言 PR 中处理。
+- **中英文多语言全量补齐**：主界面、表单、面板、双栏 SFTP、广播、同步、更新、密钥、OpenSSH 证书、设置、AI Agent、行内 AI、MCP 与 AI 设置页全部迁入 `locales/zh-Hans.json` 与 `locales/en.json`（共 1,901 个键；保留底层 LLM 系统提示词、MCP 工具 schema 描述与历史提供商匹配兼容分支），并扩展 `i18n_test.go`（`TestLocaleCatalogParity` + `TestEnglishCatalogPagesRender` + `TestEnglishAICatalogPagesRender`）。
 
 ---
 

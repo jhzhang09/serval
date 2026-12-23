@@ -12,6 +12,7 @@ import (
 	"serval/core/hosts"
 	"serval/core/sshconn"
 	"serval/core/vault"
+	"serval/locales"
 	"slices"
 	"strings"
 	"sync"
@@ -47,7 +48,7 @@ func (a *app) runAIExplain() {
 	if errText == "" {
 		return
 	}
-	a.startAgentRun("分析终端报错", "请分析以下终端报错输出的原因，如需要可继续检查主机状态并给出修复建议。", []string{"terminal"}, errText)
+	a.startAgentRun(locales.AiExplainTitle(), "请分析以下终端报错输出的原因，如需要可继续检查主机状态并给出修复建议。", []string{"terminal"}, errText)
 	a.ai.contextError = ""
 	a.ai.touchStream()
 	a.ai.touchComposer()
@@ -105,7 +106,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 		cancel()
 		a.ai.setLoading(false)
 		a.ai.cancel = nil
-		a.ai.err = "当前主机已配置「禁止 AI 访问」策略，可在主机编辑 → 高级中修改。"
+		a.ai.err = locales.AiPolicyDisabledErr()
 		a.ai.touchStream()
 		a.emitAIActivity()
 		return
@@ -114,7 +115,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 		cancel()
 		a.ai.setLoading(false)
 		a.ai.cancel = nil
-		a.ai.err = "当前主机仅允许使用本地 AI 模型（如 Ollama 127.0.0.1），禁止发送至云端端点。"
+		a.ai.err = locales.AiPolicyLocalOnlyErr()
 		a.ai.touchStream()
 		a.emitAIActivity()
 		return
@@ -136,7 +137,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 	imgs := slices.Clone(a.ai.attachedImages)
 	a.ai.attachedImages = nil
 	if len(imgs) > 0 {
-		tags = append(tags, fmt.Sprintf("图片×%d", len(imgs)))
+		tags = append(tags, locales.AiImagesTag(len(imgs)))
 	}
 
 	userContent := promptText
@@ -147,7 +148,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 		redactedUser, nRedacted := ai.RedactSecretsWithCustom(userContent, redactRx)
 		userContent = redactedUser
 		if nRedacted > 0 {
-			tags = append(tags, fmt.Sprintf("已脱敏 %d 处", nRedacted))
+			tags = append(tags, locales.AiRedactedTag(nRedacted))
 		}
 		displayQuery, _ = ai.RedactSecretsWithCustom(displayQuery, redactRx)
 	}
@@ -377,9 +378,9 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 					})
 				case ai.EventToolStart:
 					summary, args := summarizeToolCall(ev.ToolCall)
-					paneLbl := "主窗格"
+					paneLbl := locales.AiMainPane()
 					if snap.paneCount > 1 && snap.paneIndex > 0 {
-						paneLbl = fmt.Sprintf("窗格 #%d", snap.paneIndex)
+						paneLbl = locales.AiPaneNumber(snap.paneIndex)
 					}
 					mutating := !isReadOnlyAgentTool(ev.ToolCall)
 					rec := &aiToolRecord{
@@ -493,7 +494,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 					} else {
 						c.ChatHistory = append(c.ChatHistory,
 							ai.Message{Role: "user", Content: userContent},
-							ai.Message{Role: "assistant", Content: "（该轮回复已被用户中止）"},
+							ai.Message{Role: "assistant", Content: locales.AiTurnAborted()},
 						)
 					}
 					if sess.convID == targetConvID {
@@ -616,7 +617,7 @@ func finishConversationTurn(c *aiConversation, turnIdx int, userContent string, 
 		c.Turns[turnIdx].usage = res.Usage
 		c.Turns[turnIdx].reachedMax = res.ReachedMax
 		if res.ReachedMax {
-			c.Turns[turnIdx].err = "已达到单轮最大工具调用步数（20 步），可点击「继续执行」或追问让我深入排查。"
+			c.Turns[turnIdx].err = locales.AiMaxStepsReached()
 		}
 		c.Turns[turnIdx].syncStatus()
 	}
@@ -673,7 +674,7 @@ func (a *app) insertCommandToTerminalWithConfirm(cmd string, confirmed bool) {
 
 	// 多行脚本禁止直接填入终端（在未开启 bracketed paste 的 shell 里换行会直接触发执行）
 	if strings.ContainsAny(cmd, "\r\n") {
-		a.toast(ui.Toast{Title: "多行脚本不支持直接填入，请使用「复制命令」后核对执行"})
+		a.toast(ui.Toast{Title: locales.AiMultilineInsertDenied()})
 		return
 	}
 
@@ -691,14 +692,14 @@ func (a *app) insertCommandToTerminalWithConfirm(cmd string, confirmed bool) {
 
 	t := a.current()
 	if t == nil || t.focus == nil || t.focus.term == nil {
-		a.toast(ui.Toast{Title: "当前没有活动的终端窗格"})
+		a.toast(ui.Toast{Title: locales.AiNoActivePane()})
 		return
 	}
 
 	// 兜底剥离所有换行符，保证绝不自动敲击回车
 	safeCmd := strings.NewReplacer("\r", "", "\n", "").Replace(cmd)
 	t.focus.term.Paste(safeCmd)
-	a.toast(ui.Toast{Title: "已将命令填入终端，请核对后回车执行"})
+	a.toast(ui.Toast{Title: locales.AiInsertedToast()})
 }
 
 func (a *app) submitAIInput() {
@@ -706,11 +707,11 @@ func (a *app) submitAIInput() {
 	q := strings.TrimSpace(a.ai.query.Peek())
 	if a.ai.loading {
 		if q == "" {
-			a.toast(ui.Toast{Title: "AI 正在回复中，请等待完成或点击「停止」"})
+			a.toast(ui.Toast{Title: locales.AiBusyWaitToast()})
 			return
 		}
 		if len(a.ai.queuedPrompts) >= 5 {
-			a.toast(ui.Toast{Title: "待发送队列已满（最多 5 条）"})
+			a.toast(ui.Toast{Title: locales.AiQueueFullToast()})
 			return
 		}
 		a.ai.queuedPrompts = append(a.ai.queuedPrompts, q)
@@ -719,7 +720,7 @@ func (a *app) submitAIInput() {
 		}
 		a.ai.query.Set("")
 		a.ai.touchComposer()
-		a.toast(ui.Toast{Title: "已加入待发送队列，当前轮次完成后自动发送"})
+		a.toast(ui.Toast{Title: locales.AiQueuedToast()})
 		return
 	}
 	if strings.HasPrefix(q, "/") {
@@ -757,7 +758,7 @@ func (a *app) runSlashCommand(sc aiSlashCommand) {
 	for _, att := range sc.Attach {
 		a.attachAIContext(att)
 	}
-	a.startAgentRun(sc.Cmd+" · "+sc.Title, sc.Prompt, a.ai.attachedContexts, "")
+	a.startAgentRun(sc.Cmd+" · "+sc.displayTitle(), sc.Prompt, a.ai.attachedContexts, "")
 	a.ai.attachedContexts = nil
 	a.ai.touchComposer()
 }
@@ -851,7 +852,7 @@ func (a *app) aiContextUsageInfo() (used, window, pct int) {
 
 func (a *app) pickAIImageAttachment() {
 	if len(a.ai.attachedImages) >= 3 {
-		a.toast(ui.Toast{Title: "单次最多附加 3 张图片"})
+		a.toast(ui.Toast{Title: locales.AiMaxImagesToast()})
 		return
 	}
 	if a.chooseAIImage == nil {
@@ -873,23 +874,23 @@ func (a *app) pickAIImageAttachment() {
 		case ".webp":
 			mediaType = "image/webp"
 		default:
-			a.post(func() { a.toast(ui.Toast{Title: "仅支持 PNG、JPEG 或 WebP 图片"}) })
+			a.post(func() { a.toast(ui.Toast{Title: locales.AiImageTypeToast()}) })
 			return
 		}
 		data, rErr := os.ReadFile(p)
 		if rErr != nil {
-			a.post(func() { a.toast(ui.Toast{Title: "读取图片失败：" + rErr.Error()}) })
+			a.post(func() { a.toast(ui.Toast{Title: locales.AiImageReadFailed(rErr.Error())}) })
 			return
 		}
 		if len(data) > 4<<20 {
-			a.post(func() { a.toast(ui.Toast{Title: "单张图片不能超过 4 MB"}) })
+			a.post(func() { a.toast(ui.Toast{Title: locales.AiImageTooLarge()}) })
 			return
 		}
 		b64 := base64.StdEncoding.EncodeToString(data)
 		a.post(func() {
 			sess := a.aiSessionForTab(tabID)
 			if len(sess.attachedImages) >= 3 {
-				a.toast(ui.Toast{Title: "单次最多附加 3 张图片"})
+				a.toast(ui.Toast{Title: locales.AiMaxImagesToast()})
 				return
 			}
 			sess.attachedImages = append(sess.attachedImages, ai.ImageAttachment{
@@ -913,15 +914,15 @@ func (a *app) toggleAITakeover() {
 		if a.ai.pendingApproval != nil {
 			a.resolveAgentApproval(a.ai.pendingApproval, aiApprovalDecision{
 				approved: false,
-				feedback: "用户已人工接管终端",
+				feedback: locales.AiTakeoverFeedback(),
 			})
 		}
 		if t := a.current(); t != nil && t.focus != nil {
 			t.focus.termEl.Focus()
 		}
-		a.toast(ui.Toast{Title: "已人工接管终端，AI 写入已暂停"})
+		a.toast(ui.Toast{Title: locales.AiTakeoverOnToast()})
 	} else {
-		a.toast(ui.Toast{Title: "已交回 AI 继续辅助"})
+		a.toast(ui.Toast{Title: locales.AiTakeoverOffToast()})
 	}
 }
 
@@ -930,7 +931,7 @@ func buildRedactedConversationSummary(turns []aiTurn, redactFn func(string) (str
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("以下是之前会话的脱敏摘要（供继续排查参考）：\n")
+	b.WriteString(locales.AiSummaryHeader())
 	start := max(0, len(turns)-4)
 	for i := start; i < len(turns); i++ {
 		tr := turns[i]
@@ -946,10 +947,10 @@ func buildRedactedConversationSummary(turns []aiTurn, redactFn func(string) (str
 			ans = string([]rune(ans)[:220]) + "…"
 		}
 		if q != "" {
-			b.WriteString("- 问：" + q + "\n")
+			b.WriteString(locales.AiSummaryQ(q))
 		}
 		if ans != "" {
-			b.WriteString("  答：" + ans + "\n")
+			b.WriteString(locales.AiSummaryA(ans))
 		}
 	}
 	return strings.TrimSpace(b.String())
@@ -994,7 +995,7 @@ func (a *app) togglePinAIConversation(id string) {
 			}
 		}
 		if pinnedCount >= 5 {
-			a.toast(ui.Toast{Title: "单个终端最多置顶 5 条会话"})
+			a.toast(ui.Toast{Title: locales.AiMaxPinsToast()})
 			return
 		}
 	}
@@ -1033,7 +1034,7 @@ func (a *app) forkAIConversationAt(turnIdx int) {
 	now := time.Now()
 	forked := &aiConversation{
 		ID:          vault.NewID(),
-		Title:       "分支 · " + convTitleFromTurns(turnsCopy),
+		Title:       locales.AiForkTitlePrefix(convTitleFromTurns(turnsCopy)),
 		CreatedAt:   now,
 		UpdatedAt:   now,
 		Turns:       turnsCopy,
@@ -1045,13 +1046,13 @@ func (a *app) forkAIConversationAt(turnIdx int) {
 	sortAIConversations(a.ai.convs)
 	loadConversationInto(&a.ai, forked)
 	a.persistAIConversation(a.currentAITabID(), forked)
-	a.toast(ui.Toast{Title: "已从该轮分叉为新会话"})
+	a.toast(ui.Toast{Title: locales.AiForkedToast()})
 }
 
 func (a *app) compactCurrentAIConversation() {
 	a.syncAITab()
 	if a.ai.loading || len(a.ai.chatHistory) < 4 {
-		a.toast(ui.Toast{Title: "当前对话上下文较短，暂无需压缩"})
+		a.toast(ui.Toast{Title: locales.AiCompactTooShort()})
 		return
 	}
 	targetTabID := a.currentAITabID()
@@ -1074,7 +1075,7 @@ func (a *app) compactCurrentAIConversation() {
 			sess := a.aiSessionForTab(targetTabID)
 			c := sess.convByID(targetConvID)
 			if !ok || c == nil {
-				a.toast(ui.Toast{Title: "上下文压缩未触发或已保持精简"})
+				a.toast(ui.Toast{Title: locales.AiCompactNoop()})
 				return
 			}
 			c.ChatHistory = compacted
@@ -1083,7 +1084,7 @@ func (a *app) compactCurrentAIConversation() {
 				sess.touchHeader()
 			}
 			a.persistAIConversation(targetTabID, c)
-			a.toast(ui.Toast{Title: fmt.Sprintf("已压缩上下文：%d → %d 估算 Token", beforeTokens, afterTokens)})
+			a.toast(ui.Toast{Title: locales.AiCompactDone(beforeTokens, afterTokens)})
 		})
 	}()
 }
@@ -1091,7 +1092,7 @@ func (a *app) compactCurrentAIConversation() {
 func (a *app) exportAIConversationMarkdown() {
 	a.syncAITab()
 	if len(a.ai.turns) == 0 {
-		a.toast(ui.Toast{Title: "当前会话暂无可导出内容"})
+		a.toast(ui.Toast{Title: locales.AiExportEmpty()})
 		return
 	}
 	var sb strings.Builder
@@ -1101,11 +1102,11 @@ func (a *app) exportAIConversationMarkdown() {
 	}
 	sb.WriteString("# " + title + "\n\n")
 	if cur := a.current(); cur != nil {
-		sb.WriteString("- 目标环境：" + tabLabel(cur) + "\n")
+		sb.WriteString(locales.AiExportTarget(tabLabel(cur)))
 	}
-	sb.WriteString("- 导出时间：" + time.Now().Format("2006-01-02 15:04:05") + "\n\n")
+	sb.WriteString(locales.AiExportTime(time.Now().Format("2006-01-02 15:04:05")))
 	if len(a.ai.plan) > 0 {
-		sb.WriteString("## 执行计划\n\n")
+		sb.WriteString(locales.AiExportPlanHeading())
 		for i, st := range a.ai.plan {
 			mark := " "
 			if st.Status == planCompleted {
@@ -1120,10 +1121,10 @@ func (a *app) exportAIConversationMarkdown() {
 		sb.WriteString("\n")
 	}
 	for idx, tr := range a.ai.turns {
-		sb.WriteString(fmt.Sprintf("## 第 %d 轮\n\n**用户：** %s\n\n", idx+1, tr.query))
+		sb.WriteString(locales.AiExportTurnHeading(idx+1, tr.query))
 		for _, st := range tr.steps {
 			for _, tl := range st.Tools {
-				sb.WriteString(fmt.Sprintf("- 工具 `%s`：`%s`\n", tl.Name, tl.Summary))
+				sb.WriteString(locales.AiExportToolLine(tl.Name, tl.Summary))
 			}
 			if strings.TrimSpace(st.Content) != "" {
 				sb.WriteString("\n" + st.Content + "\n\n")
@@ -1135,7 +1136,7 @@ func (a *app) exportAIConversationMarkdown() {
 		content, _ = ai.RedactSecrets(content)
 	}
 	if a.chooseSavePath == nil {
-		a.toast(ui.Toast{Title: "当前环境不支持文件保存框", Type: "error"})
+		a.toast(ui.Toast{Title: locales.AiSaveDialogUnsupported(), Type: "error"})
 		return
 	}
 	choose := a.chooseSavePath
@@ -1148,10 +1149,10 @@ func (a *app) exportAIConversationMarkdown() {
 		wErr := os.WriteFile(savePath, []byte(content), 0600)
 		a.post(func() {
 			if wErr != nil {
-				a.toast(ui.Toast{Title: "导出失败", Description: wErr.Error(), Type: "error"})
+				a.toast(ui.Toast{Title: locales.AiExportFailed(), Description: wErr.Error(), Type: "error"})
 				return
 			}
-			a.toast(ui.Toast{Title: "排查报告已导出", Description: savePath})
+			a.toast(ui.Toast{Title: locales.AiExportDone(), Description: savePath})
 		})
 	}()
 }
@@ -1171,7 +1172,7 @@ func (a *app) executeAIRollback(tool *aiToolRecord) {
 			client = t.client
 		}
 		if client == nil {
-			a.toast(ui.Toast{Title: "原 SSH 会话已断开，无法自动回滚", Type: "error"})
+			a.toast(ui.Toast{Title: locales.AiRollbackDisconnected(), Type: "error"})
 			return
 		}
 	}
@@ -1210,12 +1211,12 @@ func (a *app) executeAIRollback(tool *aiToolRecord) {
 		}
 		a.post(func() {
 			if err != nil {
-				a.toast(ui.Toast{Title: "回滚文件失败", Description: err.Error(), Type: "error"})
+				a.toast(ui.Toast{Title: locales.AiRollbackFailed(), Description: err.Error(), Type: "error"})
 				return
 			}
 			rb.RolledBack = true
 			tool.syncUI()
-			a.toast(ui.Toast{Title: "已回滚修改：" + rb.Path})
+			a.toast(ui.Toast{Title: locales.AiRollbackDone(rb.Path)})
 		})
 	}()
 }

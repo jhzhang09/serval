@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"serval/locales"
 	"strings"
 	"sync"
 	"time"
@@ -75,7 +76,7 @@ func (a *app) execAgentSFTPGrep(ctx context.Context, convID string, seq uint64, 
 		return "出于安全策略，禁止 AI 访问 Serval 配置与加密保险库目录。", true
 	}
 	if ai.IsSensitiveReadPath(root) {
-		dec, aErr := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, "sftp_grep "+root, "检索敏感路径文件内容", snap.hostName, "", root, "", true, snap.production, "命中敏感路径读保护")
+		dec, aErr := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, "sftp_grep "+root, locales.AiApprovalGrepSensitiveReason(), snap.hostName, "", root, "", true, snap.production, locales.AiApprovalGrepSensitiveRisk())
 		if aErr != nil || !dec.approved {
 			return "用户拒绝检索该敏感路径。", true
 		}
@@ -312,7 +313,7 @@ func (a *app) execAgentForwardCreate(ctx context.Context, convID string, seq uin
 	if kind != hosts.ForwardDynamic {
 		summaryCmd += fmt.Sprintf(" -> %s:%d", targetHost, params.TargetPort)
 	}
-	dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, summaryCmd, params.Reason, snap.hostName, "", "", "", false, snap.production, "创建端口转发隧道")
+	dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, summaryCmd, params.Reason, snap.hostName, "", "", "", false, snap.production, locales.AiApprovalFwdCreateRisk())
 	if err != nil || !dec.approved {
 		a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "forward_create", ApprovedBy: "denied", Summary: summaryCmd, Outcome: "error"})
 		return "用户拒绝创建端口转发。", true
@@ -523,7 +524,7 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 	dangerous := risk.Level == ai.RiskDangerous
 	needConfirm := dangerous || mode == aiModeConfirm || risk.Level != ai.RiskReadOnly || canary.production
 	if needConfirm {
-		dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, "[金丝雀首台: "+canary.hostName+"] "+params.Reason, canary.hostName, "", "", "", dangerous, canary.production, risk.Reasons...)
+		dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, locales.AiApprovalCanaryReason(canary.hostName, params.Reason), canary.hostName, "", "", "", dangerous, canary.production, risk.Reasons...)
 		if err != nil || !dec.approved {
 			a.recordAIAudit(aiAuditEntry{Host: canary.hostName, Mode: mode.label(), Tool: "multi_host_exec", ApprovedBy: "denied", Summary: cmd, Outcome: "error"})
 			return "用户拒绝在金丝雀主机上执行批量命令。", true
@@ -566,7 +567,7 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 			}
 		}
 		if needConfirm || anyProd {
-			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, fmt.Sprintf("[金丝雀已通过，确认推广到其余 %d 台] %s", len(targets)-1, params.Reason), strings.Join(names, ", "), "", "", "", dangerous, anyProd, risk.Reasons...)
+			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, locales.AiApprovalCanaryPromoReason(len(targets)-1, params.Reason), strings.Join(names, ", "), "", "", "", dangerous, anyProd, risk.Reasons...)
 			if err != nil || !dec.approved {
 				a.recordAIAudit(aiAuditEntry{Host: strings.Join(names, ","), Mode: mode.label(), Tool: "multi_host_exec", ApprovedBy: "denied", Summary: cmd, Outcome: "error"})
 				return canaryOut + "\n\n[已取消剩余主机批量执行]", false

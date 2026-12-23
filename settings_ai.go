@@ -15,6 +15,7 @@ import (
 	"serval/core/hosts"
 	"serval/core/vault"
 	"serval/design"
+	"serval/locales"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,6 +43,23 @@ var aiPresets = []aiPreset{
 	{ID: "doubao", Name: "豆包", Short: "DB", BaseURL: "https://ark.cn-beijing.volces.com/api/v3"},
 	{ID: "mimo", Name: "小米 MiMo", Short: "MI", BaseURL: "https://api.xiaomimimo.com/v1"},
 	{ID: "custom", Name: "自定义", Short: "AI", BaseURL: ""},
+}
+
+func (pr aiPreset) displayName() string {
+	switch pr.ID {
+	case "qwen":
+		return locales.AiPresetQwen()
+	case "zhipu":
+		return locales.AiPresetZhipu()
+	case "doubao":
+		return locales.AiPresetDoubao()
+	case "mimo":
+		return locales.AiPresetMimo()
+	case "custom":
+		return locales.AiPresetCustom()
+	default:
+		return pr.Name
+	}
 }
 
 func aiPresetByID(id string) (aiPreset, bool) {
@@ -105,7 +123,7 @@ func providerIDFor(name, baseURL string) string {
 		return "zhipu"
 	case "豆包", "doubao":
 		return "doubao"
-	case "小米 mimo", "mimo":
+	case "小米 mimo", "xiaomi mimo", "mimo":
 		return "mimo"
 	default:
 		return "custom"
@@ -426,7 +444,7 @@ func (a *app) addOrEditAIProvider(preset aiPreset) {
 	}
 	newProf := aiProfile{
 		ID:      id,
-		Name:    preset.Name,
+		Name:    preset.displayName(),
 		BaseURL: preset.BaseURL,
 	}
 	profiles = append(profiles, newProf)
@@ -467,7 +485,7 @@ func (a *app) toggleAIProfileInSettings(id string, on bool) {
 		_ = a.saveSettings(next)
 		a.startEditingAIProfile(profiles[idx])
 		p.aiTestOK.Set(false)
-		p.aiTestMsg.Set("请先填写 API Key，保存后即可在 AI 面板中使用")
+		p.aiTestMsg.Set(locales.AiSetNeedAPIKey())
 		return
 	}
 
@@ -543,9 +561,9 @@ func (a *app) deleteAIProfileInSettings(id string) {
 		return
 	}
 	if deletedName != "" {
-		a.toast(ui.Toast{Title: "已删除 AI 配置 " + deletedName})
+		a.toast(ui.Toast{Title: locales.AiSetDeletedNamed(deletedName)})
 	} else {
-		a.toast(ui.Toast{Title: "已删除 AI 配置"})
+		a.toast(ui.Toast{Title: locales.AiSetDeleted()})
 	}
 
 	if p.editingProfileID.Peek() == id || len(kept) == 0 {
@@ -741,7 +759,7 @@ func (a *app) fetchAIModels(manual bool) {
 	if baseURL == "" {
 		if manual {
 			p.aiTestOK.Set(false)
-			p.aiTestMsg.Set("请先填写 Base URL")
+			p.aiTestMsg.Set(locales.AiSetNeedBaseURL())
 		}
 		return
 	}
@@ -749,7 +767,7 @@ func (a *app) fetchAIModels(manual bool) {
 	if key == "" && !ai.IsLocalEndpoint(baseURL) {
 		if manual {
 			p.aiTestOK.Set(false)
-			p.aiTestMsg.Set("请先填写 API Key 后再获取模型列表")
+			p.aiTestMsg.Set(locales.AiSetNeedAPIKeyForModels())
 		}
 		return
 	}
@@ -784,7 +802,7 @@ func (a *app) fetchAIModels(manual bool) {
 			if err != nil {
 				if manual {
 					p.aiTestOK.Set(false)
-					p.aiTestMsg.Set("获取模型失败：" + friendlyAIError(err))
+					p.aiTestMsg.Set(locales.AiSetFetchModelsFailed(friendlyAIError(err)))
 				}
 				return
 			}
@@ -802,7 +820,7 @@ func (a *app) fetchAIModels(manual bool) {
 			}
 			if manual {
 				p.aiTestOK.Set(true)
-				p.aiTestMsg.Set(fmt.Sprintf("已从接口获取 %d 个可用模型", len(ordered)))
+				p.aiTestMsg.Set(locales.AiSetFetchedModelsCount(len(ordered)))
 			}
 		})
 	}()
@@ -888,12 +906,12 @@ func (a *app) aiSettingsSection() {
 
 	// 顶栏：左“提供商”，右“+ 添加提供商”下拉菜单
 	ui.Row().Style(style.Align(style.Center)).Children(func() {
-		ui.Text("提供商").Style(style.FontSize(design.TextBody), style.FontWeight(600), style.Grow(1))
-		ui.PopoverMenuButton("+ 添加提供商", func(m *ui.Menu) {
+		ui.Text(locales.AiSetProvidersHeading()).Style(style.FontSize(design.TextBody), style.FontWeight(600), style.Grow(1))
+		ui.PopoverMenuButton(locales.AiSetAddProvider(), func(m *ui.Menu) {
 			styleGlassMenu(m)
 			for _, pr := range aiPresets {
 				preset := pr
-				m.Item(preset.Name).ID("addProvider:" + preset.ID).OnClick(func() {
+				m.Item(preset.displayName()).ID("addProvider:" + preset.ID).OnClick(func() {
 					a.addOrEditAIProvider(preset)
 				})
 			}
@@ -918,8 +936,8 @@ func (a *app) aiSettingsSection() {
 		switch mode {
 		case aiListEmpty:
 			ui.Column().Style(design.ConfigGroup).Children(func() {
-				ui.Text("尚未添加 AI 提供商").Style(style.FontWeight(600))
-				ui.Text("点击右上角「+ 添加提供商」选择 OpenAI、DeepSeek、通义千问、Kimi、Ollama 或自定义兼容接口，填入 API Key 后即可自动获取模型列表。").
+				ui.Text(locales.AiSetNoProvidersTitle()).Style(style.FontWeight(600))
+				ui.Text(locales.AiSetNoProvidersBody()).
 					Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 			})
 		case aiListDraftOnly:
@@ -996,7 +1014,7 @@ func (a *app) aiSettingsSection() {
 										ui.Text(func() string { return cardItem.Get().Name }).
 											Style(style.FontSize(design.TextBody), style.FontWeight(600), style.SingleLine(true), style.Ellipsis("…"))
 										ui.Show(isActive, func() {
-											chip("活跃", style.Palette.Accent, style.Palette.Accent.Alpha(0.15))
+											chip(locales.AiSetActiveChip(), style.Palette.Accent, style.Palette.Accent.Alpha(0.15))
 										})
 									})
 
@@ -1004,11 +1022,11 @@ func (a *app) aiSettingsSection() {
 										ui.Text(func() string {
 											switch keyKind.Get() {
 											case 1:
-												return "API Key 已配置"
+												return locales.AiSetKeyConfigured()
 											case 2:
-												return "本地服务"
+												return locales.AiSetLocalService()
 											default:
-												return "未设置 API Key"
+												return locales.AiSetKeyUnset()
 											}
 										}).Style(style.FontSize(design.TextSmall), style.TextColor(func() style.Color {
 											if keyKind.Get() != 0 {
@@ -1021,27 +1039,27 @@ func (a *app) aiSettingsSection() {
 											it := cardItem.Get()
 											switch {
 											case len(it.Models) > 0:
-												ui.Textf("|  已获取 %d 个模型", len(it.Models)).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
+												ui.Text(locales.AiSetModelsFetched(len(it.Models))).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 											case it.Model != "":
 												ui.Text("|  "+it.Model).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 											case isAIProfileConfigured(it):
-												ui.Text("|  待获取模型列表").Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorTextFaint), style.NoShrink(true))
+												ui.Text(locales.AiSetModelsPending()).Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorTextFaint), style.NoShrink(true))
 											}
 										})
 									})
 								})
 
-								iconButton("pencil", func() string { return "编辑 " + cardItem.Get().Name }, func() {
+								iconButton("pencil", func() string { return locales.AiSetEditProfile(cardItem.Get().Name) }, func() {
 									a.toggleEditAIProfile(id)
 								})
-								iconButton("trash-2", func() string { return "删除 " + cardItem.Get().Name }, func() {
+								iconButton("trash-2", func() string { return locales.AiSetDeleteProfile(cardItem.Get().Name) }, func() {
 									a.deleteAIProfileInSettings(id)
 								})
 
 								sw := syncedSignal(isActive.Get)
 								initName := ui.Untrack(func() string { return cardItem.Get().Name })
-								ui.Switch(sw, "启用 "+initName).
-									Label(func() string { return "启用 " + cardItem.Get().Name }).
+								ui.Switch(sw, locales.AiSetEnableProfile(initName)).
+									Label(func() string { return locales.AiSetEnableProfile(cardItem.Get().Name) }).
 									Key("aiSwitch:" + id).
 									OnChange(func() {
 										a.toggleAIProfileInSettings(id, sw.Peek())
@@ -1060,18 +1078,18 @@ func (a *app) aiSettingsSection() {
 
 	ui.Column().Style(design.ConfigGroup).Children(func() {
 		redactOn := syncedSignal(func() bool { return !a.localSig.Get().DisableAIRedact })
-		ui.Checkbox(redactOn, "发送给 AI 前自动脱敏私钥、Token 与密码").
+		ui.Checkbox(redactOn, locales.AiSetRedactToggle()).
 			Key("aiRedactToggle").
 			OnChange(func() {
 				next := a.local
 				next.DisableAIRedact = !redactOn.Peek()
 				_ = a.saveLocal(next)
 			})
-		ui.Text("读取终端输出、日志文件和剪贴板内容时自动遮蔽常见私钥与凭据（保存在本机设置）。").
+		ui.Text(locales.AiSetRedactDesc()).
 			Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 
 		minCtx := syncedSignal(func() bool { return a.localSig.Get().AIMinimalContext })
-		ui.Checkbox(minCtx, "仅发送最小主机上下文（默认隐藏 IP、跳板与端口转发拓扑）").
+		ui.Checkbox(minCtx, locales.AiSetMinContextToggle()).
 			Key("aiMinimalCtxToggle").
 			OnChange(func() {
 				next := a.local
@@ -1080,7 +1098,7 @@ func (a *app) aiSettingsSection() {
 			})
 
 		auditFile := syncedSignal(func() bool { return a.localSig.Get().AIAuditFile })
-		ui.Checkbox(auditFile, "将 AI 工具与文件变更审计写入本机日志文件（ai-audit.jsonl）").
+		ui.Checkbox(auditFile, locales.AiSetAuditFileToggle()).
 			Key("aiAuditFileToggle").
 			OnChange(func() {
 				next := a.local
@@ -1201,39 +1219,39 @@ func (a *app) aiRulesAndMCPSection() {
 
 	group := ui.AccordionBase()
 	group.Root.Style(style.Gap(10)).Children(func() {
-		configDisclosure(group, "aiRulesToggleBtn", "shield-check", "安全策略与全局规则", p.aiShowRules, a.aiRulesFields)
-		configDisclosure(group, "aiMCPToggleBtn", "globe", "MCP 集成（内置 Server 与外部 MCP）", p.aiShowMCP, a.aiMCPFields)
+		configDisclosure(group, "aiRulesToggleBtn", "shield-check", locales.AiSetRulesTitle(), p.aiShowRules, a.aiRulesFields)
+		configDisclosure(group, "aiMCPToggleBtn", "globe", locales.AiSetMCPTitle(), p.aiShowMCP, a.aiMCPFields)
 	})
 }
 
 func (a *app) aiRulesFields() {
 	p := &a.settingsPanel
-	ui.Field("全局 Agent 规则（随保险库同步）", func() {
+	ui.Field(locales.AiSetGlobalRules(), func() {
 		ui.TextArea(p.aiRulesDraft).
-			Placeholder("例如：优先使用只读命令，修改 Nginx 前必须先执行 nginx -t").
+			Placeholder(locales.AiSetGlobalRulesPH()).
 			Key("setAIRules").
 			Style(style.Height(64), style.FontSize(design.TextSmall))
 	})
-	ui.Field("命令 Allowlist 正则（每行一条）", func() {
+	ui.Field(locales.AiSetAllowlist(), func() {
 		ui.TextArea(p.aiAllowDraft).
 			Placeholder("^systemctl status ").
 			Key("setAIAllowRules").
 			Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
 	})
-	ui.Field("命令 Denylist 正则（每行一条，强制拦截）", func() {
+	ui.Field(locales.AiSetDenylist(), func() {
 		ui.TextArea(p.aiDenyDraft).
 			Placeholder("\\bdrop\\s+database\\b").
 			Key("setAIDenyRules").
 			Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
 	})
-	ui.Field("自定义脱敏正则（每行一条）", func() {
+	ui.Field(locales.AiSetCustomRedact(), func() {
 		ui.TextArea(p.aiRedactDraft).
 			Placeholder("internal-token-[A-Za-z0-9]+").
 			Key("setAIRedactRules").
 			Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
 	})
 	ui.Row().Style(style.Justify(style.End)).Children(func() {
-		design.PrimaryButton("保存安全规则").Key("saveAIRulesBtn").Style(style.Height(26), style.Padding(0, 12)).OnClick(func() {
+		design.PrimaryButton(locales.AiSetSaveRules()).Key("saveAIRulesBtn").Style(style.Height(26), style.Padding(0, 12)).OnClick(func() {
 			next := a.settings
 			next.AIRules = strings.TrimSpace(p.aiRulesDraft.Peek())
 			next.AIAllowRules = splitNonEmptyLines(p.aiAllowDraft.Peek())
@@ -1243,7 +1261,7 @@ func (a *app) aiRulesFields() {
 				p.err.Set(err.Error())
 				return
 			}
-			a.toast(ui.Toast{Title: "AI 安全规则已保存"})
+			a.toast(ui.Toast{Title: locales.AiSetRulesSaved()})
 		})
 	})
 }
@@ -1272,7 +1290,7 @@ func (a *app) aiMCPFields() {
 	}, slices.Equal)
 
 	mcpOn := syncedSignal(func() bool { return a.localSig.Get().AIMCPServerOn })
-	ui.Checkbox(mcpOn, "开启本地内置 MCP Server（仅监听 127.0.0.1，需 Bearer Token）").
+	ui.Checkbox(mcpOn, locales.AiSetMCPEnable()).
 		Key("aiMCPServerSwitch").
 		OnChange(func() {
 			next := a.local
@@ -1284,7 +1302,7 @@ func (a *app) aiMCPFields() {
 	curTier := syncedSignal(func() string {
 		return normalizeMCPCapabilityTier(a.localSig.Get().AIMCPCapability)
 	})
-	ui.Field("能力档位", func() {
+	ui.Field(locales.AiSetMCPTier(), func() {
 		ui.Select(curTier, tierOpts).Key("aiMCPCapabilitySelect").OnChange(func() {
 			next := a.local
 			next.AIMCPCapability = curTier.Peek()
@@ -1292,7 +1310,7 @@ func (a *app) aiMCPFields() {
 			a.syncAIMCPServer()
 		})
 	})
-	ui.Text("能力档位：readonly=只读查询；standard=只读+执行/写入（走审批，默认）；full=再开放打开/关闭会话、批量执行与转发创建").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+	ui.Text(locales.AiSetMCPTierDesc()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 	applyPort := func() {
 		port, changed, err := a.applyAIMCPPort(p.aiMCPPortText.Peek())
 		if err != nil {
@@ -1302,30 +1320,30 @@ func (a *app) aiMCPFields() {
 		}
 		p.aiMCPPortText.Set(strconv.Itoa(port))
 		if !changed {
-			a.toast(ui.Toast{Title: "MCP 监听端口未变化"})
+			a.toast(ui.Toast{Title: locales.AiSetMCPPortUnchanged()})
 			return
 		}
-		a.toast(ui.Toast{Title: fmt.Sprintf("MCP 监听端口已更新：%d", port)})
+		a.toast(ui.Toast{Title: locales.AiSetMCPPortUpdated(port)})
 	}
-	ui.Field("监听端口（仅 127.0.0.1）", func() {
+	ui.Field(locales.AiSetMCPPortField(), func() {
 		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 			ui.TextInput(p.aiMCPPortText).Keyboard(ui.KeyboardNumber).InputMethod(false).Placeholder(strconv.Itoa(defaultAIMCPPort)).
 				OnSubmit(func() { applyPort() }).
 				Key("aiMCPPortInput").
 				Style(style.Width(120))
-			design.Button("应用端口").Key("aiMCPPortApplyBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() { applyPort() })
+			design.Button(locales.AiSetMCPApplyPort()).Key("aiMCPPortApplyBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() { applyPort() })
 		})
 	})
-	ui.Text("固定端口重启应用后仍生效，客户端配置无需重抄；留空恢复默认端口。改端口会即时重启监听，端口被占用时设置页会提示。").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+	ui.Text(locales.AiSetMCPPortDesc()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 	ui.Show(func() bool {
 		return a.localSig.Get().AIMCPServerOn && a.aiMCPServerAddr() == ""
 	}, func() {
 		ui.Text(func() string {
 			_ = a.localSig.Get()
 			if errText := a.aiMCPLastErr(); errText != "" {
-				return "监听未启动：" + errText
+				return locales.AiSetMCPNotStartedErr(errText)
 			}
-			return "监听未启动（保险库未解锁时不会启动）"
+			return locales.AiSetMCPNotStartedLocked()
 		}).Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger))
 	})
 	ui.Show(func() bool {
@@ -1334,28 +1352,28 @@ func (a *app) aiMCPFields() {
 		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 			ui.Text(func() string {
 				_ = a.localSig.Get()
-				return "监听地址：http://" + a.aiMCPServerAddr() + "/mcp"
+				return locales.AiSetMCPAddr(a.aiMCPServerAddr())
 			}).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(design.ColorLive), style.Grow(1), style.MinWidth(0))
-			design.Button("复制配置 JSON").Key("aiMCPCopyCfgBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
+			design.Button(locales.AiSetMCPCopyConfig()).Key("aiMCPCopyCfgBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
 				c.WriteClipboard(a.aiMCPClientConfigJSON())
-				a.toast(ui.Toast{Title: "MCP 客户端配置 JSON 已复制"})
+				a.toast(ui.Toast{Title: locales.AiSetMCPCopyConfigDone()})
 			})
-			design.Button("重置令牌").Key("aiMCPResetTokenBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
+			design.Button(locales.AiSetMCPResetToken()).Key("aiMCPResetTokenBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
 				a.resetAIMCPToken()
-				a.toast(ui.Toast{Title: "已重置 MCP 访问令牌"})
+				a.toast(ui.Toast{Title: locales.AiSetMCPResetTokenDone()})
 			})
 		})
 	})
 	ui.Divider()
 	ui.Text(func() string {
-		return fmt.Sprintf("外部 MCP 服务（%d）", len(a.settingsSig.Get().AIMCPServers))
+		return locales.AiSetMCPExternalCount(len(a.settingsSig.Get().AIMCPServers))
 	}).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted))
 
 	ui.For(mcpRows, func(r mcpServerRow) string { return fmt.Sprintf("%d:%s:%s", r.idx, r.id, r.name) }, func(r mcpServerRow) {
 		row := r
 		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 			ui.Text(row.name+" ("+row.url+")").Style(style.FontSize(design.TextSmall), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
-			iconButton("trash-2", "删除 MCP "+row.name, func() {
+			iconButton("trash-2", locales.AiSetMCPDelete(row.name), func() {
 				if row.idx >= len(a.settings.AIMCPServers) {
 					return
 				}
@@ -1368,9 +1386,9 @@ func (a *app) aiMCPFields() {
 	})
 
 	ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-		ui.TextInput(p.aiMCPNewName).Placeholder("名称").Key("aiMCPNewName").Style(style.Width(100))
-		ui.TextInput(p.aiMCPNewURL).Keyboard(ui.KeyboardURL).InputMethod(false).Placeholder("HTTP MCP URL (如 http://127.0.0.1:8080/mcp)").Key("aiMCPNewURL").Style(style.Grow(1), style.MinWidth(0))
-		design.Button("添加").Key("aiMCPAddBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+		ui.TextInput(p.aiMCPNewName).Placeholder(locales.AiSetMCPNamePH()).Key("aiMCPNewName").Style(style.Width(100))
+		ui.TextInput(p.aiMCPNewURL).Keyboard(ui.KeyboardURL).InputMethod(false).Placeholder(locales.AiSetMCPURLPH()).Key("aiMCPNewURL").Style(style.Grow(1), style.MinWidth(0))
+		design.Button(locales.AiSetMCPAdd()).Key("aiMCPAddBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 			nm := strings.TrimSpace(p.aiMCPNewName.Peek())
 			u := strings.TrimSpace(p.aiMCPNewURL.Peek())
 			if nm == "" || u == "" {
@@ -1396,8 +1414,8 @@ func (a *app) aiMCPFields() {
 func (a *app) renderAIProfileEditor() {
 	p := &a.settingsPanel
 
-	ui.Field("显示名称", func() {
-		ui.TextInput(p.aiProfileName).Placeholder("例如：OpenAI、DeepSeek").OnSubmit(func() {
+	ui.Field(locales.AiSetDisplayName(), func() {
+		ui.TextInput(p.aiProfileName).Placeholder(locales.AiSetDisplayNamePH()).OnSubmit(func() {
 			a.commitAISettings()
 		}).Key("setAIProfileName")
 	})
@@ -1406,15 +1424,15 @@ func (a *app) renderAIProfileEditor() {
 		passwordInput("setAIKey", "API Key", p.aiKey, p.showAIKey, func(el *ui.TextInputElement) {
 			el.Placeholder(func() string {
 				if p.editingProfileID.Get() == "ollama" || (p.aiBaseURL.Get() != "" && ai.IsLocalEndpoint(p.aiBaseURL.Get())) {
-					return "本地服务可留空"
+					return locales.AiSetKeyLocalPH()
 				}
-				return "输入 API Key"
+				return locales.AiSetKeyPH()
 			}).OnSubmit(func() {
 				a.commitAISettings()
 				a.fetchAIModels(false)
 			}).OnChange(a.scheduleAIKeyModelRefresh)
 		})
-	}).Description("密钥会加密保存进保险库（随同步），填入后将自动通过接口获取模型列表。")
+	}).Description(locales.AiSetKeyDesc())
 
 	ui.Field("Base URL", func() {
 		ui.TextInput(p.aiBaseURL).Keyboard(ui.KeyboardURL).InputMethod(false).Placeholder(ai.DefaultBaseURL).OnSubmit(func() {
@@ -1424,35 +1442,35 @@ func (a *app) renderAIProfileEditor() {
 
 	fetchLabel := func() string {
 		if p.aiFetchBusy.Get() {
-			return "获取中…"
+			return locales.AiSetFetching()
 		}
 		if len(p.aiModels.Get()) > 0 {
-			return "刷新模型"
+			return locales.AiSetRefreshModels()
 		}
-		return "获取模型"
+		return locales.AiSetFetchModels()
 	}
 
 	ui.DynamicOn(func() bool {
 		return len(p.aiModels.Get()) > 0 && !p.aiManualModel.Get()
 	}, func(showAuto bool) {
 		if showAuto {
-			ui.Field("可用模型", func() {
+			ui.Field(locales.AiSetAvailableModels(), func() {
 				ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 					ui.Text(func() string {
-						return fmt.Sprintf("已自动获取 %d 个可用模型，可在 AI 面板底部菜单直接选择", len(p.aiModels.Get()))
+						return locales.AiSetAvailableModelsDesc(len(p.aiModels.Get()))
 					}).Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorLive), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 					loadingButton("aiFetchModelsBtn", fetchLabel, false, p.aiFetchBusy, func() {
 						a.fetchAIModels(true)
 					}).Style(style.NoShrink(true))
-					design.Button("手动输入").Key("aiToggleManualModel").Style(style.NoShrink(true)).OnClick(func() {
+					design.Button(locales.AiSetManualInput()).Key("aiToggleManualModel").Style(style.NoShrink(true)).OnClick(func() {
 						p.aiManualModel.Set(true)
 					})
 				})
 			})
 		} else {
-			ui.Field("模型名称（可选）", func() {
+			ui.Field(locales.AiSetModelOptional(), func() {
 				ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-					ui.TextInput(p.aiModel).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder("自动获取失败或不支持列表时可手动填写模型名").OnSubmit(func() {
+					ui.TextInput(p.aiModel).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder(locales.AiSetModelManualPH()).OnSubmit(func() {
 						a.commitAISettings()
 					}).Key("setAIModel").Style(style.Grow(1), style.MinWidth(0))
 
@@ -1460,20 +1478,20 @@ func (a *app) renderAIProfileEditor() {
 						a.fetchAIModels(true)
 					}).Style(style.NoShrink(true))
 					ui.Show(func() bool { return len(p.aiModels.Get()) > 0 }, func() {
-						design.Button("使用自动列表").Key("aiToggleManualModel").Style(style.NoShrink(true)).OnClick(func() {
+						design.Button(locales.AiSetUseAutoList()).Key("aiToggleManualModel").Style(style.NoShrink(true)).OnClick(func() {
 							p.aiManualModel.Set(false)
 						})
 					})
 				})
-			}).Description("填入 API Key 后自动拉取模型列表；仅在接口不支持自动获取时手动输入。")
+			}).Description(locales.AiSetModelManualDesc())
 		}
 	})
 
-	configDisclosure(nil, "aiProfileAdvToggle", "settings", "高级选项（代理、推理强度、请求头）", p.aiShowAdv, func() {
+	configDisclosure(nil, "aiProfileAdvToggle", "settings", locales.AiSetAdvToggle(), p.aiShowAdv, func() {
 		proxyOpts := ui.NewMemoFunc(func() []string {
 			proxies := a.proxiesSig.Get()
 			opts := make([]string, 1, len(proxies)+1)
-			opts[0] = "直连（不使用代理）"
+			opts[0] = locales.AiSetDirectNoProxy()
 			for _, pr := range proxies {
 				opts = append(opts, pr.Name+" ("+pr.Target()+")")
 			}
@@ -1487,7 +1505,7 @@ func (a *app) renderAIProfileEditor() {
 			}
 			return opts[0]
 		})
-		ui.Field("网络代理", func() {
+		ui.Field(locales.AiSetNetworkProxy(), func() {
 			ui.Select(curProxy, proxyOpts).Key("setAIProxy").OnChange(func() {
 				sel := curProxy.Peek()
 				opts := proxyOpts.Peek()
@@ -1503,7 +1521,7 @@ func (a *app) renderAIProfileEditor() {
 			})
 		})
 
-		reasonOpts := []string{"默认", "low", "medium", "high"}
+		reasonOpts := []string{locales.AiSetDefaultOption(), "low", "medium", "high"}
 		curReason := syncedSignal(func() string {
 			idx := p.aiReasoningIdx.Get()
 			if idx >= 0 && idx < len(reasonOpts) {
@@ -1513,7 +1531,7 @@ func (a *app) renderAIProfileEditor() {
 		})
 		ui.Row().Style(style.Gap(8)).Children(func() {
 			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-				ui.Field("推理强度", func() {
+				ui.Field(locales.AiSetReasoningEffort(), func() {
 					ui.Select(curReason, reasonOpts).Key("setAIReasoning").OnChange(func() {
 						sel := curReason.Peek()
 						idx := 0
@@ -1529,23 +1547,23 @@ func (a *app) renderAIProfileEditor() {
 				})
 			})
 			ui.Column().Style(style.Width(110)).Children(func() {
-				ui.Field("上下文上限", func() {
-					ui.TextInput(p.aiContextWinText).Keyboard(ui.KeyboardNumber).InputMethod(false).Placeholder("如 128000").OnSubmit(a.commitAISettings).Key("setAIContextWin")
+				ui.Field(locales.AiSetContextLimit(), func() {
+					ui.TextInput(p.aiContextWinText).Keyboard(ui.KeyboardNumber).InputMethod(false).Placeholder(locales.AiSetContextLimitPH()).OnSubmit(a.commitAISettings).Key("setAIContextWin")
 				})
 			})
 			ui.Column().Style(style.Width(90)).Children(func() {
-				ui.Field("最大步数", func() {
+				ui.Field(locales.AiSetMaxSteps(), func() {
 					ui.TextInput(p.aiMaxStepsText).Keyboard(ui.KeyboardNumber).InputMethod(false).Placeholder("20").OnSubmit(a.commitAISettings).Key("setAIMaxSteps")
 				})
 			})
 		})
-		ui.Field("自定义 HTTP Headers（每行 Key: Value，随保险库加密）", func() {
+		ui.Field(locales.AiSetCustomHeaders(), func() {
 			ui.TextArea(p.aiHeadersText).
 				Placeholder("X-Custom-Header: value").
 				Key("setAIHeaders").
 				Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
 		})
-		ui.Checkbox(p.aiToolsUnsupported, "禁用工具调用（仅用于聊天与选区解释）").
+		ui.Checkbox(p.aiToolsUnsupported, locales.AiSetDisableTools()).
 			Key("setAIToolsUnsupported").
 			OnChange(a.commitAISettings)
 	})
@@ -1553,9 +1571,9 @@ func (a *app) renderAIProfileEditor() {
 	ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 		loadingButton("aiTestBtn", func() string {
 			if p.aiTestBusy.Get() {
-				return "正在测试连接"
+				return locales.AiSetTestingConn()
 			}
-			return "测试连接"
+			return locales.AiSetTestConn()
 		}, false, p.aiTestBusy, func() {
 			a.commitAISettings()
 			p.aiTestBusy.Set(true)
@@ -1660,7 +1678,7 @@ func (a *app) renderAIProfileEditor() {
 					}
 					if err != nil {
 						p.aiTestOK.Set(false)
-						p.aiTestMsg.Set("连接测试失败：" + friendlyAIError(err))
+						p.aiTestMsg.Set(locales.AiSetTestFailed(friendlyAIError(err)))
 					} else {
 						p.aiTestOK.Set(true)
 						if capRep != nil && testModel != "" {
@@ -1670,19 +1688,18 @@ func (a *app) renderAIProfileEditor() {
 								}
 								return "✗"
 							}
-							p.aiTestMsg.Set(fmt.Sprintf("连接测试成功（%s）：对话 %s · 流式 %s · 工具调用 %s",
-								testModel, mark(capRep.ChatOK), mark(capRep.StreamOK), mark(capRep.ToolsOK)))
+							p.aiTestMsg.Set(locales.AiSetTestCapOK(testModel, mark(capRep.ChatOK), mark(capRep.StreamOK), mark(capRep.ToolsOK)))
 						} else if testModel != "" {
-							p.aiTestMsg.Set(fmt.Sprintf("连接测试成功，模型 %s 响应正常。", testModel))
+							p.aiTestMsg.Set(locales.AiSetTestModelOK(testModel))
 						} else {
-							p.aiTestMsg.Set("连接测试成功，AI 服务响应正常。")
+							p.aiTestMsg.Set(locales.AiSetTestOK())
 						}
 					}
 				})
 			}()
 		})
 		ui.Show(func() bool { return p.editingProfileID.Get() != "" }, func() {
-			design.Button("收起").Key("aiCollapseEditBtn").OnClick(func() {
+			design.Button(locales.AiSetCollapse()).Key("aiCollapseEditBtn").OnClick(func() {
 				a.commitAISettings()
 				p.editingProfileID.Set("")
 				p.aiTestMsg.Set("")

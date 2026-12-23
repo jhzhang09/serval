@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"serval/locales"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,7 +41,7 @@ func parseAIMCPPort(text string) (int, error) {
 	}
 	n, err := strconv.Atoi(t)
 	if err != nil || n < 1 || n > 65535 {
-		return 0, fmt.Errorf("MCP 监听端口无效：%q 不是 1–65535 之间的整数", t)
+		return 0, fmt.Errorf("%s", locales.McpPortInvalid(strconv.Quote(t)))
 	}
 	return n, nil
 }
@@ -58,12 +59,12 @@ func (a *app) applyAIMCPPort(text string) (int, bool, error) {
 	next := a.local
 	next.AIMCPPort = port
 	if err := a.saveLocal(next); err != nil {
-		return port, false, fmt.Errorf("保存 MCP 监听端口失败：%w", err)
+		return port, false, fmt.Errorf("%s", locales.McpPortSaveFailed(err.Error()))
 	}
 	a.syncAIMCPServer()
 	if a.local.AIMCPServerOn && a.vaultOpen() {
 		if msg := a.aiMCPLastErr(); msg != "" {
-			return port, true, fmt.Errorf("端口已保存，但监听启动失败（端口可能被占用）：%s", msg)
+			return port, true, fmt.Errorf("%s", locales.McpPortBindFailed(msg))
 		}
 	}
 	return port, true, nil

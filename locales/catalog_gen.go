@@ -17733,3 +17733,5103 @@ func KeyCertParseFailed() string {
 func (msgs Messages) KeyCertParseFailed() string {
 	return Catalog.Format(msgs.locale, "keyCertParseFailed", nil)
 }
+
+// AiPresetQwen says "通义千问"
+// in the language the app shows.
+func AiPresetQwen() string {
+	return Catalog.Say("aiPresetQwen", nil)
+}
+
+// AiPresetQwen says "通义千问"
+// in the language of msgs.
+func (msgs Messages) AiPresetQwen() string {
+	return Catalog.Format(msgs.locale, "aiPresetQwen", nil)
+}
+
+// AiPresetZhipu says "智谱 GLM"
+// in the language the app shows.
+func AiPresetZhipu() string {
+	return Catalog.Say("aiPresetZhipu", nil)
+}
+
+// AiPresetZhipu says "智谱 GLM"
+// in the language of msgs.
+func (msgs Messages) AiPresetZhipu() string {
+	return Catalog.Format(msgs.locale, "aiPresetZhipu", nil)
+}
+
+// AiPresetDoubao says "豆包"
+// in the language the app shows.
+func AiPresetDoubao() string {
+	return Catalog.Say("aiPresetDoubao", nil)
+}
+
+// AiPresetDoubao says "豆包"
+// in the language of msgs.
+func (msgs Messages) AiPresetDoubao() string {
+	return Catalog.Format(msgs.locale, "aiPresetDoubao", nil)
+}
+
+// AiPresetMimo says "小米 MiMo"
+// in the language the app shows.
+func AiPresetMimo() string {
+	return Catalog.Say("aiPresetMimo", nil)
+}
+
+// AiPresetMimo says "小米 MiMo"
+// in the language of msgs.
+func (msgs Messages) AiPresetMimo() string {
+	return Catalog.Format(msgs.locale, "aiPresetMimo", nil)
+}
+
+// AiPresetCustom says "自定义"
+// in the language the app shows.
+func AiPresetCustom() string {
+	return Catalog.Say("aiPresetCustom", nil)
+}
+
+// AiPresetCustom says "自定义"
+// in the language of msgs.
+func (msgs Messages) AiPresetCustom() string {
+	return Catalog.Format(msgs.locale, "aiPresetCustom", nil)
+}
+
+// AiSetNeedAPIKey says "请先填写 API Key，保存后即可在 AI 面板中使用"
+// in the language the app shows.
+func AiSetNeedAPIKey() string {
+	return Catalog.Say("aiSetNeedAPIKey", nil)
+}
+
+// AiSetNeedAPIKey says "请先填写 API Key，保存后即可在 AI 面板中使用"
+// in the language of msgs.
+func (msgs Messages) AiSetNeedAPIKey() string {
+	return Catalog.Format(msgs.locale, "aiSetNeedAPIKey", nil)
+}
+
+// AiSetDeletedNamed says "已删除 AI 配置 {name}"
+// in the language the app shows.
+func AiSetDeletedNamed(name string) string {
+	return Catalog.Say("aiSetDeletedNamed", map[string]any{"name": name})
+}
+
+// AiSetDeletedNamed says "已删除 AI 配置 {name}"
+// in the language of msgs.
+func (msgs Messages) AiSetDeletedNamed(name string) string {
+	return Catalog.Format(msgs.locale, "aiSetDeletedNamed", map[string]any{"name": name})
+}
+
+// AiSetDeleted says "已删除 AI 配置"
+// in the language the app shows.
+func AiSetDeleted() string {
+	return Catalog.Say("aiSetDeleted", nil)
+}
+
+// AiSetDeleted says "已删除 AI 配置"
+// in the language of msgs.
+func (msgs Messages) AiSetDeleted() string {
+	return Catalog.Format(msgs.locale, "aiSetDeleted", nil)
+}
+
+// AiSetNeedBaseURL says "请先填写 Base URL"
+// in the language the app shows.
+func AiSetNeedBaseURL() string {
+	return Catalog.Say("aiSetNeedBaseURL", nil)
+}
+
+// AiSetNeedBaseURL says "请先填写 Base URL"
+// in the language of msgs.
+func (msgs Messages) AiSetNeedBaseURL() string {
+	return Catalog.Format(msgs.locale, "aiSetNeedBaseURL", nil)
+}
+
+// AiSetNeedAPIKeyForModels says "请先填写 API Key 后再获取模型列表"
+// in the language the app shows.
+func AiSetNeedAPIKeyForModels() string {
+	return Catalog.Say("aiSetNeedAPIKeyForModels", nil)
+}
+
+// AiSetNeedAPIKeyForModels says "请先填写 API Key 后再获取模型列表"
+// in the language of msgs.
+func (msgs Messages) AiSetNeedAPIKeyForModels() string {
+	return Catalog.Format(msgs.locale, "aiSetNeedAPIKeyForModels", nil)
+}
+
+// AiSetFetchModelsFailed says "获取模型失败：{err}"
+// in the language the app shows.
+func AiSetFetchModelsFailed(err string) string {
+	return Catalog.Say("aiSetFetchModelsFailed", map[string]any{"err": err})
+}
+
+// AiSetFetchModelsFailed says "获取模型失败：{err}"
+// in the language of msgs.
+func (msgs Messages) AiSetFetchModelsFailed(err string) string {
+	return Catalog.Format(msgs.locale, "aiSetFetchModelsFailed", map[string]any{"err": err})
+}
+
+// AiSetFetchedModelsCount says "已从接口获取 {count, number} 个可用模型"
+// in the language the app shows.
+func AiSetFetchedModelsCount(count int) string {
+	return Catalog.Say("aiSetFetchedModelsCount", map[string]any{"count": count})
+}
+
+// AiSetFetchedModelsCount says "已从接口获取 {count, number} 个可用模型"
+// in the language of msgs.
+func (msgs Messages) AiSetFetchedModelsCount(count int) string {
+	return Catalog.Format(msgs.locale, "aiSetFetchedModelsCount", map[string]any{"count": count})
+}
+
+// AiSetProvidersHeading says "提供商"
+// in the language the app shows.
+func AiSetProvidersHeading() string {
+	return Catalog.Say("aiSetProvidersHeading", nil)
+}
+
+// AiSetProvidersHeading says "提供商"
+// in the language of msgs.
+func (msgs Messages) AiSetProvidersHeading() string {
+	return Catalog.Format(msgs.locale, "aiSetProvidersHeading", nil)
+}
+
+// AiSetAddProvider says "+ 添加提供商"
+// in the language the app shows.
+func AiSetAddProvider() string {
+	return Catalog.Say("aiSetAddProvider", nil)
+}
+
+// AiSetAddProvider says "+ 添加提供商"
+// in the language of msgs.
+func (msgs Messages) AiSetAddProvider() string {
+	return Catalog.Format(msgs.locale, "aiSetAddProvider", nil)
+}
+
+// AiSetNoProvidersTitle says "尚未添加 AI 提供商"
+// in the language the app shows.
+func AiSetNoProvidersTitle() string {
+	return Catalog.Say("aiSetNoProvidersTitle", nil)
+}
+
+// AiSetNoProvidersTitle says "尚未添加 AI 提供商"
+// in the language of msgs.
+func (msgs Messages) AiSetNoProvidersTitle() string {
+	return Catalog.Format(msgs.locale, "aiSetNoProvidersTitle", nil)
+}
+
+// AiSetNoProvidersBody says "点击右上角「+ 添加提供商」选择 OpenAI、DeepSeek、通义千问、Kimi、Ollama …"
+// in the language the app shows.
+func AiSetNoProvidersBody() string {
+	return Catalog.Say("aiSetNoProvidersBody", nil)
+}
+
+// AiSetNoProvidersBody says "点击右上角「+ 添加提供商」选择 OpenAI、DeepSeek、通义千问、Kimi、Ollama …"
+// in the language of msgs.
+func (msgs Messages) AiSetNoProvidersBody() string {
+	return Catalog.Format(msgs.locale, "aiSetNoProvidersBody", nil)
+}
+
+// AiSetActiveChip says "活跃"
+// in the language the app shows.
+func AiSetActiveChip() string {
+	return Catalog.Say("aiSetActiveChip", nil)
+}
+
+// AiSetActiveChip says "活跃"
+// in the language of msgs.
+func (msgs Messages) AiSetActiveChip() string {
+	return Catalog.Format(msgs.locale, "aiSetActiveChip", nil)
+}
+
+// AiSetKeyConfigured says "API Key 已配置"
+// in the language the app shows.
+func AiSetKeyConfigured() string {
+	return Catalog.Say("aiSetKeyConfigured", nil)
+}
+
+// AiSetKeyConfigured says "API Key 已配置"
+// in the language of msgs.
+func (msgs Messages) AiSetKeyConfigured() string {
+	return Catalog.Format(msgs.locale, "aiSetKeyConfigured", nil)
+}
+
+// AiSetLocalService says "本地服务"
+// in the language the app shows.
+func AiSetLocalService() string {
+	return Catalog.Say("aiSetLocalService", nil)
+}
+
+// AiSetLocalService says "本地服务"
+// in the language of msgs.
+func (msgs Messages) AiSetLocalService() string {
+	return Catalog.Format(msgs.locale, "aiSetLocalService", nil)
+}
+
+// AiSetKeyUnset says "未设置 API Key"
+// in the language the app shows.
+func AiSetKeyUnset() string {
+	return Catalog.Say("aiSetKeyUnset", nil)
+}
+
+// AiSetKeyUnset says "未设置 API Key"
+// in the language of msgs.
+func (msgs Messages) AiSetKeyUnset() string {
+	return Catalog.Format(msgs.locale, "aiSetKeyUnset", nil)
+}
+
+// AiSetModelsFetched says "|  已获取 {count, number} 个模型"
+// in the language the app shows.
+func AiSetModelsFetched(count int) string {
+	return Catalog.Say("aiSetModelsFetched", map[string]any{"count": count})
+}
+
+// AiSetModelsFetched says "|  已获取 {count, number} 个模型"
+// in the language of msgs.
+func (msgs Messages) AiSetModelsFetched(count int) string {
+	return Catalog.Format(msgs.locale, "aiSetModelsFetched", map[string]any{"count": count})
+}
+
+// AiSetModelsPending says "|  待获取模型列表"
+// in the language the app shows.
+func AiSetModelsPending() string {
+	return Catalog.Say("aiSetModelsPending", nil)
+}
+
+// AiSetModelsPending says "|  待获取模型列表"
+// in the language of msgs.
+func (msgs Messages) AiSetModelsPending() string {
+	return Catalog.Format(msgs.locale, "aiSetModelsPending", nil)
+}
+
+// AiSetEditProfile says "编辑 {name}"
+// in the language the app shows.
+func AiSetEditProfile(name string) string {
+	return Catalog.Say("aiSetEditProfile", map[string]any{"name": name})
+}
+
+// AiSetEditProfile says "编辑 {name}"
+// in the language of msgs.
+func (msgs Messages) AiSetEditProfile(name string) string {
+	return Catalog.Format(msgs.locale, "aiSetEditProfile", map[string]any{"name": name})
+}
+
+// AiSetDeleteProfile says "删除 {name}"
+// in the language the app shows.
+func AiSetDeleteProfile(name string) string {
+	return Catalog.Say("aiSetDeleteProfile", map[string]any{"name": name})
+}
+
+// AiSetDeleteProfile says "删除 {name}"
+// in the language of msgs.
+func (msgs Messages) AiSetDeleteProfile(name string) string {
+	return Catalog.Format(msgs.locale, "aiSetDeleteProfile", map[string]any{"name": name})
+}
+
+// AiSetEnableProfile says "启用 {name}"
+// in the language the app shows.
+func AiSetEnableProfile(name string) string {
+	return Catalog.Say("aiSetEnableProfile", map[string]any{"name": name})
+}
+
+// AiSetEnableProfile says "启用 {name}"
+// in the language of msgs.
+func (msgs Messages) AiSetEnableProfile(name string) string {
+	return Catalog.Format(msgs.locale, "aiSetEnableProfile", map[string]any{"name": name})
+}
+
+// AiSetRedactToggle says "发送给 AI 前自动脱敏私钥、Token 与密码"
+// in the language the app shows.
+func AiSetRedactToggle() string {
+	return Catalog.Say("aiSetRedactToggle", nil)
+}
+
+// AiSetRedactToggle says "发送给 AI 前自动脱敏私钥、Token 与密码"
+// in the language of msgs.
+func (msgs Messages) AiSetRedactToggle() string {
+	return Catalog.Format(msgs.locale, "aiSetRedactToggle", nil)
+}
+
+// AiSetRedactDesc says "读取终端输出、日志文件和剪贴板内容时自动遮蔽常见私钥与凭据（保存在本机设置）。"
+// in the language the app shows.
+func AiSetRedactDesc() string {
+	return Catalog.Say("aiSetRedactDesc", nil)
+}
+
+// AiSetRedactDesc says "读取终端输出、日志文件和剪贴板内容时自动遮蔽常见私钥与凭据（保存在本机设置）。"
+// in the language of msgs.
+func (msgs Messages) AiSetRedactDesc() string {
+	return Catalog.Format(msgs.locale, "aiSetRedactDesc", nil)
+}
+
+// AiSetMinContextToggle says "仅发送最小主机上下文（默认隐藏 IP、跳板与端口转发拓扑）"
+// in the language the app shows.
+func AiSetMinContextToggle() string {
+	return Catalog.Say("aiSetMinContextToggle", nil)
+}
+
+// AiSetMinContextToggle says "仅发送最小主机上下文（默认隐藏 IP、跳板与端口转发拓扑）"
+// in the language of msgs.
+func (msgs Messages) AiSetMinContextToggle() string {
+	return Catalog.Format(msgs.locale, "aiSetMinContextToggle", nil)
+}
+
+// AiSetAuditFileToggle says "将 AI 工具与文件变更审计写入本机日志文件（ai-audit.jsonl）"
+// in the language the app shows.
+func AiSetAuditFileToggle() string {
+	return Catalog.Say("aiSetAuditFileToggle", nil)
+}
+
+// AiSetAuditFileToggle says "将 AI 工具与文件变更审计写入本机日志文件（ai-audit.jsonl）"
+// in the language of msgs.
+func (msgs Messages) AiSetAuditFileToggle() string {
+	return Catalog.Format(msgs.locale, "aiSetAuditFileToggle", nil)
+}
+
+// AiSetRulesTitle says "安全策略与全局规则"
+// in the language the app shows.
+func AiSetRulesTitle() string {
+	return Catalog.Say("aiSetRulesTitle", nil)
+}
+
+// AiSetRulesTitle says "安全策略与全局规则"
+// in the language of msgs.
+func (msgs Messages) AiSetRulesTitle() string {
+	return Catalog.Format(msgs.locale, "aiSetRulesTitle", nil)
+}
+
+// AiSetMCPTitle says "MCP 集成（内置 Server 与外部 MCP）"
+// in the language the app shows.
+func AiSetMCPTitle() string {
+	return Catalog.Say("aiSetMCPTitle", nil)
+}
+
+// AiSetMCPTitle says "MCP 集成（内置 Server 与外部 MCP）"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPTitle() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPTitle", nil)
+}
+
+// AiSetGlobalRules says "全局 Agent 规则（随保险库同步）"
+// in the language the app shows.
+func AiSetGlobalRules() string {
+	return Catalog.Say("aiSetGlobalRules", nil)
+}
+
+// AiSetGlobalRules says "全局 Agent 规则（随保险库同步）"
+// in the language of msgs.
+func (msgs Messages) AiSetGlobalRules() string {
+	return Catalog.Format(msgs.locale, "aiSetGlobalRules", nil)
+}
+
+// AiSetGlobalRulesPH says "例如：优先使用只读命令，修改 Nginx 前必须先执行 nginx -t"
+// in the language the app shows.
+func AiSetGlobalRulesPH() string {
+	return Catalog.Say("aiSetGlobalRulesPH", nil)
+}
+
+// AiSetGlobalRulesPH says "例如：优先使用只读命令，修改 Nginx 前必须先执行 nginx -t"
+// in the language of msgs.
+func (msgs Messages) AiSetGlobalRulesPH() string {
+	return Catalog.Format(msgs.locale, "aiSetGlobalRulesPH", nil)
+}
+
+// AiSetAllowlist says "命令 Allowlist 正则（每行一条）"
+// in the language the app shows.
+func AiSetAllowlist() string {
+	return Catalog.Say("aiSetAllowlist", nil)
+}
+
+// AiSetAllowlist says "命令 Allowlist 正则（每行一条）"
+// in the language of msgs.
+func (msgs Messages) AiSetAllowlist() string {
+	return Catalog.Format(msgs.locale, "aiSetAllowlist", nil)
+}
+
+// AiSetDenylist says "命令 Denylist 正则（每行一条，强制拦截）"
+// in the language the app shows.
+func AiSetDenylist() string {
+	return Catalog.Say("aiSetDenylist", nil)
+}
+
+// AiSetDenylist says "命令 Denylist 正则（每行一条，强制拦截）"
+// in the language of msgs.
+func (msgs Messages) AiSetDenylist() string {
+	return Catalog.Format(msgs.locale, "aiSetDenylist", nil)
+}
+
+// AiSetCustomRedact says "自定义脱敏正则（每行一条）"
+// in the language the app shows.
+func AiSetCustomRedact() string {
+	return Catalog.Say("aiSetCustomRedact", nil)
+}
+
+// AiSetCustomRedact says "自定义脱敏正则（每行一条）"
+// in the language of msgs.
+func (msgs Messages) AiSetCustomRedact() string {
+	return Catalog.Format(msgs.locale, "aiSetCustomRedact", nil)
+}
+
+// AiSetSaveRules says "保存安全规则"
+// in the language the app shows.
+func AiSetSaveRules() string {
+	return Catalog.Say("aiSetSaveRules", nil)
+}
+
+// AiSetSaveRules says "保存安全规则"
+// in the language of msgs.
+func (msgs Messages) AiSetSaveRules() string {
+	return Catalog.Format(msgs.locale, "aiSetSaveRules", nil)
+}
+
+// AiSetRulesSaved says "AI 安全规则已保存"
+// in the language the app shows.
+func AiSetRulesSaved() string {
+	return Catalog.Say("aiSetRulesSaved", nil)
+}
+
+// AiSetRulesSaved says "AI 安全规则已保存"
+// in the language of msgs.
+func (msgs Messages) AiSetRulesSaved() string {
+	return Catalog.Format(msgs.locale, "aiSetRulesSaved", nil)
+}
+
+// AiSetMCPEnable says "开启本地内置 MCP Server（仅监听 127.0.0.1，需 Bearer Token）"
+// in the language the app shows.
+func AiSetMCPEnable() string {
+	return Catalog.Say("aiSetMCPEnable", nil)
+}
+
+// AiSetMCPEnable says "开启本地内置 MCP Server（仅监听 127.0.0.1，需 Bearer Token）"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPEnable() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPEnable", nil)
+}
+
+// AiSetMCPTier says "能力档位"
+// in the language the app shows.
+func AiSetMCPTier() string {
+	return Catalog.Say("aiSetMCPTier", nil)
+}
+
+// AiSetMCPTier says "能力档位"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPTier() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPTier", nil)
+}
+
+// AiSetMCPTierDesc says "能力档位：readonly=只读查询；standard=只读+执行/写入（走审批，默认）；full=再开放打开/…"
+// in the language the app shows.
+func AiSetMCPTierDesc() string {
+	return Catalog.Say("aiSetMCPTierDesc", nil)
+}
+
+// AiSetMCPTierDesc says "能力档位：readonly=只读查询；standard=只读+执行/写入（走审批，默认）；full=再开放打开/…"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPTierDesc() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPTierDesc", nil)
+}
+
+// AiSetMCPPortUnchanged says "MCP 监听端口未变化"
+// in the language the app shows.
+func AiSetMCPPortUnchanged() string {
+	return Catalog.Say("aiSetMCPPortUnchanged", nil)
+}
+
+// AiSetMCPPortUnchanged says "MCP 监听端口未变化"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPPortUnchanged() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPPortUnchanged", nil)
+}
+
+// AiSetMCPPortUpdated says "MCP 监听端口已更新：{port, number}"
+// in the language the app shows.
+func AiSetMCPPortUpdated(port int) string {
+	return Catalog.Say("aiSetMCPPortUpdated", map[string]any{"port": port})
+}
+
+// AiSetMCPPortUpdated says "MCP 监听端口已更新：{port, number}"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPPortUpdated(port int) string {
+	return Catalog.Format(msgs.locale, "aiSetMCPPortUpdated", map[string]any{"port": port})
+}
+
+// AiSetMCPPortField says "监听端口（仅 127.0.0.1）"
+// in the language the app shows.
+func AiSetMCPPortField() string {
+	return Catalog.Say("aiSetMCPPortField", nil)
+}
+
+// AiSetMCPPortField says "监听端口（仅 127.0.0.1）"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPPortField() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPPortField", nil)
+}
+
+// AiSetMCPApplyPort says "应用端口"
+// in the language the app shows.
+func AiSetMCPApplyPort() string {
+	return Catalog.Say("aiSetMCPApplyPort", nil)
+}
+
+// AiSetMCPApplyPort says "应用端口"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPApplyPort() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPApplyPort", nil)
+}
+
+// AiSetMCPPortDesc says "…"
+// in the language the app shows.
+func AiSetMCPPortDesc() string {
+	return Catalog.Say("aiSetMCPPortDesc", nil)
+}
+
+// AiSetMCPPortDesc says "…"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPPortDesc() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPPortDesc", nil)
+}
+
+// AiSetMCPNotStartedErr says "监听未启动：{err}"
+// in the language the app shows.
+func AiSetMCPNotStartedErr(err string) string {
+	return Catalog.Say("aiSetMCPNotStartedErr", map[string]any{"err": err})
+}
+
+// AiSetMCPNotStartedErr says "监听未启动：{err}"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPNotStartedErr(err string) string {
+	return Catalog.Format(msgs.locale, "aiSetMCPNotStartedErr", map[string]any{"err": err})
+}
+
+// AiSetMCPNotStartedLocked says "监听未启动（保险库未解锁时不会启动）"
+// in the language the app shows.
+func AiSetMCPNotStartedLocked() string {
+	return Catalog.Say("aiSetMCPNotStartedLocked", nil)
+}
+
+// AiSetMCPNotStartedLocked says "监听未启动（保险库未解锁时不会启动）"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPNotStartedLocked() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPNotStartedLocked", nil)
+}
+
+// AiSetMCPAddr says "监听地址：http://{addr}/mcp"
+// in the language the app shows.
+func AiSetMCPAddr(addr string) string {
+	return Catalog.Say("aiSetMCPAddr", map[string]any{"addr": addr})
+}
+
+// AiSetMCPAddr says "监听地址：http://{addr}/mcp"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPAddr(addr string) string {
+	return Catalog.Format(msgs.locale, "aiSetMCPAddr", map[string]any{"addr": addr})
+}
+
+// AiSetMCPCopyConfig says "复制配置 JSON"
+// in the language the app shows.
+func AiSetMCPCopyConfig() string {
+	return Catalog.Say("aiSetMCPCopyConfig", nil)
+}
+
+// AiSetMCPCopyConfig says "复制配置 JSON"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPCopyConfig() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPCopyConfig", nil)
+}
+
+// AiSetMCPCopyConfigDone says "MCP 客户端配置 JSON 已复制"
+// in the language the app shows.
+func AiSetMCPCopyConfigDone() string {
+	return Catalog.Say("aiSetMCPCopyConfigDone", nil)
+}
+
+// AiSetMCPCopyConfigDone says "MCP 客户端配置 JSON 已复制"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPCopyConfigDone() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPCopyConfigDone", nil)
+}
+
+// AiSetMCPResetToken says "重置令牌"
+// in the language the app shows.
+func AiSetMCPResetToken() string {
+	return Catalog.Say("aiSetMCPResetToken", nil)
+}
+
+// AiSetMCPResetToken says "重置令牌"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPResetToken() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPResetToken", nil)
+}
+
+// AiSetMCPResetTokenDone says "已重置 MCP 访问令牌"
+// in the language the app shows.
+func AiSetMCPResetTokenDone() string {
+	return Catalog.Say("aiSetMCPResetTokenDone", nil)
+}
+
+// AiSetMCPResetTokenDone says "已重置 MCP 访问令牌"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPResetTokenDone() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPResetTokenDone", nil)
+}
+
+// AiSetMCPExternalCount says "外部 MCP 服务（{count, number}）"
+// in the language the app shows.
+func AiSetMCPExternalCount(count int) string {
+	return Catalog.Say("aiSetMCPExternalCount", map[string]any{"count": count})
+}
+
+// AiSetMCPExternalCount says "外部 MCP 服务（{count, number}）"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPExternalCount(count int) string {
+	return Catalog.Format(msgs.locale, "aiSetMCPExternalCount", map[string]any{"count": count})
+}
+
+// AiSetMCPDelete says "删除 MCP {name}"
+// in the language the app shows.
+func AiSetMCPDelete(name string) string {
+	return Catalog.Say("aiSetMCPDelete", map[string]any{"name": name})
+}
+
+// AiSetMCPDelete says "删除 MCP {name}"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPDelete(name string) string {
+	return Catalog.Format(msgs.locale, "aiSetMCPDelete", map[string]any{"name": name})
+}
+
+// AiSetMCPNamePH says "名称"
+// in the language the app shows.
+func AiSetMCPNamePH() string {
+	return Catalog.Say("aiSetMCPNamePH", nil)
+}
+
+// AiSetMCPNamePH says "名称"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPNamePH() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPNamePH", nil)
+}
+
+// AiSetMCPURLPH says "HTTP MCP URL (如 http://127.0.0.1:8080/mcp)"
+// in the language the app shows.
+func AiSetMCPURLPH() string {
+	return Catalog.Say("aiSetMCPURLPH", nil)
+}
+
+// AiSetMCPURLPH says "HTTP MCP URL (如 http://127.0.0.1:8080/mcp)"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPURLPH() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPURLPH", nil)
+}
+
+// AiSetMCPAdd says "添加"
+// in the language the app shows.
+func AiSetMCPAdd() string {
+	return Catalog.Say("aiSetMCPAdd", nil)
+}
+
+// AiSetMCPAdd says "添加"
+// in the language of msgs.
+func (msgs Messages) AiSetMCPAdd() string {
+	return Catalog.Format(msgs.locale, "aiSetMCPAdd", nil)
+}
+
+// AiSetDisplayName says "显示名称"
+// in the language the app shows.
+func AiSetDisplayName() string {
+	return Catalog.Say("aiSetDisplayName", nil)
+}
+
+// AiSetDisplayName says "显示名称"
+// in the language of msgs.
+func (msgs Messages) AiSetDisplayName() string {
+	return Catalog.Format(msgs.locale, "aiSetDisplayName", nil)
+}
+
+// AiSetDisplayNamePH says "例如：OpenAI、DeepSeek"
+// in the language the app shows.
+func AiSetDisplayNamePH() string {
+	return Catalog.Say("aiSetDisplayNamePH", nil)
+}
+
+// AiSetDisplayNamePH says "例如：OpenAI、DeepSeek"
+// in the language of msgs.
+func (msgs Messages) AiSetDisplayNamePH() string {
+	return Catalog.Format(msgs.locale, "aiSetDisplayNamePH", nil)
+}
+
+// AiSetKeyLocalPH says "本地服务可留空"
+// in the language the app shows.
+func AiSetKeyLocalPH() string {
+	return Catalog.Say("aiSetKeyLocalPH", nil)
+}
+
+// AiSetKeyLocalPH says "本地服务可留空"
+// in the language of msgs.
+func (msgs Messages) AiSetKeyLocalPH() string {
+	return Catalog.Format(msgs.locale, "aiSetKeyLocalPH", nil)
+}
+
+// AiSetKeyPH says "输入 API Key"
+// in the language the app shows.
+func AiSetKeyPH() string {
+	return Catalog.Say("aiSetKeyPH", nil)
+}
+
+// AiSetKeyPH says "输入 API Key"
+// in the language of msgs.
+func (msgs Messages) AiSetKeyPH() string {
+	return Catalog.Format(msgs.locale, "aiSetKeyPH", nil)
+}
+
+// AiSetKeyDesc says "密钥会加密保存进保险库（随同步），填入后将自动通过接口获取模型列表。"
+// in the language the app shows.
+func AiSetKeyDesc() string {
+	return Catalog.Say("aiSetKeyDesc", nil)
+}
+
+// AiSetKeyDesc says "密钥会加密保存进保险库（随同步），填入后将自动通过接口获取模型列表。"
+// in the language of msgs.
+func (msgs Messages) AiSetKeyDesc() string {
+	return Catalog.Format(msgs.locale, "aiSetKeyDesc", nil)
+}
+
+// AiSetFetching says "获取中…"
+// in the language the app shows.
+func AiSetFetching() string {
+	return Catalog.Say("aiSetFetching", nil)
+}
+
+// AiSetFetching says "获取中…"
+// in the language of msgs.
+func (msgs Messages) AiSetFetching() string {
+	return Catalog.Format(msgs.locale, "aiSetFetching", nil)
+}
+
+// AiSetRefreshModels says "刷新模型"
+// in the language the app shows.
+func AiSetRefreshModels() string {
+	return Catalog.Say("aiSetRefreshModels", nil)
+}
+
+// AiSetRefreshModels says "刷新模型"
+// in the language of msgs.
+func (msgs Messages) AiSetRefreshModels() string {
+	return Catalog.Format(msgs.locale, "aiSetRefreshModels", nil)
+}
+
+// AiSetFetchModels says "获取模型"
+// in the language the app shows.
+func AiSetFetchModels() string {
+	return Catalog.Say("aiSetFetchModels", nil)
+}
+
+// AiSetFetchModels says "获取模型"
+// in the language of msgs.
+func (msgs Messages) AiSetFetchModels() string {
+	return Catalog.Format(msgs.locale, "aiSetFetchModels", nil)
+}
+
+// AiSetAvailableModels says "可用模型"
+// in the language the app shows.
+func AiSetAvailableModels() string {
+	return Catalog.Say("aiSetAvailableModels", nil)
+}
+
+// AiSetAvailableModels says "可用模型"
+// in the language of msgs.
+func (msgs Messages) AiSetAvailableModels() string {
+	return Catalog.Format(msgs.locale, "aiSetAvailableModels", nil)
+}
+
+// AiSetAvailableModelsDesc says "已自动获取 {count, number} 个可用模型，可在 AI 面板底部菜单直接选择"
+// in the language the app shows.
+func AiSetAvailableModelsDesc(count int) string {
+	return Catalog.Say("aiSetAvailableModelsDesc", map[string]any{"count": count})
+}
+
+// AiSetAvailableModelsDesc says "已自动获取 {count, number} 个可用模型，可在 AI 面板底部菜单直接选择"
+// in the language of msgs.
+func (msgs Messages) AiSetAvailableModelsDesc(count int) string {
+	return Catalog.Format(msgs.locale, "aiSetAvailableModelsDesc", map[string]any{"count": count})
+}
+
+// AiSetManualInput says "手动输入"
+// in the language the app shows.
+func AiSetManualInput() string {
+	return Catalog.Say("aiSetManualInput", nil)
+}
+
+// AiSetManualInput says "手动输入"
+// in the language of msgs.
+func (msgs Messages) AiSetManualInput() string {
+	return Catalog.Format(msgs.locale, "aiSetManualInput", nil)
+}
+
+// AiSetModelOptional says "模型名称（可选）"
+// in the language the app shows.
+func AiSetModelOptional() string {
+	return Catalog.Say("aiSetModelOptional", nil)
+}
+
+// AiSetModelOptional says "模型名称（可选）"
+// in the language of msgs.
+func (msgs Messages) AiSetModelOptional() string {
+	return Catalog.Format(msgs.locale, "aiSetModelOptional", nil)
+}
+
+// AiSetModelManualPH says "自动获取失败或不支持列表时可手动填写模型名"
+// in the language the app shows.
+func AiSetModelManualPH() string {
+	return Catalog.Say("aiSetModelManualPH", nil)
+}
+
+// AiSetModelManualPH says "自动获取失败或不支持列表时可手动填写模型名"
+// in the language of msgs.
+func (msgs Messages) AiSetModelManualPH() string {
+	return Catalog.Format(msgs.locale, "aiSetModelManualPH", nil)
+}
+
+// AiSetUseAutoList says "使用自动列表"
+// in the language the app shows.
+func AiSetUseAutoList() string {
+	return Catalog.Say("aiSetUseAutoList", nil)
+}
+
+// AiSetUseAutoList says "使用自动列表"
+// in the language of msgs.
+func (msgs Messages) AiSetUseAutoList() string {
+	return Catalog.Format(msgs.locale, "aiSetUseAutoList", nil)
+}
+
+// AiSetModelManualDesc says "填入 API Key 后自动拉取模型列表；仅在接口不支持自动获取时手动输入。"
+// in the language the app shows.
+func AiSetModelManualDesc() string {
+	return Catalog.Say("aiSetModelManualDesc", nil)
+}
+
+// AiSetModelManualDesc says "填入 API Key 后自动拉取模型列表；仅在接口不支持自动获取时手动输入。"
+// in the language of msgs.
+func (msgs Messages) AiSetModelManualDesc() string {
+	return Catalog.Format(msgs.locale, "aiSetModelManualDesc", nil)
+}
+
+// AiSetAdvToggle says "高级选项（代理、推理强度、请求头）"
+// in the language the app shows.
+func AiSetAdvToggle() string {
+	return Catalog.Say("aiSetAdvToggle", nil)
+}
+
+// AiSetAdvToggle says "高级选项（代理、推理强度、请求头）"
+// in the language of msgs.
+func (msgs Messages) AiSetAdvToggle() string {
+	return Catalog.Format(msgs.locale, "aiSetAdvToggle", nil)
+}
+
+// AiSetDirectNoProxy says "直连（不使用代理）"
+// in the language the app shows.
+func AiSetDirectNoProxy() string {
+	return Catalog.Say("aiSetDirectNoProxy", nil)
+}
+
+// AiSetDirectNoProxy says "直连（不使用代理）"
+// in the language of msgs.
+func (msgs Messages) AiSetDirectNoProxy() string {
+	return Catalog.Format(msgs.locale, "aiSetDirectNoProxy", nil)
+}
+
+// AiSetNetworkProxy says "网络代理"
+// in the language the app shows.
+func AiSetNetworkProxy() string {
+	return Catalog.Say("aiSetNetworkProxy", nil)
+}
+
+// AiSetNetworkProxy says "网络代理"
+// in the language of msgs.
+func (msgs Messages) AiSetNetworkProxy() string {
+	return Catalog.Format(msgs.locale, "aiSetNetworkProxy", nil)
+}
+
+// AiSetDefaultOption says "默认"
+// in the language the app shows.
+func AiSetDefaultOption() string {
+	return Catalog.Say("aiSetDefaultOption", nil)
+}
+
+// AiSetDefaultOption says "默认"
+// in the language of msgs.
+func (msgs Messages) AiSetDefaultOption() string {
+	return Catalog.Format(msgs.locale, "aiSetDefaultOption", nil)
+}
+
+// AiSetReasoningEffort says "推理强度"
+// in the language the app shows.
+func AiSetReasoningEffort() string {
+	return Catalog.Say("aiSetReasoningEffort", nil)
+}
+
+// AiSetReasoningEffort says "推理强度"
+// in the language of msgs.
+func (msgs Messages) AiSetReasoningEffort() string {
+	return Catalog.Format(msgs.locale, "aiSetReasoningEffort", nil)
+}
+
+// AiSetContextLimit says "上下文上限"
+// in the language the app shows.
+func AiSetContextLimit() string {
+	return Catalog.Say("aiSetContextLimit", nil)
+}
+
+// AiSetContextLimit says "上下文上限"
+// in the language of msgs.
+func (msgs Messages) AiSetContextLimit() string {
+	return Catalog.Format(msgs.locale, "aiSetContextLimit", nil)
+}
+
+// AiSetContextLimitPH says "如 128000"
+// in the language the app shows.
+func AiSetContextLimitPH() string {
+	return Catalog.Say("aiSetContextLimitPH", nil)
+}
+
+// AiSetContextLimitPH says "如 128000"
+// in the language of msgs.
+func (msgs Messages) AiSetContextLimitPH() string {
+	return Catalog.Format(msgs.locale, "aiSetContextLimitPH", nil)
+}
+
+// AiSetMaxSteps says "最大步数"
+// in the language the app shows.
+func AiSetMaxSteps() string {
+	return Catalog.Say("aiSetMaxSteps", nil)
+}
+
+// AiSetMaxSteps says "最大步数"
+// in the language of msgs.
+func (msgs Messages) AiSetMaxSteps() string {
+	return Catalog.Format(msgs.locale, "aiSetMaxSteps", nil)
+}
+
+// AiSetCustomHeaders says "自定义 HTTP Headers（每行 Key: Value，随保险库加密）"
+// in the language the app shows.
+func AiSetCustomHeaders() string {
+	return Catalog.Say("aiSetCustomHeaders", nil)
+}
+
+// AiSetCustomHeaders says "自定义 HTTP Headers（每行 Key: Value，随保险库加密）"
+// in the language of msgs.
+func (msgs Messages) AiSetCustomHeaders() string {
+	return Catalog.Format(msgs.locale, "aiSetCustomHeaders", nil)
+}
+
+// AiSetDisableTools says "禁用工具调用（仅用于聊天与选区解释）"
+// in the language the app shows.
+func AiSetDisableTools() string {
+	return Catalog.Say("aiSetDisableTools", nil)
+}
+
+// AiSetDisableTools says "禁用工具调用（仅用于聊天与选区解释）"
+// in the language of msgs.
+func (msgs Messages) AiSetDisableTools() string {
+	return Catalog.Format(msgs.locale, "aiSetDisableTools", nil)
+}
+
+// AiSetTestingConn says "正在测试连接"
+// in the language the app shows.
+func AiSetTestingConn() string {
+	return Catalog.Say("aiSetTestingConn", nil)
+}
+
+// AiSetTestingConn says "正在测试连接"
+// in the language of msgs.
+func (msgs Messages) AiSetTestingConn() string {
+	return Catalog.Format(msgs.locale, "aiSetTestingConn", nil)
+}
+
+// AiSetTestConn says "测试连接"
+// in the language the app shows.
+func AiSetTestConn() string {
+	return Catalog.Say("aiSetTestConn", nil)
+}
+
+// AiSetTestConn says "测试连接"
+// in the language of msgs.
+func (msgs Messages) AiSetTestConn() string {
+	return Catalog.Format(msgs.locale, "aiSetTestConn", nil)
+}
+
+// AiSetTestFailed says "连接测试失败：{err}"
+// in the language the app shows.
+func AiSetTestFailed(err string) string {
+	return Catalog.Say("aiSetTestFailed", map[string]any{"err": err})
+}
+
+// AiSetTestFailed says "连接测试失败：{err}"
+// in the language of msgs.
+func (msgs Messages) AiSetTestFailed(err string) string {
+	return Catalog.Format(msgs.locale, "aiSetTestFailed", map[string]any{"err": err})
+}
+
+// AiSetTestCapOK says "连接测试成功（{model}）：对话 {chat} · 流式 {stream} · 工具调用 {tools}"
+// in the language the app shows.
+func AiSetTestCapOK(model string, chat string, stream string, tools string) string {
+	return Catalog.Say("aiSetTestCapOK", map[string]any{"model": model, "chat": chat, "stream": stream, "tools": tools})
+}
+
+// AiSetTestCapOK says "连接测试成功（{model}）：对话 {chat} · 流式 {stream} · 工具调用 {tools}"
+// in the language of msgs.
+func (msgs Messages) AiSetTestCapOK(model string, chat string, stream string, tools string) string {
+	return Catalog.Format(msgs.locale, "aiSetTestCapOK", map[string]any{"model": model, "chat": chat, "stream": stream, "tools": tools})
+}
+
+// AiSetTestModelOK says "连接测试成功，模型 {model} 响应正常。"
+// in the language the app shows.
+func AiSetTestModelOK(model string) string {
+	return Catalog.Say("aiSetTestModelOK", map[string]any{"model": model})
+}
+
+// AiSetTestModelOK says "连接测试成功，模型 {model} 响应正常。"
+// in the language of msgs.
+func (msgs Messages) AiSetTestModelOK(model string) string {
+	return Catalog.Format(msgs.locale, "aiSetTestModelOK", map[string]any{"model": model})
+}
+
+// AiSetTestOK says "连接测试成功，AI 服务响应正常。"
+// in the language the app shows.
+func AiSetTestOK() string {
+	return Catalog.Say("aiSetTestOK", nil)
+}
+
+// AiSetTestOK says "连接测试成功，AI 服务响应正常。"
+// in the language of msgs.
+func (msgs Messages) AiSetTestOK() string {
+	return Catalog.Format(msgs.locale, "aiSetTestOK", nil)
+}
+
+// AiSetCollapse says "收起"
+// in the language the app shows.
+func AiSetCollapse() string {
+	return Catalog.Say("aiSetCollapse", nil)
+}
+
+// AiSetCollapse says "收起"
+// in the language of msgs.
+func (msgs Messages) AiSetCollapse() string {
+	return Catalog.Format(msgs.locale, "aiSetCollapse", nil)
+}
+
+// AiSlashInspectTitle says "服务器配置体检"
+// in the language the app shows.
+func AiSlashInspectTitle() string {
+	return Catalog.Say("aiSlashInspectTitle", nil)
+}
+
+// AiSlashInspectTitle says "服务器配置体检"
+// in the language of msgs.
+func (msgs Messages) AiSlashInspectTitle() string {
+	return Catalog.Format(msgs.locale, "aiSlashInspectTitle", nil)
+}
+
+// AiSlashInspectDesc says "全面检查系统、CPU、内存、磁盘、网络与监听端口"
+// in the language the app shows.
+func AiSlashInspectDesc() string {
+	return Catalog.Say("aiSlashInspectDesc", nil)
+}
+
+// AiSlashInspectDesc says "全面检查系统、CPU、内存、磁盘、网络与监听端口"
+// in the language of msgs.
+func (msgs Messages) AiSlashInspectDesc() string {
+	return Catalog.Format(msgs.locale, "aiSlashInspectDesc", nil)
+}
+
+// AiSlashDiagnoseTitle says "终端报错诊断"
+// in the language the app shows.
+func AiSlashDiagnoseTitle() string {
+	return Catalog.Say("aiSlashDiagnoseTitle", nil)
+}
+
+// AiSlashDiagnoseTitle says "终端报错诊断"
+// in the language of msgs.
+func (msgs Messages) AiSlashDiagnoseTitle() string {
+	return Catalog.Format(msgs.locale, "aiSlashDiagnoseTitle", nil)
+}
+
+// AiSlashDiagnoseDesc says "结合终端最近输出分析报错根因与排查修复方案"
+// in the language the app shows.
+func AiSlashDiagnoseDesc() string {
+	return Catalog.Say("aiSlashDiagnoseDesc", nil)
+}
+
+// AiSlashDiagnoseDesc says "结合终端最近输出分析报错根因与排查修复方案"
+// in the language of msgs.
+func (msgs Messages) AiSlashDiagnoseDesc() string {
+	return Catalog.Format(msgs.locale, "aiSlashDiagnoseDesc", nil)
+}
+
+// AiSlashPortsTitle says "端口与进程排查"
+// in the language the app shows.
+func AiSlashPortsTitle() string {
+	return Catalog.Say("aiSlashPortsTitle", nil)
+}
+
+// AiSlashPortsTitle says "端口与进程排查"
+// in the language of msgs.
+func (msgs Messages) AiSlashPortsTitle() string {
+	return Catalog.Format(msgs.locale, "aiSlashPortsTitle", nil)
+}
+
+// AiSlashPortsDesc says "查看监听端口、对应服务进程与网络连接状态"
+// in the language the app shows.
+func AiSlashPortsDesc() string {
+	return Catalog.Say("aiSlashPortsDesc", nil)
+}
+
+// AiSlashPortsDesc says "查看监听端口、对应服务进程与网络连接状态"
+// in the language of msgs.
+func (msgs Messages) AiSlashPortsDesc() string {
+	return Catalog.Format(msgs.locale, "aiSlashPortsDesc", nil)
+}
+
+// AiSlashLogsTitle says "排查近期异常日志"
+// in the language the app shows.
+func AiSlashLogsTitle() string {
+	return Catalog.Say("aiSlashLogsTitle", nil)
+}
+
+// AiSlashLogsTitle says "排查近期异常日志"
+// in the language of msgs.
+func (msgs Messages) AiSlashLogsTitle() string {
+	return Catalog.Format(msgs.locale, "aiSlashLogsTitle", nil)
+}
+
+// AiSlashLogsDesc says "检查系统日志与常见服务异常记录"
+// in the language the app shows.
+func AiSlashLogsDesc() string {
+	return Catalog.Say("aiSlashLogsDesc", nil)
+}
+
+// AiSlashLogsDesc says "检查系统日志与常见服务异常记录"
+// in the language of msgs.
+func (msgs Messages) AiSlashLogsDesc() string {
+	return Catalog.Format(msgs.locale, "aiSlashLogsDesc", nil)
+}
+
+// AiSlashDiffHostsTitle says "对比多机差异"
+// in the language the app shows.
+func AiSlashDiffHostsTitle() string {
+	return Catalog.Say("aiSlashDiffHostsTitle", nil)
+}
+
+// AiSlashDiffHostsTitle says "对比多机差异"
+// in the language of msgs.
+func (msgs Messages) AiSlashDiffHostsTitle() string {
+	return Catalog.Format(msgs.locale, "aiSlashDiffHostsTitle", nil)
+}
+
+// AiSlashDiffHostsDesc says "只读对比已打开终端会话的系统配置或目录差异"
+// in the language the app shows.
+func AiSlashDiffHostsDesc() string {
+	return Catalog.Say("aiSlashDiffHostsDesc", nil)
+}
+
+// AiSlashDiffHostsDesc says "只读对比已打开终端会话的系统配置或目录差异"
+// in the language of msgs.
+func (msgs Messages) AiSlashDiffHostsDesc() string {
+	return Catalog.Format(msgs.locale, "aiSlashDiffHostsDesc", nil)
+}
+
+// AiSlashCompactTitle says "压缩上下文历史"
+// in the language the app shows.
+func AiSlashCompactTitle() string {
+	return Catalog.Say("aiSlashCompactTitle", nil)
+}
+
+// AiSlashCompactTitle says "压缩上下文历史"
+// in the language of msgs.
+func (msgs Messages) AiSlashCompactTitle() string {
+	return Catalog.Format(msgs.locale, "aiSlashCompactTitle", nil)
+}
+
+// AiSlashCompactDesc says "浓缩较早轮次对话为摘要，释放上下文窗口空间"
+// in the language the app shows.
+func AiSlashCompactDesc() string {
+	return Catalog.Say("aiSlashCompactDesc", nil)
+}
+
+// AiSlashCompactDesc says "浓缩较早轮次对话为摘要，释放上下文窗口空间"
+// in the language of msgs.
+func (msgs Messages) AiSlashCompactDesc() string {
+	return Catalog.Format(msgs.locale, "aiSlashCompactDesc", nil)
+}
+
+// AiSlashNewTitle says "新开会话"
+// in the language the app shows.
+func AiSlashNewTitle() string {
+	return Catalog.Say("aiSlashNewTitle", nil)
+}
+
+// AiSlashNewTitle says "新开会话"
+// in the language of msgs.
+func (msgs Messages) AiSlashNewTitle() string {
+	return Catalog.Format(msgs.locale, "aiSlashNewTitle", nil)
+}
+
+// AiSlashNewDesc says "保存当前对话到历史并开启新会话"
+// in the language the app shows.
+func AiSlashNewDesc() string {
+	return Catalog.Say("aiSlashNewDesc", nil)
+}
+
+// AiSlashNewDesc says "保存当前对话到历史并开启新会话"
+// in the language of msgs.
+func (msgs Messages) AiSlashNewDesc() string {
+	return Catalog.Format(msgs.locale, "aiSlashNewDesc", nil)
+}
+
+// AiSlashClearTitle says "清空当前对话"
+// in the language the app shows.
+func AiSlashClearTitle() string {
+	return Catalog.Say("aiSlashClearTitle", nil)
+}
+
+// AiSlashClearTitle says "清空当前对话"
+// in the language of msgs.
+func (msgs Messages) AiSlashClearTitle() string {
+	return Catalog.Format(msgs.locale, "aiSlashClearTitle", nil)
+}
+
+// AiSlashClearDesc says "重置当前 AI Agent 会话历史与上下文"
+// in the language the app shows.
+func AiSlashClearDesc() string {
+	return Catalog.Say("aiSlashClearDesc", nil)
+}
+
+// AiSlashClearDesc says "重置当前 AI Agent 会话历史与上下文"
+// in the language of msgs.
+func (msgs Messages) AiSlashClearDesc() string {
+	return Catalog.Format(msgs.locale, "aiSlashClearDesc", nil)
+}
+
+// AiMentionTerminal says "终端输出"
+// in the language the app shows.
+func AiMentionTerminal() string {
+	return Catalog.Say("aiMentionTerminal", nil)
+}
+
+// AiMentionTerminal says "终端输出"
+// in the language of msgs.
+func (msgs Messages) AiMentionTerminal() string {
+	return Catalog.Format(msgs.locale, "aiMentionTerminal", nil)
+}
+
+// AiMentionTerminalDesc says "附加当前活动终端最近 80 行内容"
+// in the language the app shows.
+func AiMentionTerminalDesc() string {
+	return Catalog.Say("aiMentionTerminalDesc", nil)
+}
+
+// AiMentionTerminalDesc says "附加当前活动终端最近 80 行内容"
+// in the language of msgs.
+func (msgs Messages) AiMentionTerminalDesc() string {
+	return Catalog.Format(msgs.locale, "aiMentionTerminalDesc", nil)
+}
+
+// AiMentionHost says "主机信息"
+// in the language the app shows.
+func AiMentionHost() string {
+	return Catalog.Say("aiMentionHost", nil)
+}
+
+// AiMentionHost says "主机信息"
+// in the language of msgs.
+func (msgs Messages) AiMentionHost() string {
+	return Catalog.Format(msgs.locale, "aiMentionHost", nil)
+}
+
+// AiMentionHostDesc says "附加当前主机名、系统、登录用户与工作目录"
+// in the language the app shows.
+func AiMentionHostDesc() string {
+	return Catalog.Say("aiMentionHostDesc", nil)
+}
+
+// AiMentionHostDesc says "附加当前主机名、系统、登录用户与工作目录"
+// in the language of msgs.
+func (msgs Messages) AiMentionHostDesc() string {
+	return Catalog.Format(msgs.locale, "aiMentionHostDesc", nil)
+}
+
+// AiMentionSftp says "SFTP目录"
+// in the language the app shows.
+func AiMentionSftp() string {
+	return Catalog.Say("aiMentionSftp", nil)
+}
+
+// AiMentionSftp says "SFTP目录"
+// in the language of msgs.
+func (msgs Messages) AiMentionSftp() string {
+	return Catalog.Format(msgs.locale, "aiMentionSftp", nil)
+}
+
+// AiMentionSftpDesc says "附加当前 SFTP 浏览目录与远端路径"
+// in the language the app shows.
+func AiMentionSftpDesc() string {
+	return Catalog.Say("aiMentionSftpDesc", nil)
+}
+
+// AiMentionSftpDesc says "附加当前 SFTP 浏览目录与远端路径"
+// in the language of msgs.
+func (msgs Messages) AiMentionSftpDesc() string {
+	return Catalog.Format(msgs.locale, "aiMentionSftpDesc", nil)
+}
+
+// AiMentionClipboard says "最近复制"
+// in the language the app shows.
+func AiMentionClipboard() string {
+	return Catalog.Say("aiMentionClipboard", nil)
+}
+
+// AiMentionClipboard says "最近复制"
+// in the language of msgs.
+func (msgs Messages) AiMentionClipboard() string {
+	return Catalog.Format(msgs.locale, "aiMentionClipboard", nil)
+}
+
+// AiMentionClipboardDesc says "附加最近一次复制的终端文本"
+// in the language the app shows.
+func AiMentionClipboardDesc() string {
+	return Catalog.Say("aiMentionClipboardDesc", nil)
+}
+
+// AiMentionClipboardDesc says "附加最近一次复制的终端文本"
+// in the language of msgs.
+func (msgs Messages) AiMentionClipboardDesc() string {
+	return Catalog.Format(msgs.locale, "aiMentionClipboardDesc", nil)
+}
+
+// AiMentionSnippets says "代码片段"
+// in the language the app shows.
+func AiMentionSnippets() string {
+	return Catalog.Say("aiMentionSnippets", nil)
+}
+
+// AiMentionSnippets says "代码片段"
+// in the language of msgs.
+func (msgs Messages) AiMentionSnippets() string {
+	return Catalog.Format(msgs.locale, "aiMentionSnippets", nil)
+}
+
+// AiMentionSnippetsDesc says "附加已保存的运维代码片段供参考"
+// in the language the app shows.
+func AiMentionSnippetsDesc() string {
+	return Catalog.Say("aiMentionSnippetsDesc", nil)
+}
+
+// AiMentionSnippetsDesc says "附加已保存的运维代码片段供参考"
+// in the language of msgs.
+func (msgs Messages) AiMentionSnippetsDesc() string {
+	return Catalog.Format(msgs.locale, "aiMentionSnippetsDesc", nil)
+}
+
+// AiMentionMonitor says "监控指标"
+// in the language the app shows.
+func AiMentionMonitor() string {
+	return Catalog.Say("aiMentionMonitor", nil)
+}
+
+// AiMentionMonitor says "监控指标"
+// in the language of msgs.
+func (msgs Messages) AiMentionMonitor() string {
+	return Catalog.Format(msgs.locale, "aiMentionMonitor", nil)
+}
+
+// AiMentionMonitorDesc says "附加当前实时 CPU、内存、磁盘与负载"
+// in the language the app shows.
+func AiMentionMonitorDesc() string {
+	return Catalog.Say("aiMentionMonitorDesc", nil)
+}
+
+// AiMentionMonitorDesc says "附加当前实时 CPU、内存、磁盘与负载"
+// in the language of msgs.
+func (msgs Messages) AiMentionMonitorDesc() string {
+	return Catalog.Format(msgs.locale, "aiMentionMonitorDesc", nil)
+}
+
+// AiToolAborted says "（已中止执行）"
+// in the language the app shows.
+func AiToolAborted() string {
+	return Catalog.Say("aiToolAborted", nil)
+}
+
+// AiToolAborted says "（已中止执行）"
+// in the language of msgs.
+func (msgs Messages) AiToolAborted() string {
+	return Catalog.Format(msgs.locale, "aiToolAborted", nil)
+}
+
+// AiNewConvTitle says "新会话"
+// in the language the app shows.
+func AiNewConvTitle() string {
+	return Catalog.Say("aiNewConvTitle", nil)
+}
+
+// AiNewConvTitle says "新会话"
+// in the language of msgs.
+func (msgs Messages) AiNewConvTitle() string {
+	return Catalog.Format(msgs.locale, "aiNewConvTitle", nil)
+}
+
+// AiTruncatedThinking says "\n...[思考过程已截断]"
+// in the language the app shows.
+func AiTruncatedThinking() string {
+	return Catalog.Say("aiTruncatedThinking", nil)
+}
+
+// AiTruncatedThinking says "\n...[思考过程已截断]"
+// in the language of msgs.
+func (msgs Messages) AiTruncatedThinking() string {
+	return Catalog.Format(msgs.locale, "aiTruncatedThinking", nil)
+}
+
+// AiTruncatedHistory says "\n...[历史保存已截断]"
+// in the language the app shows.
+func AiTruncatedHistory() string {
+	return Catalog.Say("aiTruncatedHistory", nil)
+}
+
+// AiTruncatedHistory says "\n...[历史保存已截断]"
+// in the language of msgs.
+func (msgs Messages) AiTruncatedHistory() string {
+	return Catalog.Format(msgs.locale, "aiTruncatedHistory", nil)
+}
+
+// AiCurrentPane says "当前窗格"
+// in the language the app shows.
+func AiCurrentPane() string {
+	return Catalog.Say("aiCurrentPane", nil)
+}
+
+// AiCurrentPane says "当前窗格"
+// in the language of msgs.
+func (msgs Messages) AiCurrentPane() string {
+	return Catalog.Format(msgs.locale, "aiCurrentPane", nil)
+}
+
+// AiPaneNumber says "窗格 #{num, number}"
+// in the language the app shows.
+func AiPaneNumber(num int) string {
+	return Catalog.Say("aiPaneNumber", map[string]any{"num": num})
+}
+
+// AiPaneNumber says "窗格 #{num, number}"
+// in the language of msgs.
+func (msgs Messages) AiPaneNumber(num int) string {
+	return Catalog.Format(msgs.locale, "aiPaneNumber", map[string]any{"num": num})
+}
+
+// AiSrcSelection says "{pane} · 当前选区"
+// in the language the app shows.
+func AiSrcSelection(pane string) string {
+	return Catalog.Say("aiSrcSelection", map[string]any{"pane": pane})
+}
+
+// AiSrcSelection says "{pane} · 当前选区"
+// in the language of msgs.
+func (msgs Messages) AiSrcSelection(pane string) string {
+	return Catalog.Format(msgs.locale, "aiSrcSelection", map[string]any{"pane": pane})
+}
+
+// AiSrcClipboard says "{pane} · 最近复制"
+// in the language the app shows.
+func AiSrcClipboard(pane string) string {
+	return Catalog.Say("aiSrcClipboard", map[string]any{"pane": pane})
+}
+
+// AiSrcClipboard says "{pane} · 最近复制"
+// in the language of msgs.
+func (msgs Messages) AiSrcClipboard(pane string) string {
+	return Catalog.Format(msgs.locale, "aiSrcClipboard", map[string]any{"pane": pane})
+}
+
+// AiSrcTail says "{pane} · 末尾 80 行"
+// in the language the app shows.
+func AiSrcTail(pane string) string {
+	return Catalog.Say("aiSrcTail", map[string]any{"pane": pane})
+}
+
+// AiSrcTail says "{pane} · 末尾 80 行"
+// in the language of msgs.
+func (msgs Messages) AiSrcTail(pane string) string {
+	return Catalog.Format(msgs.locale, "aiSrcTail", map[string]any{"pane": pane})
+}
+
+// AiCtxSummaryFolded says "\n...[早期工具输出已摘要折叠]"
+// in the language the app shows.
+func AiCtxSummaryFolded() string {
+	return Catalog.Say("aiCtxSummaryFolded", nil)
+}
+
+// AiCtxSummaryFolded says "\n...[早期工具输出已摘要折叠]"
+// in the language of msgs.
+func (msgs Messages) AiCtxSummaryFolded() string {
+	return Catalog.Format(msgs.locale, "aiCtxSummaryFolded", nil)
+}
+
+// AiExplainTitle says "分析终端报错"
+// in the language the app shows.
+func AiExplainTitle() string {
+	return Catalog.Say("aiExplainTitle", nil)
+}
+
+// AiExplainTitle says "分析终端报错"
+// in the language of msgs.
+func (msgs Messages) AiExplainTitle() string {
+	return Catalog.Format(msgs.locale, "aiExplainTitle", nil)
+}
+
+// AiPolicyDisabledErr says "当前主机已配置「禁止 AI 访问」策略，可在主机编辑 → 高级中修改。"
+// in the language the app shows.
+func AiPolicyDisabledErr() string {
+	return Catalog.Say("aiPolicyDisabledErr", nil)
+}
+
+// AiPolicyDisabledErr says "当前主机已配置「禁止 AI 访问」策略，可在主机编辑 → 高级中修改。"
+// in the language of msgs.
+func (msgs Messages) AiPolicyDisabledErr() string {
+	return Catalog.Format(msgs.locale, "aiPolicyDisabledErr", nil)
+}
+
+// AiPolicyLocalOnlyErr says "当前主机仅允许使用本地 AI 模型（如 Ollama 127.0.0.1），禁止发送至云端端点。"
+// in the language the app shows.
+func AiPolicyLocalOnlyErr() string {
+	return Catalog.Say("aiPolicyLocalOnlyErr", nil)
+}
+
+// AiPolicyLocalOnlyErr says "当前主机仅允许使用本地 AI 模型（如 Ollama 127.0.0.1），禁止发送至云端端点。"
+// in the language of msgs.
+func (msgs Messages) AiPolicyLocalOnlyErr() string {
+	return Catalog.Format(msgs.locale, "aiPolicyLocalOnlyErr", nil)
+}
+
+// AiImagesTag says "图片×{count, number}"
+// in the language the app shows.
+func AiImagesTag(count int) string {
+	return Catalog.Say("aiImagesTag", map[string]any{"count": count})
+}
+
+// AiImagesTag says "图片×{count, number}"
+// in the language of msgs.
+func (msgs Messages) AiImagesTag(count int) string {
+	return Catalog.Format(msgs.locale, "aiImagesTag", map[string]any{"count": count})
+}
+
+// AiRedactedTag says "已脱敏 {count, number} 处"
+// in the language the app shows.
+func AiRedactedTag(count int) string {
+	return Catalog.Say("aiRedactedTag", map[string]any{"count": count})
+}
+
+// AiRedactedTag says "已脱敏 {count, number} 处"
+// in the language of msgs.
+func (msgs Messages) AiRedactedTag(count int) string {
+	return Catalog.Format(msgs.locale, "aiRedactedTag", map[string]any{"count": count})
+}
+
+// AiMainPane says "主窗格"
+// in the language the app shows.
+func AiMainPane() string {
+	return Catalog.Say("aiMainPane", nil)
+}
+
+// AiMainPane says "主窗格"
+// in the language of msgs.
+func (msgs Messages) AiMainPane() string {
+	return Catalog.Format(msgs.locale, "aiMainPane", nil)
+}
+
+// AiTurnAborted says "（该轮回复已被用户中止）"
+// in the language the app shows.
+func AiTurnAborted() string {
+	return Catalog.Say("aiTurnAborted", nil)
+}
+
+// AiTurnAborted says "（该轮回复已被用户中止）"
+// in the language of msgs.
+func (msgs Messages) AiTurnAborted() string {
+	return Catalog.Format(msgs.locale, "aiTurnAborted", nil)
+}
+
+// AiMaxStepsReached says "已达到单轮最大工具调用步数（20 步），可点击「继续执行」或追问让我深入排查。"
+// in the language the app shows.
+func AiMaxStepsReached() string {
+	return Catalog.Say("aiMaxStepsReached", nil)
+}
+
+// AiMaxStepsReached says "已达到单轮最大工具调用步数（20 步），可点击「继续执行」或追问让我深入排查。"
+// in the language of msgs.
+func (msgs Messages) AiMaxStepsReached() string {
+	return Catalog.Format(msgs.locale, "aiMaxStepsReached", nil)
+}
+
+// AiMultilineInsertDenied says "多行脚本不支持直接填入，请使用「复制命令」后核对执行"
+// in the language the app shows.
+func AiMultilineInsertDenied() string {
+	return Catalog.Say("aiMultilineInsertDenied", nil)
+}
+
+// AiMultilineInsertDenied says "多行脚本不支持直接填入，请使用「复制命令」后核对执行"
+// in the language of msgs.
+func (msgs Messages) AiMultilineInsertDenied() string {
+	return Catalog.Format(msgs.locale, "aiMultilineInsertDenied", nil)
+}
+
+// AiNoActivePane says "当前没有活动的终端窗格"
+// in the language the app shows.
+func AiNoActivePane() string {
+	return Catalog.Say("aiNoActivePane", nil)
+}
+
+// AiNoActivePane says "当前没有活动的终端窗格"
+// in the language of msgs.
+func (msgs Messages) AiNoActivePane() string {
+	return Catalog.Format(msgs.locale, "aiNoActivePane", nil)
+}
+
+// AiInsertedToast says "已将命令填入终端，请核对后回车执行"
+// in the language the app shows.
+func AiInsertedToast() string {
+	return Catalog.Say("aiInsertedToast", nil)
+}
+
+// AiInsertedToast says "已将命令填入终端，请核对后回车执行"
+// in the language of msgs.
+func (msgs Messages) AiInsertedToast() string {
+	return Catalog.Format(msgs.locale, "aiInsertedToast", nil)
+}
+
+// AiBusyWaitToast says "AI 正在回复中，请等待完成或点击「停止」"
+// in the language the app shows.
+func AiBusyWaitToast() string {
+	return Catalog.Say("aiBusyWaitToast", nil)
+}
+
+// AiBusyWaitToast says "AI 正在回复中，请等待完成或点击「停止」"
+// in the language of msgs.
+func (msgs Messages) AiBusyWaitToast() string {
+	return Catalog.Format(msgs.locale, "aiBusyWaitToast", nil)
+}
+
+// AiQueueFullToast says "待发送队列已满（最多 5 条）"
+// in the language the app shows.
+func AiQueueFullToast() string {
+	return Catalog.Say("aiQueueFullToast", nil)
+}
+
+// AiQueueFullToast says "待发送队列已满（最多 5 条）"
+// in the language of msgs.
+func (msgs Messages) AiQueueFullToast() string {
+	return Catalog.Format(msgs.locale, "aiQueueFullToast", nil)
+}
+
+// AiQueuedToast says "已加入待发送队列，当前轮次完成后自动发送"
+// in the language the app shows.
+func AiQueuedToast() string {
+	return Catalog.Say("aiQueuedToast", nil)
+}
+
+// AiQueuedToast says "已加入待发送队列，当前轮次完成后自动发送"
+// in the language of msgs.
+func (msgs Messages) AiQueuedToast() string {
+	return Catalog.Format(msgs.locale, "aiQueuedToast", nil)
+}
+
+// AiMaxImagesToast says "单次最多附加 3 张图片"
+// in the language the app shows.
+func AiMaxImagesToast() string {
+	return Catalog.Say("aiMaxImagesToast", nil)
+}
+
+// AiMaxImagesToast says "单次最多附加 3 张图片"
+// in the language of msgs.
+func (msgs Messages) AiMaxImagesToast() string {
+	return Catalog.Format(msgs.locale, "aiMaxImagesToast", nil)
+}
+
+// AiImageTypeToast says "仅支持 PNG、JPEG 或 WebP 图片"
+// in the language the app shows.
+func AiImageTypeToast() string {
+	return Catalog.Say("aiImageTypeToast", nil)
+}
+
+// AiImageTypeToast says "仅支持 PNG、JPEG 或 WebP 图片"
+// in the language of msgs.
+func (msgs Messages) AiImageTypeToast() string {
+	return Catalog.Format(msgs.locale, "aiImageTypeToast", nil)
+}
+
+// AiImageReadFailed says "读取图片失败：{err}"
+// in the language the app shows.
+func AiImageReadFailed(err string) string {
+	return Catalog.Say("aiImageReadFailed", map[string]any{"err": err})
+}
+
+// AiImageReadFailed says "读取图片失败：{err}"
+// in the language of msgs.
+func (msgs Messages) AiImageReadFailed(err string) string {
+	return Catalog.Format(msgs.locale, "aiImageReadFailed", map[string]any{"err": err})
+}
+
+// AiImageTooLarge says "单张图片不能超过 4 MB"
+// in the language the app shows.
+func AiImageTooLarge() string {
+	return Catalog.Say("aiImageTooLarge", nil)
+}
+
+// AiImageTooLarge says "单张图片不能超过 4 MB"
+// in the language of msgs.
+func (msgs Messages) AiImageTooLarge() string {
+	return Catalog.Format(msgs.locale, "aiImageTooLarge", nil)
+}
+
+// AiTakeoverFeedback says "用户已人工接管终端"
+// in the language the app shows.
+func AiTakeoverFeedback() string {
+	return Catalog.Say("aiTakeoverFeedback", nil)
+}
+
+// AiTakeoverFeedback says "用户已人工接管终端"
+// in the language of msgs.
+func (msgs Messages) AiTakeoverFeedback() string {
+	return Catalog.Format(msgs.locale, "aiTakeoverFeedback", nil)
+}
+
+// AiTakeoverOnToast says "已人工接管终端，AI 写入已暂停"
+// in the language the app shows.
+func AiTakeoverOnToast() string {
+	return Catalog.Say("aiTakeoverOnToast", nil)
+}
+
+// AiTakeoverOnToast says "已人工接管终端，AI 写入已暂停"
+// in the language of msgs.
+func (msgs Messages) AiTakeoverOnToast() string {
+	return Catalog.Format(msgs.locale, "aiTakeoverOnToast", nil)
+}
+
+// AiTakeoverOffToast says "已交回 AI 继续辅助"
+// in the language the app shows.
+func AiTakeoverOffToast() string {
+	return Catalog.Say("aiTakeoverOffToast", nil)
+}
+
+// AiTakeoverOffToast says "已交回 AI 继续辅助"
+// in the language of msgs.
+func (msgs Messages) AiTakeoverOffToast() string {
+	return Catalog.Format(msgs.locale, "aiTakeoverOffToast", nil)
+}
+
+// AiSummaryHeader says "以下是之前会话的脱敏摘要（供继续排查参考）：\n"
+// in the language the app shows.
+func AiSummaryHeader() string {
+	return Catalog.Say("aiSummaryHeader", nil)
+}
+
+// AiSummaryHeader says "以下是之前会话的脱敏摘要（供继续排查参考）：\n"
+// in the language of msgs.
+func (msgs Messages) AiSummaryHeader() string {
+	return Catalog.Format(msgs.locale, "aiSummaryHeader", nil)
+}
+
+// AiSummaryQ says "- 问：{q}\n"
+// in the language the app shows.
+func AiSummaryQ(q string) string {
+	return Catalog.Say("aiSummaryQ", map[string]any{"q": q})
+}
+
+// AiSummaryQ says "- 问：{q}\n"
+// in the language of msgs.
+func (msgs Messages) AiSummaryQ(q string) string {
+	return Catalog.Format(msgs.locale, "aiSummaryQ", map[string]any{"q": q})
+}
+
+// AiSummaryA says "  答：{a}\n"
+// in the language the app shows.
+func AiSummaryA(a string) string {
+	return Catalog.Say("aiSummaryA", map[string]any{"a": a})
+}
+
+// AiSummaryA says "  答：{a}\n"
+// in the language of msgs.
+func (msgs Messages) AiSummaryA(a string) string {
+	return Catalog.Format(msgs.locale, "aiSummaryA", map[string]any{"a": a})
+}
+
+// AiMaxPinsToast says "单个终端最多置顶 5 条会话"
+// in the language the app shows.
+func AiMaxPinsToast() string {
+	return Catalog.Say("aiMaxPinsToast", nil)
+}
+
+// AiMaxPinsToast says "单个终端最多置顶 5 条会话"
+// in the language of msgs.
+func (msgs Messages) AiMaxPinsToast() string {
+	return Catalog.Format(msgs.locale, "aiMaxPinsToast", nil)
+}
+
+// AiForkTitlePrefix says "分支 · {title}"
+// in the language the app shows.
+func AiForkTitlePrefix(title string) string {
+	return Catalog.Say("aiForkTitlePrefix", map[string]any{"title": title})
+}
+
+// AiForkTitlePrefix says "分支 · {title}"
+// in the language of msgs.
+func (msgs Messages) AiForkTitlePrefix(title string) string {
+	return Catalog.Format(msgs.locale, "aiForkTitlePrefix", map[string]any{"title": title})
+}
+
+// AiForkedToast says "已从该轮分叉为新会话"
+// in the language the app shows.
+func AiForkedToast() string {
+	return Catalog.Say("aiForkedToast", nil)
+}
+
+// AiForkedToast says "已从该轮分叉为新会话"
+// in the language of msgs.
+func (msgs Messages) AiForkedToast() string {
+	return Catalog.Format(msgs.locale, "aiForkedToast", nil)
+}
+
+// AiCompactTooShort says "当前对话上下文较短，暂无需压缩"
+// in the language the app shows.
+func AiCompactTooShort() string {
+	return Catalog.Say("aiCompactTooShort", nil)
+}
+
+// AiCompactTooShort says "当前对话上下文较短，暂无需压缩"
+// in the language of msgs.
+func (msgs Messages) AiCompactTooShort() string {
+	return Catalog.Format(msgs.locale, "aiCompactTooShort", nil)
+}
+
+// AiCompactNoop says "上下文压缩未触发或已保持精简"
+// in the language the app shows.
+func AiCompactNoop() string {
+	return Catalog.Say("aiCompactNoop", nil)
+}
+
+// AiCompactNoop says "上下文压缩未触发或已保持精简"
+// in the language of msgs.
+func (msgs Messages) AiCompactNoop() string {
+	return Catalog.Format(msgs.locale, "aiCompactNoop", nil)
+}
+
+// AiCompactDone says "已压缩上下文：{before, number} → {after, number} 估算 Token"
+// in the language the app shows.
+func AiCompactDone(before int, after int) string {
+	return Catalog.Say("aiCompactDone", map[string]any{"before": before, "after": after})
+}
+
+// AiCompactDone says "已压缩上下文：{before, number} → {after, number} 估算 Token"
+// in the language of msgs.
+func (msgs Messages) AiCompactDone(before int, after int) string {
+	return Catalog.Format(msgs.locale, "aiCompactDone", map[string]any{"before": before, "after": after})
+}
+
+// AiExportEmpty says "当前会话暂无可导出内容"
+// in the language the app shows.
+func AiExportEmpty() string {
+	return Catalog.Say("aiExportEmpty", nil)
+}
+
+// AiExportEmpty says "当前会话暂无可导出内容"
+// in the language of msgs.
+func (msgs Messages) AiExportEmpty() string {
+	return Catalog.Format(msgs.locale, "aiExportEmpty", nil)
+}
+
+// AiExportTarget says "- 目标环境：{target}\n"
+// in the language the app shows.
+func AiExportTarget(target string) string {
+	return Catalog.Say("aiExportTarget", map[string]any{"target": target})
+}
+
+// AiExportTarget says "- 目标环境：{target}\n"
+// in the language of msgs.
+func (msgs Messages) AiExportTarget(target string) string {
+	return Catalog.Format(msgs.locale, "aiExportTarget", map[string]any{"target": target})
+}
+
+// AiExportTime says "- 导出时间：{ts}\n\n"
+// in the language the app shows.
+func AiExportTime(ts string) string {
+	return Catalog.Say("aiExportTime", map[string]any{"ts": ts})
+}
+
+// AiExportTime says "- 导出时间：{ts}\n\n"
+// in the language of msgs.
+func (msgs Messages) AiExportTime(ts string) string {
+	return Catalog.Format(msgs.locale, "aiExportTime", map[string]any{"ts": ts})
+}
+
+// AiExportPlanHeading says "## 执行计划\n\n"
+// in the language the app shows.
+func AiExportPlanHeading() string {
+	return Catalog.Say("aiExportPlanHeading", nil)
+}
+
+// AiExportPlanHeading says "## 执行计划\n\n"
+// in the language of msgs.
+func (msgs Messages) AiExportPlanHeading() string {
+	return Catalog.Format(msgs.locale, "aiExportPlanHeading", nil)
+}
+
+// AiExportTurnHeading says "## 第 {num, number} 轮\n\n**用户：** {query}\n\n"
+// in the language the app shows.
+func AiExportTurnHeading(num int, query string) string {
+	return Catalog.Say("aiExportTurnHeading", map[string]any{"num": num, "query": query})
+}
+
+// AiExportTurnHeading says "## 第 {num, number} 轮\n\n**用户：** {query}\n\n"
+// in the language of msgs.
+func (msgs Messages) AiExportTurnHeading(num int, query string) string {
+	return Catalog.Format(msgs.locale, "aiExportTurnHeading", map[string]any{"num": num, "query": query})
+}
+
+// AiExportToolLine says "- 工具 `{name}`：`{summary}`\n"
+// in the language the app shows.
+func AiExportToolLine(name string, summary string) string {
+	return Catalog.Say("aiExportToolLine", map[string]any{"name": name, "summary": summary})
+}
+
+// AiExportToolLine says "- 工具 `{name}`：`{summary}`\n"
+// in the language of msgs.
+func (msgs Messages) AiExportToolLine(name string, summary string) string {
+	return Catalog.Format(msgs.locale, "aiExportToolLine", map[string]any{"name": name, "summary": summary})
+}
+
+// AiSaveDialogUnsupported says "当前环境不支持文件保存框"
+// in the language the app shows.
+func AiSaveDialogUnsupported() string {
+	return Catalog.Say("aiSaveDialogUnsupported", nil)
+}
+
+// AiSaveDialogUnsupported says "当前环境不支持文件保存框"
+// in the language of msgs.
+func (msgs Messages) AiSaveDialogUnsupported() string {
+	return Catalog.Format(msgs.locale, "aiSaveDialogUnsupported", nil)
+}
+
+// AiExportFailed says "导出失败"
+// in the language the app shows.
+func AiExportFailed() string {
+	return Catalog.Say("aiExportFailed", nil)
+}
+
+// AiExportFailed says "导出失败"
+// in the language of msgs.
+func (msgs Messages) AiExportFailed() string {
+	return Catalog.Format(msgs.locale, "aiExportFailed", nil)
+}
+
+// AiExportDone says "排查报告已导出"
+// in the language the app shows.
+func AiExportDone() string {
+	return Catalog.Say("aiExportDone", nil)
+}
+
+// AiExportDone says "排查报告已导出"
+// in the language of msgs.
+func (msgs Messages) AiExportDone() string {
+	return Catalog.Format(msgs.locale, "aiExportDone", nil)
+}
+
+// AiRollbackDisconnected says "原 SSH 会话已断开，无法自动回滚"
+// in the language the app shows.
+func AiRollbackDisconnected() string {
+	return Catalog.Say("aiRollbackDisconnected", nil)
+}
+
+// AiRollbackDisconnected says "原 SSH 会话已断开，无法自动回滚"
+// in the language of msgs.
+func (msgs Messages) AiRollbackDisconnected() string {
+	return Catalog.Format(msgs.locale, "aiRollbackDisconnected", nil)
+}
+
+// AiRollbackFailed says "回滚文件失败"
+// in the language the app shows.
+func AiRollbackFailed() string {
+	return Catalog.Say("aiRollbackFailed", nil)
+}
+
+// AiRollbackFailed says "回滚文件失败"
+// in the language of msgs.
+func (msgs Messages) AiRollbackFailed() string {
+	return Catalog.Format(msgs.locale, "aiRollbackFailed", nil)
+}
+
+// AiRollbackDone says "已回滚修改：{path}"
+// in the language the app shows.
+func AiRollbackDone(path string) string {
+	return Catalog.Say("aiRollbackDone", map[string]any{"path": path})
+}
+
+// AiRollbackDone says "已回滚修改：{path}"
+// in the language of msgs.
+func (msgs Messages) AiRollbackDone(path string) string {
+	return Catalog.Format(msgs.locale, "aiRollbackDone", map[string]any{"path": path})
+}
+
+// AiResizePanel says "调整 AI 面板宽度"
+// in the language the app shows.
+func AiResizePanel() string {
+	return Catalog.Say("aiResizePanel", nil)
+}
+
+// AiResizePanel says "调整 AI 面板宽度"
+// in the language of msgs.
+func (msgs Messages) AiResizePanel() string {
+	return Catalog.Format(msgs.locale, "aiResizePanel", nil)
+}
+
+// AiDangerTitle says "执行高危命令确认"
+// in the language the app shows.
+func AiDangerTitle() string {
+	return Catalog.Say("aiDangerTitle", nil)
+}
+
+// AiDangerTitle says "执行高危命令确认"
+// in the language of msgs.
+func (msgs Messages) AiDangerTitle() string {
+	return Catalog.Format(msgs.locale, "aiDangerTitle", nil)
+}
+
+// AiDangerBody says "该命令包含高危操作：\n\n{cmd}\n\n…"
+// in the language the app shows.
+func AiDangerBody(cmd string) string {
+	return Catalog.Say("aiDangerBody", map[string]any{"cmd": cmd})
+}
+
+// AiDangerBody says "该命令包含高危操作：\n\n{cmd}\n\n…"
+// in the language of msgs.
+func (msgs Messages) AiDangerBody(cmd string) string {
+	return Catalog.Format(msgs.locale, "aiDangerBody", map[string]any{"cmd": cmd})
+}
+
+// AiDangerConfirm says "确认填入"
+// in the language the app shows.
+func AiDangerConfirm() string {
+	return Catalog.Say("aiDangerConfirm", nil)
+}
+
+// AiDangerConfirm says "确认填入"
+// in the language of msgs.
+func (msgs Messages) AiDangerConfirm() string {
+	return Catalog.Format(msgs.locale, "aiDangerConfirm", nil)
+}
+
+// AiRollbackTitle says "回滚文件修改"
+// in the language the app shows.
+func AiRollbackTitle() string {
+	return Catalog.Say("aiRollbackTitle", nil)
+}
+
+// AiRollbackTitle says "回滚文件修改"
+// in the language of msgs.
+func (msgs Messages) AiRollbackTitle() string {
+	return Catalog.Format(msgs.locale, "aiRollbackTitle", nil)
+}
+
+// AiRollbackDeleteBody says "该文件由 AI 新建，确认回滚将删除：\n\n{path}"
+// in the language the app shows.
+func AiRollbackDeleteBody(path string) string {
+	return Catalog.Say("aiRollbackDeleteBody", map[string]any{"path": path})
+}
+
+// AiRollbackDeleteBody says "该文件由 AI 新建，确认回滚将删除：\n\n{path}"
+// in the language of msgs.
+func (msgs Messages) AiRollbackDeleteBody(path string) string {
+	return Catalog.Format(msgs.locale, "aiRollbackDeleteBody", map[string]any{"path": path})
+}
+
+// AiRollbackRestoreBody says "将恢复文件到本次 AI 修改前的状态：\n\n{path}"
+// in the language the app shows.
+func AiRollbackRestoreBody(path string) string {
+	return Catalog.Say("aiRollbackRestoreBody", map[string]any{"path": path})
+}
+
+// AiRollbackRestoreBody says "将恢复文件到本次 AI 修改前的状态：\n\n{path}"
+// in the language of msgs.
+func (msgs Messages) AiRollbackRestoreBody(path string) string {
+	return Catalog.Format(msgs.locale, "aiRollbackRestoreBody", map[string]any{"path": path})
+}
+
+// AiRollbackConfirm says "确认回滚"
+// in the language the app shows.
+func AiRollbackConfirm() string {
+	return Catalog.Say("aiRollbackConfirm", nil)
+}
+
+// AiRollbackConfirm says "确认回滚"
+// in the language of msgs.
+func (msgs Messages) AiRollbackConfirm() string {
+	return Catalog.Format(msgs.locale, "aiRollbackConfirm", nil)
+}
+
+// AiCopyAll says "复制全部"
+// in the language the app shows.
+func AiCopyAll() string {
+	return Catalog.Say("aiCopyAll", nil)
+}
+
+// AiCopyAll says "复制全部"
+// in the language of msgs.
+func (msgs Messages) AiCopyAll() string {
+	return Catalog.Format(msgs.locale, "aiCopyAll", nil)
+}
+
+// AiFullOutCopied says "完整输出已复制到剪贴板"
+// in the language the app shows.
+func AiFullOutCopied() string {
+	return Catalog.Say("aiFullOutCopied", nil)
+}
+
+// AiFullOutCopied says "完整输出已复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) AiFullOutCopied() string {
+	return Catalog.Format(msgs.locale, "aiFullOutCopied", nil)
+}
+
+// AiCloseFullOut says "关闭完整输出"
+// in the language the app shows.
+func AiCloseFullOut() string {
+	return Catalog.Say("aiCloseFullOut", nil)
+}
+
+// AiCloseFullOut says "关闭完整输出"
+// in the language of msgs.
+func (msgs Messages) AiCloseFullOut() string {
+	return Catalog.Format(msgs.locale, "aiCloseFullOut", nil)
+}
+
+// AiDiffReviewPrefix says "变更 Diff 审阅 · {title}"
+// in the language the app shows.
+func AiDiffReviewPrefix(title string) string {
+	return Catalog.Say("aiDiffReviewPrefix", map[string]any{"title": title})
+}
+
+// AiDiffReviewPrefix says "变更 Diff 审阅 · {title}"
+// in the language of msgs.
+func (msgs Messages) AiDiffReviewPrefix(title string) string {
+	return Catalog.Format(msgs.locale, "aiDiffReviewPrefix", map[string]any{"title": title})
+}
+
+// AiCopyDiff says "复制 Diff"
+// in the language the app shows.
+func AiCopyDiff() string {
+	return Catalog.Say("aiCopyDiff", nil)
+}
+
+// AiCopyDiff says "复制 Diff"
+// in the language of msgs.
+func (msgs Messages) AiCopyDiff() string {
+	return Catalog.Format(msgs.locale, "aiCopyDiff", nil)
+}
+
+// AiDiffCopied says "Diff 已复制到剪贴板"
+// in the language the app shows.
+func AiDiffCopied() string {
+	return Catalog.Say("aiDiffCopied", nil)
+}
+
+// AiDiffCopied says "Diff 已复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) AiDiffCopied() string {
+	return Catalog.Format(msgs.locale, "aiDiffCopied", nil)
+}
+
+// AiCloseDiff says "关闭 Diff 审阅"
+// in the language the app shows.
+func AiCloseDiff() string {
+	return Catalog.Say("aiCloseDiff", nil)
+}
+
+// AiCloseDiff says "关闭 Diff 审阅"
+// in the language of msgs.
+func (msgs Messages) AiCloseDiff() string {
+	return Catalog.Format(msgs.locale, "aiCloseDiff", nil)
+}
+
+// AiPlanToggle says "展开或折叠执行计划"
+// in the language the app shows.
+func AiPlanToggle() string {
+	return Catalog.Say("aiPlanToggle", nil)
+}
+
+// AiPlanToggle says "展开或折叠执行计划"
+// in the language of msgs.
+func (msgs Messages) AiPlanToggle() string {
+	return Catalog.Format(msgs.locale, "aiPlanToggle", nil)
+}
+
+// AiPlanClear says "清除执行计划"
+// in the language the app shows.
+func AiPlanClear() string {
+	return Catalog.Say("aiPlanClear", nil)
+}
+
+// AiPlanClear says "清除执行计划"
+// in the language of msgs.
+func (msgs Messages) AiPlanClear() string {
+	return Catalog.Format(msgs.locale, "aiPlanClear", nil)
+}
+
+// AiInProgress says "进行中"
+// in the language the app shows.
+func AiInProgress() string {
+	return Catalog.Say("aiInProgress", nil)
+}
+
+// AiInProgress says "进行中"
+// in the language of msgs.
+func (msgs Messages) AiInProgress() string {
+	return Catalog.Format(msgs.locale, "aiInProgress", nil)
+}
+
+// AiNoTerminal says "未连接终端"
+// in the language the app shows.
+func AiNoTerminal() string {
+	return Catalog.Say("aiNoTerminal", nil)
+}
+
+// AiNoTerminal says "未连接终端"
+// in the language of msgs.
+func (msgs Messages) AiNoTerminal() string {
+	return Catalog.Format(msgs.locale, "aiNoTerminal", nil)
+}
+
+// AiTargetPaneSuffix says " · 窗格 #{num, number}"
+// in the language the app shows.
+func AiTargetPaneSuffix(num int) string {
+	return Catalog.Say("aiTargetPaneSuffix", map[string]any{"num": num})
+}
+
+// AiTargetPaneSuffix says " · 窗格 #{num, number}"
+// in the language of msgs.
+func (msgs Messages) AiTargetPaneSuffix(num int) string {
+	return Catalog.Format(msgs.locale, "aiTargetPaneSuffix", map[string]any{"num": num})
+}
+
+// AiTargetProdPrefix says "生产 · {target}"
+// in the language the app shows.
+func AiTargetProdPrefix(target string) string {
+	return Catalog.Say("aiTargetProdPrefix", map[string]any{"target": target})
+}
+
+// AiTargetProdPrefix says "生产 · {target}"
+// in the language of msgs.
+func (msgs Messages) AiTargetProdPrefix(target string) string {
+	return Catalog.Format(msgs.locale, "aiTargetProdPrefix", map[string]any{"target": target})
+}
+
+// AiModeAutoShort says "自动"
+// in the language the app shows.
+func AiModeAutoShort() string {
+	return Catalog.Say("aiModeAutoShort", nil)
+}
+
+// AiModeAutoShort says "自动"
+// in the language of msgs.
+func (msgs Messages) AiModeAutoShort() string {
+	return Catalog.Format(msgs.locale, "aiModeAutoShort", nil)
+}
+
+// AiModeObserverShort says "只读"
+// in the language the app shows.
+func AiModeObserverShort() string {
+	return Catalog.Say("aiModeObserverShort", nil)
+}
+
+// AiModeObserverShort says "只读"
+// in the language of msgs.
+func (msgs Messages) AiModeObserverShort() string {
+	return Catalog.Format(msgs.locale, "aiModeObserverShort", nil)
+}
+
+// AiModeConfirmShort says "需确认"
+// in the language the app shows.
+func AiModeConfirmShort() string {
+	return Catalog.Say("aiModeConfirmShort", nil)
+}
+
+// AiModeConfirmShort says "需确认"
+// in the language of msgs.
+func (msgs Messages) AiModeConfirmShort() string {
+	return Catalog.Format(msgs.locale, "aiModeConfirmShort", nil)
+}
+
+// AiPolicyDisabledChip says "禁用 AI"
+// in the language the app shows.
+func AiPolicyDisabledChip() string {
+	return Catalog.Say("aiPolicyDisabledChip", nil)
+}
+
+// AiPolicyDisabledChip says "禁用 AI"
+// in the language of msgs.
+func (msgs Messages) AiPolicyDisabledChip() string {
+	return Catalog.Format(msgs.locale, "aiPolicyDisabledChip", nil)
+}
+
+// AiPolicyReadonlyChip says "只读"
+// in the language the app shows.
+func AiPolicyReadonlyChip() string {
+	return Catalog.Say("aiPolicyReadonlyChip", nil)
+}
+
+// AiPolicyReadonlyChip says "只读"
+// in the language of msgs.
+func (msgs Messages) AiPolicyReadonlyChip() string {
+	return Catalog.Format(msgs.locale, "aiPolicyReadonlyChip", nil)
+}
+
+// AiPolicyLocalChip says "仅本地"
+// in the language the app shows.
+func AiPolicyLocalChip() string {
+	return Catalog.Say("aiPolicyLocalChip", nil)
+}
+
+// AiPolicyLocalChip says "仅本地"
+// in the language of msgs.
+func (msgs Messages) AiPolicyLocalChip() string {
+	return Catalog.Format(msgs.locale, "aiPolicyLocalChip", nil)
+}
+
+// AiRunningLabel says "AI 执行中"
+// in the language the app shows.
+func AiRunningLabel() string {
+	return Catalog.Say("aiRunningLabel", nil)
+}
+
+// AiRunningLabel says "AI 执行中"
+// in the language of msgs.
+func (msgs Messages) AiRunningLabel() string {
+	return Catalog.Format(msgs.locale, "aiRunningLabel", nil)
+}
+
+// AiRunningShort says "执行中"
+// in the language the app shows.
+func AiRunningShort() string {
+	return Catalog.Say("aiRunningShort", nil)
+}
+
+// AiRunningShort says "执行中"
+// in the language of msgs.
+func (msgs Messages) AiRunningShort() string {
+	return Catalog.Format(msgs.locale, "aiRunningShort", nil)
+}
+
+// AiContextMeterLabel says "上下文占用"
+// in the language the app shows.
+func AiContextMeterLabel() string {
+	return Catalog.Say("aiContextMeterLabel", nil)
+}
+
+// AiContextMeterLabel says "上下文占用"
+// in the language of msgs.
+func (msgs Messages) AiContextMeterLabel() string {
+	return Catalog.Format(msgs.locale, "aiContextMeterLabel", nil)
+}
+
+// AiContextMeterTooltip says "估算上下文 {used, number} / {win, number} Token（{pct, number}%），点击立即压缩"
+// in the language the app shows.
+func AiContextMeterTooltip(used int, win int, pct int) string {
+	return Catalog.Say("aiContextMeterTooltip", map[string]any{"used": used, "win": win, "pct": pct})
+}
+
+// AiContextMeterTooltip says "估算上下文 {used, number} / {win, number} Token（{pct, number}%），点击立即压缩"
+// in the language of msgs.
+func (msgs Messages) AiContextMeterTooltip(used int, win int, pct int) string {
+	return Catalog.Format(msgs.locale, "aiContextMeterTooltip", map[string]any{"used": used, "win": win, "pct": pct})
+}
+
+// AiAuditLogBtn says "操作审计日志"
+// in the language the app shows.
+func AiAuditLogBtn() string {
+	return Catalog.Say("aiAuditLogBtn", nil)
+}
+
+// AiAuditLogBtn says "操作审计日志"
+// in the language of msgs.
+func (msgs Messages) AiAuditLogBtn() string {
+	return Catalog.Format(msgs.locale, "aiAuditLogBtn", nil)
+}
+
+// AiWaitApprovalLabel says "有会话等待审批"
+// in the language the app shows.
+func AiWaitApprovalLabel() string {
+	return Catalog.Say("aiWaitApprovalLabel", nil)
+}
+
+// AiWaitApprovalLabel says "有会话等待审批"
+// in the language of msgs.
+func (msgs Messages) AiWaitApprovalLabel() string {
+	return Catalog.Format(msgs.locale, "aiWaitApprovalLabel", nil)
+}
+
+// AiWaitApprovalTip says "有后台会话等待确认操作，点击跳转"
+// in the language the app shows.
+func AiWaitApprovalTip() string {
+	return Catalog.Say("aiWaitApprovalTip", nil)
+}
+
+// AiWaitApprovalTip says "有后台会话等待确认操作，点击跳转"
+// in the language of msgs.
+func (msgs Messages) AiWaitApprovalTip() string {
+	return Catalog.Format(msgs.locale, "aiWaitApprovalTip", nil)
+}
+
+// AiWaitBadge says "待批 {count, number}"
+// in the language the app shows.
+func AiWaitBadge(count int) string {
+	return Catalog.Say("aiWaitBadge", map[string]any{"count": count})
+}
+
+// AiWaitBadge says "待批 {count, number}"
+// in the language of msgs.
+func (msgs Messages) AiWaitBadge(count int) string {
+	return Catalog.Format(msgs.locale, "aiWaitBadge", map[string]any{"count": count})
+}
+
+// AiHistoryHeading says "本终端历史会话（{count, number}）"
+// in the language the app shows.
+func AiHistoryHeading(count int) string {
+	return Catalog.Say("aiHistoryHeading", map[string]any{"count": count})
+}
+
+// AiHistoryHeading says "本终端历史会话（{count, number}）"
+// in the language of msgs.
+func (msgs Messages) AiHistoryHeading(count int) string {
+	return Catalog.Format(msgs.locale, "aiHistoryHeading", map[string]any{"count": count})
+}
+
+// AiHistoryNewBtn says "新建会话"
+// in the language the app shows.
+func AiHistoryNewBtn() string {
+	return Catalog.Say("aiHistoryNewBtn", nil)
+}
+
+// AiHistoryNewBtn says "新建会话"
+// in the language of msgs.
+func (msgs Messages) AiHistoryNewBtn() string {
+	return Catalog.Format(msgs.locale, "aiHistoryNewBtn", nil)
+}
+
+// AiHistoryBackBtn says "返回对话"
+// in the language the app shows.
+func AiHistoryBackBtn() string {
+	return Catalog.Say("aiHistoryBackBtn", nil)
+}
+
+// AiHistoryBackBtn says "返回对话"
+// in the language of msgs.
+func (msgs Messages) AiHistoryBackBtn() string {
+	return Catalog.Format(msgs.locale, "aiHistoryBackBtn", nil)
+}
+
+// AiHistorySearchPH says "搜索历史会话标题或内容…"
+// in the language the app shows.
+func AiHistorySearchPH() string {
+	return Catalog.Say("aiHistorySearchPH", nil)
+}
+
+// AiHistorySearchPH says "搜索历史会话标题或内容…"
+// in the language of msgs.
+func (msgs Messages) AiHistorySearchPH() string {
+	return Catalog.Format(msgs.locale, "aiHistorySearchPH", nil)
+}
+
+// AiHistoryEmpty says "当前终端暂无历史会话，发送消息后会自动记录在这里。"
+// in the language the app shows.
+func AiHistoryEmpty() string {
+	return Catalog.Say("aiHistoryEmpty", nil)
+}
+
+// AiHistoryEmpty says "当前终端暂无历史会话，发送消息后会自动记录在这里。"
+// in the language of msgs.
+func (msgs Messages) AiHistoryEmpty() string {
+	return Catalog.Format(msgs.locale, "aiHistoryEmpty", nil)
+}
+
+// AiRenamePH says "输入会话名称"
+// in the language the app shows.
+func AiRenamePH() string {
+	return Catalog.Say("aiRenamePH", nil)
+}
+
+// AiRenamePH says "输入会话名称"
+// in the language of msgs.
+func (msgs Messages) AiRenamePH() string {
+	return Catalog.Format(msgs.locale, "aiRenamePH", nil)
+}
+
+// AiRenameCancel says "取消重命名"
+// in the language the app shows.
+func AiRenameCancel() string {
+	return Catalog.Say("aiRenameCancel", nil)
+}
+
+// AiRenameCancel says "取消重命名"
+// in the language of msgs.
+func (msgs Messages) AiRenameCancel() string {
+	return Catalog.Format(msgs.locale, "aiRenameCancel", nil)
+}
+
+// AiOpenConvLabel says "打开会话 {title}"
+// in the language the app shows.
+func AiOpenConvLabel(title string) string {
+	return Catalog.Say("aiOpenConvLabel", map[string]any{"title": title})
+}
+
+// AiOpenConvLabel says "打开会话 {title}"
+// in the language of msgs.
+func (msgs Messages) AiOpenConvLabel(title string) string {
+	return Catalog.Format(msgs.locale, "aiOpenConvLabel", map[string]any{"title": title})
+}
+
+// AiConvMeta says "{turns, number} 轮 · {time}"
+// in the language the app shows.
+func AiConvMeta(turns int, time_ string) string {
+	return Catalog.Say("aiConvMeta", map[string]any{"turns": turns, "time": time_})
+}
+
+// AiConvMeta says "{turns, number} 轮 · {time}"
+// in the language of msgs.
+func (msgs Messages) AiConvMeta(turns int, time_ string) string {
+	return Catalog.Format(msgs.locale, "aiConvMeta", map[string]any{"turns": turns, "time": time_})
+}
+
+// AiConvCurrentSuffix says " · 当前"
+// in the language the app shows.
+func AiConvCurrentSuffix() string {
+	return Catalog.Say("aiConvCurrentSuffix", nil)
+}
+
+// AiConvCurrentSuffix says " · 当前"
+// in the language of msgs.
+func (msgs Messages) AiConvCurrentSuffix() string {
+	return Catalog.Format(msgs.locale, "aiConvCurrentSuffix", nil)
+}
+
+// AiConvWaitingSuffix says " · 等待审批"
+// in the language the app shows.
+func AiConvWaitingSuffix() string {
+	return Catalog.Say("aiConvWaitingSuffix", nil)
+}
+
+// AiConvWaitingSuffix says " · 等待审批"
+// in the language of msgs.
+func (msgs Messages) AiConvWaitingSuffix() string {
+	return Catalog.Format(msgs.locale, "aiConvWaitingSuffix", nil)
+}
+
+// AiConvRunningSuffix says " · 进行中"
+// in the language the app shows.
+func AiConvRunningSuffix() string {
+	return Catalog.Say("aiConvRunningSuffix", nil)
+}
+
+// AiConvRunningSuffix says " · 进行中"
+// in the language of msgs.
+func (msgs Messages) AiConvRunningSuffix() string {
+	return Catalog.Format(msgs.locale, "aiConvRunningSuffix", nil)
+}
+
+// AiConvRunningLabel says "会话执行中"
+// in the language the app shows.
+func AiConvRunningLabel() string {
+	return Catalog.Say("aiConvRunningLabel", nil)
+}
+
+// AiConvRunningLabel says "会话执行中"
+// in the language of msgs.
+func (msgs Messages) AiConvRunningLabel() string {
+	return Catalog.Format(msgs.locale, "aiConvRunningLabel", nil)
+}
+
+// AiPinConv says "置顶该会话"
+// in the language the app shows.
+func AiPinConv() string {
+	return Catalog.Say("aiPinConv", nil)
+}
+
+// AiPinConv says "置顶该会话"
+// in the language of msgs.
+func (msgs Messages) AiPinConv() string {
+	return Catalog.Format(msgs.locale, "aiPinConv", nil)
+}
+
+// AiUnpinConv says "取消置顶"
+// in the language the app shows.
+func AiUnpinConv() string {
+	return Catalog.Say("aiUnpinConv", nil)
+}
+
+// AiUnpinConv says "取消置顶"
+// in the language of msgs.
+func (msgs Messages) AiUnpinConv() string {
+	return Catalog.Format(msgs.locale, "aiUnpinConv", nil)
+}
+
+// AiRenameConvLabel says "重命名会话 {id}"
+// in the language the app shows.
+func AiRenameConvLabel(id string) string {
+	return Catalog.Say("aiRenameConvLabel", map[string]any{"id": id})
+}
+
+// AiRenameConvLabel says "重命名会话 {id}"
+// in the language of msgs.
+func (msgs Messages) AiRenameConvLabel(id string) string {
+	return Catalog.Format(msgs.locale, "aiRenameConvLabel", map[string]any{"id": id})
+}
+
+// AiRenameConvTip says "重命名该会话"
+// in the language the app shows.
+func AiRenameConvTip() string {
+	return Catalog.Say("aiRenameConvTip", nil)
+}
+
+// AiRenameConvTip says "重命名该会话"
+// in the language of msgs.
+func (msgs Messages) AiRenameConvTip() string {
+	return Catalog.Format(msgs.locale, "aiRenameConvTip", nil)
+}
+
+// AiDeleteConvLabel says "删除会话 {id}"
+// in the language the app shows.
+func AiDeleteConvLabel(id string) string {
+	return Catalog.Say("aiDeleteConvLabel", map[string]any{"id": id})
+}
+
+// AiDeleteConvLabel says "删除会话 {id}"
+// in the language of msgs.
+func (msgs Messages) AiDeleteConvLabel(id string) string {
+	return Catalog.Format(msgs.locale, "aiDeleteConvLabel", map[string]any{"id": id})
+}
+
+// AiDeleteConvTip says "删除该会话"
+// in the language the app shows.
+func AiDeleteConvTip() string {
+	return Catalog.Say("aiDeleteConvTip", nil)
+}
+
+// AiDeleteConvTip says "删除该会话"
+// in the language of msgs.
+func (msgs Messages) AiDeleteConvTip() string {
+	return Catalog.Format(msgs.locale, "aiDeleteConvTip", nil)
+}
+
+// AiHistoryNoMatch says "没有匹配该关键词的历史会话。"
+// in the language the app shows.
+func AiHistoryNoMatch() string {
+	return Catalog.Say("aiHistoryNoMatch", nil)
+}
+
+// AiHistoryNoMatch says "没有匹配该关键词的历史会话。"
+// in the language of msgs.
+func (msgs Messages) AiHistoryNoMatch() string {
+	return Catalog.Format(msgs.locale, "aiHistoryNoMatch", nil)
+}
+
+// AiCapturedErrTitle says "已捕获终端输出上下文"
+// in the language the app shows.
+func AiCapturedErrTitle() string {
+	return Catalog.Say("aiCapturedErrTitle", nil)
+}
+
+// AiCapturedErrTitle says "已捕获终端输出上下文"
+// in the language of msgs.
+func (msgs Messages) AiCapturedErrTitle() string {
+	return Catalog.Format(msgs.locale, "aiCapturedErrTitle", nil)
+}
+
+// AiProviderChangedBanner says "已切换模型服务商，已开启新会话防止旧历史外发。"
+// in the language the app shows.
+func AiProviderChangedBanner() string {
+	return Catalog.Say("aiProviderChangedBanner", nil)
+}
+
+// AiProviderChangedBanner says "已切换模型服务商，已开启新会话防止旧历史外发。"
+// in the language of msgs.
+func (msgs Messages) AiProviderChangedBanner() string {
+	return Catalog.Format(msgs.locale, "aiProviderChangedBanner", nil)
+}
+
+// AiMigrateSummaryBtn says "迁入脱敏摘要"
+// in the language the app shows.
+func AiMigrateSummaryBtn() string {
+	return Catalog.Say("aiMigrateSummaryBtn", nil)
+}
+
+// AiMigrateSummaryBtn says "迁入脱敏摘要"
+// in the language of msgs.
+func (msgs Messages) AiMigrateSummaryBtn() string {
+	return Catalog.Format(msgs.locale, "aiMigrateSummaryBtn", nil)
+}
+
+// AiTakeoverBanner says "已人工接管终端（Agent 已暂停派发命令与写入）"
+// in the language the app shows.
+func AiTakeoverBanner() string {
+	return Catalog.Say("aiTakeoverBanner", nil)
+}
+
+// AiTakeoverBanner says "已人工接管终端（Agent 已暂停派发命令与写入）"
+// in the language of msgs.
+func (msgs Messages) AiTakeoverBanner() string {
+	return Catalog.Format(msgs.locale, "aiTakeoverBanner", nil)
+}
+
+// AiResumeFromTakeoverBtn says "交回 AI"
+// in the language the app shows.
+func AiResumeFromTakeoverBtn() string {
+	return Catalog.Say("aiResumeFromTakeoverBtn", nil)
+}
+
+// AiResumeFromTakeoverBtn says "交回 AI"
+// in the language of msgs.
+func (msgs Messages) AiResumeFromTakeoverBtn() string {
+	return Catalog.Format(msgs.locale, "aiResumeFromTakeoverBtn", nil)
+}
+
+// AiScrollToBottom says "回到底部"
+// in the language the app shows.
+func AiScrollToBottom() string {
+	return Catalog.Say("aiScrollToBottom", nil)
+}
+
+// AiScrollToBottom says "回到底部"
+// in the language of msgs.
+func (msgs Messages) AiScrollToBottom() string {
+	return Catalog.Format(msgs.locale, "aiScrollToBottom", nil)
+}
+
+// AiWelcomeTitle says "AI 运维助手"
+// in the language the app shows.
+func AiWelcomeTitle() string {
+	return Catalog.Say("aiWelcomeTitle", nil)
+}
+
+// AiWelcomeTitle says "AI 运维助手"
+// in the language of msgs.
+func (msgs Messages) AiWelcomeTitle() string {
+	return Catalog.Format(msgs.locale, "aiWelcomeTitle", nil)
+}
+
+// AiWelcomeSubtitle says "自动探测主机、读取终端并总结结论"
+// in the language the app shows.
+func AiWelcomeSubtitle() string {
+	return Catalog.Say("aiWelcomeSubtitle", nil)
+}
+
+// AiWelcomeSubtitle says "自动探测主机、读取终端并总结结论"
+// in the language of msgs.
+func (msgs Messages) AiWelcomeSubtitle() string {
+	return Catalog.Format(msgs.locale, "aiWelcomeSubtitle", nil)
+}
+
+// AiOnboardHint says "尚未配置 AI 模型。可连接本机 Ollama（离线可用）或添加云端服务商："
+// in the language the app shows.
+func AiOnboardHint() string {
+	return Catalog.Say("aiOnboardHint", nil)
+}
+
+// AiOnboardHint says "尚未配置 AI 模型。可连接本机 Ollama（离线可用）或添加云端服务商："
+// in the language of msgs.
+func (msgs Messages) AiOnboardHint() string {
+	return Catalog.Format(msgs.locale, "aiOnboardHint", nil)
+}
+
+// AiOnboardOllamaBtn says "使用本地 Ollama"
+// in the language the app shows.
+func AiOnboardOllamaBtn() string {
+	return Catalog.Say("aiOnboardOllamaBtn", nil)
+}
+
+// AiOnboardOllamaBtn says "使用本地 Ollama"
+// in the language of msgs.
+func (msgs Messages) AiOnboardOllamaBtn() string {
+	return Catalog.Format(msgs.locale, "aiOnboardOllamaBtn", nil)
+}
+
+// AiOnboardCloudBtn says "连接服务商"
+// in the language the app shows.
+func AiOnboardCloudBtn() string {
+	return Catalog.Say("aiOnboardCloudBtn", nil)
+}
+
+// AiOnboardCloudBtn says "连接服务商"
+// in the language of msgs.
+func (msgs Messages) AiOnboardCloudBtn() string {
+	return Catalog.Format(msgs.locale, "aiOnboardCloudBtn", nil)
+}
+
+// AiQuickStarters says "常用快捷排查："
+// in the language the app shows.
+func AiQuickStarters() string {
+	return Catalog.Say("aiQuickStarters", nil)
+}
+
+// AiQuickStarters says "常用快捷排查："
+// in the language of msgs.
+func (msgs Messages) AiQuickStarters() string {
+	return Catalog.Format(msgs.locale, "aiQuickStarters", nil)
+}
+
+// AiStarterHighLoadTitle says "如何排查服务器高负载"
+// in the language the app shows.
+func AiStarterHighLoadTitle() string {
+	return Catalog.Say("aiStarterHighLoadTitle", nil)
+}
+
+// AiStarterHighLoadTitle says "如何排查服务器高负载"
+// in the language of msgs.
+func (msgs Messages) AiStarterHighLoadTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterHighLoadTitle", nil)
+}
+
+// AiStarterHighLoadDesc says "获取 CPU、内存、I/O 通用排查思路与命令"
+// in the language the app shows.
+func AiStarterHighLoadDesc() string {
+	return Catalog.Say("aiStarterHighLoadDesc", nil)
+}
+
+// AiStarterHighLoadDesc says "获取 CPU、内存、I/O 通用排查思路与命令"
+// in the language of msgs.
+func (msgs Messages) AiStarterHighLoadDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterHighLoadDesc", nil)
+}
+
+// AiStarterScriptTitle says "生成常用运维脚本"
+// in the language the app shows.
+func AiStarterScriptTitle() string {
+	return Catalog.Say("aiStarterScriptTitle", nil)
+}
+
+// AiStarterScriptTitle says "生成常用运维脚本"
+// in the language of msgs.
+func (msgs Messages) AiStarterScriptTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterScriptTitle", nil)
+}
+
+// AiStarterScriptDesc says "快速编写安全的系统巡检或日志清理命令"
+// in the language the app shows.
+func AiStarterScriptDesc() string {
+	return Catalog.Say("aiStarterScriptDesc", nil)
+}
+
+// AiStarterScriptDesc says "快速编写安全的系统巡检或日志清理命令"
+// in the language of msgs.
+func (msgs Messages) AiStarterScriptDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterScriptDesc", nil)
+}
+
+// AiStarterLocalInfoTitle says "检查本机系统与环境"
+// in the language the app shows.
+func AiStarterLocalInfoTitle() string {
+	return Catalog.Say("aiStarterLocalInfoTitle", nil)
+}
+
+// AiStarterLocalInfoTitle says "检查本机系统与环境"
+// in the language of msgs.
+func (msgs Messages) AiStarterLocalInfoTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterLocalInfoTitle", nil)
+}
+
+// AiStarterLocalInfoDesc says "查看本机 OS、CPU、内存、磁盘与常用工具"
+// in the language the app shows.
+func AiStarterLocalInfoDesc() string {
+	return Catalog.Say("aiStarterLocalInfoDesc", nil)
+}
+
+// AiStarterLocalInfoDesc says "查看本机 OS、CPU、内存、磁盘与常用工具"
+// in the language of msgs.
+func (msgs Messages) AiStarterLocalInfoDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterLocalInfoDesc", nil)
+}
+
+// AiStarterAnalyzeErrTitle says "分析当前终端报错"
+// in the language the app shows.
+func AiStarterAnalyzeErrTitle() string {
+	return Catalog.Say("aiStarterAnalyzeErrTitle", nil)
+}
+
+// AiStarterAnalyzeErrTitle says "分析当前终端报错"
+// in the language of msgs.
+func (msgs Messages) AiStarterAnalyzeErrTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterAnalyzeErrTitle", nil)
+}
+
+// AiStarterAnalyzeErrDesc says "读取最近终端输出并定位根因与修复方案"
+// in the language the app shows.
+func AiStarterAnalyzeErrDesc() string {
+	return Catalog.Say("aiStarterAnalyzeErrDesc", nil)
+}
+
+// AiStarterAnalyzeErrDesc says "读取最近终端输出并定位根因与修复方案"
+// in the language of msgs.
+func (msgs Messages) AiStarterAnalyzeErrDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterAnalyzeErrDesc", nil)
+}
+
+// AiStarterLocalPortsTitle says "查看本机监听端口"
+// in the language the app shows.
+func AiStarterLocalPortsTitle() string {
+	return Catalog.Say("aiStarterLocalPortsTitle", nil)
+}
+
+// AiStarterLocalPortsTitle says "查看本机监听端口"
+// in the language of msgs.
+func (msgs Messages) AiStarterLocalPortsTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterLocalPortsTitle", nil)
+}
+
+// AiStarterLocalPortsDesc says "列出本机监听端口与对应进程占用"
+// in the language the app shows.
+func AiStarterLocalPortsDesc() string {
+	return Catalog.Say("aiStarterLocalPortsDesc", nil)
+}
+
+// AiStarterLocalPortsDesc says "列出本机监听端口与对应进程占用"
+// in the language of msgs.
+func (msgs Messages) AiStarterLocalPortsDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterLocalPortsDesc", nil)
+}
+
+// AiStarterScreenTitle says "分析当前屏幕输出"
+// in the language the app shows.
+func AiStarterScreenTitle() string {
+	return Catalog.Say("aiStarterScreenTitle", nil)
+}
+
+// AiStarterScreenTitle says "分析当前屏幕输出"
+// in the language of msgs.
+func (msgs Messages) AiStarterScreenTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterScreenTitle", nil)
+}
+
+// AiStarterScreenDesc says "结合串口/Telnet 屏幕输出分析状态或报错"
+// in the language the app shows.
+func AiStarterScreenDesc() string {
+	return Catalog.Say("aiStarterScreenDesc", nil)
+}
+
+// AiStarterScreenDesc says "结合串口/Telnet 屏幕输出分析状态或报错"
+// in the language of msgs.
+func (msgs Messages) AiStarterScreenDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterScreenDesc", nil)
+}
+
+// AiStarterDeviceCmdTitle says "生成设备排查命令"
+// in the language the app shows.
+func AiStarterDeviceCmdTitle() string {
+	return Catalog.Say("aiStarterDeviceCmdTitle", nil)
+}
+
+// AiStarterDeviceCmdTitle says "生成设备排查命令"
+// in the language of msgs.
+func (msgs Messages) AiStarterDeviceCmdTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterDeviceCmdTitle", nil)
+}
+
+// AiStarterDeviceCmdDesc says "针对当前串口/网络设备生成只读检查命令"
+// in the language the app shows.
+func AiStarterDeviceCmdDesc() string {
+	return Catalog.Say("aiStarterDeviceCmdDesc", nil)
+}
+
+// AiStarterDeviceCmdDesc says "针对当前串口/网络设备生成只读检查命令"
+// in the language of msgs.
+func (msgs Messages) AiStarterDeviceCmdDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterDeviceCmdDesc", nil)
+}
+
+// AiStarterServerInfoTitle says "这台服务配置如何"
+// in the language the app shows.
+func AiStarterServerInfoTitle() string {
+	return Catalog.Say("aiStarterServerInfoTitle", nil)
+}
+
+// AiStarterServerInfoTitle says "这台服务配置如何"
+// in the language of msgs.
+func (msgs Messages) AiStarterServerInfoTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterServerInfoTitle", nil)
+}
+
+// AiStarterServerInfoDesc says "检查内核、CPU、内存、磁盘与监听端口"
+// in the language the app shows.
+func AiStarterServerInfoDesc() string {
+	return Catalog.Say("aiStarterServerInfoDesc", nil)
+}
+
+// AiStarterServerInfoDesc says "检查内核、CPU、内存、磁盘与监听端口"
+// in the language of msgs.
+func (msgs Messages) AiStarterServerInfoDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterServerInfoDesc", nil)
+}
+
+// AiStarterPortsTitle says "查看监听端口与进程"
+// in the language the app shows.
+func AiStarterPortsTitle() string {
+	return Catalog.Say("aiStarterPortsTitle", nil)
+}
+
+// AiStarterPortsTitle says "查看监听端口与进程"
+// in the language of msgs.
+func (msgs Messages) AiStarterPortsTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterPortsTitle", nil)
+}
+
+// AiStarterPortsDesc says "列出端口、协议与对应服务进程占用"
+// in the language the app shows.
+func AiStarterPortsDesc() string {
+	return Catalog.Say("aiStarterPortsDesc", nil)
+}
+
+// AiStarterPortsDesc says "列出端口、协议与对应服务进程占用"
+// in the language of msgs.
+func (msgs Messages) AiStarterPortsDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterPortsDesc", nil)
+}
+
+// AiStarterDiskTitle says "排查磁盘与内存占用"
+// in the language the app shows.
+func AiStarterDiskTitle() string {
+	return Catalog.Say("aiStarterDiskTitle", nil)
+}
+
+// AiStarterDiskTitle says "排查磁盘与内存占用"
+// in the language of msgs.
+func (msgs Messages) AiStarterDiskTitle() string {
+	return Catalog.Format(msgs.locale, "aiStarterDiskTitle", nil)
+}
+
+// AiStarterDiskDesc says "定位大目录、分区使用率与高内存进程"
+// in the language the app shows.
+func AiStarterDiskDesc() string {
+	return Catalog.Say("aiStarterDiskDesc", nil)
+}
+
+// AiStarterDiskDesc says "定位大目录、分区使用率与高内存进程"
+// in the language of msgs.
+func (msgs Messages) AiStarterDiskDesc() string {
+	return Catalog.Format(msgs.locale, "aiStarterDiskDesc", nil)
+}
+
+// AiRecentConvs says "最近会话"
+// in the language the app shows.
+func AiRecentConvs() string {
+	return Catalog.Say("aiRecentConvs", nil)
+}
+
+// AiRecentConvs says "最近会话"
+// in the language of msgs.
+func (msgs Messages) AiRecentConvs() string {
+	return Catalog.Format(msgs.locale, "aiRecentConvs", nil)
+}
+
+// AiViewAllHistory says "查看全部历史"
+// in the language the app shows.
+func AiViewAllHistory() string {
+	return Catalog.Say("aiViewAllHistory", nil)
+}
+
+// AiViewAllHistory says "查看全部历史"
+// in the language of msgs.
+func (msgs Messages) AiViewAllHistory() string {
+	return Catalog.Format(msgs.locale, "aiViewAllHistory", nil)
+}
+
+// AiRestoreConvLabel says "恢复会话 {title}"
+// in the language the app shows.
+func AiRestoreConvLabel(title string) string {
+	return Catalog.Say("aiRestoreConvLabel", map[string]any{"title": title})
+}
+
+// AiRestoreConvLabel says "恢复会话 {title}"
+// in the language of msgs.
+func (msgs Messages) AiRestoreConvLabel(title string) string {
+	return Catalog.Format(msgs.locale, "aiRestoreConvLabel", map[string]any{"title": title})
+}
+
+// AiTurnsCount says "{count, number} 轮"
+// in the language the app shows.
+func AiTurnsCount(count int) string {
+	return Catalog.Say("aiTurnsCount", map[string]any{"count": count})
+}
+
+// AiTurnsCount says "{count, number} 轮"
+// in the language of msgs.
+func (msgs Messages) AiTurnsCount(count int) string {
+	return Catalog.Format(msgs.locale, "aiTurnsCount", map[string]any{"count": count})
+}
+
+// AiStatusWaitingApproval says "等待确认下方操作…"
+// in the language the app shows.
+func AiStatusWaitingApproval() string {
+	return Catalog.Say("aiStatusWaitingApproval", nil)
+}
+
+// AiStatusWaitingApproval says "等待确认下方操作…"
+// in the language of msgs.
+func (msgs Messages) AiStatusWaitingApproval() string {
+	return Catalog.Format(msgs.locale, "aiStatusWaitingApproval", nil)
+}
+
+// AiStatusParallelTools says "正在并行执行 {count, number} 项工具…"
+// in the language the app shows.
+func AiStatusParallelTools(count int) string {
+	return Catalog.Say("aiStatusParallelTools", map[string]any{"count": count})
+}
+
+// AiStatusParallelTools says "正在并行执行 {count, number} 项工具…"
+// in the language of msgs.
+func (msgs Messages) AiStatusParallelTools(count int) string {
+	return Catalog.Format(msgs.locale, "aiStatusParallelTools", map[string]any{"count": count})
+}
+
+// AiStatusRunningTool says "正在执行：{summary}"
+// in the language the app shows.
+func AiStatusRunningTool(summary string) string {
+	return Catalog.Say("aiStatusRunningTool", map[string]any{"summary": summary})
+}
+
+// AiStatusRunningTool says "正在执行：{summary}"
+// in the language of msgs.
+func (msgs Messages) AiStatusRunningTool(summary string) string {
+	return Catalog.Format(msgs.locale, "aiStatusRunningTool", map[string]any{"summary": summary})
+}
+
+// AiStatusStreaming says "正在生成回复…"
+// in the language the app shows.
+func AiStatusStreaming() string {
+	return Catalog.Say("aiStatusStreaming", nil)
+}
+
+// AiStatusStreaming says "正在生成回复…"
+// in the language of msgs.
+func (msgs Messages) AiStatusStreaming() string {
+	return Catalog.Format(msgs.locale, "aiStatusStreaming", nil)
+}
+
+// AiStatusThinking says "第 {step, number} 步 · 深度思考中…"
+// in the language the app shows.
+func AiStatusThinking(step int) string {
+	return Catalog.Say("aiStatusThinking", map[string]any{"step": step})
+}
+
+// AiStatusThinking says "第 {step, number} 步 · 深度思考中…"
+// in the language of msgs.
+func (msgs Messages) AiStatusThinking(step int) string {
+	return Catalog.Format(msgs.locale, "aiStatusThinking", map[string]any{"step": step})
+}
+
+// AiStatusAnalyzing says "第 {step, number} 步 · 正在分析工具结果…"
+// in the language the app shows.
+func AiStatusAnalyzing(step int) string {
+	return Catalog.Say("aiStatusAnalyzing", map[string]any{"step": step})
+}
+
+// AiStatusAnalyzing says "第 {step, number} 步 · 正在分析工具结果…"
+// in the language of msgs.
+func (msgs Messages) AiStatusAnalyzing(step int) string {
+	return Catalog.Format(msgs.locale, "aiStatusAnalyzing", map[string]any{"step": step})
+}
+
+// AiStatusConnecting says "正在连接模型并分析需求…"
+// in the language the app shows.
+func AiStatusConnecting() string {
+	return Catalog.Say("aiStatusConnecting", nil)
+}
+
+// AiStatusConnecting says "正在连接模型并分析需求…"
+// in the language of msgs.
+func (msgs Messages) AiStatusConnecting() string {
+	return Catalog.Format(msgs.locale, "aiStatusConnecting", nil)
+}
+
+// AiEditResend says "编辑重发"
+// in the language the app shows.
+func AiEditResend() string {
+	return Catalog.Say("aiEditResend", nil)
+}
+
+// AiEditResend says "编辑重发"
+// in the language of msgs.
+func (msgs Messages) AiEditResend() string {
+	return Catalog.Format(msgs.locale, "aiEditResend", nil)
+}
+
+// AiEditResendTip says "填入输入框编辑后重发"
+// in the language the app shows.
+func AiEditResendTip() string {
+	return Catalog.Say("aiEditResendTip", nil)
+}
+
+// AiEditResendTip says "填入输入框编辑后重发"
+// in the language of msgs.
+func (msgs Messages) AiEditResendTip() string {
+	return Catalog.Format(msgs.locale, "aiEditResendTip", nil)
+}
+
+// AiThoughtSeconds says "思考了 {sec, number}s"
+// in the language the app shows.
+func AiThoughtSeconds(sec int) string {
+	return Catalog.Say("aiThoughtSeconds", map[string]any{"sec": sec})
+}
+
+// AiThoughtSeconds says "思考了 {sec, number}s"
+// in the language of msgs.
+func (msgs Messages) AiThoughtSeconds(sec int) string {
+	return Catalog.Format(msgs.locale, "aiThoughtSeconds", map[string]any{"sec": sec})
+}
+
+// AiThoughtDone says "思考过程"
+// in the language the app shows.
+func AiThoughtDone() string {
+	return Catalog.Say("aiThoughtDone", nil)
+}
+
+// AiThoughtDone says "思考过程"
+// in the language of msgs.
+func (msgs Messages) AiThoughtDone() string {
+	return Catalog.Format(msgs.locale, "aiThoughtDone", nil)
+}
+
+// AiThoughtRunning says "正在思考…"
+// in the language the app shows.
+func AiThoughtRunning() string {
+	return Catalog.Say("aiThoughtRunning", nil)
+}
+
+// AiThoughtRunning says "正在思考…"
+// in the language of msgs.
+func (msgs Messages) AiThoughtRunning() string {
+	return Catalog.Format(msgs.locale, "aiThoughtRunning", nil)
+}
+
+// AiRetryExplainOnly says "仅重生成解释"
+// in the language the app shows.
+func AiRetryExplainOnly() string {
+	return Catalog.Say("aiRetryExplainOnly", nil)
+}
+
+// AiRetryExplainOnly says "仅重生成解释"
+// in the language of msgs.
+func (msgs Messages) AiRetryExplainOnly() string {
+	return Catalog.Format(msgs.locale, "aiRetryExplainOnly", nil)
+}
+
+// AiCheckRemoteState says "先检查远端状态"
+// in the language the app shows.
+func AiCheckRemoteState() string {
+	return Catalog.Say("aiCheckRemoteState", nil)
+}
+
+// AiCheckRemoteState says "先检查远端状态"
+// in the language of msgs.
+func (msgs Messages) AiCheckRemoteState() string {
+	return Catalog.Format(msgs.locale, "aiCheckRemoteState", nil)
+}
+
+// AiContinueBtn says "继续执行"
+// in the language the app shows.
+func AiContinueBtn() string {
+	return Catalog.Say("aiContinueBtn", nil)
+}
+
+// AiContinueBtn says "继续执行"
+// in the language of msgs.
+func (msgs Messages) AiContinueBtn() string {
+	return Catalog.Format(msgs.locale, "aiContinueBtn", nil)
+}
+
+// AiUsageLine says "Token {total} · 输入 {in} · 输出 {out}"
+// in the language the app shows.
+func AiUsageLine(total string, in string, out string) string {
+	return Catalog.Say("aiUsageLine", map[string]any{"total": total, "in": in, "out": out})
+}
+
+// AiUsageLine says "Token {total} · 输入 {in} · 输出 {out}"
+// in the language of msgs.
+func (msgs Messages) AiUsageLine(total string, in string, out string) string {
+	return Catalog.Format(msgs.locale, "aiUsageLine", map[string]any{"total": total, "in": in, "out": out})
+}
+
+// AiUsageCached says " · 缓存 {count}"
+// in the language the app shows.
+func AiUsageCached(count string) string {
+	return Catalog.Say("aiUsageCached", map[string]any{"count": count})
+}
+
+// AiUsageCached says " · 缓存 {count}"
+// in the language of msgs.
+func (msgs Messages) AiUsageCached(count string) string {
+	return Catalog.Format(msgs.locale, "aiUsageCached", map[string]any{"count": count})
+}
+
+// AiUsageReasoning says " · 推理 {count}"
+// in the language the app shows.
+func AiUsageReasoning(count string) string {
+	return Catalog.Say("aiUsageReasoning", map[string]any{"count": count})
+}
+
+// AiUsageReasoning says " · 推理 {count}"
+// in the language of msgs.
+func (msgs Messages) AiUsageReasoning(count string) string {
+	return Catalog.Format(msgs.locale, "aiUsageReasoning", map[string]any{"count": count})
+}
+
+// AiAnswerCopied says "回答已复制到剪贴板"
+// in the language the app shows.
+func AiAnswerCopied() string {
+	return Catalog.Say("aiAnswerCopied", nil)
+}
+
+// AiAnswerCopied says "回答已复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) AiAnswerCopied() string {
+	return Catalog.Format(msgs.locale, "aiAnswerCopied", nil)
+}
+
+// AiReadOnlyGroupDone says "已完成 {count, number} 项只读探测"
+// in the language the app shows.
+func AiReadOnlyGroupDone(count int) string {
+	return Catalog.Say("aiReadOnlyGroupDone", map[string]any{"count": count})
+}
+
+// AiReadOnlyGroupDone says "已完成 {count, number} 项只读探测"
+// in the language of msgs.
+func (msgs Messages) AiReadOnlyGroupDone(count int) string {
+	return Catalog.Format(msgs.locale, "aiReadOnlyGroupDone", map[string]any{"count": count})
+}
+
+// AiToolRunningLabel says "工具执行中"
+// in the language the app shows.
+func AiToolRunningLabel() string {
+	return Catalog.Say("aiToolRunningLabel", nil)
+}
+
+// AiToolRunningLabel says "工具执行中"
+// in the language of msgs.
+func (msgs Messages) AiToolRunningLabel() string {
+	return Catalog.Format(msgs.locale, "aiToolRunningLabel", nil)
+}
+
+// AiToolWaitingLabel says "等待确认"
+// in the language the app shows.
+func AiToolWaitingLabel() string {
+	return Catalog.Say("aiToolWaitingLabel", nil)
+}
+
+// AiToolWaitingLabel says "等待确认"
+// in the language of msgs.
+func (msgs Messages) AiToolWaitingLabel() string {
+	return Catalog.Format(msgs.locale, "aiToolWaitingLabel", nil)
+}
+
+// AiToolStatusPending says "待确认"
+// in the language the app shows.
+func AiToolStatusPending() string {
+	return Catalog.Say("aiToolStatusPending", nil)
+}
+
+// AiToolStatusPending says "待确认"
+// in the language of msgs.
+func (msgs Messages) AiToolStatusPending() string {
+	return Catalog.Format(msgs.locale, "aiToolStatusPending", nil)
+}
+
+// AiToolStatusDone says "完成"
+// in the language the app shows.
+func AiToolStatusDone() string {
+	return Catalog.Say("aiToolStatusDone", nil)
+}
+
+// AiToolStatusDone says "完成"
+// in the language of msgs.
+func (msgs Messages) AiToolStatusDone() string {
+	return Catalog.Format(msgs.locale, "aiToolStatusDone", nil)
+}
+
+// AiToolStatusError says "异常"
+// in the language the app shows.
+func AiToolStatusError() string {
+	return Catalog.Say("aiToolStatusError", nil)
+}
+
+// AiToolStatusError says "异常"
+// in the language of msgs.
+func (msgs Messages) AiToolStatusError() string {
+	return Catalog.Format(msgs.locale, "aiToolStatusError", nil)
+}
+
+// AiToolStatusDenied says "已拒绝"
+// in the language the app shows.
+func AiToolStatusDenied() string {
+	return Catalog.Say("aiToolStatusDenied", nil)
+}
+
+// AiToolStatusDenied says "已拒绝"
+// in the language of msgs.
+func (msgs Messages) AiToolStatusDenied() string {
+	return Catalog.Format(msgs.locale, "aiToolStatusDenied", nil)
+}
+
+// AiToolStatusUnknown says "结果未知"
+// in the language the app shows.
+func AiToolStatusUnknown() string {
+	return Catalog.Say("aiToolStatusUnknown", nil)
+}
+
+// AiToolStatusUnknown says "结果未知"
+// in the language of msgs.
+func (msgs Messages) AiToolStatusUnknown() string {
+	return Catalog.Format(msgs.locale, "aiToolStatusUnknown", nil)
+}
+
+// AiToolStatusRunningSec says "执行中 {sec, number}s"
+// in the language the app shows.
+func AiToolStatusRunningSec(sec int) string {
+	return Catalog.Say("aiToolStatusRunningSec", map[string]any{"sec": sec})
+}
+
+// AiToolStatusRunningSec says "执行中 {sec, number}s"
+// in the language of msgs.
+func (msgs Messages) AiToolStatusRunningSec(sec int) string {
+	return Catalog.Format(msgs.locale, "aiToolStatusRunningSec", map[string]any{"sec": sec})
+}
+
+// AiToolStatusRunning says "执行中"
+// in the language the app shows.
+func AiToolStatusRunning() string {
+	return Catalog.Say("aiToolStatusRunning", nil)
+}
+
+// AiToolStatusRunning says "执行中"
+// in the language of msgs.
+func (msgs Messages) AiToolStatusRunning() string {
+	return Catalog.Format(msgs.locale, "aiToolStatusRunning", nil)
+}
+
+// AiToolRedactedChip says "已自动脱敏 {count, number} 处机密"
+// in the language the app shows.
+func AiToolRedactedChip(count int) string {
+	return Catalog.Say("aiToolRedactedChip", map[string]any{"count": count})
+}
+
+// AiToolRedactedChip says "已自动脱敏 {count, number} 处机密"
+// in the language of msgs.
+func (msgs Messages) AiToolRedactedChip(count int) string {
+	return Catalog.Format(msgs.locale, "aiToolRedactedChip", map[string]any{"count": count})
+}
+
+// AiToolPreviewTruncated says "\n...[展开预览已截断]"
+// in the language the app shows.
+func AiToolPreviewTruncated() string {
+	return Catalog.Say("aiToolPreviewTruncated", nil)
+}
+
+// AiToolPreviewTruncated says "\n...[展开预览已截断]"
+// in the language of msgs.
+func (msgs Messages) AiToolPreviewTruncated() string {
+	return Catalog.Format(msgs.locale, "aiToolPreviewTruncated", nil)
+}
+
+// AiToolOutputCopied says "工具输出已复制到剪贴板"
+// in the language the app shows.
+func AiToolOutputCopied() string {
+	return Catalog.Say("aiToolOutputCopied", nil)
+}
+
+// AiToolOutputCopied says "工具输出已复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) AiToolOutputCopied() string {
+	return Catalog.Format(msgs.locale, "aiToolOutputCopied", nil)
+}
+
+// AiOpenLinkFallback says "无法打开浏览器，已复制链接"
+// in the language the app shows.
+func AiOpenLinkFallback() string {
+	return Catalog.Say("aiOpenLinkFallback", nil)
+}
+
+// AiOpenLinkFallback says "无法打开浏览器，已复制链接"
+// in the language of msgs.
+func (msgs Messages) AiOpenLinkFallback() string {
+	return Catalog.Format(msgs.locale, "aiOpenLinkFallback", nil)
+}
+
+// AiCodeCopied says "代码已复制到剪贴板"
+// in the language the app shows.
+func AiCodeCopied() string {
+	return Catalog.Say("aiCodeCopied", nil)
+}
+
+// AiCodeCopied says "代码已复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) AiCodeCopied() string {
+	return Catalog.Format(msgs.locale, "aiCodeCopied", nil)
+}
+
+// AiCmdCopied says "命令已复制到剪贴板"
+// in the language the app shows.
+func AiCmdCopied() string {
+	return Catalog.Say("aiCmdCopied", nil)
+}
+
+// AiCmdCopied says "命令已复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) AiCmdCopied() string {
+	return Catalog.Format(msgs.locale, "aiCmdCopied", nil)
+}
+
+// AiMultilineHint says "多行脚本请复制后核对执行"
+// in the language the app shows.
+func AiMultilineHint() string {
+	return Catalog.Say("aiMultilineHint", nil)
+}
+
+// AiMultilineHint says "多行脚本请复制后核对执行"
+// in the language of msgs.
+func (msgs Messages) AiMultilineHint() string {
+	return Catalog.Format(msgs.locale, "aiMultilineHint", nil)
+}
+
+// AiApprovalExecTitle says "请求执行命令确认"
+// in the language the app shows.
+func AiApprovalExecTitle() string {
+	return Catalog.Say("aiApprovalExecTitle", nil)
+}
+
+// AiApprovalExecTitle says "请求执行命令确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalExecTitle() string {
+	return Catalog.Format(msgs.locale, "aiApprovalExecTitle", nil)
+}
+
+// AiApprovalWriteTitle says "修改文件确认"
+// in the language the app shows.
+func AiApprovalWriteTitle() string {
+	return Catalog.Say("aiApprovalWriteTitle", nil)
+}
+
+// AiApprovalWriteTitle says "修改文件确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalWriteTitle() string {
+	return Catalog.Format(msgs.locale, "aiApprovalWriteTitle", nil)
+}
+
+// AiApprovalWriteAllow says "允许写入"
+// in the language the app shows.
+func AiApprovalWriteAllow() string {
+	return Catalog.Say("aiApprovalWriteAllow", nil)
+}
+
+// AiApprovalWriteAllow says "允许写入"
+// in the language of msgs.
+func (msgs Messages) AiApprovalWriteAllow() string {
+	return Catalog.Format(msgs.locale, "aiApprovalWriteAllow", nil)
+}
+
+// AiApprovalDangerWriteTitle says "高危文件修改确认"
+// in the language the app shows.
+func AiApprovalDangerWriteTitle() string {
+	return Catalog.Say("aiApprovalDangerWriteTitle", nil)
+}
+
+// AiApprovalDangerWriteTitle says "高危文件修改确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalDangerWriteTitle() string {
+	return Catalog.Format(msgs.locale, "aiApprovalDangerWriteTitle", nil)
+}
+
+// AiApprovalProdWriteTitle says "生产环境文件修改确认"
+// in the language the app shows.
+func AiApprovalProdWriteTitle() string {
+	return Catalog.Say("aiApprovalProdWriteTitle", nil)
+}
+
+// AiApprovalProdWriteTitle says "生产环境文件修改确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalProdWriteTitle() string {
+	return Catalog.Format(msgs.locale, "aiApprovalProdWriteTitle", nil)
+}
+
+// AiApprovalDangerExecTitle says "高危命令拦截确认"
+// in the language the app shows.
+func AiApprovalDangerExecTitle() string {
+	return Catalog.Say("aiApprovalDangerExecTitle", nil)
+}
+
+// AiApprovalDangerExecTitle says "高危命令拦截确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalDangerExecTitle() string {
+	return Catalog.Format(msgs.locale, "aiApprovalDangerExecTitle", nil)
+}
+
+// AiApprovalProdExecTitle says "生产环境命令确认"
+// in the language the app shows.
+func AiApprovalProdExecTitle() string {
+	return Catalog.Say("aiApprovalProdExecTitle", nil)
+}
+
+// AiApprovalProdExecTitle says "生产环境命令确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalProdExecTitle() string {
+	return Catalog.Format(msgs.locale, "aiApprovalProdExecTitle", nil)
+}
+
+// AiCopyShort says "复制"
+// in the language the app shows.
+func AiCopyShort() string {
+	return Catalog.Say("aiCopyShort", nil)
+}
+
+// AiCopyShort says "复制"
+// in the language of msgs.
+func (msgs Messages) AiCopyShort() string {
+	return Catalog.Format(msgs.locale, "aiCopyShort", nil)
+}
+
+// AiCopiedGeneric says "已复制到剪贴板"
+// in the language the app shows.
+func AiCopiedGeneric() string {
+	return Catalog.Say("aiCopiedGeneric", nil)
+}
+
+// AiCopiedGeneric says "已复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) AiCopiedGeneric() string {
+	return Catalog.Format(msgs.locale, "aiCopiedGeneric", nil)
+}
+
+// AiDoneEditing says "完成编辑"
+// in the language the app shows.
+func AiDoneEditing() string {
+	return Catalog.Say("aiDoneEditing", nil)
+}
+
+// AiDoneEditing says "完成编辑"
+// in the language of msgs.
+func (msgs Messages) AiDoneEditing() string {
+	return Catalog.Format(msgs.locale, "aiDoneEditing", nil)
+}
+
+// AiEditBtn says "编辑"
+// in the language the app shows.
+func AiEditBtn() string {
+	return Catalog.Say("aiEditBtn", nil)
+}
+
+// AiEditBtn says "编辑"
+// in the language of msgs.
+func (msgs Messages) AiEditBtn() string {
+	return Catalog.Format(msgs.locale, "aiEditBtn", nil)
+}
+
+// AiHiddenCtrlChars says "含隐藏控制字符"
+// in the language the app shows.
+func AiHiddenCtrlChars() string {
+	return Catalog.Say("aiHiddenCtrlChars", nil)
+}
+
+// AiHiddenCtrlChars says "含隐藏控制字符"
+// in the language of msgs.
+func (msgs Messages) AiHiddenCtrlChars() string {
+	return Catalog.Format(msgs.locale, "aiHiddenCtrlChars", nil)
+}
+
+// AiDenyFeedbackPH says "告诉 AI 为什么拒绝或希望如何修改…"
+// in the language the app shows.
+func AiDenyFeedbackPH() string {
+	return Catalog.Say("aiDenyFeedbackPH", nil)
+}
+
+// AiDenyFeedbackPH says "告诉 AI 为什么拒绝或希望如何修改…"
+// in the language of msgs.
+func (msgs Messages) AiDenyFeedbackPH() string {
+	return Catalog.Format(msgs.locale, "aiDenyFeedbackPH", nil)
+}
+
+// AiDenySubmit says "提交拒绝"
+// in the language the app shows.
+func AiDenySubmit() string {
+	return Catalog.Say("aiDenySubmit", nil)
+}
+
+// AiDenySubmit says "提交拒绝"
+// in the language of msgs.
+func (msgs Messages) AiDenySubmit() string {
+	return Catalog.Format(msgs.locale, "aiDenySubmit", nil)
+}
+
+// AiAllowSessionProg says "本会话允许 {prog}"
+// in the language the app shows.
+func AiAllowSessionProg(prog string) string {
+	return Catalog.Say("aiAllowSessionProg", map[string]any{"prog": prog})
+}
+
+// AiAllowSessionProg says "本会话允许 {prog}"
+// in the language of msgs.
+func (msgs Messages) AiAllowSessionProg(prog string) string {
+	return Catalog.Format(msgs.locale, "aiAllowSessionProg", map[string]any{"prog": prog})
+}
+
+// AiCustomPlaybook says "自定义剧本"
+// in the language the app shows.
+func AiCustomPlaybook() string {
+	return Catalog.Say("aiCustomPlaybook", nil)
+}
+
+// AiCustomPlaybook says "自定义剧本"
+// in the language of msgs.
+func (msgs Messages) AiCustomPlaybook() string {
+	return Catalog.Format(msgs.locale, "aiCustomPlaybook", nil)
+}
+
+// AiNoMatchingSlash says "没有匹配的快捷指令"
+// in the language the app shows.
+func AiNoMatchingSlash() string {
+	return Catalog.Say("aiNoMatchingSlash", nil)
+}
+
+// AiNoMatchingSlash says "没有匹配的快捷指令"
+// in the language of msgs.
+func (msgs Messages) AiNoMatchingSlash() string {
+	return Catalog.Format(msgs.locale, "aiNoMatchingSlash", nil)
+}
+
+// AiNoMatchingMention says "没有匹配的上下文引用"
+// in the language the app shows.
+func AiNoMatchingMention() string {
+	return Catalog.Say("aiNoMatchingMention", nil)
+}
+
+// AiNoMatchingMention says "没有匹配的上下文引用"
+// in the language of msgs.
+func (msgs Messages) AiNoMatchingMention() string {
+	return Catalog.Format(msgs.locale, "aiNoMatchingMention", nil)
+}
+
+// AiQueuedPrefix says "排队：{text}"
+// in the language the app shows.
+func AiQueuedPrefix(text string) string {
+	return Catalog.Say("aiQueuedPrefix", map[string]any{"text": text})
+}
+
+// AiQueuedPrefix says "排队：{text}"
+// in the language of msgs.
+func (msgs Messages) AiQueuedPrefix(text string) string {
+	return Catalog.Format(msgs.locale, "aiQueuedPrefix", map[string]any{"text": text})
+}
+
+// AiCancelQueue says "取消排队"
+// in the language the app shows.
+func AiCancelQueue() string {
+	return Catalog.Say("aiCancelQueue", nil)
+}
+
+// AiCancelQueue says "取消排队"
+// in the language of msgs.
+func (msgs Messages) AiCancelQueue() string {
+	return Catalog.Format(msgs.locale, "aiCancelQueue", nil)
+}
+
+// AiRemoveMention says "移除 {label}"
+// in the language the app shows.
+func AiRemoveMention(label string) string {
+	return Catalog.Say("aiRemoveMention", map[string]any{"label": label})
+}
+
+// AiRemoveMention says "移除 {label}"
+// in the language of msgs.
+func (msgs Messages) AiRemoveMention(label string) string {
+	return Catalog.Format(msgs.locale, "aiRemoveMention", map[string]any{"label": label})
+}
+
+// AiImageChipPrefix says "图:{name}"
+// in the language the app shows.
+func AiImageChipPrefix(name string) string {
+	return Catalog.Say("aiImageChipPrefix", map[string]any{"name": name})
+}
+
+// AiImageChipPrefix says "图:{name}"
+// in the language of msgs.
+func (msgs Messages) AiImageChipPrefix(name string) string {
+	return Catalog.Format(msgs.locale, "aiImageChipPrefix", map[string]any{"name": name})
+}
+
+// AiRemoveImage says "移除图片 {name}"
+// in the language the app shows.
+func AiRemoveImage(name string) string {
+	return Catalog.Say("aiRemoveImage", map[string]any{"name": name})
+}
+
+// AiRemoveImage says "移除图片 {name}"
+// in the language of msgs.
+func (msgs Messages) AiRemoveImage(name string) string {
+	return Catalog.Format(msgs.locale, "aiRemoveImage", map[string]any{"name": name})
+}
+
+// AiDestExternal says "外部端点"
+// in the language the app shows.
+func AiDestExternal() string {
+	return Catalog.Say("aiDestExternal", nil)
+}
+
+// AiDestExternal says "外部端点"
+// in the language of msgs.
+func (msgs Messages) AiDestExternal() string {
+	return Catalog.Format(msgs.locale, "aiDestExternal", nil)
+}
+
+// AiDestLocal says "本地模型"
+// in the language the app shows.
+func AiDestLocal() string {
+	return Catalog.Say("aiDestLocal", nil)
+}
+
+// AiDestLocal says "本地模型"
+// in the language of msgs.
+func (msgs Messages) AiDestLocal() string {
+	return Catalog.Format(msgs.locale, "aiDestLocal", nil)
+}
+
+// AiSendingTo says "发送至：{dest}"
+// in the language the app shows.
+func AiSendingTo(dest string) string {
+	return Catalog.Say("aiSendingTo", map[string]any{"dest": dest})
+}
+
+// AiSendingTo says "发送至：{dest}"
+// in the language of msgs.
+func (msgs Messages) AiSendingTo(dest string) string {
+	return Catalog.Format(msgs.locale, "aiSendingTo", map[string]any{"dest": dest})
+}
+
+// AiRedactOnTag says "脱敏开"
+// in the language the app shows.
+func AiRedactOnTag() string {
+	return Catalog.Say("aiRedactOnTag", nil)
+}
+
+// AiRedactOnTag says "脱敏开"
+// in the language of msgs.
+func (msgs Messages) AiRedactOnTag() string {
+	return Catalog.Format(msgs.locale, "aiRedactOnTag", nil)
+}
+
+// AiRedactOffTag says "脱敏关"
+// in the language the app shows.
+func AiRedactOffTag() string {
+	return Catalog.Say("aiRedactOffTag", nil)
+}
+
+// AiRedactOffTag says "脱敏关"
+// in the language of msgs.
+func (msgs Messages) AiRedactOffTag() string {
+	return Catalog.Format(msgs.locale, "aiRedactOffTag", nil)
+}
+
+// AiHidePreview says "收起预览"
+// in the language the app shows.
+func AiHidePreview() string {
+	return Catalog.Say("aiHidePreview", nil)
+}
+
+// AiHidePreview says "收起预览"
+// in the language of msgs.
+func (msgs Messages) AiHidePreview() string {
+	return Catalog.Format(msgs.locale, "aiHidePreview", nil)
+}
+
+// AiShowPreview says "预览外发"
+// in the language the app shows.
+func AiShowPreview() string {
+	return Catalog.Say("aiShowPreview", nil)
+}
+
+// AiShowPreview says "预览外发"
+// in the language of msgs.
+func (msgs Messages) AiShowPreview() string {
+	return Catalog.Format(msgs.locale, "aiShowPreview", nil)
+}
+
+// AiPreviewHeader says "即将发送的脱敏内容预览："
+// in the language the app shows.
+func AiPreviewHeader() string {
+	return Catalog.Say("aiPreviewHeader", nil)
+}
+
+// AiPreviewHeader says "即将发送的脱敏内容预览："
+// in the language of msgs.
+func (msgs Messages) AiPreviewHeader() string {
+	return Catalog.Format(msgs.locale, "aiPreviewHeader", nil)
+}
+
+// AiComposerPlaceholderApproval says "请先确认或拒绝上方的命令执行请求"
+// in the language the app shows.
+func AiComposerPlaceholderApproval() string {
+	return Catalog.Say("aiComposerPlaceholderApproval", nil)
+}
+
+// AiComposerPlaceholderApproval says "请先确认或拒绝上方的命令执行请求"
+// in the language of msgs.
+func (msgs Messages) AiComposerPlaceholderApproval() string {
+	return Catalog.Format(msgs.locale, "aiComposerPlaceholderApproval", nil)
+}
+
+// AiComposerPlaceholderError says "按回车直接诊断报错，或补充说明你想排查的问题"
+// in the language the app shows.
+func AiComposerPlaceholderError() string {
+	return Catalog.Say("aiComposerPlaceholderError", nil)
+}
+
+// AiComposerPlaceholderError says "按回车直接诊断报错，或补充说明你想排查的问题"
+// in the language of msgs.
+func (msgs Messages) AiComposerPlaceholderError() string {
+	return Catalog.Format(msgs.locale, "aiComposerPlaceholderError", nil)
+}
+
+// AiComposerPlaceholderDefault says "向 AI Agent 发送消息（Enter 发送，Shift+Enter 换行），@ 引用，/ 快捷命令"
+// in the language the app shows.
+func AiComposerPlaceholderDefault() string {
+	return Catalog.Say("aiComposerPlaceholderDefault", nil)
+}
+
+// AiComposerPlaceholderDefault says "向 AI Agent 发送消息（Enter 发送，Shift+Enter 换行），@ 引用，/ 快捷命令"
+// in the language of msgs.
+func (msgs Messages) AiComposerPlaceholderDefault() string {
+	return Catalog.Format(msgs.locale, "aiComposerPlaceholderDefault", nil)
+}
+
+// AiComposerInputLabel says "AI 提问输入框"
+// in the language the app shows.
+func AiComposerInputLabel() string {
+	return Catalog.Say("aiComposerInputLabel", nil)
+}
+
+// AiComposerInputLabel says "AI 提问输入框"
+// in the language of msgs.
+func (msgs Messages) AiComposerInputLabel() string {
+	return Catalog.Format(msgs.locale, "aiComposerInputLabel", nil)
+}
+
+// AiMentionBtnLabel says "引用上下文"
+// in the language the app shows.
+func AiMentionBtnLabel() string {
+	return Catalog.Say("aiMentionBtnLabel", nil)
+}
+
+// AiMentionBtnLabel says "引用上下文"
+// in the language of msgs.
+func (msgs Messages) AiMentionBtnLabel() string {
+	return Catalog.Format(msgs.locale, "aiMentionBtnLabel", nil)
+}
+
+// AiMentionBtnTip says "@ 引用终端或主机上下文"
+// in the language the app shows.
+func AiMentionBtnTip() string {
+	return Catalog.Say("aiMentionBtnTip", nil)
+}
+
+// AiMentionBtnTip says "@ 引用终端或主机上下文"
+// in the language of msgs.
+func (msgs Messages) AiMentionBtnTip() string {
+	return Catalog.Format(msgs.locale, "aiMentionBtnTip", nil)
+}
+
+// AiSlashBtnLabel says "快捷指令"
+// in the language the app shows.
+func AiSlashBtnLabel() string {
+	return Catalog.Say("aiSlashBtnLabel", nil)
+}
+
+// AiSlashBtnLabel says "快捷指令"
+// in the language of msgs.
+func (msgs Messages) AiSlashBtnLabel() string {
+	return Catalog.Format(msgs.locale, "aiSlashBtnLabel", nil)
+}
+
+// AiSlashBtnTip says "/ 快捷运维指令"
+// in the language the app shows.
+func AiSlashBtnTip() string {
+	return Catalog.Say("aiSlashBtnTip", nil)
+}
+
+// AiSlashBtnTip says "/ 快捷运维指令"
+// in the language of msgs.
+func (msgs Messages) AiSlashBtnTip() string {
+	return Catalog.Format(msgs.locale, "aiSlashBtnTip", nil)
+}
+
+// AiAttachImgTip says "附加图片（PNG/JPEG/WebP，最多 3 张）"
+// in the language the app shows.
+func AiAttachImgTip() string {
+	return Catalog.Say("aiAttachImgTip", nil)
+}
+
+// AiAttachImgTip says "附加图片（PNG/JPEG/WebP，最多 3 张）"
+// in the language of msgs.
+func (msgs Messages) AiAttachImgTip() string {
+	return Catalog.Format(msgs.locale, "aiAttachImgTip", nil)
+}
+
+// AiNoEnabledModel says "未启用 AI 模型"
+// in the language the app shows.
+func AiNoEnabledModel() string {
+	return Catalog.Say("aiNoEnabledModel", nil)
+}
+
+// AiNoEnabledModel says "未启用 AI 模型"
+// in the language of msgs.
+func (msgs Messages) AiNoEnabledModel() string {
+	return Catalog.Format(msgs.locale, "aiNoEnabledModel", nil)
+}
+
+// AiNoModelSelected says "{name} · 未选模型"
+// in the language the app shows.
+func AiNoModelSelected(name string) string {
+	return Catalog.Say("aiNoModelSelected", map[string]any{"name": name})
+}
+
+// AiNoModelSelected says "{name} · 未选模型"
+// in the language of msgs.
+func (msgs Messages) AiNoModelSelected(name string) string {
+	return Catalog.Format(msgs.locale, "aiNoModelSelected", map[string]any{"name": name})
+}
+
+// AiSelectModelLabel says "选择 AI 模型"
+// in the language the app shows.
+func AiSelectModelLabel() string {
+	return Catalog.Say("aiSelectModelLabel", nil)
+}
+
+// AiSelectModelLabel says "选择 AI 模型"
+// in the language of msgs.
+func (msgs Messages) AiSelectModelLabel() string {
+	return Catalog.Format(msgs.locale, "aiSelectModelLabel", nil)
+}
+
+// AiProviderFetchModelsItem says "{name}（前往获取模型）"
+// in the language the app shows.
+func AiProviderFetchModelsItem(name string) string {
+	return Catalog.Say("aiProviderFetchModelsItem", map[string]any{"name": name})
+}
+
+// AiProviderFetchModelsItem says "{name}（前往获取模型）"
+// in the language of msgs.
+func (msgs Messages) AiProviderFetchModelsItem(name string) string {
+	return Catalog.Format(msgs.locale, "aiProviderFetchModelsItem", map[string]any{"name": name})
+}
+
+// AiCurrentSuffix says "当前"
+// in the language the app shows.
+func AiCurrentSuffix() string {
+	return Catalog.Say("aiCurrentSuffix", nil)
+}
+
+// AiCurrentSuffix says "当前"
+// in the language of msgs.
+func (msgs Messages) AiCurrentSuffix() string {
+	return Catalog.Format(msgs.locale, "aiCurrentSuffix", nil)
+}
+
+// AiConfigureModelsItem says "配置模型与密钥…"
+// in the language the app shows.
+func AiConfigureModelsItem() string {
+	return Catalog.Say("aiConfigureModelsItem", nil)
+}
+
+// AiConfigureModelsItem says "配置模型与密钥…"
+// in the language of msgs.
+func (msgs Messages) AiConfigureModelsItem() string {
+	return Catalog.Format(msgs.locale, "aiConfigureModelsItem", nil)
+}
+
+// AiRevokeSessionAuthItem says "撤销本次会话全部已授权命令"
+// in the language the app shows.
+func AiRevokeSessionAuthItem() string {
+	return Catalog.Say("aiRevokeSessionAuthItem", nil)
+}
+
+// AiRevokeSessionAuthItem says "撤销本次会话全部已授权命令"
+// in the language of msgs.
+func (msgs Messages) AiRevokeSessionAuthItem() string {
+	return Catalog.Format(msgs.locale, "aiRevokeSessionAuthItem", nil)
+}
+
+// AiRevokedSessionAuthToast says "已撤销本次会话全部命令授权"
+// in the language the app shows.
+func AiRevokedSessionAuthToast() string {
+	return Catalog.Say("aiRevokedSessionAuthToast", nil)
+}
+
+// AiRevokedSessionAuthToast says "已撤销本次会话全部命令授权"
+// in the language of msgs.
+func (msgs Messages) AiRevokedSessionAuthToast() string {
+	return Catalog.Format(msgs.locale, "aiRevokedSessionAuthToast", nil)
+}
+
+// AiTakeoverBtn says "接管"
+// in the language the app shows.
+func AiTakeoverBtn() string {
+	return Catalog.Say("aiTakeoverBtn", nil)
+}
+
+// AiTakeoverBtn says "接管"
+// in the language of msgs.
+func (msgs Messages) AiTakeoverBtn() string {
+	return Catalog.Format(msgs.locale, "aiTakeoverBtn", nil)
+}
+
+// AiInlineGenFailed says "未能生成有效的单行命令，可按 {shortcut} 转入右侧 AI 面板详细排查"
+// in the language the app shows.
+func AiInlineGenFailed(shortcut string) string {
+	return Catalog.Say("aiInlineGenFailed", map[string]any{"shortcut": shortcut})
+}
+
+// AiInlineGenFailed says "未能生成有效的单行命令，可按 {shortcut} 转入右侧 AI 面板详细排查"
+// in the language of msgs.
+func (msgs Messages) AiInlineGenFailed(shortcut string) string {
+	return Catalog.Format(msgs.locale, "aiInlineGenFailed", map[string]any{"shortcut": shortcut})
+}
+
+// AiInlinePH says "描述你想执行的命令（Enter 生成 / 再次 Enter 填入终端，Esc 关闭）"
+// in the language the app shows.
+func AiInlinePH() string {
+	return Catalog.Say("aiInlinePH", nil)
+}
+
+// AiInlinePH says "描述你想执行的命令（Enter 生成 / 再次 Enter 填入终端，Esc 关闭）"
+// in the language of msgs.
+func (msgs Messages) AiInlinePH() string {
+	return Catalog.Format(msgs.locale, "aiInlinePH", nil)
+}
+
+// AiInlineGenerating says "生成中"
+// in the language the app shows.
+func AiInlineGenerating() string {
+	return Catalog.Say("aiInlineGenerating", nil)
+}
+
+// AiInlineGenerating says "生成中"
+// in the language of msgs.
+func (msgs Messages) AiInlineGenerating() string {
+	return Catalog.Format(msgs.locale, "aiInlineGenerating", nil)
+}
+
+// AiInlinePromoteLabel says "转入 AI 侧栏"
+// in the language the app shows.
+func AiInlinePromoteLabel() string {
+	return Catalog.Say("aiInlinePromoteLabel", nil)
+}
+
+// AiInlinePromoteLabel says "转入 AI 侧栏"
+// in the language of msgs.
+func (msgs Messages) AiInlinePromoteLabel() string {
+	return Catalog.Format(msgs.locale, "aiInlinePromoteLabel", nil)
+}
+
+// AiInlinePromoteTip says "转入右侧完整 AI Agent 面板"
+// in the language the app shows.
+func AiInlinePromoteTip() string {
+	return Catalog.Say("aiInlinePromoteTip", nil)
+}
+
+// AiInlinePromoteTip says "转入右侧完整 AI Agent 面板"
+// in the language of msgs.
+func (msgs Messages) AiInlinePromoteTip() string {
+	return Catalog.Format(msgs.locale, "aiInlinePromoteTip", nil)
+}
+
+// AiInlineCloseLabel says "关闭快捷 AI"
+// in the language the app shows.
+func AiInlineCloseLabel() string {
+	return Catalog.Say("aiInlineCloseLabel", nil)
+}
+
+// AiInlineCloseLabel says "关闭快捷 AI"
+// in the language of msgs.
+func (msgs Messages) AiInlineCloseLabel() string {
+	return Catalog.Format(msgs.locale, "aiInlineCloseLabel", nil)
+}
+
+// AiInlineDangerChip says "高危"
+// in the language the app shows.
+func AiInlineDangerChip() string {
+	return Catalog.Say("aiInlineDangerChip", nil)
+}
+
+// AiInlineDangerChip says "高危"
+// in the language of msgs.
+func (msgs Messages) AiInlineDangerChip() string {
+	return Catalog.Format(msgs.locale, "aiInlineDangerChip", nil)
+}
+
+// AiInlineCopyToast says "命令已复制到剪贴板"
+// in the language the app shows.
+func AiInlineCopyToast() string {
+	return Catalog.Say("aiInlineCopyToast", nil)
+}
+
+// AiInlineCopyToast says "命令已复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) AiInlineCopyToast() string {
+	return Catalog.Format(msgs.locale, "aiInlineCopyToast", nil)
+}
+
+// AiAuditTitle says "AI 操作审计记录（{count, number}）"
+// in the language the app shows.
+func AiAuditTitle(count int) string {
+	return Catalog.Say("aiAuditTitle", map[string]any{"count": count})
+}
+
+// AiAuditTitle says "AI 操作审计记录（{count, number}）"
+// in the language of msgs.
+func (msgs Messages) AiAuditTitle(count int) string {
+	return Catalog.Format(msgs.locale, "aiAuditTitle", map[string]any{"count": count})
+}
+
+// AiAuditCopyJSONL says "复制 JSONL"
+// in the language the app shows.
+func AiAuditCopyJSONL() string {
+	return Catalog.Say("aiAuditCopyJSONL", nil)
+}
+
+// AiAuditCopyJSONL says "复制 JSONL"
+// in the language of msgs.
+func (msgs Messages) AiAuditCopyJSONL() string {
+	return Catalog.Format(msgs.locale, "aiAuditCopyJSONL", nil)
+}
+
+// AiAuditCopiedToast says "审计记录已复制到剪贴板"
+// in the language the app shows.
+func AiAuditCopiedToast() string {
+	return Catalog.Say("aiAuditCopiedToast", nil)
+}
+
+// AiAuditCopiedToast says "审计记录已复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) AiAuditCopiedToast() string {
+	return Catalog.Format(msgs.locale, "aiAuditCopiedToast", nil)
+}
+
+// AiAuditClose says "关闭审计记录"
+// in the language the app shows.
+func AiAuditClose() string {
+	return Catalog.Say("aiAuditClose", nil)
+}
+
+// AiAuditClose says "关闭审计记录"
+// in the language of msgs.
+func (msgs Messages) AiAuditClose() string {
+	return Catalog.Format(msgs.locale, "aiAuditClose", nil)
+}
+
+// AiAuditEmpty says "当前会话暂无 AI 工具执行或文件变更审计记录。"
+// in the language the app shows.
+func AiAuditEmpty() string {
+	return Catalog.Say("aiAuditEmpty", nil)
+}
+
+// AiAuditEmpty says "当前会话暂无 AI 工具执行或文件变更审计记录。"
+// in the language of msgs.
+func (msgs Messages) AiAuditEmpty() string {
+	return Catalog.Format(msgs.locale, "aiAuditEmpty", nil)
+}
+
+// AiModeObserverDesc says "只读终端/主机/SFTP，不执行命令"
+// in the language the app shows.
+func AiModeObserverDesc() string {
+	return Catalog.Say("aiModeObserverDesc", nil)
+}
+
+// AiModeObserverDesc says "只读终端/主机/SFTP，不执行命令"
+// in the language of msgs.
+func (msgs Messages) AiModeObserverDesc() string {
+	return Catalog.Format(msgs.locale, "aiModeObserverDesc", nil)
+}
+
+// AiModeConfirmDesc says "执行每条命令前弹窗/卡片确认"
+// in the language the app shows.
+func AiModeConfirmDesc() string {
+	return Catalog.Say("aiModeConfirmDesc", nil)
+}
+
+// AiModeConfirmDesc says "执行每条命令前弹窗/卡片确认"
+// in the language of msgs.
+func (msgs Messages) AiModeConfirmDesc() string {
+	return Catalog.Format(msgs.locale, "aiModeConfirmDesc", nil)
+}
+
+// AiModeAutoDesc says "自动执行常规命令，高危/生产变更仍拦截"
+// in the language the app shows.
+func AiModeAutoDesc() string {
+	return Catalog.Say("aiModeAutoDesc", nil)
+}
+
+// AiModeAutoDesc says "自动执行常规命令，高危/生产变更仍拦截"
+// in the language of msgs.
+func (msgs Messages) AiModeAutoDesc() string {
+	return Catalog.Format(msgs.locale, "aiModeAutoDesc", nil)
+}
+
+// AiToolSumExec says "执行远端命令"
+// in the language the app shows.
+func AiToolSumExec() string {
+	return Catalog.Say("aiToolSumExec", nil)
+}
+
+// AiToolSumExec says "执行远端命令"
+// in the language of msgs.
+func (msgs Messages) AiToolSumExec() string {
+	return Catalog.Format(msgs.locale, "aiToolSumExec", nil)
+}
+
+// AiToolSumReadTerm says "读取当前终端输出"
+// in the language the app shows.
+func AiToolSumReadTerm() string {
+	return Catalog.Say("aiToolSumReadTerm", nil)
+}
+
+// AiToolSumReadTerm says "读取当前终端输出"
+// in the language of msgs.
+func (msgs Messages) AiToolSumReadTerm() string {
+	return Catalog.Format(msgs.locale, "aiToolSumReadTerm", nil)
+}
+
+// AiToolSumHostInfo says "读取当前主机信息"
+// in the language the app shows.
+func AiToolSumHostInfo() string {
+	return Catalog.Say("aiToolSumHostInfo", nil)
+}
+
+// AiToolSumHostInfo says "读取当前主机信息"
+// in the language of msgs.
+func (msgs Messages) AiToolSumHostInfo() string {
+	return Catalog.Format(msgs.locale, "aiToolSumHostInfo", nil)
+}
+
+// AiToolSumListDir says "列出目录 {path}"
+// in the language the app shows.
+func AiToolSumListDir(path string) string {
+	return Catalog.Say("aiToolSumListDir", map[string]any{"path": path})
+}
+
+// AiToolSumListDir says "列出目录 {path}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumListDir(path string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumListDir", map[string]any{"path": path})
+}
+
+// AiToolSumListCurDir says "列出当前目录"
+// in the language the app shows.
+func AiToolSumListCurDir() string {
+	return Catalog.Say("aiToolSumListCurDir", nil)
+}
+
+// AiToolSumListCurDir says "列出当前目录"
+// in the language of msgs.
+func (msgs Messages) AiToolSumListCurDir() string {
+	return Catalog.Format(msgs.locale, "aiToolSumListCurDir", nil)
+}
+
+// AiToolSumReadFile says "读取文件 {path}"
+// in the language the app shows.
+func AiToolSumReadFile(path string) string {
+	return Catalog.Say("aiToolSumReadFile", map[string]any{"path": path})
+}
+
+// AiToolSumReadFile says "读取文件 {path}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumReadFile(path string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumReadFile", map[string]any{"path": path})
+}
+
+// AiToolSumReadFileGeneric says "读取文件"
+// in the language the app shows.
+func AiToolSumReadFileGeneric() string {
+	return Catalog.Say("aiToolSumReadFileGeneric", nil)
+}
+
+// AiToolSumReadFileGeneric says "读取文件"
+// in the language of msgs.
+func (msgs Messages) AiToolSumReadFileGeneric() string {
+	return Catalog.Format(msgs.locale, "aiToolSumReadFileGeneric", nil)
+}
+
+// AiToolSumWriteFile says "写入文件 {path}"
+// in the language the app shows.
+func AiToolSumWriteFile(path string) string {
+	return Catalog.Say("aiToolSumWriteFile", map[string]any{"path": path})
+}
+
+// AiToolSumWriteFile says "写入文件 {path}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumWriteFile(path string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumWriteFile", map[string]any{"path": path})
+}
+
+// AiToolSumWriteFileGeneric says "写入文件"
+// in the language the app shows.
+func AiToolSumWriteFileGeneric() string {
+	return Catalog.Say("aiToolSumWriteFileGeneric", nil)
+}
+
+// AiToolSumWriteFileGeneric says "写入文件"
+// in the language of msgs.
+func (msgs Messages) AiToolSumWriteFileGeneric() string {
+	return Catalog.Format(msgs.locale, "aiToolSumWriteFileGeneric", nil)
+}
+
+// AiToolSumEditFile says "编辑文件 {path}"
+// in the language the app shows.
+func AiToolSumEditFile(path string) string {
+	return Catalog.Say("aiToolSumEditFile", map[string]any{"path": path})
+}
+
+// AiToolSumEditFile says "编辑文件 {path}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumEditFile(path string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumEditFile", map[string]any{"path": path})
+}
+
+// AiToolSumEditFileGeneric says "编辑文件"
+// in the language the app shows.
+func AiToolSumEditFileGeneric() string {
+	return Catalog.Say("aiToolSumEditFileGeneric", nil)
+}
+
+// AiToolSumEditFileGeneric says "编辑文件"
+// in the language of msgs.
+func (msgs Messages) AiToolSumEditFileGeneric() string {
+	return Catalog.Format(msgs.locale, "aiToolSumEditFileGeneric", nil)
+}
+
+// AiToolSumGrepOut says "检索输出 {id} ({grep})"
+// in the language the app shows.
+func AiToolSumGrepOut(id string, grep string) string {
+	return Catalog.Say("aiToolSumGrepOut", map[string]any{"id": id, "grep": grep})
+}
+
+// AiToolSumGrepOut says "检索输出 {id} ({grep})"
+// in the language of msgs.
+func (msgs Messages) AiToolSumGrepOut(id string, grep string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumGrepOut", map[string]any{"id": id, "grep": grep})
+}
+
+// AiToolSumReadOut says "读取完整输出 {id}"
+// in the language the app shows.
+func AiToolSumReadOut(id string) string {
+	return Catalog.Say("aiToolSumReadOut", map[string]any{"id": id})
+}
+
+// AiToolSumReadOut says "读取完整输出 {id}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumReadOut(id string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumReadOut", map[string]any{"id": id})
+}
+
+// AiToolSumReadOutGeneric says "读取完整输出"
+// in the language the app shows.
+func AiToolSumReadOutGeneric() string {
+	return Catalog.Say("aiToolSumReadOutGeneric", nil)
+}
+
+// AiToolSumReadOutGeneric says "读取完整输出"
+// in the language of msgs.
+func (msgs Messages) AiToolSumReadOutGeneric() string {
+	return Catalog.Format(msgs.locale, "aiToolSumReadOutGeneric", nil)
+}
+
+// AiToolSumPlanDone says "更新执行计划（已完成 {done, number}/{total, number}）"
+// in the language the app shows.
+func AiToolSumPlanDone(done int, total int) string {
+	return Catalog.Say("aiToolSumPlanDone", map[string]any{"done": done, "total": total})
+}
+
+// AiToolSumPlanDone says "更新执行计划（已完成 {done, number}/{total, number}）"
+// in the language of msgs.
+func (msgs Messages) AiToolSumPlanDone(done int, total int) string {
+	return Catalog.Format(msgs.locale, "aiToolSumPlanDone", map[string]any{"done": done, "total": total})
+}
+
+// AiToolSumPlan says "更新执行计划"
+// in the language the app shows.
+func AiToolSumPlan() string {
+	return Catalog.Say("aiToolSumPlan", nil)
+}
+
+// AiToolSumPlan says "更新执行计划"
+// in the language of msgs.
+func (msgs Messages) AiToolSumPlan() string {
+	return Catalog.Format(msgs.locale, "aiToolSumPlan", nil)
+}
+
+// AiToolSumInsert says "填入终端：{cmd}"
+// in the language the app shows.
+func AiToolSumInsert(cmd string) string {
+	return Catalog.Say("aiToolSumInsert", map[string]any{"cmd": cmd})
+}
+
+// AiToolSumInsert says "填入终端：{cmd}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumInsert(cmd string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumInsert", map[string]any{"cmd": cmd})
+}
+
+// AiToolSumInsertGeneric says "填入命令到终端"
+// in the language the app shows.
+func AiToolSumInsertGeneric() string {
+	return Catalog.Say("aiToolSumInsertGeneric", nil)
+}
+
+// AiToolSumInsertGeneric says "填入命令到终端"
+// in the language of msgs.
+func (msgs Messages) AiToolSumInsertGeneric() string {
+	return Catalog.Format(msgs.locale, "aiToolSumInsertGeneric", nil)
+}
+
+// AiToolSumBgRun says "后台运行：$ {cmd}"
+// in the language the app shows.
+func AiToolSumBgRun(cmd string) string {
+	return Catalog.Say("aiToolSumBgRun", map[string]any{"cmd": cmd})
+}
+
+// AiToolSumBgRun says "后台运行：$ {cmd}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumBgRun(cmd string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumBgRun", map[string]any{"cmd": cmd})
+}
+
+// AiToolSumBgStart says "启动后台任务"
+// in the language the app shows.
+func AiToolSumBgStart() string {
+	return Catalog.Say("aiToolSumBgStart", nil)
+}
+
+// AiToolSumBgStart says "启动后台任务"
+// in the language of msgs.
+func (msgs Messages) AiToolSumBgStart() string {
+	return Catalog.Format(msgs.locale, "aiToolSumBgStart", nil)
+}
+
+// AiToolSumBgPoll says "轮询后台任务 {id}"
+// in the language the app shows.
+func AiToolSumBgPoll(id string) string {
+	return Catalog.Say("aiToolSumBgPoll", map[string]any{"id": id})
+}
+
+// AiToolSumBgPoll says "轮询后台任务 {id}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumBgPoll(id string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumBgPoll", map[string]any{"id": id})
+}
+
+// AiToolSumBgStop says "中止后台任务 {id}"
+// in the language the app shows.
+func AiToolSumBgStop(id string) string {
+	return Catalog.Say("aiToolSumBgStop", map[string]any{"id": id})
+}
+
+// AiToolSumBgStop says "中止后台任务 {id}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumBgStop(id string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumBgStop", map[string]any{"id": id})
+}
+
+// AiToolSumGrepFiles says "检索文件：{pat}"
+// in the language the app shows.
+func AiToolSumGrepFiles(pat string) string {
+	return Catalog.Say("aiToolSumGrepFiles", map[string]any{"pat": pat})
+}
+
+// AiToolSumGrepFiles says "检索文件：{pat}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumGrepFiles(pat string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumGrepFiles", map[string]any{"pat": pat})
+}
+
+// AiToolSumFindFiles says "查找文件：{pat}"
+// in the language the app shows.
+func AiToolSumFindFiles(pat string) string {
+	return Catalog.Say("aiToolSumFindFiles", map[string]any{"pat": pat})
+}
+
+// AiToolSumFindFiles says "查找文件：{pat}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumFindFiles(pat string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumFindFiles", map[string]any{"pat": pat})
+}
+
+// AiToolSumFwdList says "列出端口转发规则"
+// in the language the app shows.
+func AiToolSumFwdList() string {
+	return Catalog.Say("aiToolSumFwdList", nil)
+}
+
+// AiToolSumFwdList says "列出端口转发规则"
+// in the language of msgs.
+func (msgs Messages) AiToolSumFwdList() string {
+	return Catalog.Format(msgs.locale, "aiToolSumFwdList", nil)
+}
+
+// AiToolSumFwdCreate says "创建端口转发规则"
+// in the language the app shows.
+func AiToolSumFwdCreate() string {
+	return Catalog.Say("aiToolSumFwdCreate", nil)
+}
+
+// AiToolSumFwdCreate says "创建端口转发规则"
+// in the language of msgs.
+func (msgs Messages) AiToolSumFwdCreate() string {
+	return Catalog.Format(msgs.locale, "aiToolSumFwdCreate", nil)
+}
+
+// AiToolSumSessList says "列出已打开终端会话"
+// in the language the app shows.
+func AiToolSumSessList() string {
+	return Catalog.Say("aiToolSumSessList", nil)
+}
+
+// AiToolSumSessList says "列出已打开终端会话"
+// in the language of msgs.
+func (msgs Messages) AiToolSumSessList() string {
+	return Catalog.Format(msgs.locale, "aiToolSumSessList", nil)
+}
+
+// AiToolSumSessRead says "读取指定终端输出"
+// in the language the app shows.
+func AiToolSumSessRead() string {
+	return Catalog.Say("aiToolSumSessRead", nil)
+}
+
+// AiToolSumSessRead says "读取指定终端输出"
+// in the language of msgs.
+func (msgs Messages) AiToolSumSessRead() string {
+	return Catalog.Format(msgs.locale, "aiToolSumSessRead", nil)
+}
+
+// AiToolSumMultiExec says "批量执行（{count, number} 台）：$ {cmd}"
+// in the language the app shows.
+func AiToolSumMultiExec(count int, cmd string) string {
+	return Catalog.Say("aiToolSumMultiExec", map[string]any{"count": count, "cmd": cmd})
+}
+
+// AiToolSumMultiExec says "批量执行（{count, number} 台）：$ {cmd}"
+// in the language of msgs.
+func (msgs Messages) AiToolSumMultiExec(count int, cmd string) string {
+	return Catalog.Format(msgs.locale, "aiToolSumMultiExec", map[string]any{"count": count, "cmd": cmd})
+}
+
+// AiFSLocal says "本地"
+// in the language the app shows.
+func AiFSLocal() string {
+	return Catalog.Say("aiFSLocal", nil)
+}
+
+// AiFSLocal says "本地"
+// in the language of msgs.
+func (msgs Messages) AiFSLocal() string {
+	return Catalog.Format(msgs.locale, "aiFSLocal", nil)
+}
+
+// AiFSRemote says "远端"
+// in the language the app shows.
+func AiFSRemote() string {
+	return Catalog.Say("aiFSRemote", nil)
+}
+
+// AiFSRemote says "远端"
+// in the language of msgs.
+func (msgs Messages) AiFSRemote() string {
+	return Catalog.Format(msgs.locale, "aiFSRemote", nil)
+}
+
+// AiFSSFTPOpenFailed says "打开 SFTP 通道失败：{err}"
+// in the language the app shows.
+func AiFSSFTPOpenFailed(err string) string {
+	return Catalog.Say("aiFSSFTPOpenFailed", map[string]any{"err": err})
+}
+
+// AiFSSFTPOpenFailed says "打开 SFTP 通道失败：{err}"
+// in the language of msgs.
+func (msgs Messages) AiFSSFTPOpenFailed(err string) string {
+	return Catalog.Format(msgs.locale, "aiFSSFTPOpenFailed", map[string]any{"err": err})
+}
+
+// AiFSNotRegular says "目标路径不是普通文件"
+// in the language the app shows.
+func AiFSNotRegular() string {
+	return Catalog.Say("aiFSNotRegular", nil)
+}
+
+// AiFSNotRegular says "目标路径不是普通文件"
+// in the language of msgs.
+func (msgs Messages) AiFSNotRegular() string {
+	return Catalog.Format(msgs.locale, "aiFSNotRegular", nil)
+}
+
+// AiJobLimitErr says "当前会话后台任务数已达上限（最多 4 个并发），请先等待或停止已有任务"
+// in the language the app shows.
+func AiJobLimitErr() string {
+	return Catalog.Say("aiJobLimitErr", nil)
+}
+
+// AiJobLimitErr says "当前会话后台任务数已达上限（最多 4 个并发），请先等待或停止已有任务"
+// in the language of msgs.
+func (msgs Messages) AiJobLimitErr() string {
+	return Catalog.Format(msgs.locale, "aiJobLimitErr", nil)
+}
+
+// AiJobNotFound says "未找到后台任务 {id}"
+// in the language the app shows.
+func AiJobNotFound(id string) string {
+	return Catalog.Say("aiJobNotFound", map[string]any{"id": id})
+}
+
+// AiJobNotFound says "未找到后台任务 {id}"
+// in the language of msgs.
+func (msgs Messages) AiJobNotFound(id string) string {
+	return Catalog.Format(msgs.locale, "aiJobNotFound", map[string]any{"id": id})
+}
+
+// AiJobNoNewOutput says "(暂无新输出)"
+// in the language the app shows.
+func AiJobNoNewOutput() string {
+	return Catalog.Say("aiJobNoNewOutput", nil)
+}
+
+// AiJobNoNewOutput says "(暂无新输出)"
+// in the language of msgs.
+func (msgs Messages) AiJobNoNewOutput() string {
+	return Catalog.Format(msgs.locale, "aiJobNoNewOutput", nil)
+}
+
+// AiJobStopSent says "已发送中止信号给后台任务 {id}"
+// in the language the app shows.
+func AiJobStopSent(id string) string {
+	return Catalog.Say("aiJobStopSent", map[string]any{"id": id})
+}
+
+// AiJobStopSent says "已发送中止信号给后台任务 {id}"
+// in the language of msgs.
+func (msgs Messages) AiJobStopSent(id string) string {
+	return Catalog.Format(msgs.locale, "aiJobStopSent", map[string]any{"id": id})
+}
+
+// McpPortInvalid says "MCP 监听端口无效：{port} 不是 1–65535 之间的整数"
+// in the language the app shows.
+func McpPortInvalid(port string) string {
+	return Catalog.Say("mcpPortInvalid", map[string]any{"port": port})
+}
+
+// McpPortInvalid says "MCP 监听端口无效：{port} 不是 1–65535 之间的整数"
+// in the language of msgs.
+func (msgs Messages) McpPortInvalid(port string) string {
+	return Catalog.Format(msgs.locale, "mcpPortInvalid", map[string]any{"port": port})
+}
+
+// McpPortSaveFailed says "保存 MCP 监听端口失败：{err}"
+// in the language the app shows.
+func McpPortSaveFailed(err string) string {
+	return Catalog.Say("mcpPortSaveFailed", map[string]any{"err": err})
+}
+
+// McpPortSaveFailed says "保存 MCP 监听端口失败：{err}"
+// in the language of msgs.
+func (msgs Messages) McpPortSaveFailed(err string) string {
+	return Catalog.Format(msgs.locale, "mcpPortSaveFailed", map[string]any{"err": err})
+}
+
+// AiCheckRemoteStateTitle says "检查上次中断操作的远端实际状态"
+// in the language the app shows.
+func AiCheckRemoteStateTitle() string {
+	return Catalog.Say("aiCheckRemoteStateTitle", nil)
+}
+
+// AiCheckRemoteStateTitle says "检查上次中断操作的远端实际状态"
+// in the language of msgs.
+func (msgs Messages) AiCheckRemoteStateTitle() string {
+	return Catalog.Format(msgs.locale, "aiCheckRemoteStateTitle", nil)
+}
+
+// AiContinueRunTitle says "继续执行排查"
+// in the language the app shows.
+func AiContinueRunTitle() string {
+	return Catalog.Say("aiContinueRunTitle", nil)
+}
+
+// AiContinueRunTitle says "继续执行排查"
+// in the language of msgs.
+func (msgs Messages) AiContinueRunTitle() string {
+	return Catalog.Format(msgs.locale, "aiContinueRunTitle", nil)
+}
+
+// AiApprovalMCPTag says "[外部 MCP]"
+// in the language the app shows.
+func AiApprovalMCPTag() string {
+	return Catalog.Say("aiApprovalMCPTag", nil)
+}
+
+// AiApprovalMCPTag says "[外部 MCP]"
+// in the language of msgs.
+func (msgs Messages) AiApprovalMCPTag() string {
+	return Catalog.Format(msgs.locale, "aiApprovalMCPTag", nil)
+}
+
+// AiApprovalMCPDefaultReason says "[外部 MCP] 外部 AI 客户端请求执行"
+// in the language the app shows.
+func AiApprovalMCPDefaultReason() string {
+	return Catalog.Say("aiApprovalMCPDefaultReason", nil)
+}
+
+// AiApprovalMCPDefaultReason says "[外部 MCP] 外部 AI 客户端请求执行"
+// in the language of msgs.
+func (msgs Messages) AiApprovalMCPDefaultReason() string {
+	return Catalog.Format(msgs.locale, "aiApprovalMCPDefaultReason", nil)
+}
+
+// AiApprovalHighMemReason says "当前主机内存使用率已超过 80%，执行扫描命令前需人工确认"
+// in the language the app shows.
+func AiApprovalHighMemReason() string {
+	return Catalog.Say("aiApprovalHighMemReason", nil)
+}
+
+// AiApprovalHighMemReason says "当前主机内存使用率已超过 80%，执行扫描命令前需人工确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalHighMemReason() string {
+	return Catalog.Format(msgs.locale, "aiApprovalHighMemReason", nil)
+}
+
+// AiApprovalHighDiskReason says "当前主机磁盘使用率已超过 90%，执行扫描/打包命令前需人工确认"
+// in the language the app shows.
+func AiApprovalHighDiskReason() string {
+	return Catalog.Say("aiApprovalHighDiskReason", nil)
+}
+
+// AiApprovalHighDiskReason says "当前主机磁盘使用率已超过 90%，执行扫描/打包命令前需人工确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalHighDiskReason() string {
+	return Catalog.Format(msgs.locale, "aiApprovalHighDiskReason", nil)
+}
+
+// AiApprovalProdHostReason says "目标为生产环境主机"
+// in the language the app shows.
+func AiApprovalProdHostReason() string {
+	return Catalog.Say("aiApprovalProdHostReason", nil)
+}
+
+// AiApprovalProdHostReason says "目标为生产环境主机"
+// in the language of msgs.
+func (msgs Messages) AiApprovalProdHostReason() string {
+	return Catalog.Format(msgs.locale, "aiApprovalProdHostReason", nil)
+}
+
+// AiApprovalEditedDangerReason says "编辑后的命令包含高危操作，请二次确认"
+// in the language the app shows.
+func AiApprovalEditedDangerReason() string {
+	return Catalog.Say("aiApprovalEditedDangerReason", nil)
+}
+
+// AiApprovalEditedDangerReason says "编辑后的命令包含高危操作，请二次确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalEditedDangerReason() string {
+	return Catalog.Format(msgs.locale, "aiApprovalEditedDangerReason", nil)
+}
+
+// AiApprovalReadSensitiveCmd says "读取敏感文件：{path}"
+// in the language the app shows.
+func AiApprovalReadSensitiveCmd(path string) string {
+	return Catalog.Say("aiApprovalReadSensitiveCmd", map[string]any{"path": path})
+}
+
+// AiApprovalReadSensitiveCmd says "读取敏感文件：{path}"
+// in the language of msgs.
+func (msgs Messages) AiApprovalReadSensitiveCmd(path string) string {
+	return Catalog.Format(msgs.locale, "aiApprovalReadSensitiveCmd", map[string]any{"path": path})
+}
+
+// AiApprovalReadSensitiveReason says "该文件可能包含私钥、口令或环境变量凭据"
+// in the language the app shows.
+func AiApprovalReadSensitiveReason() string {
+	return Catalog.Say("aiApprovalReadSensitiveReason", nil)
+}
+
+// AiApprovalReadSensitiveReason says "该文件可能包含私钥、口令或环境变量凭据"
+// in the language of msgs.
+func (msgs Messages) AiApprovalReadSensitiveReason() string {
+	return Catalog.Format(msgs.locale, "aiApprovalReadSensitiveReason", nil)
+}
+
+// AiApprovalReadSensitiveRisk says "读取敏感凭据或密钥文件"
+// in the language the app shows.
+func AiApprovalReadSensitiveRisk() string {
+	return Catalog.Say("aiApprovalReadSensitiveRisk", nil)
+}
+
+// AiApprovalReadSensitiveRisk says "读取敏感凭据或密钥文件"
+// in the language of msgs.
+func (msgs Messages) AiApprovalReadSensitiveRisk() string {
+	return Catalog.Format(msgs.locale, "aiApprovalReadSensitiveRisk", nil)
+}
+
+// AiApprovalInsertReason says "填入当前终端输入框（不回车）"
+// in the language the app shows.
+func AiApprovalInsertReason() string {
+	return Catalog.Say("aiApprovalInsertReason", nil)
+}
+
+// AiApprovalInsertReason says "填入当前终端输入框（不回车）"
+// in the language of msgs.
+func (msgs Messages) AiApprovalInsertReason() string {
+	return Catalog.Format(msgs.locale, "aiApprovalInsertReason", nil)
+}
+
+// AiApprovalExternalMCPReason says "调用外部 MCP 工具 ({name})"
+// in the language the app shows.
+func AiApprovalExternalMCPReason(name string) string {
+	return Catalog.Say("aiApprovalExternalMCPReason", map[string]any{"name": name})
+}
+
+// AiApprovalExternalMCPReason says "调用外部 MCP 工具 ({name})"
+// in the language of msgs.
+func (msgs Messages) AiApprovalExternalMCPReason(name string) string {
+	return Catalog.Format(msgs.locale, "aiApprovalExternalMCPReason", map[string]any{"name": name})
+}
+
+// AiApprovalGrepSensitiveReason says "检索敏感路径文件内容"
+// in the language the app shows.
+func AiApprovalGrepSensitiveReason() string {
+	return Catalog.Say("aiApprovalGrepSensitiveReason", nil)
+}
+
+// AiApprovalGrepSensitiveReason says "检索敏感路径文件内容"
+// in the language of msgs.
+func (msgs Messages) AiApprovalGrepSensitiveReason() string {
+	return Catalog.Format(msgs.locale, "aiApprovalGrepSensitiveReason", nil)
+}
+
+// AiApprovalGrepSensitiveRisk says "命中敏感路径读保护"
+// in the language the app shows.
+func AiApprovalGrepSensitiveRisk() string {
+	return Catalog.Say("aiApprovalGrepSensitiveRisk", nil)
+}
+
+// AiApprovalGrepSensitiveRisk says "命中敏感路径读保护"
+// in the language of msgs.
+func (msgs Messages) AiApprovalGrepSensitiveRisk() string {
+	return Catalog.Format(msgs.locale, "aiApprovalGrepSensitiveRisk", nil)
+}
+
+// AiApprovalFwdCreateRisk says "创建端口转发隧道"
+// in the language the app shows.
+func AiApprovalFwdCreateRisk() string {
+	return Catalog.Say("aiApprovalFwdCreateRisk", nil)
+}
+
+// AiApprovalFwdCreateRisk says "创建端口转发隧道"
+// in the language of msgs.
+func (msgs Messages) AiApprovalFwdCreateRisk() string {
+	return Catalog.Format(msgs.locale, "aiApprovalFwdCreateRisk", nil)
+}
+
+// AiApprovalCanaryReason says "[金丝雀首台: {host}] {reason}"
+// in the language the app shows.
+func AiApprovalCanaryReason(host string, reason string) string {
+	return Catalog.Say("aiApprovalCanaryReason", map[string]any{"host": host, "reason": reason})
+}
+
+// AiApprovalCanaryReason says "[金丝雀首台: {host}] {reason}"
+// in the language of msgs.
+func (msgs Messages) AiApprovalCanaryReason(host string, reason string) string {
+	return Catalog.Format(msgs.locale, "aiApprovalCanaryReason", map[string]any{"host": host, "reason": reason})
+}
+
+// AiApprovalCanaryPromoReason says "[金丝雀已通过，确认推广到其余 {count, number} 台] {reason}"
+// in the language the app shows.
+func AiApprovalCanaryPromoReason(count int, reason string) string {
+	return Catalog.Say("aiApprovalCanaryPromoReason", map[string]any{"count": count, "reason": reason})
+}
+
+// AiApprovalCanaryPromoReason says "[金丝雀已通过，确认推广到其余 {count, number} 台] {reason}"
+// in the language of msgs.
+func (msgs Messages) AiApprovalCanaryPromoReason(count int, reason string) string {
+	return Catalog.Format(msgs.locale, "aiApprovalCanaryPromoReason", map[string]any{"count": count, "reason": reason})
+}
+
+// AiApprovalMCPOpenDefaultReason says "外部 MCP 客户端请求打开会话"
+// in the language the app shows.
+func AiApprovalMCPOpenDefaultReason() string {
+	return Catalog.Say("aiApprovalMCPOpenDefaultReason", nil)
+}
+
+// AiApprovalMCPOpenDefaultReason says "外部 MCP 客户端请求打开会话"
+// in the language of msgs.
+func (msgs Messages) AiApprovalMCPOpenDefaultReason() string {
+	return Catalog.Format(msgs.locale, "aiApprovalMCPOpenDefaultReason", nil)
+}
+
+// AiApprovalMCPOpenCmd says "打开会话：{target}"
+// in the language the app shows.
+func AiApprovalMCPOpenCmd(target string) string {
+	return Catalog.Say("aiApprovalMCPOpenCmd", map[string]any{"target": target})
+}
+
+// AiApprovalMCPOpenCmd says "打开会话：{target}"
+// in the language of msgs.
+func (msgs Messages) AiApprovalMCPOpenCmd(target string) string {
+	return Catalog.Format(msgs.locale, "aiApprovalMCPOpenCmd", map[string]any{"target": target})
+}
+
+// AiApprovalMCPOpenRisk says "通过 MCP 打开新 SSH 会话"
+// in the language the app shows.
+func AiApprovalMCPOpenRisk() string {
+	return Catalog.Say("aiApprovalMCPOpenRisk", nil)
+}
+
+// AiApprovalMCPOpenRisk says "通过 MCP 打开新 SSH 会话"
+// in the language of msgs.
+func (msgs Messages) AiApprovalMCPOpenRisk() string {
+	return Catalog.Format(msgs.locale, "aiApprovalMCPOpenRisk", nil)
+}
+
+// McpPortBindFailed says "端口已保存，但监听启动失败（端口可能被占用）：{err}"
+// in the language the app shows.
+func McpPortBindFailed(err string) string {
+	return Catalog.Say("mcpPortBindFailed", map[string]any{"err": err})
+}
+
+// McpPortBindFailed says "端口已保存，但监听启动失败（端口可能被占用）：{err}"
+// in the language of msgs.
+func (msgs Messages) McpPortBindFailed(err string) string {
+	return Catalog.Format(msgs.locale, "mcpPortBindFailed", map[string]any{"err": err})
+}
+
+// AiScrollToBottomTip says "滚动到最新消息"
+// in the language the app shows.
+func AiScrollToBottomTip() string {
+	return Catalog.Say("aiScrollToBottomTip", nil)
+}
+
+// AiScrollToBottomTip says "滚动到最新消息"
+// in the language of msgs.
+func (msgs Messages) AiScrollToBottomTip() string {
+	return Catalog.Format(msgs.locale, "aiScrollToBottomTip", nil)
+}
+
+// AiPreviewTerminalCtx says "[终端上下文]\n"
+// in the language the app shows.
+func AiPreviewTerminalCtx() string {
+	return Catalog.Say("aiPreviewTerminalCtx", nil)
+}
+
+// AiPreviewTerminalCtx says "[终端上下文]\n"
+// in the language of msgs.
+func (msgs Messages) AiPreviewTerminalCtx() string {
+	return Catalog.Format(msgs.locale, "aiPreviewTerminalCtx", nil)
+}

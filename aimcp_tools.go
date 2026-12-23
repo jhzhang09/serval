@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"serval/locales"
 	"slices"
 	"strings"
 	"sync"
@@ -426,10 +427,10 @@ func (a *app) mcpSessionsOpen(ctx context.Context, args json.RawMessage) (string
 	targetDesc := fmt.Sprintf("%s (%s@%s:%d)", host.Name, host.User, host.Address, host.Port)
 	reason := strings.TrimSpace(p.Reason)
 	if reason == "" {
-		reason = "外部 MCP 客户端请求打开会话"
+		reason = locales.AiApprovalMCPOpenDefaultReason()
 	}
 	dec, err := a.requestAgentApproval(ctx, 0, "", 0, &aiToolRecord{Name: "sessions_open", Summary: targetDesc, Args: string(args)}, approvalExec,
-		"打开会话："+targetDesc, reason, host.Name, "", "", "", host.Production, host.Production, "通过 MCP 打开新 SSH 会话")
+		locales.AiApprovalMCPOpenCmd(targetDesc), reason, host.Name, "", "", "", host.Production, host.Production, locales.AiApprovalMCPOpenRisk())
 	if err != nil {
 		a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "denied", Summary: reason, Outcome: "error", HostID: host.ID})
 		return fmt.Sprintf("%s: 审批未完成：%v", mcpErrApprovalDenied, err), true

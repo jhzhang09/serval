@@ -9,6 +9,7 @@ import (
 	"math"
 	"serval/core/ai"
 	"serval/core/vault"
+	"serval/locales"
 	"slices"
 	"strings"
 	"time"
@@ -914,6 +915,90 @@ var aiMentionOptions = []aiMentionOption{
 	{ID: "monitor", Label: "监控指标", Desc: "附加当前实时 CPU、内存、磁盘与负载"},
 }
 
+func (sc aiSlashCommand) displayTitle() string {
+	switch sc.Cmd {
+	case "/inspect":
+		return locales.AiSlashInspectTitle()
+	case "/diagnose":
+		return locales.AiSlashDiagnoseTitle()
+	case "/ports":
+		return locales.AiSlashPortsTitle()
+	case "/logs":
+		return locales.AiSlashLogsTitle()
+	case "/diff-hosts":
+		return locales.AiSlashDiffHostsTitle()
+	case "/compact":
+		return locales.AiSlashCompactTitle()
+	case "/new":
+		return locales.AiSlashNewTitle()
+	case "/clear":
+		return locales.AiSlashClearTitle()
+	default:
+		return sc.Title
+	}
+}
+
+func (sc aiSlashCommand) displayDesc() string {
+	switch sc.Cmd {
+	case "/inspect":
+		return locales.AiSlashInspectDesc()
+	case "/diagnose":
+		return locales.AiSlashDiagnoseDesc()
+	case "/ports":
+		return locales.AiSlashPortsDesc()
+	case "/logs":
+		return locales.AiSlashLogsDesc()
+	case "/diff-hosts":
+		return locales.AiSlashDiffHostsDesc()
+	case "/compact":
+		return locales.AiSlashCompactDesc()
+	case "/new":
+		return locales.AiSlashNewDesc()
+	case "/clear":
+		return locales.AiSlashClearDesc()
+	default:
+		return sc.Desc
+	}
+}
+
+func (mo aiMentionOption) displayLabel() string {
+	switch mo.ID {
+	case "terminal":
+		return locales.AiMentionTerminal()
+	case "host":
+		return locales.AiMentionHost()
+	case "sftp":
+		return locales.AiMentionSftp()
+	case "clipboard":
+		return locales.AiMentionClipboard()
+	case "snippets":
+		return locales.AiMentionSnippets()
+	case "monitor":
+		return locales.AiMentionMonitor()
+	default:
+		return mo.Label
+	}
+}
+
+func (mo aiMentionOption) displayDesc() string {
+	switch mo.ID {
+	case "terminal":
+		return locales.AiMentionTerminalDesc()
+	case "host":
+		return locales.AiMentionHostDesc()
+	case "sftp":
+		return locales.AiMentionSftpDesc()
+	case "clipboard":
+		return locales.AiMentionClipboardDesc()
+	case "snippets":
+		return locales.AiMentionSnippetsDesc()
+	case "monitor":
+		return locales.AiMentionMonitorDesc()
+	default:
+		return mo.Desc
+	}
+}
+
 func (a *app) activeTargetOS() string {
 	t := a.current()
 	if t == nil {
@@ -1024,7 +1109,7 @@ func markPendingToolsStopped(turns []aiTurn) {
 				if tl.Status == toolRunning {
 					tl.Status = toolError
 					if strings.TrimSpace(tl.Output) == "" {
-						tl.Output = "（已中止执行）"
+						tl.Output = locales.AiToolAborted()
 					}
 					tl.syncUI()
 				} else if tl.Status == toolWaitingApproval {
@@ -1149,7 +1234,7 @@ func convTitleFromTurns(turns []aiTurn) string {
 		}
 		return q
 	}
-	return "新会话"
+	return locales.AiNewConvTitle()
 }
 
 func (c *aiConversation) syncFromPanel(s *aiPanel) {
@@ -1220,7 +1305,7 @@ func saveActiveConversation(s *aiPanel) {
 	}
 	title := s.convTitle
 	if title == "" {
-		title = "新会话"
+		title = locales.AiNewConvTitle()
 	}
 	created := s.convCreated
 	if created.IsZero() {
@@ -1396,7 +1481,7 @@ func conversationToRecord(scope string, c *aiConversation) aiChatRecord {
 			}
 			th, thTrunc := sanitizeToolText(s.Thinking, 2048)
 			if thTrunc {
-				th += "\n...[思考过程已截断]"
+				th += locales.AiTruncatedThinking()
 			}
 			tools := make([]aiSavedTool, 0, len(s.Tools))
 			for _, tl := range s.Tools {
@@ -1411,7 +1496,7 @@ func conversationToRecord(scope string, c *aiConversation) aiChatRecord {
 				}
 				out, outTrunc := sanitizeToolText(tl.Output, 3072)
 				if outTrunc {
-					out += "\n...[历史保存已截断]"
+					out += locales.AiTruncatedHistory()
 				}
 				tools = append(tools, aiSavedTool{
 					ID:      tl.ID,
@@ -1799,9 +1884,9 @@ func (a *app) openAIExplainFromActivePane() {
 			}
 		}
 	}
-	paneName := "当前窗格"
+	paneName := locales.AiCurrentPane()
 	if paneTotal > 1 {
-		paneName = fmt.Sprintf("窗格 #%d", paneIdx)
+		paneName = locales.AiPaneNumber(paneIdx)
 	}
 
 	var text, src string
@@ -1809,7 +1894,7 @@ func (a *app) openAIExplainFromActivePane() {
 		if sel := cur.focus.term.Selection(); sel.Selected {
 			if trimmed := strings.TrimSpace(sel.Text); trimmed != "" {
 				text = trimmed
-				src = paneName + " · 当前选区"
+				src = locales.AiSrcSelection(paneName)
 			}
 		}
 	}
@@ -1819,14 +1904,14 @@ func (a *app) openAIExplainFromActivePane() {
 		if !a.lastCopiedAt.IsZero() && time.Since(a.lastCopiedAt) <= 15*time.Second && sameTab && samePane {
 			text = strings.TrimSpace(a.lastCopiedText)
 			if text != "" {
-				src = paneName + " · 最近复制"
+				src = locales.AiSrcClipboard(paneName)
 			}
 		}
 	}
 	if text == "" {
 		text = a.captureActiveTerminalTail(80)
 		if text != "" {
-			src = paneName + " · 末尾 80 行"
+			src = locales.AiSrcTail(paneName)
 		}
 	}
 	a.openAI()
@@ -1868,7 +1953,7 @@ func (a *app) removeAIContext(id string) {
 func mentionLabel(id string) string {
 	for _, opt := range aiMentionOptions {
 		if opt.ID == id {
-			return "@" + opt.Label
+			return "@" + opt.displayLabel()
 		}
 	}
 	return "@" + id
@@ -1884,7 +1969,7 @@ func (a *app) buildAttachedContextBlock(snap aiSessionSnapshot, attached []strin
 		seen[id] = true
 		switch id {
 		case "terminal":
-			tags = append(tags, "@终端输出")
+			tags = append(tags, mentionLabel("terminal"))
 			tail := strings.TrimSpace(extraErr)
 			if tail == "" {
 				if t := a.targetTabForSnapshot(snap); t != nil && t.focus != nil && t.focus.term != nil {
@@ -1898,20 +1983,20 @@ func (a *app) buildAttachedContextBlock(snap aiSessionSnapshot, attached []strin
 				parts = append(parts, "[附加终端输出]\n"+tail)
 			}
 		case "host":
-			tags = append(tags, "@主机信息")
+			tags = append(tags, mentionLabel("host"))
 			if snap.hasTab {
 				parts = append(parts, fmt.Sprintf("[附加主机信息]\n名称=%s 地址=%s:%d 用户=%s 目录=%s 系统=%s 生产环境=%v",
 					snap.hostName, snap.hostAddr, snap.hostPort, snap.liveUser, snap.liveDir, snap.distro, snap.production))
 			}
 		case "sftp":
-			tags = append(tags, "@SFTP目录")
+			tags = append(tags, mentionLabel("sftp"))
 			if snap.sftpDir != "" {
 				parts = append(parts, "[附加 SFTP 目录]\n当前 SFTP 路径="+snap.sftpDir)
 			} else if snap.liveDir != "" {
 				parts = append(parts, "[附加 SFTP 目录]\n当前工作目录="+snap.liveDir)
 			}
 		case "clipboard":
-			tags = append(tags, "@最近复制")
+			tags = append(tags, mentionLabel("clipboard"))
 			if clip := strings.TrimSpace(a.lastCopiedText); clip != "" {
 				if !a.local.DisableAIRedact {
 					clip, _ = ai.RedactSecrets(clip)
@@ -1919,7 +2004,7 @@ func (a *app) buildAttachedContextBlock(snap aiSessionSnapshot, attached []strin
 				parts = append(parts, "[附加最近复制内容]\n"+clip)
 			}
 		case "snippets":
-			tags = append(tags, "@代码片段")
+			tags = append(tags, mentionLabel("snippets"))
 			if len(a.snippets) > 0 {
 				var sb strings.Builder
 				sb.WriteString("[附加已保存代码片段]\n")
@@ -1935,7 +2020,7 @@ func (a *app) buildAttachedContextBlock(snap aiSessionSnapshot, attached []strin
 				parts = append(parts, strings.TrimSpace(sb.String()))
 			}
 		case "monitor":
-			tags = append(tags, "@监控指标")
+			tags = append(tags, mentionLabel("monitor"))
 			st := snap.monitorStats
 			if st.HasCPU || st.MemTotalBytes > 0 || st.DiskTotalBytes > 0 {
 				parts = append(parts, fmt.Sprintf("[附加实时监控指标]\nCPU=%.1f%% 内存=%s/%s 根分区=%s/%s Load1=%.2f 网络Rx=%s Tx=%s",
@@ -1965,7 +2050,7 @@ func compressChatHistory(msgs []ai.Message) []ai.Message {
 		if i < cutoff && m.Role == "tool" && len(m.Content) > 600 {
 			runes := []rune(m.Content)
 			if len(runes) > 300 {
-				m.Content = string(runes[:300]) + "\n...[早期工具输出已摘要折叠]"
+				m.Content = string(runes[:300]) + locales.AiCtxSummaryFolded()
 			}
 		}
 		out[i] = m

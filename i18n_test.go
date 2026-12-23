@@ -140,7 +140,7 @@ func assertHasAllTexts(t *testing.T, page string, texts []string, wants ...strin
 	}
 }
 
-// TestEnglishCatalogPagesRender 验证英文模式下主要界面与设置页（不含已延后的 AI 页）完整渲染英文且无遗漏中文 UI 文案。
+// TestEnglishCatalogPagesRender 验证英文模式下主要界面与非 AI 设置页完整渲染英文且无遗漏中文 UI 文案。
 func TestEnglishCatalogPagesRender(t *testing.T) {
 	i18n.SetLocaleFunc(func() string { return "en" })
 	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "zh-Hans" }) })
@@ -217,4 +217,93 @@ func TestEnglishCatalogPagesRender(t *testing.T) {
 		h.a.closeSettings()
 		h.tt.Frame()
 	}
+}
+
+// TestEnglishAICatalogPagesRender 验证英文模式下 AI 设置页、AI Agent 抽屉、审计弹窗与行内 AI 浮条完整渲染英文且无遗漏中文 UI 文案。
+func TestEnglishAICatalogPagesRender(t *testing.T) {
+	i18n.SetLocaleFunc(func() string { return "en" })
+	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "zh-Hans" }) })
+
+	h := newHarness(t)
+	h.tt.Frame()
+
+	// Settings -> AI tab (empty state + expanded rules + expanded MCP)
+	h.a.openSettingsAt(settingsTabAI, false)
+	h.tt.Frame()
+	texts := h.tt.Texts()
+	assertHasAllTexts(t, "settingsAI", texts, "Providers", "+ Add provider", "No AI providers configured", "Security policy & global rules", "MCP integration")
+	assertNoStrayHan(t, "settingsAI", texts, defaultGroup)
+
+	h.a.settingsPanel.aiShowRules.Set(true)
+	h.a.settingsPanel.aiShowMCP.Set(true)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "settingsAIExpanded", texts, "Save security rules", "Capability tier", "Add")
+	assertNoStrayHan(t, "settingsAIExpanded", texts, defaultGroup)
+
+	// Provider editor + advanced disclosure
+	h.a.addOrEditAIProvider(aiPresets[0]) // OpenAI
+	h.a.settingsPanel.aiShowAdv.Set(true)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "settingsAIEditor", texts, "Display name", "Test connection", "Network proxy", "Reasoning effort", "Collapse")
+	assertNoStrayHan(t, "settingsAIEditor", texts, defaultGroup)
+	h.a.closeSettings()
+	h.tt.Frame()
+
+	// AI Agent drawer: welcome view, quick starters, composer, slash popup, mention popup, empty history
+	h.a.toggleAI()
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "aiDrawerWelcome", texts, "AI Ops Assistant", "Quick prompts:", "Use local Ollama", "Connect provider")
+	assertNoStrayHan(t, "aiDrawerWelcome", texts, defaultGroup)
+
+	h.a.ai.showSlash.Set(true)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "aiDrawerSlash", texts, "/inspect", "Server health check")
+	assertNoStrayHan(t, "aiDrawerSlash", texts, defaultGroup)
+	h.a.ai.showSlash.Set(false)
+
+	h.a.ai.showMentions.Set(true)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "aiDrawerMentions", texts, "@Terminal", "@Host info")
+	assertNoStrayHan(t, "aiDrawerMentions", texts, defaultGroup)
+	h.a.ai.showMentions.Set(false)
+
+	h.a.ai.showHistory.Set(true)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "aiDrawerHistory", texts, "Chat history", "New chat", "Back to chat")
+	assertNoStrayHan(t, "aiDrawerHistory", texts, defaultGroup)
+	h.a.ai.showHistory.Set(false)
+	h.tt.Frame()
+
+	// AI audit log modal
+	h.a.ai.auditOpen.Set(true)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "aiAuditModal", texts, "AI audit log", "Copy JSONL")
+	assertNoStrayHan(t, "aiAuditModal", texts, defaultGroup)
+	h.a.ai.auditOpen.Set(false)
+	h.tt.Frame()
+
+	// Terminal inline AI bar on a connected session
+	h.a.toggleAI()
+	h.tt.Frame()
+	before := len(h.a.tabs)
+	h.click("dev")
+	h.pump("password prompt", func() bool { return h.a.auth.open.Peek() })
+	h.a.auth.secret.Set(testPassword)
+	h.tt.Frame()
+	h.click("Connect")
+	h.pump("host key prompt", func() bool { return len(h.a.prompts) > 0 })
+	h.click("Trust and connect")
+	h.pump("session connected", func() bool { return len(h.a.tabs) == before+1 })
+	h.a.openInlineAI()
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "aiInlineBar", texts, "Generate")
+	assertNoStrayHan(t, "aiInlineBar", texts, defaultGroup)
 }

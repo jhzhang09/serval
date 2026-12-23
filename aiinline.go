@@ -167,7 +167,7 @@ func (a *app) runInlineAI() {
 			}
 			cmd, exp := parseInlineAIResponse(raw)
 			if cmd == "" {
-				a.aiInline.err.Set(fmt.Sprintf("未能生成有效的单行命令，可按 %s 转入右侧 AI 面板详细排查", shortcutText("I")))
+				a.aiInline.err.Set(locales.AiInlineGenFailed(shortcutText("I")))
 				return
 			}
 			a.aiInline.command.Set(cmd)
@@ -217,7 +217,7 @@ func (a *app) aiInlineOverlay() {
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.Icon(design.Icon("sparkles")).Style(s.FontSize(14), s.TextColor(s.Palette.Accent), s.NoShrink(true))
 				ui.TextInput(st.query).
-					Placeholder("描述你想执行的命令（Enter 生成 / 再次 Enter 填入终端，Esc 关闭）").
+					Placeholder(locales.AiInlinePH()).
 					OnSubmit(func() {
 						if cmd := st.command.Peek(); cmd != "" && strings.TrimSpace(st.query.Peek()) == st.lastQuery {
 							a.closeInlineAI()
@@ -231,15 +231,15 @@ func (a *app) aiInlineOverlay() {
 					Style(s.Grow(1), s.MinWidth(0))
 
 				ui.Show(st.loading, func() {
-					loading.Arc(loading.Options{Size: 13, Color: s.Palette.Accent}).Label("生成中").Style(s.NoShrink(true))
+					loading.Arc(loading.Options{Size: 13, Color: s.Palette.Accent}).Label(locales.AiInlineGenerating()).Style(s.NoShrink(true))
 				}, func() {
 					design.PrimaryButton(locales.AiInlineGenerate).Key("aiInlineGenBtn").
 						Style(s.Height(26), s.Padding(0, 10), s.NoShrink(true)).
 						OnClick(a.runInlineAI)
 				})
-				iconButton("external-link", "转入 AI 侧栏", a.promoteInlineAIToDrawer).
-					Tooltip("转入右侧完整 AI Agent 面板")
-				iconButton("x", "关闭快捷 AI", a.closeInlineAI)
+				iconButton("external-link", locales.AiInlinePromoteLabel(), a.promoteInlineAIToDrawer).
+					Tooltip(locales.AiInlinePromoteTip())
+				iconButton("x", locales.AiInlineCloseLabel(), a.closeInlineAI)
 			})
 
 			ui.Show(func() bool { return st.err.Get() != "" }, func() {
@@ -265,13 +265,13 @@ func (a *app) aiInlineOverlay() {
 				).Children(func() {
 					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 						ui.Show(st.dangerous, func() {
-							chip("高危", design.ColorDanger, design.ColorDangerSoft)
+							chip(locales.AiInlineDangerChip(), design.ColorDanger, design.ColorDangerSoft)
 						})
 						ui.Text(func() string { return "$ " + st.command.Get() }).
 							Style(s.FontSize(design.TextSmall), s.Font(design.FontTerminal), s.BreakAll(true), s.Grow(1), s.MinWidth(0)).Selectable()
-						design.Button("复制").Key("aiInlineCopyBtn").Style(s.Height(22), s.Padding(0, 8), s.NoShrink(true)).OnClick(func() {
+						design.Button(locales.AiCopyShort()).Key("aiInlineCopyBtn").Style(s.Height(22), s.Padding(0, 8), s.NoShrink(true)).OnClick(func() {
 							c.WriteClipboard(st.command.Peek())
-							a.toast(ui.Toast{Title: "命令已复制到剪贴板"})
+							a.toast(ui.Toast{Title: locales.AiInlineCopyToast()})
 						})
 						design.PrimaryButton(locales.AiInlineInsert).Key("aiInlineInsertBtn").Style(s.Height(22), s.Padding(0, 10), s.NoShrink(true)).OnClick(func() {
 							cmd := st.command.Peek()

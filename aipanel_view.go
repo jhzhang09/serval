@@ -28,7 +28,7 @@ func (a *app) aiDrawer(widthFn, maxWFn func() float32) {
 	// 左侧拖拽手柄（不做宽度动画，避免终端连续收到 SIGWINCH）
 	verticalResizeHandle(resizeHandleConfig{
 		key:          "aiDrawerResize",
-		label:        "调整 AI 面板宽度",
+		label:        locales.AiResizePanel(),
 		width:        8,
 		margin:       style.Margin(design.Gap/2, -4),
 		justify:      style.Center,
@@ -116,11 +116,11 @@ func (a *app) aiDialogs() {
 	// 代码块填入高危命令的弹窗二次确认（默认按钮放取消）
 	ui.AlertDialog(
 		p.confirmDanger,
-		"执行高危命令确认",
+		locales.AiDangerTitle(),
 		func() string {
-			return fmt.Sprintf("该命令包含高危操作：\n\n%s\n\n是否仍将其填入终端？（填入后仍需在终端人工敲击回车执行）", p.pendingCmdSig.Get())
+			return locales.AiDangerBody(p.pendingCmdSig.Get())
 		},
-		ui.AlertButton{Label: "确认填入", Destructive: true, OnClick: func() {
+		ui.AlertButton{Label: locales.AiDangerConfirm(), Destructive: true, OnClick: func() {
 			cmd := p.pendingCmd
 			p.pendingCmd = ""
 			p.pendingCmdSig.Set("")
@@ -134,18 +134,18 @@ func (a *app) aiDialogs() {
 
 	ui.AlertDialog(
 		p.rollbackOpen,
-		"回滚文件修改",
+		locales.AiRollbackTitle(),
 		func() string {
 			if !p.rollbackOpen.Get() || p.rollbackTool == nil || p.rollbackTool.Rollback == nil {
 				return ""
 			}
 			rb := p.rollbackTool.Rollback
 			if !rb.Existed {
-				return fmt.Sprintf("该文件由 AI 新建，确认回滚将删除：\n\n%s", rb.Path)
+				return locales.AiRollbackDeleteBody(rb.Path)
 			}
-			return fmt.Sprintf("将恢复文件到本次 AI 修改前的状态：\n\n%s", rb.Path)
+			return locales.AiRollbackRestoreBody(rb.Path)
 		},
-		ui.AlertButton{Label: "确认回滚", Destructive: true, OnClick: func() {
+		ui.AlertButton{Label: locales.AiRollbackConfirm(), Destructive: true, OnClick: func() {
 			tl := p.rollbackTool
 			p.rollbackTool = nil
 			a.executeAIRollback(tl)
@@ -159,11 +159,11 @@ func (a *app) aiDialogs() {
 		ui.Column().Style(style.Gap(10)).Children(func() {
 			ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 				ui.Text(p.fullOutputTitle).Style(style.FontSize(design.TextHeading), style.FontWeight(600), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
-				design.Button("复制全部").Key("aiFullOutCopy").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+				design.Button(locales.AiCopyAll()).Key("aiFullOutCopy").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 					c.WriteClipboard(p.fullOutputText.Peek())
-					a.toast(ui.Toast{Title: "完整输出已复制到剪贴板"})
+					a.toast(ui.Toast{Title: locales.AiFullOutCopied()})
 				})
-				iconButton("x", "关闭完整输出", func() {
+				iconButton("x", locales.AiCloseFullOut(), func() {
 					p.fullOutputOpen.Set(false)
 				})
 			})
@@ -186,13 +186,13 @@ func (a *app) aiDialogs() {
 		ui.Column().Style(style.Gap(10)).Children(func() {
 			ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 				ui.Text(func() string {
-					return "变更 Diff 审阅 · " + p.diffModalTitle.Get()
+					return locales.AiDiffReviewPrefix(p.diffModalTitle.Get())
 				}).Style(style.FontSize(design.TextHeading), style.FontWeight(600), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
-				design.Button("复制 Diff").Key("aiDiffModalCopy").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+				design.Button(locales.AiCopyDiff()).Key("aiDiffModalCopy").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 					c.WriteClipboard(p.diffModalText.Peek())
-					a.toast(ui.Toast{Title: "Diff 已复制到剪贴板"})
+					a.toast(ui.Toast{Title: locales.AiDiffCopied()})
 				})
-				iconButton("x", "关闭 Diff 审阅", func() {
+				iconButton("x", locales.AiCloseDiff(), func() {
 					p.diffModalOpen.Set(false)
 				})
 			})
@@ -250,7 +250,7 @@ func (a *app) aiPlanBar() {
 
 	ui.Column().Key("aiPlanBar").Style(style.Padding(8, 12), style.Gap(6), style.Background(design.ColorHover), style.BorderColor(design.ColorHairline), style.NoShrink(true), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-			toggle := ui.ButtonBase().Key("aiPlanToggle").Expanded(p.planExpanded).Label("展开或折叠执行计划").
+			toggle := ui.ButtonBase().Key("aiPlanToggle").Expanded(p.planExpanded).Label(locales.AiPlanToggle()).
 				Style(style.Grow(1), style.MinWidth(0)).OnClick(func() {
 				next := !p.planExpanded.Peek()
 				p.planExpanded.Set(next)
@@ -261,7 +261,7 @@ func (a *app) aiPlanBar() {
 			toggle.Children(func() {
 				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Grow(1), style.MinWidth(0)).Children(func() {
 					ui.Icon(design.Icon("activity")).Style(style.FontSize(13), style.TextColor(barColor), style.NoShrink(true))
-					ui.Text("执行计划").Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.NoShrink(true))
+					ui.Text(locales.AiPlanTitle()).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.NoShrink(true))
 					ui.DynamicOn(p.planExpanded.Get, func(expanded bool) {
 						if !expanded && activeTitle != "" {
 							ui.Text("· "+activeTitle).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
@@ -273,7 +273,7 @@ func (a *app) aiPlanBar() {
 					disclosureArrow(p.planExpanded, 12)
 				})
 			})
-			iconButton("x", "清除执行计划", func() {
+			iconButton("x", locales.AiPlanClear(), func() {
 				p.plan = nil
 				p.planExpanded.Set(false)
 				if conv := p.convByID(p.convID); conv != nil {
@@ -282,7 +282,7 @@ func (a *app) aiPlanBar() {
 					a.persistAIConversation(a.currentAITabID(), conv)
 				}
 				p.touchPlan()
-			}).Tooltip("清除执行计划")
+			}).Tooltip(locales.AiPlanClear())
 		})
 
 		// 4px 细进度条
@@ -309,7 +309,7 @@ func (a *app) aiPlanBar() {
 							case planCompleted:
 								ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(design.ColorLive), style.NoShrink(true))
 							case planInProgress:
-								loading.Arc(loading.Options{Size: 11, Color: style.Palette.Accent}).Label("进行中").Style(style.NoShrink(true))
+								loading.Arc(loading.Options{Size: 11, Color: style.Palette.Accent}).Label(locales.AiInProgress()).Style(style.NoShrink(true))
 							case planFailed:
 								ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(design.ColorDanger), style.NoShrink(true))
 							default:
@@ -350,14 +350,14 @@ func (a *app) aiDrawerHeader() {
 			_ = a.activeSig.Get()
 			_ = a.tabsSig.Get()
 			cur := a.current()
-			k := aiHeaderTargetKey{target: "未连接终端"}
+			k := aiHeaderTargetKey{target: locales.AiNoTerminal()}
 			if cur != nil {
 				h := cur.hostSig.Get()
 				f := cur.focusSig.Get()
 				k.target = tabLabel(cur)
 				if root := cur.rootSig.Get(); root != nil && f != nil {
 					if _, pIdx, pTotal := paneLeafIndexAndFind(root, f.id); pTotal > 1 && pIdx > 0 {
-						k.target += fmt.Sprintf(" · 窗格 #%d", pIdx)
+						k.target += locales.AiTargetPaneSuffix(pIdx)
 					}
 				}
 				k.isProd = h.Production
@@ -369,7 +369,7 @@ func (a *app) aiDrawerHeader() {
 			targetText := k.target
 			if k.isProd {
 				chipBg, chipFg = design.ColorDangerSoft, design.ColorDanger
-				targetText = "生产 · " + targetText
+				targetText = locales.AiTargetProdPrefix(targetText)
 			}
 			ui.Box().Style(style.Padding(2, 8), style.Radius(design.RadiusChip), style.Background(chipBg), style.Shrink(1), style.MinWidth(0)).Children(func() {
 				ui.Text(targetText).Style(style.FontSize(design.TextSmall), style.TextColor(chipFg), style.SingleLine(true), style.Ellipsis("…"))
@@ -389,14 +389,14 @@ func (a *app) aiDrawerHeader() {
 			}
 			return aiHeaderModeKey{mode: a.ai.mode.Get(), isProd: isProd}
 		}, func(k aiHeaderModeKey) {
-			modeShort := "自动"
+			modeShort := locales.AiModeAutoShort()
 			modeBg, modeFg := design.ColorChip, style.Palette.TextMuted
 			switch k.mode {
 			case aiModeObserver:
-				modeShort = "只读"
+				modeShort = locales.AiModeObserverShort()
 				modeBg, modeFg = style.Palette.Accent.Alpha(0.12), style.Palette.Accent
 			case aiModeConfirm:
-				modeShort = "需确认"
+				modeShort = locales.AiModeConfirmShort()
 			default:
 				if k.isProd {
 					modeBg, modeFg = design.ColorDangerSoft, design.ColorDanger
@@ -422,12 +422,12 @@ func (a *app) aiDrawerHeader() {
 			polBg, polFg := design.ColorChip, style.Palette.TextMuted
 			switch pol {
 			case hosts.AIPolicyDisabled:
-				polLabel = "禁用 AI"
+				polLabel = locales.AiPolicyDisabledChip()
 				polBg, polFg = design.ColorDangerSoft, design.ColorDanger
 			case hosts.AIPolicyReadOnly:
-				polLabel = "只读"
+				polLabel = locales.AiPolicyReadonlyChip()
 			case hosts.AIPolicyLocalOnly:
-				polLabel = "仅本地"
+				polLabel = locales.AiPolicyLocalChip()
 			}
 			if polLabel != "" {
 				chip(polLabel, polFg, polBg)
@@ -437,8 +437,8 @@ func (a *app) aiDrawerHeader() {
 		ui.Show(a.ai.loadingSig, func() {
 			ui.Row().Key("aiHeaderRunning").Style(style.Padding(2, 7), style.Gap(5), style.Radius(design.RadiusChip), style.Background(style.Palette.
 				Accent.Alpha(0.12)), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				loading.Pulse(loading.Options{Size: 10, Color: style.Palette.Accent}).Label("AI 执行中").Style(style.NoShrink(true))
-				ui.Text("执行中").Style(style.FontSize(design.TextSmall-1), style.FontWeight(500), style.TextColor(style.Palette.Accent), style.NoWrap(true))
+				loading.Pulse(loading.Options{Size: 10, Color: style.Palette.Accent}).Label(locales.AiRunningLabel()).Style(style.NoShrink(true))
+				ui.Text(locales.AiRunningShort()).Style(style.FontSize(design.TextSmall-1), style.FontWeight(500), style.TextColor(style.Palette.Accent), style.NoWrap(true))
 			})
 		})
 
@@ -461,8 +461,8 @@ func (a *app) aiDrawerHeader() {
 					ctxCol = design.ColorDanger
 					ctxBg = design.ColorDangerSoft
 				}
-				ctxBtn := ui.ButtonBase().Key("aiContextMeterBtn").Label("上下文占用").
-					Tooltip(fmt.Sprintf("估算上下文 %d / %d Token（%d%%），点击立即压缩", k.used, k.win, k.pct)).
+				ctxBtn := ui.ButtonBase().Key("aiContextMeterBtn").Label(locales.AiContextMeterLabel()).
+					Tooltip(locales.AiContextMeterTooltip(k.used, k.win, k.pct)).
 					Style(style.Padding(2, 6), style.Radius(design.RadiusChip), style.Background(ctxBg), style.NoShrink(true)).
 					OnClick(a.compactCurrentAIConversation)
 				ctxBtn.Children(func() {
@@ -477,9 +477,9 @@ func (a *app) aiDrawerHeader() {
 			_ = a.ai.streamRev.Get()
 			return len(a.ai.turns) > 0 && !a.ai.showHistory.Get()
 		}, func() {
-			iconButton("external-link", "导出排查报告", a.exportAIConversationMarkdown)
+			iconButton("external-link", locales.AiExportReport(), a.exportAIConversationMarkdown)
 		})
-		iconButton("info", "操作审计日志", func() {
+		iconButton("info", locales.AiAuditLogBtn(), func() {
 			a.ai.auditOpen.Set(true)
 		})
 		iconButton("history", locales.AiHistoryTitle(), func() {
@@ -498,8 +498,8 @@ func (a *app) aiDrawerHeader() {
 			_, globalWaiting, _ := a.aiGlobalPendingCount()
 			return globalWaiting > 0
 		}, func() {
-			waitBtn := ui.ButtonBase().Key("aiWaitBadgeBtn").Label("有会话等待审批").
-				Tooltip("有后台会话等待确认操作，点击跳转").
+			waitBtn := ui.ButtonBase().Key("aiWaitBadgeBtn").Label(locales.AiWaitApprovalLabel()).
+				Tooltip(locales.AiWaitApprovalTip()).
 				Style(style.Padding(2, 6), style.Radius(design.RadiusChip), style.Background(design.ColorDangerSoft), style.NoShrink(true)).
 				OnClick(func() {
 					_, _, waitTabID := a.aiGlobalPendingCount()
@@ -521,7 +521,7 @@ func (a *app) aiDrawerHeader() {
 				ui.Text(func() string {
 					_ = a.aiActivityRev.Get()
 					_, globalWaiting, _ := a.aiGlobalPendingCount()
-					return fmt.Sprintf("待批 %d", globalWaiting)
+					return locales.AiWaitBadge(globalWaiting)
 				}).Style(style.FontSize(design.TextSmall-1), style.FontWeight(600), style.TextColor(design.ColorDanger), style.NoWrap(true))
 			})
 		})
@@ -543,10 +543,10 @@ func (a *app) aiHistoryView() {
 		ui.Row().Style(style.Align(style.Center), style.Gap(8), style.NoShrink(true)).Children(func() {
 			ui.Text(func() string {
 				_ = p.historyRev.Get()
-				return fmt.Sprintf("本终端历史会话（%d）", len(p.convs))
+				return locales.AiHistoryHeading(len(p.convs))
 			}).Style(style.FontSize(design.TextBody), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
-			design.Button("新建会话").Key("aiHistoryNewBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(a.newAIConversation)
-			design.Button("返回对话").Key("aiHistoryBackBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+			design.Button(locales.AiHistoryNewBtn()).Key("aiHistoryNewBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(a.newAIConversation)
+			design.Button(locales.AiHistoryBackBtn()).Key("aiHistoryBackBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 				p.showHistory.Set(false)
 			})
 		})
@@ -555,7 +555,7 @@ func (a *app) aiHistoryView() {
 			return len(p.convs) > 0
 		}, func() {
 			ui.SearchField(p.historySearch).
-				Placeholder("搜索历史会话标题或内容…").Key("aiHistorySearchInput").
+				Placeholder(locales.AiHistorySearchPH()).Key("aiHistorySearchInput").
 				Style(style.NoShrink(true))
 		})
 		ui.ScrollView().Key("aiHistoryScroll").Style(style.Grow(1), style.MinHeight(0), style.PaddingRight(design.ScrollGutter)).Children(func() {
@@ -564,7 +564,7 @@ func (a *app) aiHistoryView() {
 				return len(p.convs) == 0
 			}, func() {
 				ui.Box().Style(style.Padding(14), style.Radius(design.RadiusRow), style.Background(design.ColorHover)).Children(func() {
-					ui.Text("当前终端暂无历史会话，发送消息后会自动记录在这里。").
+					ui.Text(locales.AiHistoryEmpty()).
 						Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 				})
 			})
@@ -624,16 +624,16 @@ func (a *app) aiHistoryView() {
 										p.renamingConvID.Set("")
 									}
 									ui.TextInput(p.renameConvDraft).
-										Placeholder("输入会话名称").
+										Placeholder(locales.AiRenamePH()).
 										OnSubmit(saveRename).
 										Key("aiRenameConvInput").
 										Style(style.Grow(1), style.MinWidth(0)).
 										OnShortcut(0, ui.KeyEscape, cancelRename)
-									design.Button("保存").Key("aiRenameSaveBtn:"+item.ID).Style(style.Height(24), style.Padding(0, 8)).OnClick(saveRename)
-									iconButton("x", "取消重命名", cancelRename)
+									design.Button(locales.Save()).Key("aiRenameSaveBtn:"+item.ID).Style(style.Height(24), style.Padding(0, 8)).OnClick(saveRename)
+									iconButton("x", locales.AiRenameCancel(), cancelRename)
 									return
 								}
-								openBtn := ui.ButtonBase().Key("aiConv:"+item.ID).Label("打开会话 "+item.Title).
+								openBtn := ui.ButtonBase().Key("aiConv:"+item.ID).Label(locales.AiOpenConvLabel(item.Title)).
 									Style(style.Grow(1), style.MinWidth(0)).OnClick(func() {
 									a.selectAIConversation(item.ID)
 								})
@@ -646,26 +646,26 @@ func (a *app) aiHistoryView() {
 											ui.Text(item.Title).Style(style.FontSize(design.TextBody), style.FontWeight(600), style.TextColor(style.Palette.
 												Text), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 										})
-										meta := fmt.Sprintf("%d 轮 · %s", len(item.Turns), item.UpdatedAt.Format("15:04"))
+										meta := locales.AiConvMeta(len(item.Turns), item.UpdatedAt.Format("15:04"))
 										if isCur {
-											meta += " · 当前"
+											meta += locales.AiConvCurrentSuffix()
 										}
 										if item.PendingApproval != nil {
-											meta += " · 等待审批"
+											meta += locales.AiConvWaitingSuffix()
 										} else if item.Loading {
-											meta += " · 进行中"
+											meta += locales.AiConvRunningSuffix()
 										}
 										ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 											if item.Loading {
-												loading.BouncingDots(loading.Options{Size: 10, Color: style.Palette.Accent}).Label("会话执行中").Style(style.NoShrink(true))
+												loading.BouncingDots(loading.Options{Size: 10, Color: style.Palette.Accent}).Label(locales.AiConvRunningLabel()).Style(style.NoShrink(true))
 											}
 											ui.Text(meta).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 										})
 									})
 								})
-								pinTip := "置顶该会话"
+								pinTip := locales.AiPinConv()
 								if item.Pinned {
-									pinTip = "取消置顶"
+									pinTip = locales.AiUnpinConv()
 								}
 								pinBtn := iconButton("pin", pinTip+" "+item.ID, func() {
 									a.togglePinAIConversation(item.ID)
@@ -673,17 +673,17 @@ func (a *app) aiHistoryView() {
 								if item.Pinned {
 									pinBtn.Style(style.Background(style.Palette.Accent.Alpha(0.14)))
 								}
-								iconButton("pencil", "重命名会话 "+item.ID, func() {
+								iconButton("pencil", locales.AiRenameConvLabel(item.ID), func() {
 									p.renameConvDraft.Set(item.Title)
 									p.renamingConvID.Set(item.ID)
-								}).Tooltip("重命名该会话")
-								iconButton("trash-2", "删除会话 "+item.ID, func() {
+								}).Tooltip(locales.AiRenameConvTip())
+								iconButton("trash-2", locales.AiDeleteConvLabel(item.ID), func() {
 									a.deleteAIConversation(item.ID)
-								}).Tooltip("删除该会话")
+								}).Tooltip(locales.AiDeleteConvTip())
 							})
 						}
 						if shown == 0 && hk.needle != "" {
-							ui.Text("没有匹配该关键词的历史会话。").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+							ui.Text(locales.AiHistoryNoMatch()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 						}
 					})
 				})
@@ -736,7 +736,7 @@ func (a *app) aiMessageStream() {
 							return
 						}
 						ui.Column().Style(style.Padding(10), style.Gap(6), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
-							title := "已捕获终端输出上下文"
+							title := locales.AiCapturedErrTitle()
 							if p.contextSource != "" {
 								title += " · " + p.contextSource
 							}
@@ -753,8 +753,8 @@ func (a *app) aiMessageStream() {
 					ui.Row().Key("aiProviderSwitchBanner").Style(style.Padding(8, 10), style.Gap(8), style.Align(style.Center), style.Radius(design.RadiusRow), style.Background(style.Palette.
 						Accent.Alpha(0.08)), style.BorderWidth(1), style.BorderColor(style.Palette.
 						Accent.Alpha(0.24))).Children(func() {
-						ui.Text("已切换模型服务商，已开启新会话防止旧历史外发。").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text), style.Grow(1), style.MinWidth(0))
-						design.Button("迁入脱敏摘要").Key("aiMigrateSummaryBtn").Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+						ui.Text(locales.AiProviderChangedBanner()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Text), style.Grow(1), style.MinWidth(0))
+						design.Button(locales.AiMigrateSummaryBtn()).Key("aiMigrateSummaryBtn").Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 							p.query.Set(p.prevConvSummary)
 							p.prevConvSummary = ""
 							p.touchStream()
@@ -764,8 +764,8 @@ func (a *app) aiMessageStream() {
 
 				ui.Show(p.takeover, func() {
 					ui.Row().Key("aiTakeoverBanner").Style(style.Padding(8, 10), style.Gap(8), style.Align(style.Center), style.Radius(design.RadiusRow), style.Background(design.ColorDangerSoft), style.BorderWidth(1), style.BorderColor(design.ColorDanger.Alpha(0.35))).Children(func() {
-						ui.Text("已人工接管终端（Agent 已暂停派发命令与写入）").Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.TextColor(design.ColorDanger), style.Grow(1), style.MinWidth(0))
-						design.Button("交回 AI").Key("aiResumeFromTakeoverBtn").Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(a.toggleAITakeover)
+						ui.Text(locales.AiTakeoverBanner()).Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.TextColor(design.ColorDanger), style.Grow(1), style.MinWidth(0))
+						design.Button(locales.AiResumeFromTakeoverBtn()).Key("aiResumeFromTakeoverBtn").Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(a.toggleAITakeover)
 					})
 				})
 
@@ -791,7 +791,7 @@ func (a *app) aiMessageStream() {
 							return len(a.configuredAIProfiles()) == 0
 						}, func() {
 							ui.Row().Style(style.Justify(style.Start)).Children(func() {
-								design.Button("前往配置模型").Key("aiGoSettingsBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(a.openAISettings)
+								design.Button(locales.AiGoSettings()).Key("aiGoSettingsBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(a.openAISettings)
 							})
 						})
 					})
@@ -816,12 +816,12 @@ func (a *app) aiMessageStream() {
 			my := p.scroll.MaxY()
 			return p.scroll.Y() < my-0.5 && len(p.turns) > 0
 		}, func() {
-			btn := ui.ButtonBase().Key("aiScrollBottom").Style(style.Position(style.Absolute), style.Right(14), style.Bottom(12), style.Height(28), style.Padding(0, 12), style.Gap(5), style.Radius(14), style.Align(style.Center), style.Justify(style.Center), style.BorderWidth(1), style.BorderColor(design.ColorCardBorder), style.Shadow(style.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: -4, Color: design.ColorCardShadow})).Label("回到底部").Tooltip("滚动到最新消息").
+			btn := ui.ButtonBase().Key("aiScrollBottom").Style(style.Position(style.Absolute), style.Right(14), style.Bottom(12), style.Height(28), style.Padding(0, 12), style.Gap(5), style.Radius(14), style.Align(style.Center), style.Justify(style.Center), style.BorderWidth(1), style.BorderColor(design.ColorCardBorder), style.Shadow(style.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: -4, Color: design.ColorCardShadow})).Label(locales.AiScrollToBottom()).Tooltip(locales.AiScrollToBottomTip()).
 				Material(glass.Glass{Interactive: true})
 
 			btn.Children(func() {
 				ui.Icon(design.Icon("arrow-down")).Style(style.FontSize(12), style.TextColor(style.Palette.Accent))
-				ui.Text("回到底部").Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.TextColor(style.Palette.Text), style.NoWrap(true))
+				ui.Text(locales.AiScrollToBottom()).Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.TextColor(style.Palette.Text), style.NoWrap(true))
 			}).OnClick(func() {
 				p.scrollToBottom()
 			})
@@ -836,8 +836,8 @@ func (a *app) aiWelcomeView() {
 				ui.Icon(design.Icon("sparkles")).Style(style.FontSize(15), style.TextColor(style.Palette.Accent))
 			})
 			ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
-				ui.Text("AI 运维助手").Style(style.FontSize(design.TextBody), style.FontWeight(600))
-				ui.Text("自动探测主机、读取终端并总结结论").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
+				ui.Text(locales.AiWelcomeTitle()).Style(style.FontSize(design.TextBody), style.FontWeight(600))
+				ui.Text(locales.AiWelcomeSubtitle()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
 			})
 		})
 		ui.Show(func() bool {
@@ -846,20 +846,20 @@ func (a *app) aiWelcomeView() {
 			return len(a.configuredAIProfiles()) == 0
 		}, func() {
 			ui.Column().Style(style.Padding(10), style.Gap(8), style.Radius(design.RadiusRow), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
-				ui.Text("尚未配置 AI 模型。可连接本机 Ollama（离线可用）或添加云端服务商：").
+				ui.Text(locales.AiOnboardHint()).
 					Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 				ui.Row().Style(style.Gap(8)).Children(func() {
-					design.Button("使用本地 Ollama").Key("aiOnboardOllamaBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+					design.Button(locales.AiOnboardOllamaBtn()).Key("aiOnboardOllamaBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 						a.openAISettings()
 						if pr, ok := aiPresetByID("ollama"); ok {
 							a.addOrEditAIProvider(pr)
 						}
 					})
-					design.Button("连接服务商").Key("aiOnboardCloudBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(a.openAISettings)
+					design.Button(locales.AiOnboardCloudBtn()).Key("aiOnboardCloudBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(a.openAISettings)
 				})
 			})
 		})
-		ui.Text("常用快捷排查：").
+		ui.Text(locales.AiQuickStarters()).
 			Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorTextFaint))
 		type aiStarterItem struct {
 			key    string
@@ -889,26 +889,26 @@ func (a *app) aiWelcomeView() {
 			switch kind {
 			case 0:
 				starters = []aiStarterItem{
-					{"starterInspect", "如何排查服务器高负载", "获取 CPU、内存、I/O 通用排查思路与命令", "请给出一套通用的 Linux 服务器 CPU、内存、磁盘 I/O 高负载排查步骤与关键命令。", nil},
-					{"starterDiagnose", "生成常用运维脚本", "快速编写安全的系统巡检或日志清理命令", "请帮我编写一个只读的系统健康巡检 Shell 脚本，包含磁盘、内存与服务检查。", nil},
+					{"starterInspect", locales.AiStarterHighLoadTitle(), locales.AiStarterHighLoadDesc(), "请给出一套通用的 Linux 服务器 CPU、内存、磁盘 I/O 高负载排查步骤与关键命令。", nil},
+					{"starterDiagnose", locales.AiStarterScriptTitle(), locales.AiStarterScriptDesc(), "请帮我编写一个只读的系统健康巡检 Shell 脚本，包含磁盘、内存与服务检查。", nil},
 				}
 			case 1:
 				starters = []aiStarterItem{
-					{"starterInspect", "检查本机系统与环境", "查看本机 OS、CPU、内存、磁盘与常用工具", "请检查本机系统版本、CPU、内存、磁盘空间以及常见开发工具状态并汇总。", []string{"host"}},
-					{"starterDiagnose", "分析当前终端报错", "读取最近终端输出并定位根因与修复方案", "请读取当前终端最近的输出和报错信息，分析根因并给出排查与修复建议。", []string{"terminal", "host"}},
-					{"starterPorts", "查看本机监听端口", "列出本机监听端口与对应进程占用", "请检查本机当前正在监听的端口和对应进程，列出端口、协议与进程名。", []string{"host"}},
+					{"starterInspect", locales.AiStarterLocalInfoTitle(), locales.AiStarterLocalInfoDesc(), "请检查本机系统版本、CPU、内存、磁盘空间以及常见开发工具状态并汇总。", []string{"host"}},
+					{"starterDiagnose", locales.AiStarterAnalyzeErrTitle(), locales.AiStarterAnalyzeErrDesc(), "请读取当前终端最近的输出和报错信息，分析根因并给出排查与修复建议。", []string{"terminal", "host"}},
+					{"starterPorts", locales.AiStarterLocalPortsTitle(), locales.AiStarterLocalPortsDesc(), "请检查本机当前正在监听的端口和对应进程，列出端口、协议与进程名。", []string{"host"}},
 				}
 			case 2:
 				starters = []aiStarterItem{
-					{"starterDiagnose", "分析当前屏幕输出", "结合串口/Telnet 屏幕输出分析状态或报错", "请读取当前终端屏幕输出，分析设备当前状态、报错原因并给出下一步建议命令。", []string{"terminal"}},
-					{"starterInspect", "生成设备排查命令", "针对当前串口/网络设备生成只读检查命令", "请根据当前终端上下文，生成适合在当前设备上执行的只读状态检查命令并填入终端供我确认。", []string{"terminal"}},
+					{"starterDiagnose", locales.AiStarterScreenTitle(), locales.AiStarterScreenDesc(), "请读取当前终端屏幕输出，分析设备当前状态、报错原因并给出下一步建议命令。", []string{"terminal"}},
+					{"starterInspect", locales.AiStarterDeviceCmdTitle(), locales.AiStarterDeviceCmdDesc(), "请根据当前终端上下文，生成适合在当前设备上执行的只读状态检查命令并填入终端供我确认。", []string{"terminal"}},
 				}
 			default:
 				starters = []aiStarterItem{
-					{"starterInspect", "这台服务配置如何", "检查内核、CPU、内存、磁盘与监听端口", "这台服务器配置和当前运行状态如何？请主动检查系统内核、CPU、内存、磁盘、网络接口、关键进程与监听端口并汇总成表格。", []string{"host"}},
-					{"starterDiagnose", "分析当前终端报错", "读取最近终端输出并定位根因与修复方案", "请读取当前终端最近的输出和报错信息，分析根因并给出排查与修复建议。", []string{"terminal", "host"}},
-					{"starterPorts", "查看监听端口与进程", "列出端口、协议与对应服务进程占用", "请检查当前服务器正在监听的端口和主要进程占用情况，列出端口、协议与对应服务。", []string{"host"}},
-					{"starterDisk", "排查磁盘与内存占用", "定位大目录、分区使用率与高内存进程", "请排查这台主机的磁盘分区使用率、大目录及内存占用最高的进程。", []string{"host"}},
+					{"starterInspect", locales.AiStarterServerInfoTitle(), locales.AiStarterServerInfoDesc(), "这台服务器配置和当前运行状态如何？请主动检查系统内核、CPU、内存、磁盘、网络接口、关键进程与监听端口并汇总成表格。", []string{"host"}},
+					{"starterDiagnose", locales.AiStarterAnalyzeErrTitle(), locales.AiStarterAnalyzeErrDesc(), "请读取当前终端最近的输出和报错信息，分析根因并给出排查与修复建议。", []string{"terminal", "host"}},
+					{"starterPorts", locales.AiStarterPortsTitle(), locales.AiStarterPortsDesc(), "请检查当前服务器正在监听的端口和主要进程占用情况，列出端口、协议与对应服务。", []string{"host"}},
+					{"starterDisk", locales.AiStarterDiskTitle(), locales.AiStarterDiskDesc(), "请排查这台主机的磁盘分区使用率、大目录及内存占用最高的进程。", []string{"host"}},
 				}
 			}
 			for _, st := range starters {
@@ -951,9 +951,9 @@ func (a *app) aiWelcomeView() {
 				}
 				ui.Column().Style(style.Gap(6), style.Padding(6, 0, 0, 0)).Children(func() {
 					ui.Row().Style(style.Align(style.Center)).Children(func() {
-						ui.Text("最近会话").Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted), style.Grow(1))
+						ui.Text(locales.AiRecentConvs()).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted), style.Grow(1))
 						if len(a.ai.convs) > 3 {
-							design.Button("查看全部历史").Key("aiWelcomeAllHistory").Style(style.Height(22), style.Padding(0, 8)).OnClick(func() {
+							design.Button(locales.AiViewAllHistory()).Key("aiWelcomeAllHistory").Style(style.Height(22), style.Padding(0, 8)).OnClick(func() {
 								saveActiveConversation(&a.ai)
 								a.ai.showHistory.Set(true)
 								a.ai.touchHistory()
@@ -967,7 +967,7 @@ func (a *app) aiWelcomeView() {
 							continue
 						}
 						item := conv
-						rb := ui.ButtonBase().Key("aiRecentConv:"+item.ID).Label("恢复会话 "+item.Title).
+						rb := ui.ButtonBase().Key("aiRecentConv:"+item.ID).Label(locales.AiRestoreConvLabel(item.Title)).
 							Style(
 								style.Padding(7, 10),
 								style.Radius(design.RadiusRow),
@@ -981,7 +981,7 @@ func (a *app) aiWelcomeView() {
 							ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 								ui.Icon(design.Icon("history")).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
 								ui.Text(item.Title).Style(style.FontSize(design.TextSmall), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
-								ui.Textf("%d 轮", len(item.Turns)).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.NoShrink(true))
+								ui.Text(locales.AiTurnsCount(len(item.Turns))).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.NoShrink(true))
 							})
 						}).OnClick(func() {
 							a.selectAIConversation(item.ID)
@@ -1008,7 +1008,7 @@ func turnAnswerText(turn *aiTurn) string {
 
 func aiTurnActivityStatus(turn *aiTurn, pendingApproval *aiApproval) (phase string, kind string) {
 	if pendingApproval != nil {
-		return "等待确认下方操作…", "approval"
+		return locales.AiStatusWaitingApproval(), "approval"
 	}
 	if turn != nil && len(turn.steps) > 0 {
 		last := turn.steps[len(turn.steps)-1]
@@ -1020,27 +1020,27 @@ func aiTurnActivityStatus(turn *aiTurn, pendingApproval *aiApproval) (phase stri
 				}
 			}
 			if len(runningTools) > 1 {
-				return fmt.Sprintf("正在并行执行 %d 项工具…", len(runningTools)), "tool"
+				return locales.AiStatusParallelTools(len(runningTools)), "tool"
 			}
 			if len(runningTools) == 1 {
 				summary := strings.TrimSpace(runningTools[0].Summary)
 				if summary == "" {
 					summary = runningTools[0].Name
 				}
-				return "正在执行：" + summary, "tool"
+				return locales.AiStatusRunningTool(summary), "tool"
 			}
 			if strings.TrimSpace(last.Content) != "" {
-				return "正在生成回复…", "stream"
+				return locales.AiStatusStreaming(), "stream"
 			}
 			if strings.TrimSpace(last.Thinking) != "" {
-				return fmt.Sprintf("第 %d 步 · 深度思考中…", max(last.Step, 1)), "think"
+				return locales.AiStatusThinking(max(last.Step, 1)), "think"
 			}
 			if len(turn.steps) > 1 {
-				return fmt.Sprintf("第 %d 步 · 正在分析工具结果…", max(last.Step, 1)), "think"
+				return locales.AiStatusAnalyzing(max(last.Step, 1)), "think"
 			}
 		}
 	}
-	return "正在连接模型并分析需求…", "connect"
+	return locales.AiStatusConnecting(), "connect"
 }
 
 func (a *app) renderAITurn(turnIdx int, turn *aiTurn) {
@@ -1059,11 +1059,11 @@ func (a *app) renderAITurn(turnIdx int, turn *aiTurn) {
 					iconButton("columns-2", locales.AiForkChat(), func() {
 						a.forkAIConversationAt(forkIdx)
 					}).Tooltip(locales.AiForkChat())
-					iconButton("pencil", "编辑重发", func() {
+					iconButton("pencil", locales.AiEditResend(), func() {
 						a.ai.query.Set(editPrompt)
 						a.ai.attachedContexts = slices.Clone(editAtt)
 						a.ai.touchComposer()
-					}).Tooltip("填入输入框编辑后重发")
+					}).Tooltip(locales.AiEditResendTip())
 				})
 			}
 			ui.Column().Style(style.MaxWidth(340), style.Padding(8, 12), style.Gap(4), style.Radius(design.RadiusRow), style.Background(style.Palette.
@@ -1138,12 +1138,12 @@ func (a *app) renderAITurn(turnIdx int, turn *aiTurn) {
 						_ = step.thinkRevSig.Get()
 						_ = turn.statusRevSig.Get()
 						if step.ThinkingSeconds > 0 {
-							return fmt.Sprintf("思考了 %ds", step.ThinkingSeconds)
+							return locales.AiThoughtSeconds(step.ThinkingSeconds)
 						}
 						if !turn.running {
-							return "思考过程"
+							return locales.AiThoughtDone()
 						}
-						return "正在思考…"
+						return locales.AiThoughtRunning()
 					}, func(label string) {
 						ui.Collapsible(label, step.thinkExpandedSig, func() {
 							ui.Text(func() string {
@@ -1280,14 +1280,14 @@ func (a *app) renderAITurn(turnIdx int, turn *aiTurn) {
 									replaceIdx = turnIdx
 								}
 								if k.mutating || k.unknown {
-									design.Button("仅重生成解释").Key(fmt.Sprintf("aiRetryExplain:%d", turnIdx)).Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+									design.Button(locales.AiRetryExplainOnly()).Key(fmt.Sprintf("aiRetryExplain:%d", turnIdx)).Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 										obs := aiModeObserver
 										a.startAgentRunAtWithMode(retryQuery, retryPrompt, retryAtt, retryExtra, replaceIdx, &obs)
 									})
 									if k.unknown {
-										design.Button("先检查远端状态").Key(fmt.Sprintf("aiCheckStateBtn:%d", turnIdx)).Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+										design.Button(locales.AiCheckRemoteState()).Key(fmt.Sprintf("aiCheckStateBtn:%d", turnIdx)).Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
 											obs := aiModeObserver
-											a.startAgentRunAtWithMode("检查上次中断操作的远端实际状态", "上次操作过程中连接中断导致结果未知，请仅使用只读工具检查目标文件/服务当前实际状态，不要重复执行变更。", nil, "", -1, &obs)
+											a.startAgentRunAtWithMode(locales.AiCheckRemoteStateTitle(), "上次操作过程中连接中断导致结果未知，请仅使用只读工具检查目标文件/服务当前实际状态，不要重复执行变更。", nil, "", -1, &obs)
 										})
 									}
 								} else {
@@ -1297,12 +1297,12 @@ func (a *app) renderAITurn(turnIdx int, turn *aiTurn) {
 								}
 							}
 							if k.reachedMax && k.isLast {
-								design.PrimaryButton("继续执行").Key("aiContinueBtn").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
-									a.startAgentRun("继续执行排查", "请基于上面的排查进度继续执行剩余步骤。", nil, "")
+								design.PrimaryButton(locales.AiContinueBtn()).Key("aiContinueBtn").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+									a.startAgentRun(locales.AiContinueRunTitle(), "请基于上面的排查进度继续执行剩余步骤。", nil, "")
 								})
 							}
 							if k.noProfiles {
-								design.Button("前往配置模型").Key(fmt.Sprintf("aiTurnGoSettings:%d", turnIdx)).Style(style.Height(24), style.Padding(0, 10)).OnClick(a.openAISettings)
+								design.Button(locales.AiGoSettings()).Key(fmt.Sprintf("aiTurnGoSettings:%d", turnIdx)).Style(style.Height(24), style.Padding(0, 10)).OnClick(a.openAISettings)
 							}
 						})
 					})
@@ -1333,13 +1333,13 @@ func (a *app) renderAITurn(turnIdx int, turn *aiTurn) {
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					if turn.usage.TotalTokens > 0 {
 						u := turn.usage
-						usageLine := fmt.Sprintf("Token %s · 输入 %s · 输出 %s",
+						usageLine := locales.AiUsageLine(
 							formatIntComma(u.TotalTokens), formatIntComma(u.PromptTokens), formatIntComma(u.CompletionTokens))
 						if u.CachedTokens > 0 {
-							usageLine += " · 缓存 " + formatIntComma(u.CachedTokens)
+							usageLine += locales.AiUsageCached(formatIntComma(u.CachedTokens))
 						}
 						if u.ReasoningTokens > 0 {
-							usageLine += " · 推理 " + formatIntComma(u.ReasoningTokens)
+							usageLine += locales.AiUsageReasoning(formatIntComma(u.ReasoningTokens))
 						}
 						ui.Text(usageLine).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.Grow(1), style.MinWidth(0))
 					} else {
@@ -1347,14 +1347,14 @@ func (a *app) renderAITurn(turnIdx int, turn *aiTurn) {
 					}
 					if !k.loading && k.isLast && turn.prompt != "" {
 						regenPrompt, regenQuery, regenAtt, regenExtra := turn.prompt, turn.query, turn.attachedIDs, turn.extraErr
-						design.Button("重新生成").Key(fmt.Sprintf("aiRegenerateTurn:%d", turnIdx)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+						design.Button(locales.AiRegenerate()).Key(fmt.Sprintf("aiRegenerateTurn:%d", turnIdx)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 							a.startAgentRunAt(regenQuery, regenPrompt, regenAtt, regenExtra, turnIdx)
 						})
 					}
 					if answerText != "" {
 						design.Button(locales.AiCopyAnswer()).Key(fmt.Sprintf("aiCopyAnswer:%d", turnIdx)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 							c.WriteClipboard(answerText)
-							a.toast(ui.Toast{Title: "回答已复制到剪贴板"})
+							a.toast(ui.Toast{Title: locales.AiAnswerCopied()})
 						})
 					}
 				})
@@ -1423,7 +1423,7 @@ func (a *app) renderStepTools(turnIdx, sIdx int, step *aiStepRecord) {
 						hdr.Children(func() {
 							ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 								ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(design.ColorLive), style.NoShrink(true))
-								ui.Textf("已完成 %d 项只读探测", j-i).Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.Grow(1), style.MinWidth(0))
+								ui.Text(locales.AiReadOnlyGroupDone(j-i)).Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.Grow(1), style.MinWidth(0))
 								disclosureArrow(expanded, 12)
 							})
 						})
@@ -1464,9 +1464,9 @@ func (a *app) renderToolCard(turnIdx, sIdx, tIdx int, tool *aiToolRecord) {
 				}, func(st aiToolStatus) {
 					switch st {
 					case toolRunning:
-						loading.Arc(loading.Options{Size: 12, Color: style.Palette.Accent}).Label("工具执行中").Style(style.NoShrink(true))
+						loading.Arc(loading.Options{Size: 12, Color: style.Palette.Accent}).Label(locales.AiToolRunningLabel()).Style(style.NoShrink(true))
 					case toolWaitingApproval:
-						loading.Pulse(loading.Options{Size: 12, Color: style.Palette.Accent}).Label("等待确认").Style(style.NoShrink(true))
+						loading.Pulse(loading.Options{Size: 12, Color: style.Palette.Accent}).Label(locales.AiToolWaitingLabel()).Style(style.NoShrink(true))
 					default:
 						dotColor := style.Palette.Accent
 						switch st {
@@ -1492,22 +1492,22 @@ func (a *app) renderToolCard(turnIdx, sIdx, tIdx int, tool *aiToolRecord) {
 					}
 					switch tool.Status {
 					case toolWaitingApproval:
-						return "待确认"
+						return locales.AiToolStatusPending()
 					case toolDone:
-						return "完成"
+						return locales.AiToolStatusDone()
 					case toolError:
-						return "异常"
+						return locales.AiToolStatusError()
 					case toolDenied:
-						return "已拒绝"
+						return locales.AiToolStatusDenied()
 					case toolUnknown:
-						return "结果未知"
+						return locales.AiToolStatusUnknown()
 					default:
 						if !tool.StartedAt.IsZero() {
 							if sec := int(time.Since(tool.StartedAt).Seconds()); sec >= 1 {
-								return fmt.Sprintf("执行中 %ds", sec)
+								return locales.AiToolStatusRunningSec(sec)
 							}
 						}
-						return "执行中"
+						return locales.AiToolStatusRunning()
 					}
 				}).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
 				disclosureArrow(tool.expandedSig, 12)
@@ -1528,7 +1528,7 @@ func (a *app) renderToolCard(turnIdx, sIdx, tIdx int, tool *aiToolRecord) {
 			ui.DynamicOn(tool.revSig.Get, func(_ int) {
 				if tool.RedactedCount > 0 {
 					ui.Row().Style(style.Gap(6)).Children(func() {
-						chip(fmt.Sprintf("已自动脱敏 %d 处机密", tool.RedactedCount), style.Palette.Accent, style.Palette.Accent.Alpha(0.12))
+						chip(locales.AiToolRedactedChip(tool.RedactedCount), style.Palette.Accent, style.Palette.Accent.Alpha(0.12))
 					})
 				}
 				if strings.TrimSpace(tool.Args) != "" {
@@ -1543,7 +1543,7 @@ func (a *app) renderToolCard(turnIdx, sIdx, tIdx int, tool *aiToolRecord) {
 						for cut > 0 && !utf8.RuneStart(out[cut]) {
 							cut--
 						}
-						out = out[:cut] + "\n...[展开预览已截断]"
+						out = out[:cut] + locales.AiToolPreviewTruncated()
 					}
 					ui.Box().Style(style.Padding(6, 8), style.Radius(6), style.Background(design.ColorCard), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
 						ui.Text(out).Style(style.FontSize(design.TextSmall-0.5), style.Font(design.FontTerminal), style.BreakAll(true), style.TextColor(style.Palette.TextMuted)).Selectable()
@@ -1551,7 +1551,7 @@ func (a *app) renderToolCard(turnIdx, sIdx, tIdx int, tool *aiToolRecord) {
 					ui.Row().Style(style.Gap(6), style.Justify(style.End)).Children(func() {
 						design.Button(locales.AiCopyOutput()).Key(fmt.Sprintf("aiToolCopyOut:%d:%d:%d", turnIdx, sIdx, tIdx)).Style(style.Height(22), style.Padding(0, 8)).OnClick(func() {
 							c.WriteClipboard(tool.Output)
-							a.toast(ui.Toast{Title: "工具输出已复制到剪贴板"})
+							a.toast(ui.Toast{Title: locales.AiToolOutputCopied()})
 						})
 						if truncatedPreview || len(tool.Output) > 600 {
 							design.Button(locales.AiViewFullOutput()).Key(fmt.Sprintf("aiToolFullOut:%d:%d:%d", turnIdx, sIdx, tIdx)).Style(style.Height(22), style.Padding(0, 8)).OnClick(func() {
@@ -1619,7 +1619,7 @@ func (a *app) aiMarkdownOptions() *markdown.Options {
 					if c != nil {
 						c.WriteClipboard(url)
 					}
-					a.toast(ui.Toast{Title: "无法打开浏览器，已复制链接"})
+					a.toast(ui.Toast{Title: locales.AiOpenLinkFallback()})
 				}
 				return true
 			},
@@ -1638,10 +1638,10 @@ func (a *app) aiMarkdownOptions() *markdown.Options {
 					}
 				}
 				copyLabel := locales.AiCopyCode()
-				copyToast := "代码已复制到剪贴板"
+				copyToast := locales.AiCodeCopied()
 				if isShell {
 					copyLabel = locales.AiCopyCommand()
-					copyToast = "命令已复制到剪贴板"
+					copyToast = locales.AiCmdCopied()
 				}
 				isMultiline := func() bool {
 					return strings.ContainsAny(strings.TrimRight(b.Code(), "\r\n"), "\r\n")
@@ -1653,7 +1653,7 @@ func (a *app) aiMarkdownOptions() *markdown.Options {
 						ui.Show(func() bool {
 							return isShell && isMultiline()
 						}, func() {
-							ui.Text("多行脚本请复制后核对执行").Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
+							ui.Text(locales.AiMultilineHint()).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
 						})
 						design.Button(copyLabel).Key(fmt.Sprintf("aiCopyBtn:%p", b)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 							code := strings.TrimRight(b.Code(), "\r\n")
@@ -1748,11 +1748,11 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 	c := ui.Current()
 	bg := design.ColorHover
 	border := style.Palette.Accent.Alpha(0.45)
-	title := "请求执行命令确认"
+	title := locales.AiApprovalExecTitle()
 	approveLabel := locales.AiApproveExec()
 	if ap.kind == approvalFileWrite {
-		title = "修改文件确认"
-		approveLabel = "允许写入"
+		title = locales.AiApprovalWriteTitle()
+		approveLabel = locales.AiApprovalWriteAllow()
 	}
 	titleColor := style.Palette.Accent
 	if ap.dangerous || ap.production {
@@ -1761,14 +1761,14 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 		titleColor = design.ColorDanger
 		if ap.kind == approvalFileWrite {
 			if ap.dangerous {
-				title = "高危文件修改确认"
+				title = locales.AiApprovalDangerWriteTitle()
 			} else {
-				title = "生产环境文件修改确认"
+				title = locales.AiApprovalProdWriteTitle()
 			}
 		} else if ap.dangerous {
-			title = "高危命令拦截确认"
+			title = locales.AiApprovalDangerExecTitle()
 		} else {
-			title = "生产环境命令确认"
+			title = locales.AiApprovalProdExecTitle()
 		}
 	}
 	winSize := c.Size()
@@ -1818,20 +1818,20 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 					})
 				}
 			}
-			design.Button("复制").Key("aiApprovalCopyBtn").Style(style.Height(20), style.Padding(0, 7), style.NoShrink(true)).OnClick(func() {
+			design.Button(locales.AiCopyShort()).Key("aiApprovalCopyBtn").Style(style.Height(20), style.Padding(0, 7), style.NoShrink(true)).OnClick(func() {
 				copyContent := ap.commandText()
 				if ap.diff != "" {
 					copyContent = ap.diff
 				}
 				c.WriteClipboard(copyContent)
-				a.toast(ui.Toast{Title: "已复制到剪贴板"})
+				a.toast(ui.Toast{Title: locales.AiCopiedGeneric()})
 			})
 			if ap.kind == approvalExec {
 				design.Button(func() string {
 					if ap.editingSig.Get() {
-						return "完成编辑"
+						return locales.AiDoneEditing()
 					}
-					return "编辑"
+					return locales.AiEditBtn()
 				}).Key("aiApprovalEditBtn").Style(style.Height(20), style.Padding(0, 7), style.NoShrink(true)).OnClick(func() {
 					next := !ap.editingSig.Peek()
 					ap.editing = next
@@ -1845,7 +1845,7 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 		if len(ap.riskReasons) > 0 || ap.suspiciousChars {
 			ui.Row().Style(style.Gap(4), style.Wrap(true)).Children(func() {
 				if ap.suspiciousChars {
-					chip("含隐藏控制字符", design.ColorDanger, design.ColorDangerSoft)
+					chip(locales.AiHiddenCtrlChars(), design.ColorDanger, design.ColorDangerSoft)
 				}
 				for _, rr := range ap.riskReasons {
 					chip(rr, design.ColorDanger, design.ColorDangerSoft)
@@ -1894,13 +1894,13 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 		ui.Show(ap.showDenyInputSig.Get, func() {
 			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 				ui.TextInput(ap.denyFeedbackSig).
-					Placeholder("告诉 AI 为什么拒绝或希望如何修改…").
+					Placeholder(locales.AiDenyFeedbackPH()).
 					OnSubmit(func() {
 						a.resolveAgentApproval(ap, aiApprovalDecision{feedback: strings.TrimSpace(ap.denyText())})
 					}).
 					Key("aiDenyFeedbackInput").
 					Style(style.Grow(1), style.MinWidth(0)).AutoFocus()
-				design.Button("提交拒绝").Key("aiDenyFeedbackSendBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+				design.Button(locales.AiDenySubmit()).Key("aiDenyFeedbackSendBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 					a.resolveAgentApproval(ap, aiApprovalDecision{feedback: strings.TrimSpace(ap.denyText())})
 				})
 			})
@@ -1915,7 +1915,7 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 				ap.showDenyInputSig.Set(next)
 			})
 			if !ap.dangerous && ap.kind == approvalExec && ap.baseProg != "" {
-				design.Button("本会话允许 "+ap.baseProg).Key("aiAllowSessionBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+				design.Button(locales.AiAllowSessionProg(ap.baseProg)).Key("aiAllowSessionBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 					a.resolveAgentApproval(ap, aiApprovalDecision{
 						approved:     true,
 						editedCmd:    ap.commandText(),
@@ -1983,7 +1983,7 @@ func (a *app) matchingSlashCommands(q string) []aiSlashCommand {
 		all = append(all, aiSlashCommand{
 			Cmd:    cmd,
 			Title:  title,
-			Desc:   "自定义剧本",
+			Desc:   locales.AiCustomPlaybook(),
 			Prompt: pb.Prompt,
 		})
 	}
@@ -2002,7 +2002,8 @@ func matchingMentionOptions(mentionMatched bool, needle string) []aiMentionOptio
 	for _, opt := range aiMentionOptions {
 		if mentionMatched && needle != "" &&
 			!strings.Contains(strings.ToLower(opt.ID), needle) &&
-			!strings.Contains(strings.ToLower(opt.Label), needle) {
+			!strings.Contains(strings.ToLower(opt.Label), needle) &&
+			!strings.Contains(strings.ToLower(opt.displayLabel()), needle) {
 			continue
 		}
 		out = append(out, opt)
@@ -2043,7 +2044,7 @@ func (a *app) aiComposer() {
 				}, func(q string) {
 					slashItems := a.matchingSlashCommands(q)
 					if len(slashItems) == 0 {
-						ui.Text("没有匹配的快捷指令").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.Padding(4, 8))
+						ui.Text(locales.AiNoMatchingSlash()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.Padding(4, 8))
 						return
 					}
 					for idx, sc := range slashItems {
@@ -2075,8 +2076,8 @@ func (a *app) aiComposer() {
 							Children(func() {
 								ui.Row().Style(style.Gap(8), style.Align(style.Center), style.Grow(1), style.MinWidth(0)).Children(func() {
 									ui.Text(item.Cmd).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(style.Palette.Accent), style.NoShrink(true))
-									ui.Text(item.Title).Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.NoShrink(true))
-									ui.Text(item.Desc).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
+									ui.Text(item.displayTitle()).Style(style.FontSize(design.TextSmall), style.FontWeight(500), style.NoShrink(true))
+									ui.Text(item.displayDesc()).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 								})
 							})
 					}
@@ -2099,7 +2100,7 @@ func (a *app) aiComposer() {
 				}, func(k aiMentionViewKey) {
 					mentionItems := matchingMentionOptions(k.matched, k.needle)
 					if len(mentionItems) == 0 {
-						ui.Text("没有匹配的上下文引用").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.Padding(4, 8))
+						ui.Text(locales.AiNoMatchingMention()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.Padding(4, 8))
 						return
 					}
 					for idx, opt := range mentionItems {
@@ -2136,8 +2137,8 @@ func (a *app) aiComposer() {
 							}).
 							Children(func() {
 								ui.Row().Style(style.Gap(8), style.Align(style.Center), style.Grow(1), style.MinWidth(0)).Children(func() {
-									ui.Text("@"+item.Label).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Accent), style.FontWeight(500), style.NoShrink(true))
-									ui.Text(item.Desc).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
+									ui.Text("@"+item.displayLabel()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.Accent), style.FontWeight(500), style.NoShrink(true))
+									ui.Text(item.displayDesc()).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 								})
 							})
 					}
@@ -2155,8 +2156,8 @@ func (a *app) aiComposer() {
 					for qIdx, qp := range p.queuedPrompts {
 						idx := qIdx
 						ui.Row().Style(style.Padding(2, 6), style.Gap(4), style.Align(style.Center), style.Radius(design.RadiusChip), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
-							ui.Text("排队："+qp).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(220))
-							ui.ButtonBase().Key(fmt.Sprintf("aiDropQueue:%d", idx)).Label("取消排队").Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+							ui.Text(locales.AiQueuedPrefix(qp)).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(220))
+							ui.ButtonBase().Key(fmt.Sprintf("aiDropQueue:%d", idx)).Label(locales.AiCancelQueue()).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 								ui.Icon(design.Icon("x")).Style(style.FontSize(10), style.TextColor(design.ColorTextFaint))
 							}).OnClick(func() {
 								if idx < len(p.queuedPrompts) {
@@ -2184,7 +2185,7 @@ func (a *app) aiComposer() {
 						ctxID := id
 						ui.Row().Style(style.Padding(2, 6), style.Gap(4), style.Align(style.Center), style.Radius(design.RadiusChip), style.Background(style.Palette.Accent.Alpha(0.12)), style.BorderWidth(1), style.BorderColor(style.Palette.Accent.Alpha(0.28))).Children(func() {
 							ui.Text(mentionLabel(ctxID)).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.Accent))
-							ui.ButtonBase().Key("aiDropCtx:"+ctxID).Label("移除 "+mentionLabel(ctxID)).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+							ui.ButtonBase().Key("aiDropCtx:"+ctxID).Label(locales.AiRemoveMention(mentionLabel(ctxID))).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 								ui.Icon(design.Icon("x")).Style(style.FontSize(10), style.TextColor(style.Palette.Accent))
 							}).OnClick(func() {
 								a.removeAIContext(ctxID)
@@ -2195,8 +2196,8 @@ func (a *app) aiComposer() {
 						idx := i
 						im := img
 						ui.Row().Style(style.Padding(2, 6), style.Gap(4), style.Align(style.Center), style.Radius(design.RadiusChip), style.Background(design.ColorChip), style.BorderWidth(1), style.BorderColor(design.ColorCardBorder)).Children(func() {
-							ui.Text("图:"+im.Name).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(140))
-							ui.ButtonBase().Key(fmt.Sprintf("aiDropImg:%d", idx)).Label("移除图片 "+im.Name).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+							ui.Text(locales.AiImageChipPrefix(im.Name)).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(140))
+							ui.ButtonBase().Key(fmt.Sprintf("aiDropImg:%d", idx)).Label(locales.AiRemoveImage(im.Name)).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 								ui.Icon(design.Icon("x")).Style(style.FontSize(10), style.TextColor(design.ColorTextFaint))
 							}).OnClick(func() {
 								if idx < len(p.attachedImages) {
@@ -2217,17 +2218,17 @@ func (a *app) aiComposer() {
 				loc := a.localSig.Get()
 				_ = p.composerRev.Get()
 				cfgHdr := a.activeAIConfig()
-				destKind := "外部端点"
+				destKind := locales.AiDestExternal()
 				if isLoopbackAIBaseURL(cfgHdr.BaseURL) {
-					destKind = "本地模型"
+					destKind = locales.AiDestLocal()
 				}
-				destLabel := fmt.Sprintf("发送至：%s", destKind)
+				destLabel := locales.AiSendingTo(destKind)
 				if cfgHdr.Model != "" {
 					destLabel += " (" + cfgHdr.Model + ")"
 				}
-				redactTag := "脱敏开"
+				redactTag := locales.AiRedactOnTag()
 				if loc.DisableAIRedact {
-					redactTag = "脱敏关"
+					redactTag = locales.AiRedactOffTag()
 				}
 				return destLabel + " · " + redactTag
 			}).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
@@ -2240,16 +2241,16 @@ func (a *app) aiComposer() {
 				}).Children(func() {
 					ui.Text(func() string {
 						if p.showSendPreview.Get() {
-							return "收起预览"
+							return locales.AiHidePreview()
 						}
-						return "预览外发"
+						return locales.AiShowPreview()
 					}).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.Accent), style.NoWrap(true))
 				})
 			})
 		})
 		ui.Show(p.showSendPreview.Get, func() {
 			ui.Column().Key("aiOutboundPreviewBox").Style(style.Padding(6, 8), style.Gap(3), style.Radius(6), style.Background(design.ColorCard), style.BorderWidth(1), style.BorderColor(design.ColorCardBorder)).Children(func() {
-				ui.Text("即将发送的脱敏内容预览：").Style(style.FontSize(design.TextSmall-1), style.FontWeight(600), style.TextColor(style.Palette.TextMuted))
+				ui.Text(locales.AiPreviewHeader()).Style(style.FontSize(design.TextSmall-1), style.FontWeight(600), style.TextColor(style.Palette.TextMuted))
 				ui.Text(func() string {
 					_ = p.composerRev.Get()
 					_ = a.settingsSig.Get()
@@ -2257,7 +2258,7 @@ func (a *app) aiComposer() {
 					_, _, redactRx := a.compiledAIRegexes()
 					previewSrc := p.query.Get()
 					if p.contextError != "" {
-						previewSrc = "[终端上下文]\n" + p.contextError + "\n" + previewSrc
+						previewSrc = locales.AiPreviewTerminalCtx() + p.contextError + "\n" + previewSrc
 					}
 					if !loc.DisableAIRedact {
 						previewSrc, _ = ai.RedactSecretsWithCustom(previewSrc, redactRx)
@@ -2277,12 +2278,12 @@ func (a *app) aiComposer() {
 				_ = p.streamRev.Get()
 				_ = p.composerRev.Get()
 				if p.pendingApproval != nil {
-					return "请先确认或拒绝上方的命令执行请求"
+					return locales.AiComposerPlaceholderApproval()
 				}
 				if p.contextError != "" && len(p.turns) == 0 {
-					return "按回车直接诊断报错，或补充说明你想排查的问题"
+					return locales.AiComposerPlaceholderError()
 				}
-				return "向 AI Agent 发送消息（Enter 发送，Shift+Enter 换行），@ 引用，/ 快捷命令"
+				return locales.AiComposerPlaceholderDefault()
 			}
 			ui.TextArea(p.query).
 				Placeholder(placeholder).
@@ -2375,24 +2376,24 @@ func (a *app) aiComposer() {
 					return false
 				}).
 				Key("aiQueryInput").
-				Label("AI 提问输入框").
+				Label(locales.AiComposerInputLabel()).
 				Style(style.Height(func() float32 { return aiComposerHeight(p.query.Get()) })).
 				AutoFocus()
 
 			ui.Row().Style(style.Gap(5), style.Align(style.Center)).Children(func() {
-				design.Button("@").Key("aiMentionBtn").Label("引用上下文").Tooltip("@ 引用终端或主机上下文").
+				design.Button("@").Key("aiMentionBtn").Label(locales.AiMentionBtnLabel()).Tooltip(locales.AiMentionBtnTip()).
 					Style(style.Height(24), style.Padding(0, 7)).OnClick(func() {
 					p.showMentions.Set(!p.showMentions.Peek())
 					p.showSlash.Set(false)
 					p.popupIdx.Set(0)
 				})
-				design.Button("/").Key("aiSlashBtn").Label("快捷指令").Tooltip("/ 快捷运维指令").
+				design.Button("/").Key("aiSlashBtn").Label(locales.AiSlashBtnLabel()).Tooltip(locales.AiSlashBtnTip()).
 					Style(style.Height(24), style.Padding(0, 7)).OnClick(func() {
 					p.showSlash.Set(!p.showSlash.Peek())
 					p.showMentions.Set(false)
 					p.popupIdx.Set(0)
 				})
-				iconButton("file-plus", "附加图片（PNG/JPEG/WebP，最多 3 张）", a.pickAIImageAttachment).Style(style.Width(24), style.Height(24))
+				iconButton("file-plus", locales.AiAttachImgTip(), a.pickAIImageAttachment).Style(style.Width(24), style.Height(24))
 
 				modelLabelFn := func() string {
 					_ = a.settingsSig.Get()
@@ -2400,18 +2401,18 @@ func (a *app) aiComposer() {
 					cfg := a.activeAIConfig()
 					configured := a.configuredAIProfiles()
 					if len(configured) == 0 && len(a.settings.AIProfiles) > 0 {
-						return "未启用 AI 模型"
+						return locales.AiNoEnabledModel()
 					}
 					if cfg.Name != "" && cfg.Model != "" {
 						return cfg.Name + " · " + cfg.Model
 					}
 					if cfg.Name != "" {
-						return cfg.Name + " · 未选模型"
+						return locales.AiNoModelSelected(cfg.Name)
 					}
 					if cfg.Model != "" {
 						return cfg.Model
 					}
-					return "选择 AI 模型"
+					return locales.AiSelectModelLabel()
 				}
 				design.Button(modelLabelFn).
 					Key("aiModelSwitchBtn").
@@ -2429,7 +2430,7 @@ func (a *app) aiComposer() {
 							isCur := cfg.ID == prof.ID
 							if len(models) == 0 {
 								hasItems = true
-								m.Item(prof.Name + "（前往获取模型）").ID("provider:" + prof.ID).OnClick(func() {
+								m.Item(locales.AiProviderFetchModelsItem(prof.Name)).ID("provider:" + prof.ID).OnClick(func() {
 									a.openAISettings()
 								})
 							}
@@ -2457,7 +2458,7 @@ func (a *app) aiComposer() {
 										}
 									}).ID("provider:" + item.ID)
 									if isCur {
-										sub.Trailing("当前")
+										sub.Trailing(locales.AiCurrentSuffix())
 									}
 								case len(models) == 1:
 									mv := models[0]
@@ -2474,7 +2475,7 @@ func (a *app) aiComposer() {
 						if hasItems {
 							m.Separator()
 						}
-						m.Item("配置模型与密钥…").ID("openAISettings").OnClick(func() {
+						m.Item(locales.AiConfigureModelsItem()).ID("openAISettings").OnClick(func() {
 							a.openAISettings()
 						})
 					}, menuButtonOptions()).
@@ -2501,16 +2502,16 @@ func (a *app) aiComposer() {
 						}
 						if conv := p.convByID(p.convID); conv != nil && len(conv.SessionAllowedProgs) > 0 {
 							m.Separator()
-							m.Item("撤销本次会话全部已授权命令").ID("revokeSessionAuth").OnClick(func() {
+							m.Item(locales.AiRevokeSessionAuthItem()).ID("revokeSessionAuth").OnClick(func() {
 								conv.SessionAllowedProgs = nil
-								a.toast(ui.Toast{Title: "已撤销本次会话全部命令授权"})
+								a.toast(ui.Toast{Title: locales.AiRevokedSessionAuthToast()})
 							})
 						}
 					}, menuButtonOptions()).
 					Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true))
 
 				ui.Show(p.loadingSig.Get, func() {
-					design.Button("接管").Key("aiTakeoverBtn").Style(style.Height(26), style.Padding(0, 8)).OnClick(a.toggleAITakeover)
+					design.Button(locales.AiTakeoverBtn()).Key("aiTakeoverBtn").Style(style.Height(26), style.Padding(0, 8)).OnClick(a.toggleAITakeover)
 					stopBtn := design.Button("").Key("aiStopBtn").Label(locales.AiStop()).Style(style.Height(26), style.Padding(0, 10), style.Background(design.ColorDangerSoft), style.BorderWidth(1), style.BorderColor(design.ColorDanger.Alpha(0.45))).OnClick(a.stopAIRequest)
 					stopBtn.Children(func() {
 						ui.Text(locales.AiStop()).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(design.ColorDanger), style.NoWrap(true))
