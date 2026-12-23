@@ -16,6 +16,8 @@ type Host struct {
 	User    string `json:"user"`
 	// Auth 是认证方式，见 AuthAuto 等常量。
 	Auth string `json:"auth,omitempty"`
+	// IdentityID 引用保险库里的一条可复用身份（见 Identity）。非空时连接凭据取自该身份。
+	IdentityID string `json:"identityId,omitempty"`
 	// KeyID 引用保险库里的一把私钥（见 core/keys）。
 	KeyID string `json:"keyId,omitempty"`
 	// Password 是保存的登录密码，为空时需要密码就询问。

@@ -238,9 +238,10 @@ func (a *app) paletteItems(query string) []paletteItem {
 	}
 	for i := range a.hosts {
 		h := a.hosts[i]
-		if score := paletteHostScore(h, query, terms); score >= 0 {
+		eff := a.effectiveHost(h)
+		if score := paletteHostScore(eff, query, terms); score >= 0 {
 			item := paletteItem{
-				key: "host:" + h.ID, section: "主机", title: h.Name, subtitle: h.Target(), host: &h,
+				key: "host:" + h.ID, section: "主机", title: h.Name, subtitle: eff.Target(), host: &h,
 				run: func() { a.open(h) }, edit: func() { a.openEdit(h) },
 			}
 			matched = append(matched, scored{item, score})
@@ -308,6 +309,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 	actionWithShortcut("panel-left", locales.PaletteToggleSidebar(), shortcutText("\\"), a.toggleSidebar)
 	actionWithShortcut("plus", locales.AddHost(), shortcutText("N"), func() { a.openAdd() })
 	action("key-round", locales.ViewKeys(), a.openKeys)
+	action("user-round", locales.IdentitiesManage(), a.openIdentities)
 	action("globe", locales.Proxy(), a.openProxies)
 	action("code", "代码片段", a.openSnippets)
 	action("arrow-left-right", locales.PortForward(), a.openForwards)

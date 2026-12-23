@@ -764,7 +764,7 @@ func (a *app) clearPassphrase(id string) {
 	}
 }
 
-// deleteKey 删除私钥。选用它的主机一并改回“自动”认证，同一次写入，不会出现主机指向不存在的私钥。
+// deleteKey 删除私钥。选用它的主机与身份一并改回“自动”认证，同一次写入，不会出现指向不存在私钥的记录。
 func (a *app) deleteKey(k keys.Key) {
 	changes := []vault.Change{{ID: k.ID, Delete: true}}
 	for _, h := range a.usedBy(k.ID) {
@@ -773,6 +773,13 @@ func (a *app) deleteKey(k keys.Key) {
 			h.Auth = hosts.AuthAuto
 		}
 		changes = append(changes, hostChange(h))
+	}
+	for _, ident := range a.identitiesUsingKey(k.ID) {
+		ident.KeyID = ""
+		if ident.Auth == hosts.AuthKey {
+			ident.Auth = hosts.AuthAuto
+		}
+		changes = append(changes, identityChange(ident))
 	}
 	if err := a.apply(changes...); err != nil {
 		a.keyPanel.err.Set(err.Error())
@@ -1776,6 +1783,13 @@ func (a *app) keyDeleteDialog() {
 					names[i] = h.Name
 				}
 				msg += locales.KeyDeleteInUse(strings.Join(names, locales.NameSeparator()))
+			}
+			if ids := a.identitiesUsingKey(k.ID); len(ids) > 0 {
+				names := make([]string, len(ids))
+				for i, ident := range ids {
+					names[i] = ident.Name
+				}
+				msg += locales.KeyDeleteIdentitiesInUse(strings.Join(names, locales.NameSeparator()))
 			}
 			return msg
 		},

@@ -1517,6 +1517,7 @@ func (a *app) applyBackupRecords(bv *vault.Vault) {
 		bHosts      []hosts.Host
 		bKeys       []keys.Key
 		bProxies    []hosts.Proxy
+		bIdentities []hosts.Identity
 		bForwards   []hosts.Forward
 		bSnippets   []snippet
 		bKnownHosts []knownHost
@@ -1526,6 +1527,7 @@ func (a *app) applyBackupRecords(bv *vault.Vault) {
 		func() error { return decodeAll(bv, kindHost, &bHosts) },
 		func() error { return decodeAll(bv, kindKey, &bKeys) },
 		func() error { return decodeAll(bv, kindProxy, &bProxies) },
+		func() error { return decodeAll(bv, kindIdentity, &bIdentities) },
 		func() error { return decodeAll(bv, kindForward, &bForwards) },
 		func() error { return decodeAll(bv, kindSnippet, &bSnippets) },
 		func() error { return decodeAll(bv, kindKnownHost, &bKnownHosts) },
@@ -1569,6 +1571,21 @@ func (a *app) applyBackupRecords(bv *vault.Vault) {
 			hasSecrets = true
 		}
 		changes = append(changes, proxyChange(px))
+	}
+
+	usedIdentityNames := make(map[string]bool, len(a.identities))
+	for _, ident := range a.identities {
+		usedIdentityNames[ident.Name] = true
+	}
+	for _, ident := range bIdentities {
+		if _, exists := a.identityByID(ident.ID); exists {
+			continue
+		}
+		ident.Name = uniqueImportedName(ident.Name, usedIdentityNames)
+		if ident.HasSecrets() {
+			hasSecrets = true
+		}
+		changes = append(changes, identityChange(ident))
 	}
 
 	usedHostNames := make(map[string]bool, len(a.hosts))

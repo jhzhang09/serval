@@ -60,6 +60,7 @@ type app struct {
 	hostsSig        *ui.Signal[[]hosts.Host]
 	keysSig         *ui.Signal[[]keys.Key]
 	proxiesSig      *ui.Signal[[]hosts.Proxy]
+	identitiesSig   *ui.Signal[[]hosts.Identity]
 	snippetsSig     *ui.Signal[[]snippet]
 	forwardsSig     *ui.Signal[[]hosts.Forward]
 	settingsSig     *ui.Signal[settings]
@@ -83,6 +84,7 @@ type app struct {
 	hosts           []hosts.Host
 	keys            []keys.Key
 	proxies         []hosts.Proxy
+	identities      []hosts.Identity
 	snippets        []snippet
 	forwards        []hosts.Forward
 	settings        settings
@@ -207,11 +209,12 @@ type app struct {
 	auth authSheet
 	form hostForm
 	// deleting 是等待确认删除的主机。
-	deleting     *ui.Signal[*hosts.Host]
-	keyPanel     keyPanel
-	proxyPanel   proxyPanel
-	snippetPanel snippetPanel
-	forwardPanel forwardPanel
+	deleting      *ui.Signal[*hosts.Host]
+	keyPanel      keyPanel
+	proxyPanel    proxyPanel
+	identityPanel identityPanel
+	snippetPanel  snippetPanel
+	forwardPanel  forwardPanel
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
 	tunnels        map[string]*liveTunnel
 	forwardErr     map[string]string
@@ -699,6 +702,7 @@ func newApp() *app {
 		hostsSig:             ui.NewSignalFunc[[]hosts.Host](nil, nil),
 		keysSig:              ui.NewSignalFunc[[]keys.Key](nil, nil),
 		proxiesSig:           ui.NewSignalFunc[[]hosts.Proxy](nil, nil),
+		identitiesSig:        ui.NewSignalFunc[[]hosts.Identity](nil, nil),
 		snippetsSig:          ui.NewSignalFunc[[]snippet](nil, nil),
 		forwardsSig:          ui.NewSignalFunc[[]hosts.Forward](nil, nil),
 		settingsSig:          ui.NewSignalFunc(settings{}, nil),
@@ -766,7 +770,7 @@ func newApp() *app {
 		return computeGroups(a.hostsSig.Get(), a.customGroupsSig.Get())
 	}, slices.Equal)
 	a.filteredHostsMemo = ui.NewMemoFunc(func() map[string][]hosts.Host {
-		return computeFilteredHosts(a.hostsSig.Get(), a.hostFilter.Get(), a.activeTag.Get())
+		return computeFilteredHostsWithIdentities(a.hostsSig.Get(), a.identitiesSig.Get(), a.hostFilter.Get(), a.activeTag.Get())
 	}, nil)
 	a.knownHostsMemo = ui.NewMemoFunc(func() knownHostsResult {
 		_ = a.knownHostsRev.Get()
@@ -798,6 +802,7 @@ func (a *app) initPanels() {
 	a.form.init()
 	a.keyPanel.init()
 	a.proxyPanel.init()
+	a.identityPanel.init()
 	a.snippetPanel.init()
 	a.forwardPanel.init()
 	a.settingsPanel.init()
@@ -824,6 +829,7 @@ func (a *app) emitVaultData() {
 	a.hostsSig.Set(slices.Clone(a.hosts))
 	a.keysSig.Set(slices.Clone(a.keys))
 	a.proxiesSig.Set(slices.Clone(a.proxies))
+	a.identitiesSig.Set(slices.Clone(a.identities))
 	a.snippetsSig.Set(slices.Clone(a.snippets))
 	a.forwardsSig.Set(slices.Clone(a.forwards))
 	a.settingsSig.Set(a.settings)
@@ -1065,10 +1071,12 @@ func (a *app) lockVault() {
 	a.knownHosts = nil
 	a.stopAllTunnels()
 	a.proxies = nil
+	a.identities = nil
 	a.snippets = nil
 	a.forwards = nil
 	a.aiChats = nil
 	a.proxyPanel.reset()
+	a.identityPanel.reset()
 	a.snippetPanel.reset()
 	a.forwardPanel.reset()
 	a.forwardErr = map[string]string{}
@@ -1470,6 +1478,13 @@ func (a *app) prepareDialConfigForHost(ctx context.Context, h hosts.Host, creds 
 	used := make(map[int]credential, len(chain))
 	configs := make([]sshconn.Config, len(chain))
 	for i, hh := range chain {
+		if hh.IdentityID != "" {
+			ident, ok := a.identityByID(hh.IdentityID)
+			if !ok {
+				return sshconn.Config{}, nil, nil, nil, errors.New(locales.AppSelectedIdentityDeleted(hh.Name))
+			}
+			hh = hosts.ApplyIdentity(hh, ident)
+		}
 		key, hasKey := a.keyByID(hh.KeyID)
 		if hh.Auth == hosts.AuthKey && !hasKey {
 			return sshconn.Config{}, nil, nil, nil, errors.New(locales.AppSelectedKeyDeleted(hh.Name))
@@ -1548,29 +1563,58 @@ func fillSaved(h hosts.Host, key keys.Key, hasKey bool, c *credential) {
 	}
 }
 
-// rememberCredentials 在连接成功后处理“记住密码”：勾选了的存进保险库（密码存在主机上，
-// 口令存在私钥上）；这次手动输入却没勾选的，清掉保险库里的旧内容，取消勾选就是不想让它记住。
+// rememberCredentials 在连接成功后处理“记住密码”：勾选了的存进保险库（绑定了身份的写回身份，
+// 否则密码存在主机上；口令存在私钥上）；这次手动输入却没勾选的，清掉保险库里的旧内容，取消勾选就是不想让它记住。
 // 临时写在跳板机列表里的地址（不是保存的主机）没有地方存，跳过。
 func (a *app) rememberCredentials(chain []hosts.Host, used map[int]credential) {
 	var changes []vault.Change
+	updatedIdentities := map[string]hosts.Identity{}
+	updatedKeys := map[string]keys.Key{}
 	for i, hh := range chain {
 		c := used[i]
 		saved, isSaved := a.hostByID(hh.ID)
 		if !isSaved {
 			continue
 		}
-		if c.password != "" && !c.storedPassword {
+		effKeyID := saved.KeyID
+		if saved.IdentityID != "" {
+			ident, ok := updatedIdentities[saved.IdentityID]
+			if !ok {
+				ident, ok = a.identityByID(saved.IdentityID)
+			}
+			if ok {
+				effKeyID = ident.KeyID
+				if c.password != "" && !c.storedPassword {
+					if next := choose(c.savePassword, c.password); next != ident.Password {
+						ident.Password = next
+						updatedIdentities[ident.ID] = ident
+					}
+				}
+			}
+		} else if c.password != "" && !c.storedPassword {
 			if next := choose(c.savePassword, c.password); next != saved.Password {
 				saved.Password = next
 				changes = append(changes, hostChange(saved))
 			}
 		}
-		if key, ok := a.keyByID(saved.KeyID); ok && c.passphrase != "" && !c.storedPassphrase {
-			if next := choose(c.savePassphrase, c.passphrase); next != key.Passphrase {
-				key.Passphrase = next
-				changes = append(changes, keyChange(key))
+		if effKeyID != "" && c.passphrase != "" && !c.storedPassphrase {
+			key, ok := updatedKeys[effKeyID]
+			if !ok {
+				key, ok = a.keyByID(effKeyID)
+			}
+			if ok {
+				if next := choose(c.savePassphrase, c.passphrase); next != key.Passphrase {
+					key.Passphrase = next
+					updatedKeys[key.ID] = key
+				}
 			}
 		}
+	}
+	for _, ident := range updatedIdentities {
+		changes = append(changes, identityChange(ident))
+	}
+	for _, key := range updatedKeys {
+		changes = append(changes, keyChange(key))
 	}
 	if len(changes) == 0 || a.vault.State() == vault.Unprotected {
 		return // 保存秘密前一定已经设置了主密码（见 submitSecret），这里只是兜底，不把秘密写进未加密的保险库
@@ -1669,7 +1713,7 @@ func (a *app) askSecret(target, who hosts.Host, hop int, creds map[int]credentia
 	kept[hop] = c
 	a.auth.reset()
 	a.auth.target = target
-	a.auth.host = who
+	a.auth.host = a.effectiveHost(who)
 	a.auth.hop = hop
 	a.auth.via = who.ID != target.ID
 	a.auth.creds = kept
@@ -3586,10 +3630,27 @@ func matchesHostTerms(h hosts.Host, terms []string) bool {
 }
 
 func computeFilteredHosts(hostList []hosts.Host, filter, activeTag string) map[string][]hosts.Host {
+	return computeFilteredHostsWithIdentities(hostList, nil, filter, activeTag)
+}
+
+func computeFilteredHostsWithIdentities(hostList []hosts.Host, identities []hosts.Identity, filter, activeTag string) map[string][]hosts.Host {
+	var idMap map[string]hosts.Identity
+	if len(identities) > 0 {
+		idMap = make(map[string]hosts.Identity, len(identities))
+		for _, ident := range identities {
+			idMap[ident.ID] = ident
+		}
+	}
 	grouped := make(map[string][]hosts.Host)
 	terms := strings.Fields(strings.ToLower(filter))
 	for _, h := range hostList {
-		if !matchesHostTerms(h, terms) {
+		eff := h
+		if h.IdentityID != "" {
+			if ident, ok := idMap[h.IdentityID]; ok {
+				eff = hosts.ApplyIdentity(h, ident)
+			}
+		}
+		if !matchesHostTerms(eff, terms) {
 			continue
 		}
 		if activeTag != "" && !slices.Contains(h.Tags, activeTag) {

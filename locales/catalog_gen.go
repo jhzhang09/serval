@@ -7125,3 +7125,387 @@ func DialogChooseBackupBtn() string {
 func (msgs Messages) DialogChooseBackupBtn() string {
 	return Catalog.Format(msgs.locale, "dialogChooseBackupBtn", nil)
 }
+
+// Identity says "身份"
+// in the language the app shows.
+func Identity() string {
+	return Catalog.Say("identity", nil)
+}
+
+// Identity says "身份"
+// in the language of msgs.
+func (msgs Messages) Identity() string {
+	return Catalog.Format(msgs.locale, "identity", nil)
+}
+
+// IdentitiesManage says "管理身份"
+// in the language the app shows.
+func IdentitiesManage() string {
+	return Catalog.Say("identitiesManage", nil)
+}
+
+// IdentitiesManage says "管理身份"
+// in the language of msgs.
+func (msgs Messages) IdentitiesManage() string {
+	return Catalog.Format(msgs.locale, "identitiesManage", nil)
+}
+
+// AddIdentity says "添加身份"
+// in the language the app shows.
+func AddIdentity() string {
+	return Catalog.Say("addIdentity", nil)
+}
+
+// AddIdentity says "添加身份"
+// in the language of msgs.
+func (msgs Messages) AddIdentity() string {
+	return Catalog.Format(msgs.locale, "addIdentity", nil)
+}
+
+// IdentityNew says "新建身份"
+// in the language the app shows.
+func IdentityNew() string {
+	return Catalog.Say("identityNew", nil)
+}
+
+// IdentityNew says "新建身份"
+// in the language of msgs.
+func (msgs Messages) IdentityNew() string {
+	return Catalog.Format(msgs.locale, "identityNew", nil)
+}
+
+// IdentityEdit says "编辑身份"
+// in the language the app shows.
+func IdentityEdit() string {
+	return Catalog.Say("identityEdit", nil)
+}
+
+// IdentityEdit says "编辑身份"
+// in the language of msgs.
+func (msgs Messages) IdentityEdit() string {
+	return Catalog.Format(msgs.locale, "identityEdit", nil)
+}
+
+// IdentityEmptyTitle says "还没有可复用身份"
+// in the language the app shows.
+func IdentityEmptyTitle() string {
+	return Catalog.Say("identityEmptyTitle", nil)
+}
+
+// IdentityEmptyTitle says "还没有可复用身份"
+// in the language of msgs.
+func (msgs Messages) IdentityEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "identityEmptyTitle", nil)
+}
+
+// IdentityEmptyBody says "把共用的用户名、私钥、密码或验证码保存为身份，多台主机可以一键复用。"
+// in the language the app shows.
+func IdentityEmptyBody() string {
+	return Catalog.Say("identityEmptyBody", nil)
+}
+
+// IdentityEmptyBody says "把共用的用户名、私钥、密码或验证码保存为身份，多台主机可以一键复用。"
+// in the language of msgs.
+func (msgs Messages) IdentityEmptyBody() string {
+	return Catalog.Format(msgs.locale, "identityEmptyBody", nil)
+}
+
+// IdentityNamePlaceholder says "例如：生产运维"
+// in the language the app shows.
+func IdentityNamePlaceholder() string {
+	return Catalog.Say("identityNamePlaceholder", nil)
+}
+
+// IdentityNamePlaceholder says "例如：生产运维"
+// in the language of msgs.
+func (msgs Messages) IdentityNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "identityNamePlaceholder", nil)
+}
+
+// IdentityNameRequired says "请填写身份名称"
+// in the language the app shows.
+func IdentityNameRequired() string {
+	return Catalog.Say("identityNameRequired", nil)
+}
+
+// IdentityNameRequired says "请填写身份名称"
+// in the language of msgs.
+func (msgs Messages) IdentityNameRequired() string {
+	return Catalog.Format(msgs.locale, "identityNameRequired", nil)
+}
+
+// IdentityUserRequired says "请填写用户名"
+// in the language the app shows.
+func IdentityUserRequired() string {
+	return Catalog.Say("identityUserRequired", nil)
+}
+
+// IdentityUserRequired says "请填写用户名"
+// in the language of msgs.
+func (msgs Messages) IdentityUserRequired() string {
+	return Catalog.Format(msgs.locale, "identityUserRequired", nil)
+}
+
+// IdentityNameTaken says "已有同名的身份：{name}"
+// in the language the app shows.
+func IdentityNameTaken(name string) string {
+	return Catalog.Say("identityNameTaken", map[string]any{"name": name})
+}
+
+// IdentityNameTaken says "已有同名的身份：{name}"
+// in the language of msgs.
+func (msgs Messages) IdentityNameTaken(name string) string {
+	return Catalog.Format(msgs.locale, "identityNameTaken", map[string]any{"name": name})
+}
+
+// IdentitySaved says "已保存身份 {name}"
+// in the language the app shows.
+func IdentitySaved(name string) string {
+	return Catalog.Say("identitySaved", map[string]any{"name": name})
+}
+
+// IdentitySaved says "已保存身份 {name}"
+// in the language of msgs.
+func (msgs Messages) IdentitySaved(name string) string {
+	return Catalog.Format(msgs.locale, "identitySaved", map[string]any{"name": name})
+}
+
+// IdentityDeleted says "已删除身份 {name}"
+// in the language the app shows.
+func IdentityDeleted(name string) string {
+	return Catalog.Say("identityDeleted", map[string]any{"name": name})
+}
+
+// IdentityDeleted says "已删除身份 {name}"
+// in the language of msgs.
+func (msgs Messages) IdentityDeleted(name string) string {
+	return Catalog.Format(msgs.locale, "identityDeleted", map[string]any{"name": name})
+}
+
+// IdentityDeleteTitle says "删除身份 {name}？"
+// in the language the app shows.
+func IdentityDeleteTitle(name string) string {
+	return Catalog.Say("identityDeleteTitle", map[string]any{"name": name})
+}
+
+// IdentityDeleteTitle says "删除身份 {name}？"
+// in the language of msgs.
+func (msgs Messages) IdentityDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "identityDeleteTitle", map[string]any{"name": name})
+}
+
+// IdentityDeleteBody says "删除后无法恢复。"
+// in the language the app shows.
+func IdentityDeleteBody() string {
+	return Catalog.Say("identityDeleteBody", nil)
+}
+
+// IdentityDeleteBody says "删除后无法恢复。"
+// in the language of msgs.
+func (msgs Messages) IdentityDeleteBody() string {
+	return Catalog.Format(msgs.locale, "identityDeleteBody", nil)
+}
+
+// IdentityDeleteInUse says "\n\n以下主机正在使用这个身份：{hosts}。删除后它们将解除关联并保留用户名。"
+// in the language the app shows.
+func IdentityDeleteInUse(hosts string) string {
+	return Catalog.Say("identityDeleteInUse", map[string]any{"hosts": hosts})
+}
+
+// IdentityDeleteInUse says "\n\n以下主机正在使用这个身份：{hosts}。删除后它们将解除关联并保留用户名。"
+// in the language of msgs.
+func (msgs Messages) IdentityDeleteInUse(hosts string) string {
+	return Catalog.Format(msgs.locale, "identityDeleteInUse", map[string]any{"hosts": hosts})
+}
+
+// IdentityHostsUsing says "{summary} · {count, number} 台主机"
+// in the language the app shows.
+func IdentityHostsUsing(summary string, count int) string {
+	return Catalog.Say("identityHostsUsing", map[string]any{"summary": summary, "count": count})
+}
+
+// IdentityHostsUsing says "{summary} · {count, number} 台主机"
+// in the language of msgs.
+func (msgs Messages) IdentityHostsUsing(summary string, count int) string {
+	return Catalog.Format(msgs.locale, "identityHostsUsing", map[string]any{"summary": summary, "count": count})
+}
+
+// IdentityCustom says "单独配置"
+// in the language the app shows.
+func IdentityCustom() string {
+	return Catalog.Say("identityCustom", nil)
+}
+
+// IdentityCustom says "单独配置"
+// in the language of msgs.
+func (msgs Messages) IdentityCustom() string {
+	return Catalog.Format(msgs.locale, "identityCustom", nil)
+}
+
+// IdentityReuseLabel says "复用身份"
+// in the language the app shows.
+func IdentityReuseLabel() string {
+	return Catalog.Say("identityReuseLabel", nil)
+}
+
+// IdentityReuseLabel says "复用身份"
+// in the language of msgs.
+func (msgs Messages) IdentityReuseLabel() string {
+	return Catalog.Format(msgs.locale, "identityReuseLabel", nil)
+}
+
+// IdentityReuseHint says "选中后将自动使用该身份的用户名、认证方式、私钥、密码与验证码。"
+// in the language the app shows.
+func IdentityReuseHint() string {
+	return Catalog.Say("identityReuseHint", nil)
+}
+
+// IdentityReuseHint says "选中后将自动使用该身份的用户名、认证方式、私钥、密码与验证码。"
+// in the language of msgs.
+func (msgs Messages) IdentityReuseHint() string {
+	return Catalog.Format(msgs.locale, "identityReuseHint", nil)
+}
+
+// IdentityMissing says "引用的身份已删除，请重新选择或改为单独配置。"
+// in the language the app shows.
+func IdentityMissing() string {
+	return Catalog.Say("identityMissing", nil)
+}
+
+// IdentityMissing says "引用的身份已删除，请重新选择或改为单独配置。"
+// in the language of msgs.
+func (msgs Messages) IdentityMissing() string {
+	return Catalog.Format(msgs.locale, "identityMissing", nil)
+}
+
+// IdentityClearPasswordPending says "保存后清除已保存的密码"
+// in the language the app shows.
+func IdentityClearPasswordPending() string {
+	return Catalog.Say("identityClearPasswordPending", nil)
+}
+
+// IdentityClearPasswordPending says "保存后清除已保存的密码"
+// in the language of msgs.
+func (msgs Messages) IdentityClearPasswordPending() string {
+	return Catalog.Format(msgs.locale, "identityClearPasswordPending", nil)
+}
+
+// IdentityPasswordUnchanged says "已保存，留空保持不变"
+// in the language the app shows.
+func IdentityPasswordUnchanged() string {
+	return Catalog.Say("identityPasswordUnchanged", nil)
+}
+
+// IdentityPasswordUnchanged says "已保存，留空保持不变"
+// in the language of msgs.
+func (msgs Messages) IdentityPasswordUnchanged() string {
+	return Catalog.Format(msgs.locale, "identityPasswordUnchanged", nil)
+}
+
+// IdentityClearPassword says "清除密码"
+// in the language the app shows.
+func IdentityClearPassword() string {
+	return Catalog.Say("identityClearPassword", nil)
+}
+
+// IdentityClearPassword says "清除密码"
+// in the language of msgs.
+func (msgs Messages) IdentityClearPassword() string {
+	return Catalog.Format(msgs.locale, "identityClearPassword", nil)
+}
+
+// IdentityUndoClear says "撤销清除密码"
+// in the language the app shows.
+func IdentityUndoClear() string {
+	return Catalog.Say("identityUndoClear", nil)
+}
+
+// IdentityUndoClear says "撤销清除密码"
+// in the language of msgs.
+func (msgs Messages) IdentityUndoClear() string {
+	return Catalog.Format(msgs.locale, "identityUndoClear", nil)
+}
+
+// IdentityClearTOTPPending says "保存后清除已保存的验证码密钥"
+// in the language the app shows.
+func IdentityClearTOTPPending() string {
+	return Catalog.Say("identityClearTOTPPending", nil)
+}
+
+// IdentityClearTOTPPending says "保存后清除已保存的验证码密钥"
+// in the language of msgs.
+func (msgs Messages) IdentityClearTOTPPending() string {
+	return Catalog.Format(msgs.locale, "identityClearTOTPPending", nil)
+}
+
+// IdentityUndoClearTOTP says "撤销清除验证码"
+// in the language the app shows.
+func IdentityUndoClearTOTP() string {
+	return Catalog.Say("identityUndoClearTOTP", nil)
+}
+
+// IdentityUndoClearTOTP says "撤销清除验证码"
+// in the language of msgs.
+func (msgs Messages) IdentityUndoClearTOTP() string {
+	return Catalog.Format(msgs.locale, "identityUndoClearTOTP", nil)
+}
+
+// IdentityHasPassword says "密码"
+// in the language the app shows.
+func IdentityHasPassword() string {
+	return Catalog.Say("identityHasPassword", nil)
+}
+
+// IdentityHasPassword says "密码"
+// in the language of msgs.
+func (msgs Messages) IdentityHasPassword() string {
+	return Catalog.Format(msgs.locale, "identityHasPassword", nil)
+}
+
+// IdentityHasTOTP says "验证码"
+// in the language the app shows.
+func IdentityHasTOTP() string {
+	return Catalog.Say("identityHasTOTP", nil)
+}
+
+// IdentityHasTOTP says "验证码"
+// in the language of msgs.
+func (msgs Messages) IdentityHasTOTP() string {
+	return Catalog.Format(msgs.locale, "identityHasTOTP", nil)
+}
+
+// IdentityAuthAuto says "自动"
+// in the language the app shows.
+func IdentityAuthAuto() string {
+	return Catalog.Say("identityAuthAuto", nil)
+}
+
+// IdentityAuthAuto says "自动"
+// in the language of msgs.
+func (msgs Messages) IdentityAuthAuto() string {
+	return Catalog.Format(msgs.locale, "identityAuthAuto", nil)
+}
+
+// AppSelectedIdentityDeleted says "{name} 选用的身份已经删除，请编辑这台主机，重新选择身份或改为单独配置"
+// in the language the app shows.
+func AppSelectedIdentityDeleted(name string) string {
+	return Catalog.Say("appSelectedIdentityDeleted", map[string]any{"name": name})
+}
+
+// AppSelectedIdentityDeleted says "{name} 选用的身份已经删除，请编辑这台主机，重新选择身份或改为单独配置"
+// in the language of msgs.
+func (msgs Messages) AppSelectedIdentityDeleted(name string) string {
+	return Catalog.Format(msgs.locale, "appSelectedIdentityDeleted", map[string]any{"name": name})
+}
+
+// KeyDeleteIdentitiesInUse says "\n\n以下身份正在使用这把私钥：{identities}。删除后它们将改回“自动”认证。"
+// in the language the app shows.
+func KeyDeleteIdentitiesInUse(identities string) string {
+	return Catalog.Say("keyDeleteIdentitiesInUse", map[string]any{"identities": identities})
+}
+
+// KeyDeleteIdentitiesInUse says "\n\n以下身份正在使用这把私钥：{identities}。删除后它们将改回“自动”认证。"
+// in the language of msgs.
+func (msgs Messages) KeyDeleteIdentitiesInUse(identities string) string {
+	return Catalog.Format(msgs.locale, "keyDeleteIdentitiesInUse", map[string]any{"identities": identities})
+}

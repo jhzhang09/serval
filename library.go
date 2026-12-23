@@ -23,6 +23,7 @@ const (
 	kindKey      = "key"
 	kindSettings = "settings"
 	kindProxy    = "proxy"
+	kindIdentity = "identity"
 	kindSnippet  = "snippet"
 	kindForward  = "forward"
 	kindAIChat   = "aichat"
@@ -104,12 +105,15 @@ func (a *app) syncAIVaultState() {
 // reload 从保险库重新读出主机、私钥、代码片段和随同步设置。保险库是唯一的数据来源，界面上的状态只是它的副本。
 func (a *app) reload() {
 	a.syncAIVaultState()
-	a.hosts, a.keys, a.proxies, a.snippets, a.forwards, a.aiChats, a.settings = nil, nil, nil, nil, nil, nil, settings{}
+	a.hosts, a.keys, a.proxies, a.identities, a.snippets, a.forwards, a.aiChats, a.settings = nil, nil, nil, nil, nil, nil, nil, settings{}
 	hostsErr := ""
 	if err := decodeAll(a.vault, kindHost, &a.hosts); err != nil {
 		hostsErr = err.Error()
 	}
 	if err := decodeAll(a.vault, kindProxy, &a.proxies); err != nil && hostsErr == "" {
+		hostsErr = err.Error()
+	}
+	if err := decodeAll(a.vault, kindIdentity, &a.identities); err != nil && hostsErr == "" {
 		hostsErr = err.Error()
 	}
 	if err := decodeAll(a.vault, kindForward, &a.forwards); err != nil && hostsErr == "" {
@@ -189,6 +193,8 @@ func settingsChange(s settings) vault.Change { return mustJSONChange(kindSetting
 
 func proxyChange(p hosts.Proxy) vault.Change { return mustJSONChange(kindProxy, p.ID, p) }
 
+func identityChange(id hosts.Identity) vault.Change { return mustJSONChange(kindIdentity, id.ID, id) }
+
 func snippetChange(s snippet) vault.Change { return mustJSONChange(kindSnippet, s.ID, s) }
 
 func forwardChange(f hosts.Forward) vault.Change { return mustJSONChange(kindForward, f.ID, f) }
@@ -201,6 +207,29 @@ func (a *app) proxyByID(id string) (hosts.Proxy, bool) {
 		return hosts.Proxy{}, false
 	}
 	return a.proxies[i], true
+}
+
+func (a *app) identityByID(id string) (hosts.Identity, bool) {
+	if id == "" {
+		return hosts.Identity{}, false
+	}
+	i := slices.IndexFunc(a.identities, func(ident hosts.Identity) bool { return ident.ID == id })
+	if i < 0 {
+		return hosts.Identity{}, false
+	}
+	return a.identities[i], true
+}
+
+// effectiveHost 返回应用了可复用身份凭据后的主机副本（用于展示与命令拼接）。
+// 引用的身份已不存在时原样返回 h，连接阶段会显式报错而不静默回退。
+func (a *app) effectiveHost(h hosts.Host) hosts.Host {
+	if h.IdentityID == "" {
+		return h
+	}
+	if ident, ok := a.identityByID(h.IdentityID); ok {
+		return hosts.ApplyIdentity(h, ident)
+	}
+	return h
 }
 
 // saveSettings 把随同步的偏好设置写进保险库并刷新界面。

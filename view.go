@@ -101,6 +101,7 @@ func (a *app) unlockedView() {
 	a.hostDialog()
 	a.groupDialog()
 	a.proxiesDialog()
+	a.identitiesDialog()
 	a.forwardsDialog()
 	a.keysDialog()
 	a.snippetsDialog()
@@ -165,6 +166,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 		readBool(a.groupSheet.open) ||
 		readBool(a.keyPanel.open) ||
 		readBool(a.proxyPanel.open) ||
+		readBool(a.identityPanel.open) ||
 		readBool(a.forwardPanel.open) ||
 		readBool(a.snippetPanel.open) ||
 		readBool(a.snippetPanel.confirming) ||
@@ -186,6 +188,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 	if track {
 		return (a.keyPanel.deleting != nil && a.keyPanel.deleting.Get() != nil) ||
 			(a.proxyPanel.deleting != nil && a.proxyPanel.deleting.Get() != nil) ||
+			(a.identityPanel.deleting != nil && a.identityPanel.deleting.Get() != nil) ||
 			(a.forwardPanel.deleting != nil && a.forwardPanel.deleting.Get() != nil) ||
 			(a.snippetPanel.deleting != nil && a.snippetPanel.deleting.Get() != nil) ||
 			(a.deleting != nil && a.deleting.Get() != nil) ||
@@ -199,6 +202,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 	}
 	return (a.keyPanel.deleting != nil && a.keyPanel.deleting.Peek() != nil) ||
 		(a.proxyPanel.deleting != nil && a.proxyPanel.deleting.Peek() != nil) ||
+		(a.identityPanel.deleting != nil && a.identityPanel.deleting.Peek() != nil) ||
 		(a.forwardPanel.deleting != nil && a.forwardPanel.deleting.Peek() != nil) ||
 		(a.snippetPanel.deleting != nil && a.snippetPanel.deleting.Peek() != nil) ||
 		(a.deleting != nil && a.deleting.Peek() != nil) ||
@@ -817,6 +821,7 @@ func (a *app) sidebar() {
 			a.syncStatus()
 			ui.Row().Key("sidebarToolbar").Style(style.Gap(2), style.Padding(3), style.Radius(design.RadiusCard), style.Background(design.ColorRailControl), style.Align(style.Center)).Children(func() {
 				sidebarIconButton("openKeys", "key-round", locales.ViewKeys(), func() int { return len(a.keysSig.Get()) }, a.openKeys)
+				sidebarIconButton("openIdentities", "user-round", locales.Identity(), func() int { return len(a.identitiesSig.Get()) }, a.openIdentities)
 				sidebarIconButton("openProxies", "globe", locales.Proxy(), func() int { return len(a.proxiesSig.Get()) }, a.openProxies)
 				sidebarIconButton("openForwards", "arrow-left-right", locales.PortForward(), func() int { return len(a.forwardsSig.Get()) }, a.openForwards).
 					Tooltip(func() string {
@@ -1086,7 +1091,10 @@ func (a *app) hostRow(h hosts.Host, highlight func() string) {
 
 		ui.DynamicOn(filtering, func(isFiltering bool) {
 			row := ui.ButtonBase().Key("host:"+h.ID).Label(h.Name).AccessSelected(keyboardSelected).
-				Tooltip(func() string { return hostTooltip(h, healthSig.Get()) }).
+				Tooltip(func() string {
+					_ = a.identitiesSig.Get()
+					return hostTooltip(a.effectiveHost(h), healthSig.Get())
+				}).
 				Description(func() string {
 					if busy() {
 						return locales.ViewConnecting()
@@ -1121,12 +1129,15 @@ func (a *app) hostRow(h hosts.Host, highlight func() string) {
 				})
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(1)).Children(func() {
 					ui.Text(h.Name).Style(style.FontWeight(500), style.SingleLine(true), style.Ellipsis("…"))
-					sub := h.Target()
-					if jumps := hosts.SplitJumps(h.ProxyJump); len(jumps) > 0 {
-						// 经跳板机的主机显示途经路线：连不上时，用户第一眼就知道该先查哪一台。
-						sub = locales.ViewVia(strings.Join(jumps, " → "))
+					subFn := func() string {
+						_ = a.identitiesSig.Get()
+						if jumps := hosts.SplitJumps(h.ProxyJump); len(jumps) > 0 {
+							// 经跳板机的主机显示途经路线：连不上时，用户第一眼就知道该先查哪一台。
+							return locales.ViewVia(strings.Join(jumps, " → "))
+						}
+						return a.effectiveHost(h).Target()
 					}
-					ui.Text(sub).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
+					ui.Text(subFn).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
 					if len(h.Tags) > 0 {
 						ui.Row().Style(style.Gap(4), style.Padding(2, 0, 0, 0), style.Wrap(true)).Children(func() {
 							shown := min(len(h.Tags), 3)

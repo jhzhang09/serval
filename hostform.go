@@ -33,6 +33,9 @@ const defaultGroup = "我的主机"
 // 选项文字同时是表单里的哨兵值，渲染和比较都走这里，不能在 init 时钉死语言。
 func noKey() string { return locales.HostNoKey() }
 
+// noIdentity 是“复用身份”下拉框里“单独配置主机凭据”的选项。
+func noIdentity() string { return locales.IdentityCustom() }
+
 // 表单里认证方式的顺序，和 Segmented 的选项一一对应。
 var authModes = []string{hosts.AuthAuto, hosts.AuthPassword, hosts.AuthKey}
 
@@ -65,6 +68,7 @@ type hostForm struct {
 	serialPorts                      *ui.Signal[[]string]
 	serialPortPick                   *ui.Signal[string] // 下拉框当前选中的串口
 	auth                             *ui.Signal[int]    // authModes 的下标
+	identityName                     *ui.Signal[string] // 选中的可复用身份名称，noIdentity 表示单独配置
 	keyName                          *ui.Signal[string] // 选中的私钥名称，noKey 表示不用
 	production                       *ui.Signal[bool]
 	forwardAgent                     *ui.Signal[bool]
@@ -129,6 +133,7 @@ func (f *hostForm) init() {
 	f.serialPorts = ui.NewSignalFunc([]string(nil), slices.Equal)
 	f.serialPortPick = ui.NewSignal("手动输入")
 	f.auth = ui.NewSignal(0)
+	f.identityName = ui.NewSignal(noIdentity())
 	f.keyName = ui.NewSignal(noKey())
 	f.production = ui.NewSignal(false)
 	f.forwardAgent = ui.NewSignal(false)
@@ -176,6 +181,7 @@ func (f *hostForm) resetFields() {
 	f.serialPorts.Set(nil)
 	f.serialPortPick.Set("手动输入")
 	f.auth.Set(0)
+	f.identityName.Set(noIdentity())
 	f.keyName.Set(noKey())
 	f.production.Set(false)
 	f.forwardAgent.Set(false)
@@ -336,6 +342,11 @@ func (a *app) fillFormFrom(h hosts.Host) {
 	if k, ok := a.keyByID(h.KeyID); ok {
 		f.keyName.Set(k.Name)
 	}
+	if ident, ok := a.identityByID(h.IdentityID); ok {
+		f.identityName.Set(ident.Name)
+	} else {
+		f.identityName.Set(noIdentity())
+	}
 	defPort := 22
 	switch h.EffectiveProtocol() {
 	case hosts.ProtocolTelnet:
@@ -435,8 +446,22 @@ func (a *app) buildHostFromForm(requireUniqueName bool) (hosts.Host, hosts.Host,
 		}
 	}
 
+	identityID := ""
+	identityName := f.identityName.Peek()
+	useIdentity := protoIdx == 0 && identityName != "" && identityName != noIdentity()
+	if useIdentity {
+		idx := slices.IndexFunc(a.identities, func(x hosts.Identity) bool { return x.Name == identityName })
+		if idx < 0 {
+			f.err.Set(locales.IdentityMissing())
+			return hosts.Host{}, hosts.Host{}, nil, false
+		}
+		identityID = a.identities[idx].ID
+	}
+
 	user := strings.TrimSpace(f.user.Peek())
-	if protoIdx == 0 && user == "" {
+	if useIdentity {
+		user = ""
+	} else if protoIdx == 0 && user == "" {
 		f.err.Set(locales.HostUserRequired())
 		return hosts.Host{}, hosts.Host{}, nil, false
 	}
@@ -450,7 +475,9 @@ func (a *app) buildHostFromForm(requireUniqueName bool) (hosts.Host, hosts.Host,
 	auth := authModes[f.auth.Peek()]
 	keyName := f.keyName.Peek()
 	keyID := ""
-	if protoIdx == 0 {
+	if useIdentity {
+		auth = hosts.AuthAuto
+	} else if protoIdx == 0 {
 		if auth != hosts.AuthPassword && keyName != noKey() {
 			i := slices.IndexFunc(a.keys, func(k keys.Key) bool { return k.Name == keyName })
 			if i < 0 {
@@ -506,7 +533,7 @@ func (a *app) buildHostFromForm(requireUniqueName bool) (hosts.Host, hosts.Host,
 	parity := parseParityOption(f.parityText.Peek())
 
 	h := hosts.Host{
-		Name: name, Address: address, Port: port, User: user, Auth: auth, KeyID: keyID,
+		Name: name, Address: address, Port: port, User: user, Auth: auth, IdentityID: identityID, KeyID: keyID,
 		Group: group, Production: f.production.Peek(), ForwardAgent: f.forwardAgent.Peek(),
 		ProxyJump: strings.Join(jumps, ","), ProxyID: proxyID, Proxy: legacyProxy,
 		Distro:   f.distro.Peek(),
@@ -527,7 +554,7 @@ func (a *app) buildHostFromForm(requireUniqueName bool) (hosts.Host, hosts.Host,
 	}
 	pw := f.password.Peek()
 	switch {
-	case proto != hosts.ProtocolSSH || auth == hosts.AuthKey || f.clearPassword.Peek():
+	case useIdentity || proto != hosts.ProtocolSSH || auth == hosts.AuthKey || f.clearPassword.Peek():
 		h.Password = ""
 	case pw != "":
 		h.Password = pw
@@ -536,7 +563,7 @@ func (a *app) buildHostFromForm(requireUniqueName bool) (hosts.Host, hosts.Host,
 	}
 	totpInput := f.totp.Peek()
 	switch {
-	case proto != hosts.ProtocolSSH || f.clearTOTP.Peek():
+	case useIdentity || proto != hosts.ProtocolSSH || f.clearTOTP.Peek():
 		h.TOTPSecret, h.TOTPDigits, h.TOTPPeriod, h.TOTPAlgorithm = "", 0, 0, ""
 	case strings.TrimSpace(totpInput) != "":
 		parsed, err := totp.Parse(totpInput)
@@ -795,7 +822,11 @@ func (a *app) hostMenu(h hosts.Host) func(m *ui.Menu) {
 		m.Item(locales.HostDuplicate()).OnClick(func() { a.openDuplicate(h) })
 		if h.EffectiveProtocol() == hosts.ProtocolSSH {
 			m.Item("复制 SSH 命令").OnClick(func() {
-				cmd := sshCommandForHost(h, a.hosts, a.localUser)
+				effAll := make([]hosts.Host, len(a.hosts))
+				for i, x := range a.hosts {
+					effAll[i] = a.effectiveHost(x)
+				}
+				cmd := sshCommandForHost(a.effectiveHost(h), effAll, a.localUser)
 				c.WriteClipboard(cmd)
 				a.toast(ui.Toast{ID: "copy", Title: "已复制连接命令", Description: cmd})
 			})
@@ -986,7 +1017,7 @@ func (a *app) hostDialog() {
 		}
 	})
 	ui.Show(func() bool {
-		return !a.setup.open.Get() && !a.proxyPanel.open.Get() && !a.keyPanel.open.Get() &&
+		return !a.setup.open.Get() && !a.proxyPanel.open.Get() && !a.identityPanel.open.Get() && !a.keyPanel.open.Get() &&
 			!a.auth.open.Get() && a.promptsHead.Get() == nil && a.challengesHead.Get() == nil
 	}, func() {
 		showSheetBase(f.open, []style.Attr{style.Width(508), style.Padding(22)}, func() {
@@ -1121,13 +1152,18 @@ func (a *app) hostDialogBody(f *hostForm) {
 							})
 						})
 					})
-					ui.Field(locales.HostUsername(), func() {
-						ui.TextInput(f.user).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder(func() string {
-							if f.protoIdx.Get() == 1 {
-								return "可选"
-							}
-							return "deploy"
-						}).OnSubmit(a.saveForm).Key("addUser")
+					usingIdentity := func() bool {
+						return f.protoIdx.Get() == 0 && f.identityName.Get() != "" && f.identityName.Get() != noIdentity()
+					}
+					ui.Show(func() bool { return !usingIdentity() }, func() {
+						ui.Field(locales.HostUsername(), func() {
+							ui.TextInput(f.user).Keyboard(ui.KeyboardASCII).InputMethod(false).Placeholder(func() string {
+								if f.protoIdx.Get() == 1 {
+									return "可选"
+								}
+								return "deploy"
+							}).OnSubmit(a.saveForm).Key("addUser")
+						})
 					})
 				})
 
@@ -1190,25 +1226,31 @@ func (a *app) hostDialogBody(f *hostForm) {
 					})
 				})
 
+				usingIdentity := func() bool {
+					return f.protoIdx.Get() == 0 && f.identityName.Get() != "" && f.identityName.Get() != noIdentity()
+				}
 				ui.Show(func() bool { return f.protoIdx.Get() == 0 }, func() {
-					descriptions := []string{
-						locales.HostAuthAutoHint(),
-						locales.HostAuthPasswordHint(),
-						locales.HostAuthKeyHint(),
-					}
-					ui.Field(locales.HostAuth(), func() {
-						configChoice(f.auth, locales.HostAuthAuto(), locales.Password(), locales.PrivateKey()).Key("addAuth")
-					}).Description(func() string {
-						if idx := f.auth.Get(); idx >= 0 && idx < len(descriptions) {
-							return descriptions[idx]
+					a.identityField(f)
+					ui.Show(func() bool { return !usingIdentity() }, func() {
+						descriptions := []string{
+							locales.HostAuthAutoHint(),
+							locales.HostAuthPasswordHint(),
+							locales.HostAuthKeyHint(),
 						}
-						return ""
-					})
-					ui.Show(func() bool { return f.auth.Get() != 1 }, func() {
-						a.keyField(f)
-					})
-					ui.Show(func() bool { return f.auth.Get() != 2 }, func() {
-						a.passwordField(f)
+						ui.Field(locales.HostAuth(), func() {
+							configChoice(f.auth, locales.HostAuthAuto(), locales.Password(), locales.PrivateKey()).Key("addAuth")
+						}).Description(func() string {
+							if idx := f.auth.Get(); idx >= 0 && idx < len(descriptions) {
+								return descriptions[idx]
+							}
+							return ""
+						})
+						ui.Show(func() bool { return f.auth.Get() != 1 }, func() {
+							a.keyField(f)
+						})
+						ui.Show(func() bool { return f.auth.Get() != 2 }, func() {
+							a.passwordField(f)
+						})
 					})
 					a.routeFields(f)
 					ui.Column().Style(style.Gap(2)).Children(func() {
@@ -1221,7 +1263,9 @@ func (a *app) hostDialogBody(f *hostForm) {
 				configDisclosure(nil, "addSSHAdvToggle", "settings", "高级设置", f.showSSHAdv, func() {
 					a.distroField(f)
 					ui.Show(func() bool { return f.protoIdx.Get() == 0 }, func() {
-						a.totpField(f)
+						ui.Show(func() bool { return !usingIdentity() }, func() {
+							a.totpField(f)
+						})
 						ui.Checkbox(f.forwardAgent, "转发 ssh-agent").Key("addForwardAgent")
 						ui.Show(f.forwardAgent, func() {
 							ui.Text("远程上的程序可以用本机 ssh-agent 里的钥匙再登录其他服务器。只在信任这台机器时保持开启。").
@@ -1324,6 +1368,100 @@ func keySelectChoices(keyList []keys.Key) (values, labels []string) {
 		labels = append(labels, fmt.Sprintf("%s (%s)", k.Name, k.Label()))
 	}
 	return values, labels
+}
+
+func identitySelectChoices(list []hosts.Identity) (values, labels []string) {
+	values = []string{noIdentity()}
+	labels = []string{noIdentity()}
+	for _, ident := range list {
+		values = append(values, ident.Name)
+		labels = append(labels, fmt.Sprintf("%s (%s)", ident.Name, ident.User))
+	}
+	return values, labels
+}
+
+// identityField 是从身份库里选复用身份的下拉框，同时支持新建或编辑当前所选身份。
+func (a *app) identityField(f *hostForm) {
+	ui.Column().Style(style.Gap(8)).Children(func() {
+		ui.DynamicOn(func() bool { return len(a.identitiesSig.Get()) == 0 }, func(empty bool) {
+			if empty {
+				ui.Field(locales.IdentityReuseLabel(), func() {
+					ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+						ui.Text(locales.IdentityEmptyTitle()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.Grow(1))
+						design.Button(locales.IdentityNew()).Key("addHostNewIdentity").OnClick(func() { a.openIdentityAdd(true) })
+					})
+				})
+				return
+			}
+			initVals, initLabels := identitySelectChoices(a.identitiesSig.Peek())
+			selectedLabel := ui.NewSignal(initLabels[indexOr(initVals, f.identityName.Peek(), 0)])
+			ui.Watch(func() string {
+				vals, lbls := identitySelectChoices(a.identitiesSig.Get())
+				return lbls[indexOr(vals, f.identityName.Get(), 0)]
+			}, func(cur, _ string) {
+				selectedLabel.Set(cur)
+			})
+			optionsFn := func() []string {
+				_, lbls := identitySelectChoices(a.identitiesSig.Get())
+				return lbls
+			}
+			ui.Field(locales.IdentityReuseLabel(), func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						ui.Select(selectedLabel, optionsFn).Key("addIdentity").OnChange(func() {
+							vals, lbls := identitySelectChoices(a.identitiesSig.Peek())
+							if idx := slices.Index(lbls, selectedLabel.Peek()); idx >= 0 {
+								f.identityName.Set(vals[idx])
+								f.err.Set("")
+							}
+						})
+					})
+					design.Button(locales.IdentityNew()).Key("addHostNewIdentity").OnClick(func() { a.openIdentityAdd(true) })
+				})
+			}).Description(locales.IdentityReuseHint())
+		})
+
+		selectedIdentity := func() (hosts.Identity, bool) {
+			name := f.identityName.Get()
+			if name == "" || name == noIdentity() {
+				return hosts.Identity{}, false
+			}
+			for _, ident := range a.identitiesSig.Get() {
+				if ident.Name == name {
+					return ident, true
+				}
+			}
+			return hosts.Identity{}, false
+		}
+		ui.Show(func() bool { _, ok := selectedIdentity(); return ok }, func() {
+			ui.Row().Key("addIdentitySummary").Style(
+				style.Gap(10), style.Padding(10, 12), style.Radius(design.RadiusRow),
+				style.Background(design.ColorChip), style.Align(style.Center),
+			).Children(func() {
+				ui.Icon(design.Icon("user-round")).Style(style.FontSize(16), style.TextColor(style.Palette.TextMuted))
+				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
+					ui.Text(func() string {
+						if ident, ok := selectedIdentity(); ok {
+							return ident.Name
+						}
+						return ""
+					}).Style(style.FontWeight(500), style.SingleLine(true), style.Ellipsis("…"))
+					ui.Text(func() string {
+						_ = a.keysSig.Get()
+						if ident, ok := selectedIdentity(); ok {
+							return a.identitySummary(ident)
+						}
+						return ""
+					}).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
+				})
+				design.Button(locales.Edit()).Key("addHostEditIdentity").OnClick(func() {
+					if ident, ok := selectedIdentity(); ok {
+						a.openIdentityEdit(ident, true)
+					}
+				})
+			})
+		})
+	})
 }
 
 // keyField 是从密钥库里选私钥的下拉框，同时支持直接从文件导入私钥。
