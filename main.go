@@ -7,9 +7,7 @@ import (
 	"os/user"
 	"path/filepath"
 
-	"serval/core/vault"
 	"serval/design"
-	"serval/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -40,36 +38,28 @@ func vibrancyFor(reduceTransparency bool) mygo.Vibrancy {
 func main() {
 	design.RegisterFonts()
 
-	a := newApp()
-	dir := configDir()
-	home, err := os.UserHomeDir()
-	if err == nil {
-		a.knownHosts = []string{filepath.Join(home, ".ssh", "known_hosts")}
+	var knownHosts []string
+	if home, err := os.UserHomeDir(); err == nil {
+		knownHosts = []string{filepath.Join(home, ".ssh", "known_hosts")}
 	}
-	// 全部用户数据在保险库里（见 docs/storage.md）。系统安全存储只用来“在这台设备上记住”保险库密钥。
-	device, err := vault.DeviceID(filepath.Join(dir, "device-id"))
+	localUser := ""
+	if u, err := user.Current(); err == nil {
+		localUser = u.Username
+	}
+	opts := appBootstrapOptions{
+		ConfigDir:      configDir(),
+		KnownHosts:     knownHosts,
+		Device:         mygoDeviceStore{},
+		LocalUser:      localUser,
+		RestoreSession: true,
+		ProbeHosts:     true,
+	}
+	a, err := bootstrapApp(opts)
 	if err != nil {
-		log.Fatal(locales.MainCreateDeviceIDFailed(err.Error()))
+		log.Fatal(err)
 	}
-	if a.vault, err = vault.Open(filepath.Join(dir, "vault.json"), device); err != nil {
-		// 打不开时不能新建一个空保险库覆盖它，宁可不启动。
-		log.Fatal(locales.MainOpenVaultFailed(err.Error()))
-	}
-	a.devicePath = filepath.Join(dir, "device.json")
-	a.device = mygoDeviceStore{}
-	a.probeDeviceSecrets()
-	a.loadLocal()
-	if !a.unlockWithRemembered() {
-		a.reload() // 未加密时直接读出；锁定时 reload 什么都读不到，界面显示解锁页面
-	} else {
-		a.migrateAIKey()
-	}
-	a.unlock.remember.Set(a.deviceAvailable())
 	installSystemDialogs(a)
 	a.updater = mygoAppUpdater{}
-	if u, err := user.Current(); err == nil {
-		a.localUser = u.Username
-	}
 
 	mygo.App.WhenReady(func() {
 		win := mygo.NewWindow(mygo.WindowOptions{
@@ -88,44 +78,13 @@ func main() {
 		stop := mygo.Theme.OnUpdated(func() {
 			win.SetVibrancy(vibrancyFor(mygo.Theme.Preferences().ReduceTransparency))
 		})
-		// 后台任务的结果都通过 Update 回到主线程，再修改界面状态。
-		a.post = win.Update
-		a.idleTime = mygo.Power.IdleTime
-		a.startAutoLock()
-		a.onVaultReady()
-		if a.vault.State() != vault.Locked {
-			a.restoreSession()
-		} else if a.canBiometricUnlock() {
-			a.unlockWithBiometric()
-		}
-		a.probeAllHosts(false)
+		startAppLifecycle(a, win.Update, mygo.Power.IdleTime, opts)
 		win.OnClosed(func() {
 			stop()
-			a.stopSyncLoop()
-			a.stopSyncDir()
-			a.flushAIConversationsOnExit()
-			a.closeAll()
+			shutdownApp(a)
 		})
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
-}
-
-// mygoDeviceStore 适配 mygo.Secrets 到 deviceStore / presenceDeviceStore 接口。
-type mygoDeviceStore struct{}
-
-func (mygoDeviceStore) Get(key string) ([]byte, error)   { return mygo.Secrets.Get(key) }
-func (mygoDeviceStore) Set(key string, val []byte) error { return mygo.Secrets.Set(key, val) }
-func (mygoDeviceStore) Delete(key string) error          { return mygo.Secrets.Delete(key) }
-
-func (mygoDeviceStore) SetWithPresence(key string, val []byte) error {
-	return mygo.Secrets.Set(key, val, mygo.SecretOptions{
-		ThisDeviceOnly: true,
-		Presence:       mygo.SecretPresenceUser,
-	})
-}
-
-func (mygoDeviceStore) GetWithPrompt(key, reason string) ([]byte, error) {
-	return mygo.Secrets.Prompt(reason).Get(key)
 }
