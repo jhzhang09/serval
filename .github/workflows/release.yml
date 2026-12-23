@@ -26,11 +26,18 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Install lrzsz
+        run: sudo apt-get update && sudo apt-get install -y lrzsz
       - name: Check formatting
         run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go tool mygo vet .
-      - run: go test -timeout 10m ./core/... ./design/... ./internal/...
+      - name: Run core & design race tests (with lrzsz)
+        env:
+          CGO_ENABLED: "1"
+        run: go test -race -count=1 -timeout 10m ./core/... ./design/... ./internal/...
+      - name: Run root UI & interop tests
+        run: go test -count=1 -timeout 10m .
 
   app:
     name: App (${{ matrix.name }})

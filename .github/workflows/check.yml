@@ -32,6 +32,19 @@ jobs:
         run: go test -timeout 10m ./core/... ./design/... ./internal/...
         env:
           CGO_ENABLED: '0'
+      - name: Install lrzsz
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y lrzsz
+      - name: Run core & design race tests (with lrzsz)
+        if: runner.os == 'Linux'
+        run: go test -race -count=1 -timeout 10m ./core/... ./design/... ./internal/...
+        env:
+          CGO_ENABLED: '1'
+      - name: Run root UI & interop tests
+        if: runner.os == 'Linux'
+        run: go test -count=1 -timeout 10m .
+        env:
+          CGO_ENABLED: '0'
       - run: go vet ./...
       - run: go tool mygo vet .
 
