@@ -20,13 +20,24 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 )
 
 // maxEditorBytes 是内置编辑器愿意读进内存的上限。
-// 文本框要留着全文才能编辑，再大的文件就请用户下载后用别的程序打开。
+// 编辑器要在内存中保留全文才能编辑，再大的文件就请用户下载后用别的程序打开。
 const maxEditorBytes = 1 << 20
 
 var errLocalFileChanged = errors.New("本地文件已变化")
+
+func editorTheme() *editor.Theme {
+	return &editor.Theme{
+		Background:   design.ColorCard,
+		GutterBorder: design.ColorHairline,
+		Cursor:       s.Palette.Accent,
+		Match:        s.Palette.Accent.Alpha(0.22),
+		CurrentMatch: s.Palette.Accent.Alpha(0.45),
+	}
+}
 
 // editorState 是正在编辑的远程或本地文本文件。字段只在主线程读写。
 type editorState struct {
@@ -36,13 +47,14 @@ type editorState struct {
 	local       bool
 	tab         *tab
 	path, name  *ui.Signal[string]
-	buf         *ui.TextBuffer
+	buf         *editor.Buffer
+	edState     *editor.State
+	langName    *ui.Signal[string]
+	editOff     func()
 	// size 和 modUnix/modNano 是打开时（或上次成功保存时）文件的大小和修改时间。
-	size    int64
-	modUnix int64
-	modNano int64
-	// version 是上次和磁盘/远端一致时的文本版本。和 buf.Version() 不同就表示还没保存。
-	version    uint64
+	size       int64
+	modUnix    int64
+	modNano    int64
 	statusText *ui.Signal[string]
 	dirty      *ui.Signal[bool]
 	busy       *ui.Signal[bool]
@@ -65,21 +77,52 @@ func (e *editorState) init() {
 	e.open = ui.NewSignal(false)
 	e.path = ui.NewSignal("")
 	e.name = ui.NewSignal("")
-	e.buf = ui.NewTextBuffer("")
+	e.langName = ui.NewSignal("")
 	e.statusText = ui.NewSignal("")
 	e.dirty = ui.NewSignal(false)
 	e.busy = ui.NewSignal(false)
 	e.err = ui.NewSignal("")
 	e.askDiscard = ui.NewSignal(false)
 	e.askOverwrite = ui.NewSignal(false)
+	e.buf = editor.NewBuffer("")
+	e.edState = &editor.State{
+		Buffer:        e.buf,
+		Font:          editor.Font{Family: design.FontTerminal, Size: design.TextBody},
+		SoftWrap:      true,
+		BracketColors: true,
+		SmoothCaret:   true,
+		Label:         locales.EditorContentLabel(),
+		Theme:         editorTheme(),
+	}
+	e.editOff = e.buf.OnEdit(func(_, _ editor.Snapshot, _ []editor.Change) {
+		e.syncFromBuffer()
+	})
 }
 
 func (e *editorState) syncFromBuffer() {
 	if e.buf == nil {
 		return
 	}
-	e.dirty.Set(e.buf.Version() != e.version)
+	e.dirty.Set(e.buf.Modified())
 	e.statusText.Set(editorStatusSummary(e.buf.String()))
+}
+
+func (e *editorState) applyContent(name, text string, noWrap bool) {
+	e.buf.Reset(text)
+	lang := editor.LanguageForText(name, text)
+	e.buf.SetLanguage(lang)
+	if lang != nil {
+		e.langName.Set(lang.Name)
+	} else {
+		e.langName.Set(locales.EditorPlainText())
+	}
+	if e.edState != nil {
+		e.edState.SoftWrap = !noWrap
+		e.edState.ReadOnly = false
+		e.edState.Label = locales.EditorContentLabel()
+		e.edState.Refresh()
+	}
+	e.syncFromBuffer()
 }
 
 func (e *editorState) reset() {
@@ -90,14 +133,17 @@ func (e *editorState) reset() {
 	e.tab = nil
 	e.path.Set("")
 	e.name.Set("")
+	e.langName.Set("")
 	e.size = 0
 	e.modUnix = 0
 	e.modNano = 0
 	if e.buf != nil {
-		e.buf.Set("")
-		e.version = e.buf.Version()
-	} else {
-		e.version = 0
+		e.buf.Reset("")
+		e.buf.SetLanguage(nil)
+	}
+	if e.edState != nil {
+		e.edState.ReadOnly = false
+		e.edState.Refresh()
 	}
 	e.statusText.Set("")
 	e.dirty.Set(false)
@@ -120,16 +166,16 @@ func (a *app) openEditor(t *tab, remotePath, name string) {
 	ed.init()
 	if ed.loading {
 		if ed.loadingName != "" {
-			a.toast(ui.Toast{Title: "正在打开 " + ed.loadingName + "，请稍候"})
+			a.toast(ui.Toast{Title: locales.EditorOpenBusy(ed.loadingName)})
 		}
 		return
 	}
 	if ed.open.Peek() && ed.dirty.Peek() {
-		a.toast(ui.Toast{Title: "请先处理正在编辑的 " + ed.name.Peek()})
+		a.toast(ui.Toast{Title: locales.EditorFinishCurrent(ed.name.Peek())})
 		return
 	}
 	if err := validateFileName(name); err != nil {
-		a.toast(ui.Toast{Title: "不能编辑这个文件", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.EditorCannotEdit(), Description: err.Error(), Type: "error"})
 		return
 	}
 	ed.loading = true
@@ -146,18 +192,16 @@ func (a *app) openEditor(t *tab, remotePath, name string) {
 				return
 			}
 			if err != nil {
-				a.toast(ui.Toast{Title: "不能编辑 " + name, Description: editorReason(err, false), Type: "error"})
+				a.toast(ui.Toast{Title: locales.EditorCannotEditNamed(name), Description: editorReason(err, false), Type: "error"})
 				return
 			}
 			ed.reset()
 			ed.tab = t
 			ed.path.Set(remotePath)
 			ed.name.Set(name)
-			ed.buf.Set(string(data))
 			ed.size = int64(len(data))
 			ed.modUnix = mod.Unix()
-			ed.version = ed.buf.Version()
-			ed.syncFromBuffer()
+			ed.applyContent(name, string(data), a.local.EditorNoWrap)
 			ed.open.Set(true)
 		})
 	}()
@@ -172,16 +216,16 @@ func (a *app) openLocalEditor(localPath, name string) {
 	ed.init()
 	if ed.loading {
 		if ed.loadingName != "" {
-			a.toast(ui.Toast{Title: "正在打开 " + ed.loadingName + "，请稍候"})
+			a.toast(ui.Toast{Title: locales.EditorOpenBusy(ed.loadingName)})
 		}
 		return
 	}
 	if ed.open.Peek() && ed.dirty.Peek() {
-		a.toast(ui.Toast{Title: "请先处理正在编辑的 " + ed.name.Peek()})
+		a.toast(ui.Toast{Title: locales.EditorFinishCurrent(ed.name.Peek())})
 		return
 	}
 	if err := validateFileName(name); err != nil {
-		a.toast(ui.Toast{Title: "不能编辑这个文件", Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.EditorCannotEdit(), Description: err.Error(), Type: "error"})
 		return
 	}
 	ed.loading = true
@@ -195,19 +239,17 @@ func (a *app) openLocalEditor(localPath, name string) {
 				return
 			}
 			if err != nil {
-				a.toast(ui.Toast{Title: "不能编辑 " + name, Description: editorReason(err, true), Type: "error"})
+				a.toast(ui.Toast{Title: locales.EditorCannotEditNamed(name), Description: editorReason(err, true), Type: "error"})
 				return
 			}
 			ed.reset()
 			ed.local = true
 			ed.path.Set(localPath)
 			ed.name.Set(name)
-			ed.buf.Set(string(data))
 			ed.size = int64(len(data))
 			ed.modUnix = mod.unix
 			ed.modNano = mod.nano
-			ed.version = ed.buf.Version()
-			ed.syncFromBuffer()
+			ed.applyContent(name, string(data), a.local.EditorNoWrap)
 			ed.open.Set(true)
 		})
 	}()
@@ -224,7 +266,7 @@ func readLocalLimited(localPath string, limit int64) ([]byte, editorMod, error) 
 		return nil, editorMod{}, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, editorMod{}, errors.New("只能编辑普通文件")
+		return nil, editorMod{}, errors.New(locales.EditorRegularFileOnly())
 	}
 	if info.Size() > limit {
 		return nil, editorMod{}, sshconn.ErrFileTooLarge
@@ -251,7 +293,7 @@ func writeLocalFile(localPath string, data []byte, expectSize, expectNano int64,
 		return editorMod{}, err
 	}
 	if !info.Mode().IsRegular() {
-		return editorMod{}, errors.New("本地路径已经不是普通文件，没有保存")
+		return editorMod{}, errors.New(locales.EditorLocalNotRegular())
 	}
 	if !force && (info.Size() != expectSize || info.ModTime().UnixNano() != expectNano) {
 		return editorMod{}, errLocalFileChanged
@@ -259,7 +301,7 @@ func writeLocalFile(localPath string, data []byte, expectSize, expectNano int64,
 	dir := filepath.Dir(localPath)
 	tmp, err := os.CreateTemp(dir, "."+filepath.Base(localPath)+".*.tmp")
 	if err != nil {
-		return editorMod{}, fmt.Errorf("创建临时文件失败: %w", err)
+		return editorMod{}, fmt.Errorf("%s%w", locales.EditorTempFileCreateFailed(), err)
 	}
 	tmpName := tmp.Name()
 	cleanup := true
@@ -270,17 +312,17 @@ func writeLocalFile(localPath string, data []byte, expectSize, expectNano int64,
 		}
 	}()
 	if _, err := tmp.Write(data); err != nil {
-		return editorMod{}, fmt.Errorf("写入临时文件失败: %w", err)
+		return editorMod{}, fmt.Errorf("%s%w", locales.EditorTempFileWriteFailed(), err)
 	}
 	_ = tmp.Chmod(info.Mode().Perm())
 	if err := tmp.Sync(); err != nil {
-		return editorMod{}, fmt.Errorf("写入临时文件失败: %w", err)
+		return editorMod{}, fmt.Errorf("%s%w", locales.EditorTempFileWriteFailed(), err)
 	}
 	if err := tmp.Close(); err != nil {
-		return editorMod{}, fmt.Errorf("写入临时文件失败: %w", err)
+		return editorMod{}, fmt.Errorf("%s%w", locales.EditorTempFileWriteFailed(), err)
 	}
 	if err := os.Rename(tmpName, localPath); err != nil {
-		return editorMod{}, fmt.Errorf("保存本地文件失败: %w", err)
+		return editorMod{}, fmt.Errorf("%s%w", locales.EditorLocalSaveFailed(), err)
 	}
 	cleanup = false
 	after, err := os.Lstat(localPath)
@@ -294,13 +336,13 @@ func editorReason(err error, isLocal bool) string {
 	switch {
 	case errors.Is(err, sshconn.ErrFileTooLarge):
 		if isLocal {
-			return fmt.Sprintf("文件超过 %d MB，编辑器打不开。请用其他本地程序打开。", maxEditorBytes>>20)
+			return locales.EditorTooLargeLocal(maxEditorBytes >> 20)
 		}
-		return fmt.Sprintf("文件超过 %d MB，编辑器打不开。请下载后再用别的程序编辑。", maxEditorBytes>>20)
+		return locales.EditorTooLargeRemote(maxEditorBytes >> 20)
 	case errors.Is(err, sshconn.ErrNotText):
-		return "这不是 UTF-8 文本（或含有二进制数据），编辑器打不开。"
+		return locales.EditorNotText()
 	case errors.Is(err, context.DeadlineExceeded):
-		return "读取文件超时，请检查网络连接后重试。"
+		return locales.EditorReadTimeout()
 	default:
 		return transferReason(err)
 	}
@@ -354,15 +396,16 @@ func (a *app) reloadEditor() {
 			if err != nil {
 				msg := editorReason(err, isLocal)
 				ed.err.Set(msg)
-				a.toast(ui.Toast{Title: "重新加载失败", Description: msg, Type: "error"})
+				a.toast(ui.Toast{Title: locales.EditorReloadFailed(), Description: msg, Type: "error"})
 				return
 			}
-			ed.buf.Set(string(data))
 			ed.size = int64(len(data))
 			ed.modUnix = mod.Unix()
-			ed.version = ed.buf.Version()
-			ed.syncFromBuffer()
-			a.toast(ui.Toast{Title: "已重新加载 " + name})
+			if lm, ok := mod.(editorMod); ok {
+				ed.modNano = lm.nano
+			}
+			ed.applyContent(name, string(data), a.local.EditorNoWrap)
+			a.toast(ui.Toast{Title: locales.EditorReloaded(name)})
 		})
 	}()
 }
@@ -382,15 +425,16 @@ func (a *app) saveEditor(force bool) {
 			return
 		}
 	}
-	text := ed.buf.String()
+	snap := ed.buf.Snapshot()
+	text := snap.String()
 	if strings.ContainsRune(text, 0) || !utf8.ValidString(text) {
-		ed.err.Set("内容不是文本，没有保存。")
+		ed.err.Set(locales.EditorContentNotText())
 		ed.closeAfterSave = false
 		ed.closeTabAfterSave = nil
 		return
 	}
 	data := []byte(text)
-	savedVersion := ed.buf.Version()
+	savedVersion := snap.Version()
 	ed.busy.Set(true)
 	ed.err.Set("")
 	isLocal, targetPath, name := ed.local, ed.path.Peek(), ed.name.Peek()
@@ -428,16 +472,14 @@ func (a *app) saveEditor(force bool) {
 				ed.closeTabAfterSave = nil
 				msg := editorReason(err, isLocal)
 				ed.err.Set(msg)
-				a.toast(ui.Toast{Title: "没有保存 " + name, Description: msg, Type: "error"})
+				a.toast(ui.Toast{Title: locales.EditorNotSavedNamed(name), Description: msg, Type: "error"})
 				return
 			}
 			ed.size = stamp.size
 			ed.modUnix = stamp.unix
 			ed.modNano = stamp.nano
-			if ed.buf.Version() == savedVersion {
-				ed.version = savedVersion
-				ed.dirty.Set(false)
-			}
+			ed.buf.MarkSavedAt(snap)
+			ed.syncFromBuffer()
 			closeEd := ed.closeAfterSave
 			closeTab := ed.closeTabAfterSave
 			ed.closeAfterSave = false
@@ -500,6 +542,16 @@ func (a *app) editorDialog() {
 	ui.Watch(func() bool { return a.localSig.Get().EditorNoWrap }, func(nw, _ bool) {
 		noWrapSig.Set(nw)
 		wrapSig.Set(!nw)
+		if ed.edState != nil {
+			ed.edState.SoftWrap = !nw
+			ed.edState.Refresh()
+		}
+	})
+	ui.Watch(ed.busy.Get, func(busy, _ bool) {
+		if ed.edState != nil {
+			ed.edState.ReadOnly = busy
+			ed.edState.Refresh()
+		}
 	})
 
 	ui.Watch(func() bool {
@@ -550,14 +602,6 @@ func (a *app) editorDialog() {
 			}),
 			s.Padding(22),
 		}, func() {
-			ui.Watch(func() uint64 {
-				if ed.buf == nil {
-					return 0
-				}
-				return ed.buf.Edits()
-			}, func(_, _ uint64) {
-				ed.syncFromBuffer()
-			})
 			triggerManualSave := func() {
 				if ed.busy.Peek() {
 					return
@@ -568,20 +612,37 @@ func (a *app) editorDialog() {
 			}
 			saveText := func() string {
 				if ed.busy.Get() {
-					return "正在保存…"
+					return locales.EditorSaving()
 				}
-				return "保存"
+				return locales.Save()
+			}
+			if ed.edState != nil {
+				ed.edState.Label = locales.EditorContentLabel()
+				ed.edState.SoftWrap = !noWrapSig.Peek()
+				ed.edState.ReadOnly = ed.busy.Peek()
+				ed.edState.Refresh()
 			}
 			ui.Column().Style(s.Gap(10)).OnShortcut(chromeShortcut(), ui.KeyS, triggerManualSave).Children(func() {
 				ui.Column().Style(s.Gap(3)).Children(func() {
 					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-						ui.Text(func() string { return "编辑 " + ed.name.Get() }).
+						ui.Text(func() string { return locales.EditorTitle(ed.name.Get()) }).
 							Style(s.FontSize(design.TextHeading), s.FontWeight(600), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Grow(1)).
 							TooltipTruncated()
-						ui.Show(ed.dirty, func() {
-							chip("未保存", s.Palette.Accent, s.Palette.Accent.Alpha(0.14))
+						ui.Show(func() bool { return ed.langName.Get() != "" }, func() {
+							chip(ed.langName, s.Palette.TextMuted, design.ColorChip)
 						})
-						design.Button("AI 审查").Key("editorAIReviewBtn").Style(s.Height(24), s.Padding(0, 8), s.NoShrink(true)).OnClick(func() {
+						ui.Show(ed.dirty, func() {
+							chip(locales.EditorUnsaved(), s.Palette.Accent, s.Palette.Accent.Alpha(0.14))
+						})
+						design.Button(locales.EditorFind()).Key("editorFindBtn").
+							Tooltip(locales.EditorFindTooltip(shortcutText("F"))).
+							Style(s.Height(24), s.Padding(0, 8), s.NoShrink(true)).
+							OnClick(func() {
+								if ed.edState != nil {
+									ed.edState.Run(editor.Find)
+								}
+							})
+						design.Button(locales.EditorAIReview()).Key("editorAIReviewBtn").Style(s.Height(24), s.Padding(0, 8), s.NoShrink(true)).OnClick(func() {
 							path := ed.path.Peek()
 							content := ""
 							if ed.buf != nil {
@@ -603,18 +664,16 @@ func (a *app) editorDialog() {
 						ui.Text(ed.path).
 							Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Grow(1)).
 							TruncateStart().TooltipTruncated()
-						ui.Text(shortcutText("S")+" 保存").Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorTextFaint), s.NoWrap(true), s.NoShrink(true))
+						ui.Text(locales.EditorSaveShortcutHint(shortcutText("S"))).Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorTextFaint), s.NoWrap(true), s.NoShrink(true))
 					})
 				})
 				ui.Show(func() bool { return ed.err.Get() != "" }, func() {
 					ui.Text(ed.err).Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorDanger)).Selectable()
 				})
-				ui.TextAreaBuffer(ed.buf).
-					ReadOnly(ed.busy).
-					OnChange(ed.syncFromBuffer).
-					Label("编辑内容").
+				editor.View(ed.edState).
 					Key("editorText").
 					Style(
+						s.Width(s.Fill),
 						s.Height(func() float32 {
 							h := winSize.Get().Height
 							if h <= 0 {
@@ -625,23 +684,28 @@ func (a *app) editorDialog() {
 							}
 							return min(max(h-240, 260), 620)
 						}),
-						s.Font(design.FontTerminal),
-						s.FontSize(design.TextBody),
-						s.NoWrap(noWrapSig),
+						s.BorderWidth(1),
+						s.BorderColor(design.ColorHairline),
+						s.Radius(design.RadiusRow),
+						s.Overflow(s.Clip),
 					).
 					AutoFocus()
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					ui.Text(ed.statusText).Key("editorStatus").
 						Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorTextFaint), s.FontFeatures("tnum"), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Grow(1))
-					ui.Checkbox(wrapSig, "自动换行").Key("editorWrap").OnChange(func() {
+					ui.Checkbox(wrapSig, locales.EditorAutoWrap()).Key("editorWrap").OnChange(func() {
 						noWrap := !wrapSig.Peek()
 						noWrapSig.Set(noWrap)
 						a.local.EditorNoWrap = noWrap
+						if ed.edState != nil {
+							ed.edState.SoftWrap = !noWrap
+							ed.edState.Refresh()
+						}
 						if a.devicePath != "" {
 							_ = a.saveLocal(a.local)
 						}
 					})
-					design.Button("关闭").Key("editorClose").Disabled(ed.busy).OnClick(a.requestCloseEditor)
+					design.Button(locales.EditorClose()).Key("editorClose").Disabled(ed.busy).OnClick(a.requestCloseEditor)
 					design.PrimaryButton(saveText).Key("editorSave").Disabled(ed.busy).OnClick(triggerManualSave)
 				})
 			})
@@ -670,8 +734,8 @@ func (a *app) editorConfirm() {
 				dismiss()
 			}
 		})
-		ui.AlertDialog(open, "放弃修改？", ed.name.Peek()+" 有未保存的修改。",
-			ui.AlertButton{Label: "放弃修改", Destructive: true, OnClick: func() {
+		ui.AlertDialog(open, locales.EditorDiscardTitle(), locales.EditorDiscardBody(ed.name.Peek()),
+			ui.AlertButton{Label: locales.EditorDiscardAction(), Destructive: true, OnClick: func() {
 				if handled {
 					return
 				}
@@ -682,7 +746,7 @@ func (a *app) editorConfirm() {
 					a.closeTab(t)
 				}
 			}},
-			ui.AlertButton{Label: "保存并关闭", OnClick: func() {
+			ui.AlertButton{Label: locales.EditorSaveAndClose(), OnClick: func() {
 				if handled {
 					return
 				}
@@ -693,7 +757,7 @@ func (a *app) editorConfirm() {
 				ed.closeAfterDiscard = nil
 				a.saveEditor(false)
 			}},
-			ui.AlertButton{Label: "取消", OnClick: dismiss},
+			ui.AlertButton{Label: locales.Cancel(), OnClick: dismiss},
 		)
 	})
 
@@ -701,8 +765,8 @@ func (a *app) editorConfirm() {
 		if !show {
 			return
 		}
-		title := "服务器上的文件已变化"
-		body := "保存会覆盖服务器上的新内容。"
+		title := locales.EditorRemoteChanged()
+		body := locales.EditorRemoteChangedBody()
 		if ed.local {
 			title = locales.EditorLocalChanged()
 			body = locales.EditorLocalChangedBody()
@@ -724,7 +788,7 @@ func (a *app) editorConfirm() {
 			}
 		})
 		ui.AlertDialog(open, title, body,
-			ui.AlertButton{Label: "仍然保存", Destructive: true, OnClick: func() {
+			ui.AlertButton{Label: locales.EditorSaveAnyway(), Destructive: true, OnClick: func() {
 				if handled {
 					return
 				}
@@ -734,7 +798,7 @@ func (a *app) editorConfirm() {
 					a.saveEditor(true)
 				}
 			}},
-			ui.AlertButton{Label: "重新加载", OnClick: func() {
+			ui.AlertButton{Label: locales.EditorReload(), OnClick: func() {
 				if handled {
 					return
 				}

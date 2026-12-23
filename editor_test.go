@@ -336,3 +336,70 @@ func TestEditorNoWrapToggleAndPersist(t *testing.T) {
 		t.Fatal("再次勾选自动换行后应恢复 EditorNoWrap = false")
 	}
 }
+
+func TestEditorSyntaxDetectionAndLanguageBadge(t *testing.T) {
+	h := newHarness(t)
+	tb := h.connectDev()
+
+	openEditorOn(t, h, tb, "main.go", "package main\nfunc main() {}\n")
+	h.tt.Frame()
+	if got := h.a.editor.langName.Peek(); got != "Go" {
+		t.Fatalf("main.go 语言标识 = %q, want Go", got)
+	}
+	if h.a.editor.buf.Language() == nil || !h.tt.HasText("Go") {
+		t.Fatalf("编辑器顶部应展示 Go 语言标识: texts=%q", h.tt.Texts())
+	}
+
+	h.click("关闭")
+	h.tt.Frame()
+	openEditorOn(t, h, tb, "deploy.sh", "#!/usr/bin/env bash\necho ok\n")
+	h.tt.Frame()
+	if got := h.a.editor.langName.Peek(); got == "" || got == "纯文本" {
+		t.Fatalf("deploy.sh 应识别为 Shell，实际 = %q", got)
+	}
+
+	h.click("关闭")
+	h.tt.Frame()
+	openEditorOn(t, h, tb, "config.json", "{\"ok\":true}\n")
+	h.tt.Frame()
+	if got := h.a.editor.langName.Peek(); got != "JSON" {
+		t.Fatalf("config.json 语言标识 = %q, want JSON", got)
+	}
+
+	h.click("关闭")
+	h.tt.Frame()
+	openEditorOn(t, h, tb, "plain.txt", "just plain text\n")
+	h.tt.Frame()
+	if got := h.a.editor.langName.Peek(); got != "纯文本" {
+		t.Fatalf("plain.txt 语言标识 = %q, want 纯文本", got)
+	}
+}
+
+func TestEditorFindAndUndo(t *testing.T) {
+	h := newHarness(t)
+	tb := h.connectDev()
+	openEditorOn(t, h, tb, "search.txt", "alpha\nbeta\nalpha\ngamma\n")
+	h.tt.Frame()
+
+	h.click("查找")
+	h.tt.Frame()
+	h.a.editor.edState.Find("alpha")
+	h.tt.Frame()
+	count, _ := h.a.editor.edState.FindMatches()
+	if count != 2 {
+		t.Fatalf("Find(alpha) 匹配数 = %d, want 2", count)
+	}
+
+	h.a.editor.buf.Set("alpha\nbeta\nupdated\ngamma\n")
+	h.tt.Frame()
+	if !h.a.editor.dirty.Peek() {
+		t.Fatal("修改后应标记为未保存")
+	}
+	if !h.a.editor.buf.Undo() {
+		t.Fatal("Undo 应返回 true")
+	}
+	h.tt.Frame()
+	if h.a.editor.dirty.Peek() {
+		t.Fatal("撤销回原始内容后应自动取消未保存标记")
+	}
+}
