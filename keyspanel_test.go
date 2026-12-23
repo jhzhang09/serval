@@ -62,7 +62,7 @@ func (h *harness) addHostWithKey(name string, server *devsshd.Server, keyName st
 
 // 选择私钥文件导入（带口令），再在主机里选它：连接时不问任何东西。
 func TestImportKeyFileAndConnect(t *testing.T) {
-	keyPath, server, generated := keyServer(t, "kp")
+	keyPath, server, generated := keyServer(t, "key-pass-1234")
 	h := newHarness(t)
 	h.a.chooseKeyFile = func() (string, error) { return keyPath, nil }
 
@@ -91,13 +91,13 @@ func TestImportKeyFileAndConnect(t *testing.T) {
 	if !strings.Contains(h.a.keyPanel.err.Peek(), "口令不正确") {
 		t.Fatalf("口令错误应提示: %q", h.a.keyPanel.err.Peek())
 	}
-	h.a.keyPanel.passphrase.Set("kp")
+	h.a.keyPanel.passphrase.Set("key-pass-1234")
 	h.tt.Frame()
 	h.click("添加")
-	if len(h.a.keys) != 1 || h.a.keys[0].Fingerprint != generated.Fingerprint || h.a.keys[0].Passphrase != "kp" {
+	if len(h.a.keys) != 1 || h.a.keys[0].Fingerprint != generated.Fingerprint || h.a.keys[0].Passphrase != "key-pass-1234" {
 		t.Fatalf("keys=%+v err=%q", h.a.keys, h.a.keyPanel.err.Peek())
 	}
-	if h.vaultFileContains("PRIVATE KEY") || h.vaultFileContains("kp\"") {
+	if h.vaultFileContains("PRIVATE KEY") || h.vaultFileContains("key-pass-1234") {
 		t.Fatal("私钥和口令不应以明文出现在保险库文件里")
 	}
 	// 原文件删掉也不影响使用：私钥已经在保险库里。
