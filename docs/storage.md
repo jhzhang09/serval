@@ -1,6 +1,6 @@
 # 数据存储与同步设计
 
-状态：已确认（2026-11-07）。本机保险库和私钥管理已实现，同步待实现。
+状态：已确认（2026-11-07；2026-12-23 更新）。本机保险库、私钥管理、可复用身份、生物识别解锁、同步（WebDAV / S3 兼容存储 / 同步文件夹）与独立 AI 会话分片均已实现并合并。
 
 ## 目标
 
@@ -79,7 +79,8 @@
 
 | kind | 内容（加密） |
 |---|---|
-| `host` | 名称、地址、端口、用户名、分组、标签（`tags`）、登录后自动执行脚本（`logonScript`）、SFTP 目录书签（`bookmarks`）、认证方式、引用的私钥 ID、跳板机列表、引用的代理 ID、生产环境标记、是否转发 ssh-agent、手动排序权重、发行版标识、连接协议（ssh / telnet / serial）、串口参数（波特率、数据位、校验位、停止位）、AI 访问策略（`aiPolicy`：`""` / `readonly` / `disabled` / `local_only`）与主机 AI 备注（`aiNote`）、**密码**、**验证码密钥**（Base32，及可选的位数、周期、算法） |
+| `host` | 名称、地址、端口、用户名、分组、标签（`tags`）、登录后自动执行脚本（`logonScript`）、SFTP 目录书签（`bookmarks`）、认证方式、引用的可复用身份 ID（`identityId`）、引用的私钥 ID、跳板机列表、引用的代理 ID、生产环境标记、是否转发 ssh-agent、手动排序权重、发行版标识、连接协议（ssh / telnet / serial）、串口参数（波特率、数据位、校验位、停止位）、AI 访问策略（`aiPolicy`：`""` / `readonly` / `disabled` / `local_only`）与主机 AI 备注（`aiNote`）、**密码**、**验证码密钥**（Base32，及可选的位数、周期、算法） |
+| `identity` | 可复用身份：`id`、`name`、`user`、`keyId`、**密码**（`password`）、**验证码密钥**（`totpSecret`）、备注（`note`）。主机通过 `host.identityId` 引用并统一复用用户名、私钥、密码与验证码；连接成功后按“记住”会写回原身份记录，删除身份时原子解除绑定并保留各主机的用户名 |
 | `proxy` | 名称、协议类型（socks5 / http）、地址、端口、用户名、**代理密码** |
 | `forward` | 端口转发规则：名称、类型（local / remote / dynamic）、可选的绑定主机 ID、监听地址和端口、目标地址和端口。没有密码 |
 | `key` | 名称、类型（ed25519 / mldsa44-ed25519 / mldsa-87 / mldsa-65 / mldsa-44 / rsa / ecdsa）、私钥（OpenSSH PEM 或 ML-DSA PKCS#8 PEM）、公钥、指纹、**口令（可选；`mldsa-87` PKCS#8 格式由保险库全库加密保护，不单独附加口令）**、创建时间 |
@@ -87,13 +88,12 @@
 | `settings` | 随同步的偏好设置（外观、终端字体与主题、选中自动复制、右键行为、AI 全局规则 `aiRules`、自定义允许/禁止/脱敏正则 `aiAllowRules`/`aiDenyRules`/`aiRedactRules`、自定义斜杠剧本 `aiSlashPlaybooks`、外部 MCP Server 配置 `aiMcpServers`、AI 助手多配置含 `proxyId`/`headers`/`contextWindow`/`maxSteps`/`reasoningEffort`/`toolsUnsupported` 及**加密的 API Key 与自定义 Headers** 等）。固定记录 ID `settings`，多台设备修改后按 `rev` 取较新者，写入走 `JSONChange` 保留未知字段 |
 | `snippet` | 名称、正文。正文里的 `{{变量名}}`（英文字母、数字、下划线）在发送到终端时填写，填写的值不入库 |
 | `aichat` | AI Agent 历史会话：归属作用域（主机 ID / 本地终端 / 全局）、会话标题、置顶标记（`pinned`）、创建与更新时间、结构化执行计划（`plan`）、各轮问答与工具调用摘要、压缩后的上下文消息历史（`chatHistory`，落盘前剥离多模态图片 base64）。**独立加密保存在 `<配置目录>/aichat.vault.json`**（固定分片 ID `<主VaultID>:aichat`，与主保险库共享 VK，仅在 `Unlocked` 时落盘，单作用域最多 15 条、全局最多 60 条）；旧版留在 `vault.json` 内的记录会在解锁后自动迁移并清理。默认仅本机加密保存，在「设置 → 同步」开启「同步 AI 会话历史」后随云同步与同步文件夹双向合并 |
-| 以后 | 身份（用户名 + 认证方式，可被多台主机复用） |
 
-密码直接放在 host 记录里，和主机一起加密、一起同步、一起删除，不再有“主机删了、密码留在钥匙串里”的问题。
+密码直接放在 `host` 或 `identity` 记录里，和主机或身份一起加密、一起同步、一起删除，不再有“主机删了、密码留在钥匙串里”的问题。
 
 ## 同步
 
-合并逻辑已实现（`Vault.Merge`）。WebDAV 传输在 `core/syncer`（实现：`feat/S1-webdav`，尚未合并）：下载 `vault.json`、合并、再用 ETag 的 `If-Match` 上传；冲突时重新下载合并，最多重试 3 次。地址和账号写在本机 `device.json`（`syncURL`、`syncUser`、`syncOn`），密码只放在系统安全存储（`sync-password`），不进保险库。设置面板的“同步”页可以填写这些内容并测试连接（`feat/S2-sync-settings`）。空设备用“从同步恢复”整份换上远端保险库（`Vault.Adopt`，`feat/S3-restore`）；已有数据只按记录合并，不会整份覆盖。同步文件夹（`feat/S5-sync-folder`）把同一份加密文件放进用户选的目录，路径在 `syncDir`。以上分支都尚未合并。
+合并逻辑（`Vault.Merge`）、WebDAV 与 S3 兼容存储（纯 Go SigV4）传输（`core/syncer`）、设置“同步”页、“从同步恢复”（`Vault.Adopt`）、同步文件夹以及 AI 会话加密分片（`aichat.vault.json`）均已实现并合并。WebDAV / S3 流程为下载 `vault.json`、按记录合并，再用 ETag `If-Match` 乐观锁上传；冲突时重新下载合并，最多重试 3 次。同步配置写在本机 `device.json`（`syncKind`、`syncVendor`、`syncURL`、`syncSubDir`、`syncUser`、`syncOn`、`syncDir`、`syncAIChats`），同步密码/密钥只放在系统安全存储（`sync-password`），不进保险库。空设备用“从同步恢复”整份换上远端保险库（`Vault.Adopt`）；已有数据只按记录合并，不会整份覆盖。同步文件夹把同一份加密文件放进用户选的目录（`syncDir`）。
 
 - **合并规则**：两边按 `id` 对齐，同一条记录取 `rev` 较大的一方；删除是 `deleted: true` 的墓碑，同样参与比较。两台设备分别改了不同的记录，两边都保留；改了同一条，所有设备得到同一个结果。主密码的修改按 `keyRev` 取较新的一方，所以在一台设备上改了主密码，其他设备合并后也用新主密码。
 - **混合逻辑时钟**：只用物理时间时，时钟快的设备永远赢。混合逻辑时钟在打开保险库和合并时，用见过的最大版本号推进本地时钟，保证“看过别人的修改之后再改”的那次一定更新，不受设备时钟偏差影响。两台设备真正同时改同一条记录时，仍按物理时间先后取舍。
@@ -106,16 +106,17 @@
 
 - 格式和算法都是标准的（JSON、Argon2id、XChaCha20-Poly1305），五个平台都能实现；libsodium 在 Swift 和 Kotlin 上都有成熟绑定。
 - `core/vault`、`core/keys`、`core/hosts`、`core/sshconn` 是纯 Go、不依赖 MyGo、不用 cgo，可以直接复用在 iOS 和安卓客户端中（可通过 MyGo 移动端原生界面或 gomobile 集成）。
-- MyGo `v1.0.0-beta.15` 支持 macOS、Windows、Linux、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），`plugins/terminal` 也已加入 iOS / Android `Options.Conn` 支持；但预编译移动端 `libghostty-vt` 产物与移动端触控/软键盘交互仍待补齐，桌面端与移动端的屏幕形态不同，移动端界面仍需专门适配。
+- MyGo `v1.0.0-beta.15` 支持 macOS、Windows、Linux、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），`plugins/terminal` 也已加入 iOS / Android `Options.Conn` 远程流支持；但预编译移动端 `libghostty-vt` 产物与移动端触控/软键盘交互仍待补齐，桌面端与移动端的屏幕形态不同，移动端界面仍需专门适配。
 - “在这台设备上记住”在各平台用各自的安全存储（iOS Keychain、Android Keystore 等），不参与同步。
 
 ## 何时设置主密码、怎么解锁
 
-- **第一次保存秘密时设置主密码**：添加私钥、在主机表单里填密码、连接时勾选“记住密码”，三者第一次发生时弹出“设置主密码”。在此之前保险库处于“未加密”状态：只有主机信息，没有任何秘密，记录以明文 JSON 保存。
+- **第一次保存秘密时设置主密码**：添加私钥、身份或主机表单里填密码/验证码、连接时勾选“记住密码”，第一次发生时弹出“设置主密码”。在此之前保险库处于“未加密”状态：只有主机信息，没有任何秘密，记录以明文 JSON 保存。
 - **查看、复制或导出私钥前再次核验主密码**：即使用户勾选了本机自动解锁，在密钥详情查看明文私钥/已保存口令、复制或导出私钥前，仍须通过 `Vault.VerifyPassword` 重新输入主密码核验；解锁展示会在 60 秒无操作或离开详情页时自动收敛隐藏，复制到剪贴板的私钥/口令会在 30 秒后自动清空（若剪贴板已被用户其他内容覆盖则保留不误删）；导出的私钥以原子写盘方式落盘为 `0600` 权限，公钥为 `0644` 权限。
 - **设置主密码时换一把新的保险库密钥**并加密全部记录。旧的未加密文件即使留在备份里，也只有主机信息。
-- **在这台设备上记住**（默认勾选）：把保险库密钥 VK 存进系统安全存储（`mygo.Secrets`：macOS 钥匙串、Windows 凭据管理器、Linux Secret Service），下次启动自动解锁。数据本身仍然在 `vault.json` 里。系统安全存储里还有同步密码（如果开了 WebDAV）以及本机内置 MCP Server Bearer 令牌（`ai-mcp-token`），同样不参与同步。本机配置 `device.json` 还可保存仅本机生效的 `aiAuditFile`、`aiMinimalContext`、`aiMcpServerOn`、`aiMcpPort`；开启文件审计时，操作审计日志以 `0600` 权限写入配置目录下的 `ai-audit.jsonl`。不勾选“记住”时，每次启动先输入主密码。
-- 系统没有安全存储（例如没有 Secret Service 的 Linux）时，“记住”不可用，每次输入主密码。
+- **在这台设备上记住**（默认勾选）：把保险库密钥 VK 存进系统安全存储（`mygo.Secrets`：macOS 钥匙串、Windows 凭据管理器、Linux Secret Service），下次启动自动解锁。数据本身仍然在 `vault.json` 里。系统安全存储里还有同步密码（如果开了 WebDAV / S3）以及本机内置 MCP Server Bearer 令牌（`ai-mcp-token`），同样不参与同步。本机配置 `device.json` 还可保存仅本机生效的 `aiAuditFile`、`aiMinimalContext`、`aiMcpServerOn`、`aiMcpPort`、`biometricUnlock`；开启文件审计时，操作审计日志以 `0600` 权限写入配置目录下的 `ai-audit.jsonl`。不勾选“记住”时，每次启动先输入主密码。
+- **可选生物识别 / 系统用户验证解锁**：在设置“安全”页开启 `biometricUnlock`（仅标记存在 `device.json`，不保存任何秘密）后，写入系统安全存储的 VK 会带上 `mygo.SecretOptions{ThisDeviceOnly: true, Presence: mygo.SecretPresenceUser}`，解锁时通过 `mygo.Secrets.Prompt(reason).Get(key)` 在后台触发系统生物识别（如 Touch ID / Windows Hello / 移动端生物识别）或系统登录密码验证。开启该开关时，启动阶段的无提示检查（`isRememberedOnDevice` / `unlockWithRemembered`）不会读取安全存储以避免意外弹窗，而是在窗口就绪后由后台 goroutine 触发一次解锁验证。不支持或未签名的平台（如无生物识别的 Linux 或未签名 `go run` 构建）会返回 `errors.ErrUnsupported`，界面自动禁用该选项或回退为主密码解锁。
+- 系统没有安全存储（例如没有 Secret Service 的 Linux）时，“记住”和生物识别解锁不可用，每次输入主密码。
 
 ## 不再读取外部配置
 

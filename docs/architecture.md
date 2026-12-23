@@ -7,7 +7,7 @@
 ```mermaid
 flowchart TB
     subgraph app["应用层 package main（只在桌面上运行）"]
-        view["视图<br/>view.go · sheets.go · palette.go<br/>hostform.go · keyspanel.go · snippet.go · aipanel.go"]
+        view["视图<br/>view.go · sheets.go · palette.go · editor.go<br/>hostform.go · identitypanel.go · keyspanel.go · snippet.go · aipanel.go"]
         state["状态与流程<br/>app.go（连接、标签、窗格）· aiagent.go<br/>library.go（数据层）· knownhosts.go"]
     end
     design["design/<br/>配色 · 字体 · 图标 · 动效 · 斑纹"]
@@ -15,9 +15,9 @@ flowchart TB
         sshconn["sshconn<br/>连接 · 跳板机 · 代理<br/>主机密钥 · 终端 · SFTP"]
         vault["vault<br/>加密保险库 · 时钟 · 合并"]
         keys["keys<br/>私钥解析与抗量子生成"]
-        hosts["hosts<br/>主机结构 · 链路解析"]
+        hosts["hosts<br/>主机/身份结构 · 链路解析"]
         totp["totp<br/>RFC 6238 验证码"]
-        syncer["syncer<br/>WebDAV 同步"]
+        syncer["syncer<br/>WebDAV / S3 同步"]
         ai["ai<br/>OpenAI / Anthropic SSE · 并行 Agent · 压缩 · 脱敏 · Diff · 安全分析"]
     end
     mygo["MyGo：窗口、原生 UI、终端插件、玻璃插件、系统安全存储"]
@@ -64,36 +64,38 @@ flowchart TB
 ### core/keys、core/hosts
 
 - `keys.Key`：名称、类型、PEM/PKCS#8 私钥、公钥、指纹、可选口令。`Parse` 导入时就校验口令（支持 OpenSSH 格式与标准 PKCS#8 `ML-DSA`）；`Generate` 支持 `Ed25519`、`ML-DSA-44 + Ed25519`（复合抗量子 OpenSSH）、`ML-DSA-87`（FIPS 204 Level 5 PKCS#8）与 `RSA 4096`；并提供 `SupportsPassphrase`、`IsPostQuantum` 与 `FormatLabel`。
-- `hosts.Host`：主机记录（包括密码、多标签、登录脚本与 SFTP 书签）。`ResolveRoute` 把 `ProxyJump` 展开成跳板机链路，处理名称引用、`[user@]host[:port]` 写法、环路和级数上限。
+- `hosts.Host`：主机记录（包括密码、多标签、登录脚本、SFTP 书签与可选的 `identityId` 引用）。`ResolveRoute` 把 `ProxyJump` 展开成跳板机链路，处理名称引用、`[user@]host[:port]` 写法、环路和级数上限。
+- `hosts.Identity`（`core/hosts/identity.go`）：可复用身份记录（名称、用户名、私钥 ID、密码、TOTP 密钥、备注），提供 `HasSecrets` 与 `ApplyIdentity`，便于多台主机共享凭据并统一写回。
 - `hosts.Forward`：端口转发规则。监听地址空着时只使用 127.0.0.1。
 
 ### core/syncer
 
-下载远端 `vault.json`，调用保险库的 `Merge`，再用 ETag（`If-Match` / `If-None-Match`）上传。空设备的新文件不能合并进另一份保险库，这时用 `Vault.Adopt` 整份换上。WebDAV 只用 GET、PUT 和 PROPFIND。地址规范、冲突重试和断网错误都在这一层，应用层负责何时触发、把密码放进系统安全存储。
+下载远端 `vault.json`，调用保险库的 `Merge`，再用 ETag（`If-Match` / `If-None-Match`）上传。空设备的新文件不能合并进另一份保险库，这时用 `Vault.Adopt` 整份换上。支持 WebDAV（GET、PUT 和 PROPFIND）与 S3 兼容对象存储（纯 Go AWS SigV4 签名，见 `s3.go`）。地址规范、冲突重试和断网错误都在这一层，应用层负责何时触发、把密码放进系统安全存储。
 
 ### 应用层（package main）
 
 | 文件 | 职责 |
 |---|---|
-| `main.go` | 启动：配置目录、设备 ID、打开保险库、自动解锁、加载本机设置、创建窗口、接上 `a.post`、探测系统安全存储可用性与后台主机连通性 |
+| `main.go` | 启动：配置目录、设备 ID、打开保险库、自动解锁（支持 `mygoDeviceStore` 的 `SecretPresenceUser` 与 `Prompt(reason).Get(key)` 生物识别/用户验证解锁，在 `WhenReady` 后由后台 goroutine 触发）、加载本机设置、创建窗口、接上 `a.post`、探测系统安全存储可用性与后台主机连通性 |
 | `app.go` | `app` 状态结构、保险库会话生命周期树（`vaultCtx`/`vaultCancel`）与派生数据缓存版本号（`dataRev`）；连接流程（`connect`、`connectFailed`、`askSecret`、`submitSecret`、`rememberCredentials`）；敏感剪贴板限时自动清空（`copySecretToClipboard`）；标签和窗格树（拆分、关闭、重连）；保活；文件抽屉；登录后脚本触发 |
 | `components.go` | 跨面板共享 UI 组件与通用状态更新辅助（`panelScroll`、`panelTitle`、`configChoice`、`configDisclosure`、`confirmDeleteDialog`、`secretClearField`、`listSheet`、`updateSettings`） |
-| `library.go` | 保险库与界面之间的数据层：`reload`、`apply`、`hostChange`/`keyChange`/`settingsChange`；本机设置（`device.json`）读写；设置主密码（`requireProtection`、`submitSetup`）；解锁和“在这台设备上记住”；探测系统安全存储是否受支持（`ErrUnsupported` 降级） |
-| `sync.go`、`syncdir.go` | WebDAV 同步的触发，以及同步文件夹：本地写入后导出、轮询合并、冲突副本确认后删除。密码只进出系统安全存储，文件夹路径在本机设置 |
+| `library.go` | 保险库与界面之间的数据层：`reload`、`apply`、`hostChange`/`identityChange`/`keyChange`/`settingsChange`、`effectiveHost`；本机设置（`device.json`）读写；设置主密码（`requireProtection`、`submitSetup`）；解锁、“在这台设备上记住”与 `presenceDeviceStore` 生物识别/用户验证解锁；探测系统安全存储是否受支持（`ErrUnsupported` 降级） |
+| `sync.go`、`syncdir.go` | WebDAV / S3 同步的触发，以及同步文件夹：本地写入后导出、轮询合并、冲突副本确认后删除。密码只进出系统安全存储，文件夹路径在本机设置 |
 | `knownhosts.go` | 用保险库实现 `sshconn.TrustedKeys`；已知主机列表、指纹摘要与重置/删除主机密钥 |
-| `hostform.go` | 主机表单（添加、编辑、复制、已有分组/标签胶囊、生产模式说明、内联导入私钥、登录脚本）、删除确认、主机右键菜单 |
+| `hostform.go` | 主机表单（添加、编辑、复制、可复用身份绑定与内联新建、已有分组/标签胶囊、生产模式说明、内联导入私钥、登录脚本）、删除确认、主机右键菜单 |
+| `identitypanel.go` | 可复用身份管理面板（列表、新建/编辑/删除、凭据保护校验 `requireProtection`、删除时原子解除主机绑定并保留主机用户名） |
 | `hostactions.go` | 主机异步连通性/延迟探测、等价连接命令生成、公钥单机与并发批量部署（支持多选、取消、重试与成功绑定主机）、分屏/SFTP 快捷打开、标签解析与聚合 |
 | `hostroute.go` | 主机表单中的跳板机选择链（丰富地址展示与链路可视化预览）及代理按需展开/选择控件 |
 | `hostorder.go` | 主机排序、跨组移动、最近一次移动的撤销与标签页顺序移动 |
 | `proxypanel.go` | 代理独立管理面板（列表、添加、编辑、删除、密码管理） |
 | `forwardpanel.go` | 端口转发面板：规则的增删改、手动启停；绑定主机的规则随连接自动开启 |
 | `keyspanel.go` | 密钥面板（列表、4 算法卡片网格生成含抗量子密钥、导入、详情、主密码核验后查看/限时隐藏/自动清空剪贴板与 `0600`/`0644` 原子导出、多主机筛选批量部署页） |
-| `settings.go` | 设置结构（随同步 `settings`含空自定义分组，与本机 `deviceSettings` 含侧栏宽度与收起状态）、六分页设置面板（通用、安全、终端、同步、AI、关于）与最近使用主机记录 |
+| `settings.go` | 设置结构（随同步 `settings`含空自定义分组，与本机 `deviceSettings` 含侧栏宽度、收起状态与 `biometricUnlock`）、六分页设置面板（通用、安全、终端、同步、AI、关于）与最近使用主机记录 |
 | `update.go` | `mygo.Updater` 签名增量自更新（下载进度、取消重试、重启切换）与 GitHub Releases 最新版本检查、语义化版本比对、关于与更新设置区 |
 | `sessionlog.go` | 远程终端输出的纯文本会话日志；开关和目录在本机 `device.json`，默认关闭 |
 | `view.go` | 根视图、可拖拽调整宽度的侧栏、标签/分组过滤、可横向滚动标签栏与 `+` 新建、连接中胶囊、窗格状态栏（含 `PQ` 抗量子 KEX 指示）、窗格卡片与自适应文件/AI 抽屉调度、快捷键 |
 | `files.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`dialogs.go` | 传输队列（含重试、移除与清理已完成）、文件夹上传下载、拖出到桌面、双栏本机右键操作与系统文件/密钥导出保存对话框接线（`chooseKeySavePath`） |
-| `editor.go` | 远端文本编辑：随窗口自适应尺寸、快捷键提示、读取上限、拒绝二进制、保存前核对大小和修改时间 |
+| `editor.go` | 基于 `ui/editor` + `ui/syntax` 的本地/远端文本编辑：自动语法高亮与语言徽章、查找替换、撤销重做、冷调靛蓝配色、随窗口自适应尺寸、快捷键提示、读取上限、拒绝二进制、保存前核对大小和修改时间（`Snapshot`/`MarkSavedAt`） |
 | `sheets.go` | 玻璃浮层 `sheet`、带显隐切换的 `passwordInput` 控件、主机指纹确认、密码询问、设置主密码、锁定页面 |
 | `palette.go` | 命令面板（⌘K）、主机组合筛选、会话定位与操作快捷键 |
 | `snippet.go` | 代码片段：侧栏/面板入口、列表行直接执行与更多菜单、变量替换、发送到当前窗格 |
@@ -142,7 +144,7 @@ sequenceDiagram
 
 ### 启动
 
-`main` → `vault.DeviceID` → `vault.Open`（打不开就退出，绝不新建空保险库覆盖它）→ `a.device = mygo.Secrets` → `unlockWithRemembered()`（本机记住了 VK 就自动解锁）→ `reload()` → 创建窗口。保险库仍是 `Locked` 时，`view()` 只渲染锁定页面。
+`main` → `vault.DeviceID` → `vault.Open`（打不开就退出，绝不新建空保险库覆盖它）→ `a.device = mygoDeviceStore` → `loadLocal()` → `unlockWithRemembered()`（若开启 `biometricUnlock` 则跳过无提示直解，避免误触发系统验证弹窗）→ `reload()` → 创建窗口。若仍处于 `Locked` 且 `canBiometricUnlock()` 为真，在 `WhenReady` 后由后台 goroutine 调用 `unlockWithBiometric()`（`Prompt(reason).Get(key)`），结果通过 `a.post` 回到主线程，绝不阻塞 UI 线程。保险库仍是 `Locked` 时，`view()` 只渲染锁定页面。
 
 ### 连接一台主机
 
@@ -170,12 +172,12 @@ view()
 ├── backdrop                       窗口底色渐变
 ├── lockScreen                     保险库锁定时只渲染它（ui.Show）
 └── Row
-    ├── sidebar                    可调整宽度、过滤主机/标签、可折叠分组、新建菜单、密钥/代理/转发/片段/AI/设置
+    ├── sidebar                    可调整宽度、过滤主机/标签、可折叠分组、新建菜单、密钥/身份/代理/转发/片段/AI/设置
     └── Column
         ├── tabBar                 侧栏收起/展开按钮、可横向滚动标签、+ 新建本机终端、连接中胶囊、AI 运行/待批状态点
         └── workspace              ui.For(a.tabsSig) + .Hidden 保持标签挂载；paneView 扁平挂载叶子与拆分分隔线 + 自适应文件抽屉 / AI Agent 抽屉（窄窗互斥），无标签时挂载 emptyState
 浮层（按 ui.Show 条件挂载顺序，后面的盖在上面）：
-hostKeyDialog → authDialog → challengeDialog → hostDialog → proxiesDialog → forwardsDialog → keysDialog → snippetsDialog → settingsDialog → setupDialog → deleteDialog → uploadConfirmDialog → folderConflictDialog → lockConfirmDialog → fileOpDialog → fileDeleteDialog → editorDialog → aiDialogs（aiConfirmDanger / aiRollbackDialog / aiFullOutputDialog / aiDiffDialog / aiAuditDialog） → toasts → paletteDialog → broadcastDialog
+hostKeyDialog → authDialog → challengeDialog → hostDialog → groupDialog → proxiesDialog → identitiesDialog → forwardsDialog → keysDialog → snippetsDialog → settingsDialog → restoreDialog → syncMergeDialog → syncOverwriteDialog → syncConflictDialog → setupDialog → deleteDialog → uploadConfirmDialog → folderConflictDialog → lockConfirmDialog → fileOpDialog → fileDeleteDialog → editorDialog → aiDialogs（aiConfirmDanger / aiRollbackDialog / aiFullOutputDialog / aiDiffDialog / aiAuditDialog） → toasts → paletteDialog → broadcastDialog
 ```
 
 - 浮层的可见状态由 `app` 上的 `*ui.Signal[bool]`（如 `a.form.open`、`a.keyPanel.open`、`a.auth.open`、`a.setup.open`）及 `aiDialogs()` 控制按需挂载与卸载（关闭即运行 `OnCleanup`，不再逐帧重跑构建函数）；同时所有全局模态及 AI 弹窗均纳入 `hasModalOpenState` 屏蔽 `⌘K` / `⌘W` 等终端外快捷键，并通过 `ui.Watch` 在 Escape 关窗时清理暂存审批上下文。
@@ -222,7 +224,7 @@ hostKeyDialog → authDialog → challengeDialog → hostDialog → proxiesDialo
 
 | 依赖 | 用途 | 协议 |
 |---|---|---|
-| `github.com/egoist/mygo` v1.0.0-beta.15 | 保留式响应式原生 UI（`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`）、CSS Grid（`Columns`/`RepeatAutoFit`）、`ZStack`、声明式 `style`（含 `Size`/`Insets`/`BreakAll`）、原生菜单（`ItemStyle`/`SeparatorStyle`）、`ui/markdown`、窗口、终端插件（libghostty-vt）、玻璃插件、系统安全存储、自动化插件 | MIT |
+| `github.com/egoist/mygo` v1.0.0-beta.15 | 保留式响应式原生 UI（`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`）、CSS Grid（`Columns`/`RepeatAutoFit`）、`ZStack`、声明式 `style`（含 `Size`/`Insets`/`BreakAll`）、原生菜单（`ItemStyle`/`SeparatorStyle`）、`ui/editor` + `ui/syntax`、`ui/markdown`、窗口、终端插件（libghostty-vt）、玻璃插件、系统安全存储（含 `SecretPresenceUser`）、自动化插件 | MIT |
 | `golang.org/x/crypto` v0.62.0 | SSH（含 `mlkem768x25519-sha256`、`ssh-mldsa44-ed25519`、`ssh-mldsa-87`）、Argon2id、XChaCha20-Poly1305、knownhosts、agent | BSD-3 |
 | `golang.org/x/net/proxy` | SOCKS5 | BSD-3 |
 | `github.com/pkg/sftp` | SFTP 客户端，以及测试服务器的 SFTP 子系统 | BSD-2 |

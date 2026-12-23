@@ -385,10 +385,32 @@
 - **测试**：`main_test.go` 把目录语言钉在 `zh-Hans`，现有点击测试仍按中文。`TestEnglishCatalogRenders` 临时切到英文，确认空状态和侧栏按钮。真机冒烟由 `tools/e2e/run.sh` 设置 `MYGO_LOCALE=zh-Hans`。
 - **验收**：`TestEnglishCatalogRenders`；中文点击测试不因语言目录失败。
 
-### R6 性能基准重测（S）
+### R6 性能基准重测（S，已完成 Linux amd64 微基准重测）
 
 - **背景**：README 里部分内存和吞吐数据是界面重做前测的。
-- **范围**：在新界面上重测内存、空闲 CPU、大量输出吞吐，更新 README；数据要写明测量方法。
+- **测量环境与命令**（Go `1.27.3` + MyGo `v1.0.0-beta.15`，Linux `6.18.65` x86_64 无头虚拟机，4 vCPU `Intel(R) Xeon(R) Platinum 8581C CPU @ 2.10GHz`）：
+  ```bash
+  go test -bench=. -benchmem -count=3 -run=^$ . ./core/vault ./core/sshconn ./core/zmodem
+  ```
+- **微基准结果（3 次中位数）**：
+
+  | 基准 | 中位耗时 | 吞吐 | 内存 | 分配次数 |
+  |---|---|---|---|---|
+  | `BenchmarkUIFrameRender-4`（50 台主机稳态帧渲染） | `4,626 ns/op`（约 4.6 µs） | — | `0 B/op` | `0 allocs/op` |
+  | `BenchmarkVaultApply1000-4`（1,000 条加密记录写入） | `8.25 ms/op`（`8,251,433 ns/op`） | — | `1,022,896 B/op` | `1,051 allocs/op` |
+  | `BenchmarkSFTPDownload4MB-4`（回环 4 MB 下载） | `16.73 ms/op` | `250.70 MB/s` | `18,983,140 B/op` | `6,966 allocs/op` |
+  | `BenchmarkSFTPUpload4MB-4`（回环 4 MB 上传） | `22.76 ms/op` | `184.30 MB/s` | `10,611,329 B/op` | `3,220 allocs/op` |
+  | `BenchmarkDetectorScan-4`（ZMODEM 帧头扫描） | `76.45 ns/op` | `38,509.69 MB/s`（约 38.5 GB/s） | `0 B/op` | `0 allocs/op` |
+
+- **范围说明**：macOS `.app`/`.dmg` 包体积、真机 RSS 与空闲 CPU 仍沿用历史 Apple M2 Max 实测数据，待在 macOS 硬件上重新测量更新。
+
+### v0.13 迭代已落地项（`feat/v0.13-sprint`）
+
+- **CI 质量门禁**：在 `.github/workflows/check.yml` 与 `release.yml` 中加入 Linux `lrzsz`（`rz`/`sz` 互通测试）、核心包 `-race` 竞态检查与根包界面测试（`go test -count=1 -timeout 10m .`）。
+- **内置编辑器升级**：`editor.go` 迁至 `ui/editor` + `ui/syntax`，支持语法高亮与语言徽章、查找替换、撤销重做与冷调靛蓝主题。
+- **可复用身份（`identity`）**：新增 `core/hosts/identity.go` 与 `identitypanel.go`，支持在多台主机间复用用户名、私钥、密码与 TOTP，连接成功后按“记住”写回原身份，删除时原子解除绑定并保留主机用户名。
+- **可选生物识别 / 系统用户验证解锁**：接入 `mygo.Secrets` 的 `SecretPresenceUser` 与 `Prompt(reason).Get(key)`，开启时跳过无提示直解，避免误触发系统弹窗。
+- **非 AI 界面多语言补全**：主界面、表单、面板、双栏 SFTP、广播、同步、更新、密钥与设置（除 AI 外）全部迁入 `locales/zh-Hans.json` 与 `locales/en.json`（共 1,447 个键），并新增 `i18n_test.go`（`TestLocaleCatalogParity` + `TestEnglishCatalogPagesRender`）。AI / MCP 界面及提示词（`aipanel.go`、`aiinline.go`、`aiagent*.go`、`aimcp*.go`、`aiaudit.go` 与 `settings.go` AI 配置区）暂保留在后续独立 AI 多语言 PR 中处理。
 
 ---
 
