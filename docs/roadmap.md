@@ -429,6 +429,7 @@
   - 实测 Argon2id（`t=3, m=64 MiB, p=4`）在中低端手机上的派生耗时与内存峰值，并将数据记录进 docs（必要时评估移动端 KDF 参数策略，保持与桌面端兼容）；
   - 真机验证 `sshconn.Dial` 接入 `terminal.Options{Conn: shell}` 的渲染、触摸滚动、选字复制、生物识别（`SecretPresenceUser`）解锁，以及顶部自定义快捷键盘栏（`Esc`/`Tab`/`Ctrl`/方向键走 `term.Send`）点击时**不收起系统软键盘**。
 - **验收**：Android / iOS 真机（或模拟器）PoC 能通过 WebDAV/S3 拉取并解锁桌面端保险库、稳定进行 SSH 交互，并输出真机 Argon2id 耗时与终端交互实测结论；基于结论决定正式立项 Android MVP（先做解锁/同步/主机列表/SSH 终端/Android 前台服务保活，再迭代单栏 SFTP、端口转发与精简 AI Agent）。
+- **已完成前置解耦（`refactor/mobile-ready-app-split`）**：已在桌面端完成跨端引导与生命周期抽离（`bootstrap.go`：`appBootstrapOptions`、`bootstrapApp`、`startAppLifecycle`、`shutdownApp`），并将 `view.go`、`aiagent.go`、`keyspanel.go`、`hostform.go`、`sync.go` 拆分为职责清晰的状态/逻辑文件与桌面视图文件（`view_*`、`aiagent_schema`/`_dispatch`、`*_view.go`），为后续 M1 接入移动端 UI 减少耦合。
 - **依赖**：S1（已完成）；MyGo 移动端 `libghostty-vt` 预编译包与终端触控/IME 稳定。
 
 ---

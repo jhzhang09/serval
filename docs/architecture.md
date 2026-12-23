@@ -6,9 +6,9 @@
 
 ```mermaid
 flowchart TB
-    subgraph app["应用层 package main（只在桌面上运行）"]
-        view["视图<br/>view.go · sheets.go · palette.go · editor.go<br/>hostform.go · identitypanel.go · keyspanel.go · snippet.go · aipanel.go"]
-        state["状态与流程<br/>app.go（连接、标签、窗格）· aiagent.go<br/>library.go（数据层）· knownhosts.go"]
+    subgraph app["应用层 package main（状态/逻辑与桌面视图已按文件分离，便于移动端复用）"]
+        view["桌面视图<br/>view.go · view_sidebar.go · view_workspace.go · view_files.go<br/>hostform_view.go · keyspanel_view.go · sync_view.go<br/>aipanel_view.go · settings_ai.go · sheets.go · palette.go · editor.go"]
+        state["引导、状态与流程<br/>bootstrap.go（跨端引导/生命周期）· app.go（连接、标签、窗格）<br/>hostform.go · keyspanel.go · sync.go · aiagent.go / _schema / _dispatch<br/>library.go（数据层）· knownhosts.go · identitypanel.go · snippet.go"]
     end
     design["design/<br/>配色 · 字体 · 图标 · 动效 · 斑纹"]
     subgraph core["core/（纯 Go，不依赖 MyGo，可编进移动端）"]
@@ -76,32 +76,34 @@ flowchart TB
 
 | 文件 | 职责 |
 |---|---|
-| `main.go` | 启动：配置目录、设备 ID、打开保险库、自动解锁（支持 `mygoDeviceStore` 的 `SecretPresenceUser` 与 `Prompt(reason).Get(key)` 生物识别/用户验证解锁，在 `WhenReady` 后由后台 goroutine 触发）、加载本机设置、创建窗口、接上 `a.post`、探测系统安全存储可用性与后台主机连通性 |
+| `main.go` | 桌面入口：字体注册、读取桌面 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`、调用 `bootstrapApp`、挂载系统对话框/更新器与窗口，并在 `WhenReady`/`OnClosed` 触发 `startAppLifecycle`/`shutdownApp` |
+| `bootstrap.go` | 跨端可复用的引导与生命周期：`appBootstrapOptions`、`bootstrapApp`（打开保险库、加载本机设置、自动解锁）、`startAppLifecycle`（挂 `post`/`idleTime`、自动锁定、同步与生物识别）、`shutdownApp` 与 `mygoDeviceStore` |
 | `app.go` | `app`、`tab`、`pane` 核心状态结构、保险库会话生命周期树（`vaultCtx`/`vaultCancel`）、通用 signal emit、标签关闭与清理、侧栏与抽屉调度、主机过滤与分组计算 |
 | `app_connect.go` | 连接与认证流程编排（`open`、`connect`、`connectWithLayout`、`hopConfig`、`fillSaved`、`rememberCredentials`、`connectFailed`、`askSecret`、`submitSecret`、`confirmHostKey`、`askChallenge`、`autoTOTP`、Telnet/串口建连） |
 | `app_terminal.go` | 终端实例创建、窗格树（拆分/替换/关闭/焦点步进）、保活探测、断线自动重连、会话布局保存与恢复、终端元信息与提示符同步 |
 | `app_ai_state.go` | 敏感剪贴板限时自动清空（`copySecretToClipboard`）与 `app` 级 AI 配置、服务商切换、客户端构建与友好错误助手 |
 | `components.go` | 跨面板共享 UI 组件与通用状态更新辅助（`panelScroll`、`panelTitle`、`configChoice`、`configDisclosure`、`confirmDeleteDialog`、`secretClearField`、`listSheet`、`updateSettings`） |
 | `library.go` | 保险库与界面之间的数据层：`reload`、`apply`、`hostChange`/`identityChange`/`keyChange`/`settingsChange`、`effectiveHost`；本机设置（`device.json`）读写；设置主密码（`requireProtection`、`submitSetup`）；解锁、“在这台设备上记住”与 `presenceDeviceStore` 生物识别/用户验证解锁；探测系统安全存储是否受支持（`ErrUnsupported` 降级） |
-| `sync.go`、`syncdir.go` | WebDAV / S3 同步的触发，以及同步文件夹：本地写入后导出、轮询合并、冲突副本确认后删除。密码只进出系统安全存储，文件夹路径在本机设置 |
+| `sync.go`、`sync_view.go`、`syncdir.go` | WebDAV / S3 同步的状态/规范化/触发/恢复与 AI 分片同步（`sync.go`）、配置向导与恢复/冲突弹窗视图（`sync_view.go`），以及同步文件夹导出与轮询合并（`syncdir.go`）。密码只进出系统安全存储，文件夹路径在本机设置 |
 | `knownhosts.go` | 用保险库实现 `sshconn.TrustedKeys`；已知主机列表、指纹摘要与重置/删除主机密钥 |
-| `hostform.go` | 主机表单（添加、编辑、复制、可复用身份绑定与内联新建、已有分组/标签胶囊、生产模式说明、内联导入私钥、登录脚本）、删除确认、主机右键菜单 |
+| `hostform.go`、`hostform_view.go` | 主机表单状态、校验、增删改查、连通性测试与右键菜单（`hostform.go`），以及桌面编辑弹窗、删除确认与表单字段组件（`hostform_view.go`） |
 | `identitypanel.go` | 可复用身份管理面板（列表、新建/编辑/删除、凭据保护校验 `requireProtection`、删除时原子解除主机绑定并保留主机用户名） |
 | `hostactions.go` | 主机异步连通性/延迟探测、等价连接命令生成、公钥单机与并发批量部署（支持多选、取消、重试与成功绑定主机）、分屏/SFTP 快捷打开、标签解析与聚合 |
 | `hostroute.go` | 主机表单中的跳板机选择链（丰富地址展示与链路可视化预览）及代理按需展开/选择控件 |
 | `hostorder.go` | 主机排序、跨组移动、最近一次移动的撤销与标签页顺序移动 |
 | `proxypanel.go` | 代理独立管理面板（列表、添加、编辑、删除、密码管理） |
 | `forwardpanel.go` | 端口转发面板：规则的增删改、手动启停；绑定主机的规则随连接自动开启 |
-| `keyspanel.go` | 密钥面板（列表、4 算法卡片网格生成含抗量子密钥、导入、详情、主密码核验后查看/限时隐藏/自动清空剪贴板与 `0600`/`0644` 原子导出、多主机筛选批量部署页） |
+| `keyspanel.go`、`keyspanel_view.go` | 密钥与 OpenSSH 证书（`-cert.pub`）状态、生成/导入/校验、主密码核验与安全导出逻辑（`keyspanel.go`），以及桌面列表、添加、详情与多主机批量部署视图（`keyspanel_view.go`） |
 | `settings.go` | 设置结构（随同步 `settings` 含空自定义分组，与本机 `deviceSettings` 含侧栏宽度、收起状态与 `biometricUnlock`）、设置面板主体弹窗（通用、安全、终端、同步、已知主机、关于）与最近使用主机记录 |
 | `settings_backup.go` | 加密保险库备份导出（`0600`）与恢复/跨库合并（`Adopt` / `Merge`） |
 | `settings_ai.go` | AI 提供商预设、规范化与去重、配置增删改查、拉取模型列表、代理/正则/Header 辅助及 AI 设置与安全规则/MCP 配置 UI |
 | `aipanel.go` | AI 面板状态模型、多标签会话切换、历史会话持久化/淘汰与分片同步 |
 | `aipanel_actions.go` | AI Agent 执行流、命令安全填入、斜杠命令、会话置顶/分支/压缩/导出、图片附件、回滚与审批回调 |
 | `aipanel_view.go` | AI 抽屉、顶层模态弹窗、计划栏、历史列表、消息流、工具卡片、Unified Diff 渲染与输入合成器 |
+| `aiagent.go`、`aiagent_schema.go`、`aiagent_dispatch.go` | AI Agent 权限/会话快照/审批/沙箱与工具辅助（`aiagent.go`）、跨平台系统提示词与工具 schema 定义（`aiagent_schema.go`）、`executeAgentTool`/`executeAgentToolStream` 分发执行器（`aiagent_dispatch.go`） |
 | `update.go` | `mygo.Updater` 签名增量自更新（下载进度、取消重试、重启切换）与 GitHub Releases 最新版本检查、语义化版本比对、关于与更新设置区 |
 | `sessionlog.go` | 远程终端输出的纯文本会话日志；开关和目录在本机 `device.json`，默认关闭 |
-| `view.go` | 根视图、可拖拽调整宽度的侧栏、标签/分组过滤、可横向滚动标签栏与 `+` 新建、连接中胶囊、窗格状态栏（含 `PQ` 抗量子 KEX 指示）、窗格卡片与自适应文件/AI 抽屉调度、快捷键 |
+| `view.go`、`view_sidebar.go`、`view_workspace.go`、`view_files.go` | 根视图/快捷键/共用控件（`view.go`）、可拖拽侧栏与主机行（`view_sidebar.go`）、标签栏/窗格树/监控栏（`view_workspace.go`）以及文件抽屉与传输队列（`view_files.go`） |
 | `files.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`dialogs.go` | 传输队列（含重试、移除与清理已完成）、文件夹上传下载、拖出到桌面、双栏本机右键操作与系统文件/密钥导出保存对话框接线（`chooseKeySavePath`） |
 | `editor.go` | 基于 `ui/editor` + `ui/syntax` 的本地/远端文本编辑：自动语法高亮与语言徽章、查找替换、撤销重做、冷调靛蓝配色、随窗口自适应尺寸、快捷键提示、读取上限、拒绝二进制、保存前核对大小和修改时间（`Snapshot`/`MarkSavedAt`） |
 | `sheets.go` | 玻璃浮层 `sheet`、带显隐切换的 `passwordInput` 控件、主机指纹确认、密码询问、设置主密码、锁定页面 |
@@ -113,6 +115,8 @@ flowchart TB
 | `aiagent_fs.go` | `agentFS` 统一文件操作抽象（`localAgentFS` 与 `sftpAgentFS`） |
 | `aiagent_exec.go`、`aiagent_exec_unix.go`、`aiagent_exec_windows.go` | AI Agent 跨平台本地命令流式执行与输出限流（Unix 进程组隔离 / Windows job 清理） |
 | `locales/` | 界面文案（简体中文、英文）。源语言是 `zh-Hans`，`catalog_gen.go` 由 `go tool mygo generate` 生成 |
+
+> **跨端复用约定**：需要被未来移动端 UI 复用的模块（引导/生命周期、主机表单、密钥与证书、同步、AI Agent 状态与 schema）保持状态/校验/操作在 `<module>.go` 中，桌面弹窗与视图单独放在 `<module>_view.go` 中。
 
 ### core/engine/ 与 core/ai/ 安全/流式核心
 
@@ -152,7 +156,7 @@ sequenceDiagram
 
 ### 启动
 
-`main` → `vault.DeviceID` → `vault.Open`（打不开就退出，绝不新建空保险库覆盖它）→ `a.device = mygoDeviceStore` → `loadLocal()` → `unlockWithRemembered()`（若开启 `biometricUnlock` 则跳过无提示直解，避免误触发系统验证弹窗）→ `reload()` → 创建窗口。若仍处于 `Locked` 且 `canBiometricUnlock()` 为真，在 `WhenReady` 后由后台 goroutine 调用 `unlockWithBiometric()`（`Prompt(reason).Get(key)`），结果通过 `a.post` 回到主线程，绝不阻塞 UI 线程。保险库仍是 `Locked` 时，`view()` 只渲染锁定页面。
+`main` 收集平台参数（`ConfigDir`、`KnownHosts`、`mygoDeviceStore`、`LocalUser`）→ `bootstrapApp(opts)`（`vault.DeviceID` → `vault.Open`，打不开就退出绝不新建空保险库覆盖 → `loadLocal()` → `unlockWithRemembered()`，若开启 `biometricUnlock` 则跳过无提示直解 → `reload()`）→ `installSystemDialogs` / `updater` → `mygo.App.WhenReady` 创建窗口并调用 `startAppLifecycle(a, win.Update, mygo.Power.IdleTime, opts)`（挂接 `a.post`/`a.idleTime`、自动锁定、同步与可选恢复/探针；若仍处于 `Locked` 且 `canBiometricUnlock()` 为真，在后台 goroutine 触发 `unlockWithBiometric()` 并通过 `a.post` 回到主线程）。窗口关闭时调用 `shutdownApp(a)` 停止同步、刷新未落盘 AI 会话并关闭活动终端。保险库仍是 `Locked` 时，`view()` 只渲染锁定页面。
 
 ### 连接一台主机
 
