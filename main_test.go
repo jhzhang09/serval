@@ -1582,11 +1582,11 @@ func TestFileUploadDownloadAndCancel(t *testing.T) {
 func TestSystemDialogsAreWired(t *testing.T) {
 	a := newApp()
 	installSystemDialogs(a)
-	if a.chooseKeyFile == nil || a.chooseUploadFile == nil || a.chooseSavePath == nil ||
+	if a.chooseKeyFile == nil || a.chooseCertFile == nil || a.chooseUploadFile == nil || a.chooseSavePath == nil ||
 		a.chooseKeySavePath == nil || a.chooseUploadFiles == nil || a.chooseFolder == nil || a.chooseLogDir == nil ||
 		a.chooseBackupFile == nil || a.chooseUploadFolder == nil || a.chooseDownloadFolder == nil || a.openURL == nil {
-		t.Fatalf("有系统对话框没有接上: key=%v upload=%v save=%v keySave=%v uploadFiles=%v folder=%v log=%v backup=%v uploadFolder=%v downloadFolder=%v openURL=%v",
-			a.chooseKeyFile != nil, a.chooseUploadFile != nil, a.chooseSavePath != nil, a.chooseKeySavePath != nil,
+		t.Fatalf("有系统对话框没有接上: key=%v cert=%v upload=%v save=%v keySave=%v uploadFiles=%v folder=%v log=%v backup=%v uploadFolder=%v downloadFolder=%v openURL=%v",
+			a.chooseKeyFile != nil, a.chooseCertFile != nil, a.chooseUploadFile != nil, a.chooseSavePath != nil, a.chooseKeySavePath != nil,
 			a.chooseUploadFiles != nil, a.chooseFolder != nil, a.chooseLogDir != nil,
 			a.chooseBackupFile != nil, a.chooseUploadFolder != nil, a.chooseDownloadFolder != nil, a.openURL != nil)
 	}

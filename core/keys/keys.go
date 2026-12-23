@@ -30,8 +30,10 @@ type Key struct {
 	PublicKey   string `json:"publicKey"`
 	Fingerprint string `json:"fingerprint"`
 	// Passphrase 是私钥口令。为空且私钥加了口令时，连接时再询问。
-	Passphrase string    `json:"passphrase,omitempty"`
-	Created    time.Time `json:"created"`
+	Passphrase string `json:"passphrase,omitempty"`
+	// Certificate 是与私钥配套的 OpenSSH 用户证书原文（*-cert.pub，authorized_keys 单行格式）。
+	Certificate string    `json:"certificate,omitempty"`
+	Created     time.Time `json:"created"`
 }
 
 var (

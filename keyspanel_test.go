@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
 	"fmt"
 	"net"
 	"os"
@@ -726,4 +728,158 @@ func TestBatchDeployKeyToHosts(t *testing.T) {
 func findDeployState(items []keyDeployItem, id string) keyDeployState {
 	it, _ := findDeployItem(items, id)
 	return it.State
+}
+
+func makeSignedCertForKey(t *testing.T, ca ssh.Signer, pubKeyLine, keyID string, principals []string, after, before uint64) string {
+	t.Helper()
+	pub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(pubKeyLine))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert := &ssh.Certificate{
+		Key:             pub,
+		Serial:          7,
+		CertType:        ssh.UserCert,
+		KeyId:           keyID,
+		ValidPrincipals: principals,
+		ValidAfter:      after,
+		ValidBefore:     before,
+	}
+	if err := cert.SignCert(rand.Reader, ca); err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(cert)))
+}
+
+// 导入私钥时自动预填同目录 *-cert.pub 证书，列表与详情显示元数据，且能成功连接启用 UserCA 的开发服务器。
+func TestKeyImportWithCertificateAndSSHConnect(t *testing.T) {
+	_, caPriv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caSigner, err := ssh.NewSignerFromKey(caPriv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, err := keys.Generate(keys.Ed25519, "", "tester@laptop", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	certLine := makeSignedCertForKey(t, caSigner, k.PublicKey, "ops-cert-1", []string{"tester"},
+		uint64(now.Add(-time.Minute).Unix()), uint64(now.Add(time.Hour).Unix()))
+
+	dir := t.TempDir()
+	keyPath := filepath.Join(dir, "id_cert")
+	certPath := keyPath + "-cert.pub"
+	if err := os.WriteFile(keyPath, []byte(k.PrivateKey), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(certPath, []byte(certLine+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	server, err := devsshd.Start(devsshd.Options{UserCA: caSigner.PublicKey()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { server.Close() })
+
+	h := newHarness(t)
+	h.a.chooseKeyFile = func() (string, error) { return keyPath, nil }
+
+	h.click("密钥")
+	h.tt.Frame()
+	h.click("添加私钥")
+	h.click("选择文件…")
+	h.pump("读入私钥与自动预填同目录证书", func() bool {
+		return h.a.keyPanel.pem.Peek() != "" && h.a.keyPanel.cert.Peek() != ""
+	})
+	h.tt.Frame()
+	h.click("添加")
+	h.tt.Frame()
+
+	if len(h.a.keys) != 1 || !h.a.keys[0].HasCertificate() {
+		t.Fatalf("应保存带证书的私钥，实际 keys=%+v err=%q", h.a.keys, h.a.keyPanel.err.Peek())
+	}
+	if !h.tt.HasText("Cert") {
+		t.Fatalf("密钥列表应显示 Cert 徽章: %q", h.tt.Texts())
+	}
+	h.click("id_cert")
+	h.tt.Frame()
+	if !h.tt.HasText("Key ID: ops-cert-1") || !h.tt.HasText("允许用户: tester") {
+		t.Fatalf("密钥详情未显示证书元数据: %q", h.tt.Texts())
+	}
+	h.click("返回")
+	h.click("完成")
+
+	h.addHostWithKey("cert-host", server, "id_cert")
+	h.click("cert-host")
+	h.trustAndWait(0)
+}
+
+// 普通私钥在详情页附加不匹配证书应报错，附加匹配证书保存成功，清除后恢复未绑定状态。
+func TestKeyDetailAttachMismatchAndClearCertificate(t *testing.T) {
+	_, caPriv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caSigner, err := ssh.NewSignerFromKey(caPriv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k1, err := keys.Generate(keys.Ed25519, "k1", "u1@host", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	k1.ID = "k1"
+	k2, err := keys.Generate(keys.Ed25519, "k2", "u2@host", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	wrongCert := makeSignedCertForKey(t, caSigner, k2.PublicKey, "wrong-id", []string{"bob"},
+		uint64(now.Add(-time.Minute).Unix()), uint64(now.Add(time.Hour).Unix()))
+	rightCert := makeSignedCertForKey(t, caSigner, k1.PublicKey, "right-id", []string{"alice", "deploy"},
+		uint64(now.Add(-time.Minute).Unix()), ssh.CertTimeInfinity)
+
+	h := newHarness(t)
+	if err := h.a.apply(keyChange(k1)); err != nil {
+		t.Fatal(err)
+	}
+
+	h.click("密钥")
+	h.click("k1")
+	h.tt.Frame()
+	h.click("附加证书")
+	h.tt.Frame()
+
+	h.a.keyPanel.detailCert.Set(wrongCert)
+	h.tt.Frame()
+	h.click("保存证书")
+	if !strings.Contains(h.a.keyPanel.err.Peek(), "不匹配") {
+		t.Fatalf("不匹配证书应报错，实际 err=%q", h.a.keyPanel.err.Peek())
+	}
+
+	h.a.keyPanel.detailCert.Set(rightCert)
+	h.tt.Frame()
+	h.click("保存证书")
+	h.tt.Frame()
+	saved, ok := h.a.keyByID("k1")
+	if !ok || !saved.HasCertificate() {
+		t.Fatalf("保存匹配证书失败: ok=%v err=%q", ok, h.a.keyPanel.err.Peek())
+	}
+	if !h.tt.HasText("Key ID: right-id") || !h.tt.HasText("永久有效") {
+		t.Fatalf("详情页应显示已保存证书元数据: %q", h.tt.Texts())
+	}
+
+	h.click("清除证书")
+	h.tt.Frame()
+	saved, ok = h.a.keyByID("k1")
+	if !ok || saved.HasCertificate() {
+		t.Fatalf("清除证书后应为空: ok=%v cert=%q", ok, saved.Certificate)
+	}
+	if !h.tt.HasText("附加证书") {
+		t.Fatalf("清除证书后应恢复附加证书按钮: %q", h.tt.Texts())
+	}
 }

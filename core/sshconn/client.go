@@ -39,6 +39,8 @@ var (
 	ErrKeyEncrypted = errors.New("私钥已加密，请输入私钥口令")
 	// ErrBadPassphrase 表示私钥口令不正确。
 	ErrBadPassphrase = errors.New("私钥口令不正确")
+	// ErrInvalidCertificate 表示 OpenSSH 用户证书无效、不是用户证书或与私钥不匹配。
+	ErrInvalidCertificate = errors.New("OpenSSH 证书无效或与私钥不匹配")
 	// ErrAgentUnavailable 表示主机要求转发 ssh-agent，但本机没有可用的 agent。
 	ErrAgentUnavailable = errors.New("没有可用的 ssh-agent")
 	// ErrAgentForwardDenied 表示服务器拒绝了转发 ssh-agent 的请求。
@@ -65,6 +67,8 @@ type Config struct {
 	KeyPEM        []byte
 	KeyPath       string
 	KeyPassphrase string
+	// CertText 是与私钥配套的 OpenSSH 用户证书内容（*-cert.pub，authorized_keys 单行格式）。
+	CertText []byte
 	// UseAgent 为 true 时尝试使用 SSH_AUTH_SOCK 指向的 ssh-agent。
 	UseAgent bool
 	// ForwardAgent 为 true 时，连接建立后把本机 ssh-agent 转发给这台机器。
@@ -386,6 +390,13 @@ func authMethods(cfg Config) ([]ssh.AuthMethod, net.Conn, error) {
 		if err != nil {
 			return nil, nil, err
 		}
+		if len(bytes.TrimSpace(cfg.CertText)) > 0 {
+			certSigner, err := loadCertSigner(cfg.CertText, signer)
+			if err != nil {
+				return nil, nil, err
+			}
+			signer = certSigner
+		}
 		methods = append(methods, ssh.PublicKeys(signer))
 	}
 
@@ -472,6 +483,25 @@ func loadKey(data []byte, path, passphrase string) (ssh.Signer, error) {
 		return nil, fmt.Errorf("解析私钥失败: %w", err)
 	}
 	return signer, nil
+}
+
+func loadCertSigner(certText []byte, signer ssh.Signer) (ssh.Signer, error) {
+	pub, _, _, _, err := ssh.ParseAuthorizedKey(bytes.TrimSpace(certText))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidCertificate, err)
+	}
+	cert, ok := pub.(*ssh.Certificate)
+	if !ok || cert.CertType != ssh.UserCert || cert.Key == nil {
+		return nil, ErrInvalidCertificate
+	}
+	if !bytes.Equal(cert.Key.Marshal(), signer.PublicKey().Marshal()) {
+		return nil, ErrInvalidCertificate
+	}
+	certSigner, err := ssh.NewCertSigner(cert, signer)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidCertificate, err)
+	}
+	return certSigner, nil
 }
 
 // Output 在远端执行一条单次命令并返回其标准输出（适用于探针等非交互请求）。

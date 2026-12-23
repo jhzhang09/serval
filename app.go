@@ -253,6 +253,7 @@ type app struct {
 	// 系统文件选择框，返回选中的路径（取消时为空）。正式运行时由 installSystemDialogs 设置，测试里替换掉。
 	// chooseKeyFile 选私钥（默认打开 ~/.ssh）；chooseUploadFile 选要上传的文件；chooseSavePath 选下载保存的位置。
 	chooseKeyFile    func() (string, error)
+	chooseCertFile   func() (string, error)
 	chooseUploadFile func() (string, error)
 	// chooseUploadFiles 选要用 rz 上传的文件（可多选）；chooseFolder 选 sz 收到的文件存放的文件夹。
 	chooseUploadFiles func() ([]string, error)
@@ -1989,6 +1990,8 @@ func friendlySSHConnectReason(err error) string {
 
 	var dnsErr *net.DNSError
 	switch {
+	case errors.Is(err, sshconn.ErrInvalidCertificate):
+		return locales.AppSSHReasonCert()
 	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF), strings.Contains(low, "handshake failed: eof"), strings.HasSuffix(low, ": eof"):
 		return locales.AppSSHReasonEOF()
 	case errors.Is(err, syscall.ECONNREFUSED), strings.Contains(low, "connection refused"):

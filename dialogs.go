@@ -19,6 +19,9 @@ func installSystemDialogs(a *app) {
 	a.chooseKeyFile = defaultPickFile(func(dir string) ([]string, error) {
 		return mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.DialogChoosePrivateKey(), DefaultPath: dir, ButtonLabel: locales.DialogChoose(), ShowHiddenFiles: true})
 	})
+	a.chooseCertFile = defaultPickFile(func(dir string) ([]string, error) {
+		return mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.DialogChooseCertificate(), DefaultPath: dir, ButtonLabel: locales.DialogChoose(), ShowHiddenFiles: true})
+	})
 	a.chooseUploadFile = func() (string, error) {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.DialogChooseUploadFile(), DefaultPath: home, ButtonLabel: locales.Upload()})
 		if err != nil || len(paths) == 0 {

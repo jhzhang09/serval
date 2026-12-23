@@ -83,7 +83,7 @@
 | `identity` | 可复用身份：`id`、`name`、`user`、`keyId`、**密码**（`password`）、**验证码密钥**（`totpSecret`）、备注（`note`）。主机通过 `host.identityId` 引用并统一复用用户名、私钥、密码与验证码；连接成功后按“记住”会写回原身份记录，删除身份时原子解除绑定并保留各主机的用户名 |
 | `proxy` | 名称、协议类型（socks5 / http）、地址、端口、用户名、**代理密码** |
 | `forward` | 端口转发规则：名称、类型（local / remote / dynamic）、可选的绑定主机 ID、监听地址和端口、目标地址和端口。没有密码 |
-| `key` | 名称、类型（ed25519 / mldsa44-ed25519 / mldsa-87 / mldsa-65 / mldsa-44 / rsa / ecdsa）、私钥（OpenSSH PEM 或 ML-DSA PKCS#8 PEM）、公钥、指纹、**口令（可选；`mldsa-87` PKCS#8 格式由保险库全库加密保护，不单独附加口令）**、创建时间 |
+| `key` | 名称、类型（ed25519 / mldsa44-ed25519 / mldsa-87 / mldsa-65 / mldsa-44 / rsa / ecdsa）、私钥（OpenSSH PEM 或 ML-DSA PKCS#8 PEM）、公钥、指纹、**口令（可选；`mldsa-87` PKCS#8 格式由保险库全库加密保护，不单独附加口令）**、可选 OpenSSH 用户证书（`certificate`，`*-cert.pub` 单行格式）、创建时间 |
 | `knownhost` | 已信任的服务器：规范化的地址（如 `[example.com]:2222`）和它的公钥。记录 ID 由地址的 SHA-256 派生，两台设备各自信任同一台服务器时合并成一条 |
 | `settings` | 随同步的偏好设置（外观、终端字体与主题、选中自动复制、右键行为、AI 全局规则 `aiRules`、自定义允许/禁止/脱敏正则 `aiAllowRules`/`aiDenyRules`/`aiRedactRules`、自定义斜杠剧本 `aiSlashPlaybooks`、外部 MCP Server 配置 `aiMcpServers`、AI 助手多配置含 `proxyId`/`headers`/`contextWindow`/`maxSteps`/`reasoningEffort`/`toolsUnsupported` 及**加密的 API Key 与自定义 Headers** 等）。固定记录 ID `settings`，多台设备修改后按 `rev` 取较新者，写入走 `JSONChange` 保留未知字段 |
 | `snippet` | 名称、正文。正文里的 `{{变量名}}`（英文字母、数字、下划线）在发送到终端时填写，填写的值不入库 |

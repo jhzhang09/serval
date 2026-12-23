@@ -176,10 +176,11 @@
 - **验收**：经跳板机连接后，在目标主机上 `ssh-add -l` 能看到本机 agent 的钥匙（集成测试）。
 - **实现**：选项写在主机记录 `forwardAgent`。连接目标时转发；本机没有 agent 则整次连接失败并说明原因。开发服务器会去掉继承来的 `SSH_AUTH_SOCK`，避免测试误把本机套接字当成转发成功。
 
-### C7 证书与硬件密钥（L，需决策）
+### C7 证书与硬件密钥（L，OpenSSH 用户证书已完成；FIDO 硬件密钥需决策）
 
-- **范围**：OpenSSH 证书认证；FIDO 硬件密钥（`sk-ed25519`）。硬件密钥需要平台原生接口，工作量大。
-- **需决策**：是否做、优先级。
+- **范围**：OpenSSH 用户证书（`*-cert.pub`）认证已完成（`feat/desktop-i18n-cert-refactor`）；FIDO 硬件密钥（`sk-ed25519`）需要平台原生接口，仍保留为需决策。
+- **实现（OpenSSH 用户证书）**：`core/keys/cert.go` 校验用户证书类型与公钥匹配并提取 Key ID / Principals / 有效期 / CA 指纹；`keys.Key` 新增可选 `certificate` 字段（兼容 `vault.JSONChange`）；`core/sshconn` 通过 `ssh.NewCertSigner` 支持直连与跳板机证书登录；密钥面板支持导入时自动预填同目录 `<key>-cert.pub`、手动选择/粘贴、列表状态徽章与详情页附加/更换/清除。
+- **需决策**：FIDO 硬件密钥是否做、优先级。
 
 ### C8 协议扩展：Telnet 与 串口 Serial（M，已完成：`feat/C8-telnet-serial`）
 

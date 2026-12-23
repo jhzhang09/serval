@@ -2,6 +2,7 @@ package keys
 
 import (
 	"crypto/ecdsa"
+	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/mldsa"
 	"crypto/rand"
@@ -10,6 +11,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 )
@@ -208,5 +210,106 @@ func TestPostQuantumKeysGenerateAndParse(t *testing.T) {
 		if err != nil || parsed.Type != tc.algo || parsed.Label() != tc.label || !parsed.IsPostQuantum() || parsed.FormatLabel() != "PKCS#8 PEM" {
 			t.Fatalf("导入 %s 失败: got=%+v err=%v", tc.label, parsed, err)
 		}
+	}
+}
+
+func TestParseAndInspectCertificate(t *testing.T) {
+	_, caPriv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caSigner, err := ssh.NewSignerFromKey(caPriv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	userKey, err := Generate(Ed25519, "cert-k", "u@host", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherKey, err := Generate(Ed25519, "other-k", "o@host", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	userPub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(userKey.PublicKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().Truncate(time.Second)
+
+	sign := func(certType uint32, after, before uint64) string {
+		t.Helper()
+		c := &ssh.Certificate{
+			Key:             userPub,
+			Serial:          42,
+			CertType:        certType,
+			KeyId:           "alice@laptop",
+			ValidPrincipals: []string{"alice", "deploy"},
+			ValidAfter:      after,
+			ValidBefore:     before,
+		}
+		if err := c.SignCert(rand.Reader, caSigner); err != nil {
+			t.Fatal(err)
+		}
+		return string(ssh.MarshalAuthorizedKey(c))
+	}
+
+	// 有效用户证书
+	validRaw := sign(ssh.UserCert, uint64(now.Add(-time.Hour).Unix()), uint64(now.Add(time.Hour).Unix()))
+	norm, info, err := ParseCertificate(validRaw, userKey.PublicKey)
+	if err != nil {
+		t.Fatalf("解析有效用户证书失败: %v", err)
+	}
+	if strings.ContainsAny(norm, "\r\n") || !strings.Contains(norm, "-cert-v01@openssh.com") {
+		t.Fatalf("规范化证书格式异常: %q", norm)
+	}
+	if info.KeyID != "alice@laptop" || info.Serial != 42 || len(info.Principals) != 2 ||
+		info.CAFingerprint != ssh.FingerprintSHA256(caSigner.PublicKey()) || info.Expired || info.NotYetValid {
+		t.Fatalf("证书元数据异常: %+v", info)
+	}
+
+	// 公钥不匹配
+	if _, _, err := ParseCertificate(validRaw, otherKey.PublicKey); !errors.Is(err, ErrCertificateKeyMismatch) {
+		t.Fatalf("期望 ErrCertificateKeyMismatch，得到 %v", err)
+	}
+	// 主机证书被拒
+	hostCert := sign(ssh.HostCert, uint64(now.Add(-time.Hour).Unix()), uint64(now.Add(time.Hour).Unix()))
+	if _, _, err := ParseCertificate(hostCert, userKey.PublicKey); !errors.Is(err, ErrNotUserCertificate) {
+		t.Fatalf("期望 ErrNotUserCertificate，得到 %v", err)
+	}
+	// 普通公钥与无效文本被拒
+	if _, _, err := ParseCertificate(userKey.PublicKey, userKey.PublicKey); !errors.Is(err, ErrInvalidCertificate) {
+		t.Fatalf("普通公钥应返回 ErrInvalidCertificate，得到 %v", err)
+	}
+	if _, _, err := ParseCertificate("not-a-cert", ""); !errors.Is(err, ErrInvalidCertificate) {
+		t.Fatalf("无效文本应返回 ErrInvalidCertificate，得到 %v", err)
+	}
+
+	// 过期、未生效、永久有效
+	expiredRaw := sign(ssh.UserCert, uint64(now.Add(-2*time.Hour).Unix()), uint64(now.Add(-time.Minute).Unix()))
+	expInfo, err := ParseCertInfo(expiredRaw, now)
+	if err != nil || !expInfo.Expired || expInfo.NotYetValid {
+		t.Fatalf("过期状态异常: %+v err=%v", expInfo, err)
+	}
+	futureRaw := sign(ssh.UserCert, uint64(now.Add(time.Hour).Unix()), uint64(now.Add(2*time.Hour).Unix()))
+	futInfo, err := ParseCertInfo(futureRaw, now)
+	if err != nil || futInfo.Expired || !futInfo.NotYetValid {
+		t.Fatalf("未生效状态异常: %+v err=%v", futInfo, err)
+	}
+	foreverRaw := sign(ssh.UserCert, 0, ssh.CertTimeInfinity)
+	forInfo, err := ParseCertInfo(foreverRaw, now)
+	if err != nil || forInfo.Expired || forInfo.NotYetValid {
+		t.Fatalf("永久有效状态异常: %+v err=%v", forInfo, err)
+	}
+
+	// Key 辅助方法
+	if _, ok, err := userKey.CertInfo(now); ok || err != nil {
+		t.Fatalf("无证书时应返回 ok=false err=nil，实际 ok=%v err=%v", ok, err)
+	}
+	userKey.Certificate = norm
+	if !userKey.HasCertificate() {
+		t.Fatal("HasCertificate 应返回 true")
+	}
+	if info2, ok, err := userKey.CertInfo(now); !ok || err != nil || info2.KeyID != "alice@laptop" {
+		t.Fatalf("CertInfo 返回异常: ok=%v info=%+v err=%v", ok, info2, err)
 	}
 }

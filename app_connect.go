@@ -248,6 +248,9 @@ func hopConfig(h hosts.Host, key keys.Key, hasKey bool, c credential, localUser 
 		HostKeys:     policy, Password: c.password, KeyPassphrase: c.passphrase}
 	if hasKey && h.Auth != hosts.AuthPassword {
 		cfg.KeyPEM = []byte(key.PrivateKey)
+		if cert := strings.TrimSpace(key.Certificate); cert != "" {
+			cfg.CertText = []byte(cert)
+		}
 	}
 	switch h.Auth {
 	case hosts.AuthPassword:

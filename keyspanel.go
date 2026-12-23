@@ -130,6 +130,8 @@ type keyPanel struct {
 	genIndex       *ui.Signal[int] // 生成类型：0 Ed25519，1 ML-DSA-44+Ed25519，2 ML-DSA-87，3 RSA 4096
 	name           *ui.Signal[string]
 	pem            *ui.Signal[string]
+	cert           *ui.Signal[string]
+	addCertOpen    *ui.Signal[bool]
 	passphrase     *ui.Signal[string]
 	showPassphrase *ui.Signal[bool]
 	savePassphrase *ui.Signal[bool]
@@ -139,6 +141,8 @@ type keyPanel struct {
 	// 详情页与敏感材料核验
 	detail          *ui.Signal[string] // 正在查看的私钥 ID
 	rename          *ui.Signal[string]
+	detailCert      *ui.Signal[string]
+	detailCertOpen  *ui.Signal[bool]
 	deleting        *ui.Signal[*keys.Key]
 	addingMode      *ui.Signal[int] // Segmented 的选中项：0 导入已有私钥，1 生成新密钥
 	privateUnlocked *ui.Signal[bool]
@@ -176,6 +180,8 @@ func (p *keyPanel) init() {
 	p.genIndex = ui.NewSignal(0)
 	p.name = ui.NewSignal("")
 	p.pem = ui.NewSignal("")
+	p.cert = ui.NewSignal("")
+	p.addCertOpen = ui.NewSignal(false)
 	p.passphrase = ui.NewSignal("")
 	p.showPassphrase = ui.NewSignal(false)
 	p.savePassphrase = ui.NewSignal(true)
@@ -183,6 +189,8 @@ func (p *keyPanel) init() {
 	p.err = ui.NewSignal("")
 	p.detail = ui.NewSignal("")
 	p.rename = ui.NewSignal("")
+	p.detailCert = ui.NewSignal("")
+	p.detailCertOpen = ui.NewSignal(false)
 	p.deleting = ui.NewSignalFunc[*keys.Key](nil, func(x, y *keys.Key) bool { return x == y })
 	p.addingMode = ui.NewSignal(0)
 	p.privateUnlocked = ui.NewSignal(false)
@@ -260,6 +268,8 @@ func (p *keyPanel) resetFields() {
 	p.genIndex.Set(0)
 	p.name.Set("")
 	p.pem.Set("")
+	p.cert.Set("")
+	p.addCertOpen.Set(false)
 	p.passphrase.Set("")
 	p.showPassphrase.Set(false)
 	p.savePassphrase.Set(true)
@@ -267,6 +277,8 @@ func (p *keyPanel) resetFields() {
 	p.err.Set("")
 	p.detail.Set("")
 	p.rename.Set("")
+	p.detailCert.Set("")
+	p.detailCertOpen.Set(false)
 	p.addingMode.Set(0)
 	p.exportBusy.Set(false)
 	p.fromHostForm = false
@@ -296,6 +308,8 @@ func (a *app) startAddKey() {
 	p.err.Set("")
 	p.name.Set("")
 	p.pem.Set("")
+	p.cert.Set("")
+	p.addCertOpen.Set(false)
 	p.passphrase.Set("")
 	p.showPassphrase.Set(false)
 	p.savePassphrase.Set(true)
@@ -310,6 +324,8 @@ func (a *app) showKey(id string) {
 	p.page.Set(keyDetail)
 	p.detail.Set(id)
 	p.rename.Set(k.Name)
+	p.detailCert.Set("")
+	p.detailCertOpen.Set(false)
 	p.err.Set("")
 }
 
@@ -551,7 +567,8 @@ func (a *app) pickKeyFile() {
 	pick := a.chooseKeyFile
 	go func() {
 		path, err := pick()
-		var data []byte
+		var data, certData []byte
+		var autoCertName string
 		if err == nil && path != "" {
 			var info os.FileInfo
 			info, err = os.Stat(path)
@@ -560,6 +577,15 @@ func (a *app) pickKeyFile() {
 			}
 			if err == nil {
 				data, err = os.ReadFile(path)
+			}
+			if err == nil {
+				certPath := path + "-cert.pub"
+				if cInfo, cErr := os.Stat(certPath); cErr == nil && !cInfo.IsDir() && cInfo.Size() <= maxKeyFile {
+					if raw, rErr := os.ReadFile(certPath); rErr == nil && len(strings.TrimSpace(string(raw))) > 0 {
+						certData = raw
+						autoCertName = filepath.Base(certPath)
+					}
+				}
 			}
 		}
 		if a.post == nil {
@@ -582,8 +608,89 @@ func (a *app) pickKeyFile() {
 			if strings.TrimSpace(p.name.Peek()) == "" {
 				p.name.Set(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
 			}
+			if len(certData) > 0 && strings.TrimSpace(p.cert.Peek()) == "" {
+				p.cert.Set(strings.TrimSpace(string(certData)))
+				p.addCertOpen.Set(true)
+				a.toast(ui.Toast{Title: locales.KeyCertAutoLoaded(autoCertName)})
+			}
 		})
 	}()
+}
+
+func (a *app) pickCertFile(forDetail bool) {
+	pick := a.chooseCertFile
+	go func() {
+		path, err := pick()
+		var data []byte
+		if err == nil && path != "" {
+			var info os.FileInfo
+			info, err = os.Stat(path)
+			if err == nil && info.Size() > maxKeyFile {
+				err = errors.New(locales.KeyFileTooLarge(filepath.Base(path)))
+			}
+			if err == nil {
+				data, err = os.ReadFile(path)
+			}
+		}
+		if a.post == nil {
+			return
+		}
+		a.post(func() {
+			p := &a.keyPanel
+			wantPage := keyAdd
+			if forDetail {
+				wantPage = keyDetail
+			}
+			if !a.vaultOpen() || !p.open.Peek() || p.page.Peek() != wantPage {
+				return
+			}
+			if err != nil {
+				p.err.Set(err.Error())
+				return
+			}
+			if path == "" {
+				return
+			}
+			if forDetail {
+				p.detailCert.Set(strings.TrimSpace(string(data)))
+			} else {
+				p.cert.Set(strings.TrimSpace(string(data)))
+				p.addCertOpen.Set(true)
+			}
+			p.err.Set("")
+		})
+	}()
+}
+
+func friendlyCertError(err error) string {
+	switch {
+	case errors.Is(err, keys.ErrNotUserCertificate):
+		return locales.KeyCertNotUser()
+	case errors.Is(err, keys.ErrCertificateKeyMismatch):
+		return locales.KeyCertMismatch()
+	case errors.Is(err, keys.ErrInvalidCertificate):
+		return locales.KeyCertInvalid()
+	default:
+		return err.Error()
+	}
+}
+
+func formatCertValidity(info keys.CertInfo) string {
+	if info.IsForever() {
+		if info.ValidAfter > 0 {
+			return time.Unix(int64(info.ValidAfter), 0).Local().Format("2006-01-02 15:04") + " → " + locales.KeyCertForever()
+		}
+		return locales.KeyCertForever()
+	}
+	from := ""
+	if info.ValidAfter > 0 {
+		from = time.Unix(int64(info.ValidAfter), 0).Local().Format("2006-01-02 15:04")
+	}
+	to := time.Unix(int64(info.ValidBefore), 0).Local().Format("2006-01-02 15:04")
+	if from == "" {
+		return to
+	}
+	return from + " → " + to
 }
 
 // defaultPickFile 用系统文件选择框选私钥，默认打开 ~/.ssh 并显示隐藏文件。
@@ -631,6 +738,14 @@ func (a *app) submitAddKey() {
 		case err != nil:
 			p.err.Set(err.Error())
 			return
+		}
+		if certRaw := strings.TrimSpace(p.cert.Peek()); certRaw != "" {
+			norm, _, err := keys.ParseCertificate(certRaw, k.PublicKey)
+			if err != nil {
+				p.err.Set(friendlyCertError(err))
+				return
+			}
+			k.Certificate = norm
 		}
 		if k.Name == "" {
 			k.Name = a.defaultKeyName(strings.ToLower(k.Label()))
@@ -766,6 +881,50 @@ func (a *app) clearPassphrase(id string) {
 	}
 }
 
+func (a *app) saveKeyCert(id string) {
+	p := &a.keyPanel
+	k, ok := a.keyByID(id)
+	if !ok {
+		return
+	}
+	raw := strings.TrimSpace(p.detailCert.Peek())
+	if raw == "" {
+		p.err.Set(locales.KeyCertEmpty())
+		return
+	}
+	norm, _, err := keys.ParseCertificate(raw, k.PublicKey)
+	if err != nil {
+		p.err.Set(friendlyCertError(err))
+		return
+	}
+	k.Certificate = norm
+	if err := a.apply(keyChange(k)); err != nil {
+		p.err.Set(err.Error())
+		return
+	}
+	p.detailCert.Set("")
+	p.detailCertOpen.Set(false)
+	p.err.Set("")
+	a.toast(ui.Toast{Title: locales.KeyCertSaved()})
+}
+
+func (a *app) clearKeyCert(id string) {
+	p := &a.keyPanel
+	k, ok := a.keyByID(id)
+	if !ok {
+		return
+	}
+	k.Certificate = ""
+	if err := a.apply(keyChange(k)); err != nil {
+		p.err.Set(err.Error())
+		return
+	}
+	p.detailCert.Set("")
+	p.detailCertOpen.Set(false)
+	p.err.Set("")
+	a.toast(ui.Toast{Title: locales.KeyCertCleared()})
+}
+
 // deleteKey 删除私钥。选用它的主机与身份一并改回“自动”认证，同一次写入，不会出现指向不存在私钥的记录。
 func (a *app) deleteKey(k keys.Key) {
 	changes := []vault.Change{{ID: k.ID, Delete: true}}
@@ -895,6 +1054,16 @@ func (a *app) keyRow(k keys.Key) {
 						ui.Text(k.Name).Style(s.FontWeight(500), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1))
 						if k.IsPostQuantum() {
 							chip(locales.KeyChipPQ(), s.Palette.Accent, design.ColorAccentSoft)
+						}
+						if info, hasCert, err := k.CertInfo(time.Now()); hasCert {
+							switch {
+							case err != nil || info.Expired:
+								chip(locales.KeyCertExpiredChip(), design.ColorDanger, design.ColorDangerSoft)
+							case info.NotYetValid:
+								chip(locales.KeyCertNotYetValidChip(), s.Palette.TextMuted, design.ColorChip)
+							default:
+								chip(locales.KeyCertChip(), s.Palette.Accent, design.ColorAccentSoft)
+							}
 						}
 					})
 					ui.Text(func() string {
@@ -1042,6 +1211,20 @@ func (a *app) keyAddPage() {
 							})
 							ui.Checkbox(p.savePassphrase, locales.KeySavePassphrase()).Key("keySavePassphrase")
 						})
+						configDisclosure(nil, "keyCertDisclosure", "shield-check", locales.KeyCertSectionOptional(), p.addCertOpen, func() {
+							ui.Field(locales.KeyCertField(), func() {
+								ui.Column().Style(s.Gap(8)).Children(func() {
+									ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+										design.Button(locales.KeyCertChooseFile()).Key("keyPickCert").OnClick(func() { a.pickCertFile(false) })
+										ui.Text(locales.KeyCertPasteHint()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+									})
+									ui.TextArea(p.cert).
+										Placeholder("ssh-ed25519-cert-v01@openssh.com ...").
+										Key("keyCert").
+										Style(s.Height(72), s.Font(design.FontTerminal), s.FontSize(design.TextSmall))
+								})
+							}).Description(locales.KeyCertHint())
+						})
 					},
 				)
 			})
@@ -1153,6 +1336,91 @@ func (a *app) keyDetailPage() {
 					}).Description(locales.KeyPublicKeyHint())
 					ui.Field(locales.KeyFingerprint(), func() {
 						ui.Text(k.Fingerprint).Style(s.Font(design.FontTerminal), s.FontSize(design.TextSmall), s.BreakAll(true)).Selectable()
+					})
+					ui.Field(locales.KeyCertField(), func() {
+						ui.Column().Style(s.Gap(8)).Children(func() {
+							ui.DynamicOn(func() string {
+								if cur, ok := currentKey(); ok {
+									return cur.Certificate
+								}
+								return ""
+							}, func(certText string) {
+								if strings.TrimSpace(certText) == "" {
+									ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+										ui.Text(locales.KeyCertUnboundHint()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
+										design.Button(locales.KeyCertAttach()).Key("keyEditCert").OnClick(func() {
+											p.detailCertOpen.Set(!p.detailCertOpen.Peek())
+											p.err.Set("")
+										})
+									})
+									return
+								}
+								info, err := keys.ParseCertInfo(certText, time.Now())
+								ui.Column().Style(s.Gap(6)).Children(func() {
+									if err != nil {
+										ui.Text(locales.KeyCertParseFailed()).Style(s.FontSize(design.TextSmall), s.TextColor(design.ColorDanger))
+									} else {
+										ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+											switch {
+											case info.Expired:
+												chip(locales.KeyCertExpiredChip(), design.ColorDanger, design.ColorDangerSoft)
+											case info.NotYetValid:
+												chip(locales.KeyCertNotYetValidChip(), s.Palette.TextMuted, design.ColorChip)
+											default:
+												chip(locales.KeyCertChip(), s.Palette.Accent, design.ColorAccentSoft)
+											}
+											if info.KeyID != "" {
+												ui.Text(locales.KeyCertKeyID()+": "+info.KeyID).Key("keyCertKeyID").
+													Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0))
+											}
+										})
+										principals := locales.KeyCertAnyPrincipal()
+										if len(info.Principals) > 0 {
+											principals = strings.Join(info.Principals, ", ")
+										}
+										ui.Text(locales.KeyCertPrincipals()+": "+principals).Key("keyCertPrincipals").
+											Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.BreakAll(true))
+										ui.Text(locales.KeyCertValidity()+": "+formatCertValidity(info)).Key("keyCertValidity").
+											Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+										if info.CAFingerprint != "" {
+											ui.Text(locales.KeyCertCA()+": "+info.CAFingerprint).Key("keyCertCA").
+												Style(s.Font(design.FontTerminal), s.FontSize(design.TextSmall-0.5), s.TextColor(design.ColorTextFaint), s.BreakAll(true)).Selectable()
+										}
+									}
+									ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+										design.Button(locales.KeyCertReplace()).Key("keyEditCert").OnClick(func() {
+											p.detailCertOpen.Set(!p.detailCertOpen.Peek())
+											p.err.Set("")
+										})
+										design.Button(locales.KeyCertClear()).Key("keyClearCert").OnClick(func() {
+											a.clearKeyCert(id)
+										})
+									})
+								})
+							})
+							ui.Show(p.detailCertOpen, func() {
+								ui.Column().Key("keyDetailCertBox").Style(design.RowCardStyle, s.Padding(10), s.Gap(8)).Children(func() {
+									ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+										design.Button(locales.KeyCertChooseFile()).Key("keyDetailPickCert").OnClick(func() { a.pickCertFile(true) })
+										ui.Text(locales.KeyCertPasteHint()).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+									})
+									ui.TextArea(p.detailCert).
+										Placeholder("ssh-ed25519-cert-v01@openssh.com ...").
+										Key("keyDetailCert").
+										Style(s.Height(72), s.Font(design.FontTerminal), s.FontSize(design.TextSmall))
+									ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
+										design.Button(locales.Cancel()).Key("keyCancelCert").OnClick(func() {
+											p.detailCert.Set("")
+											p.detailCertOpen.Set(false)
+											p.err.Set("")
+										})
+										design.PrimaryButton(locales.KeyCertSave()).Key("keySaveCert").OnClick(func() {
+											a.saveKeyCert(id)
+										})
+									})
+								})
+							})
+						})
 					})
 					if keys.Encrypted([]byte(k.PrivateKey)) {
 						ui.Field(locales.Passphrase(), func() {

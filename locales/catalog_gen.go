@@ -17385,3 +17385,351 @@ func KeyDeployCancelBtn() string {
 func (msgs Messages) KeyDeployCancelBtn() string {
 	return Catalog.Format(msgs.locale, "keyDeployCancelBtn", nil)
 }
+
+// DialogChooseCertificate says "选择 OpenSSH 证书"
+// in the language the app shows.
+func DialogChooseCertificate() string {
+	return Catalog.Say("dialogChooseCertificate", nil)
+}
+
+// DialogChooseCertificate says "选择 OpenSSH 证书"
+// in the language of msgs.
+func (msgs Messages) DialogChooseCertificate() string {
+	return Catalog.Format(msgs.locale, "dialogChooseCertificate", nil)
+}
+
+// AppSSHReasonCert says "OpenSSH 用户证书无效、不是用户证书或与私钥不匹配，请检查密钥详情"
+// in the language the app shows.
+func AppSSHReasonCert() string {
+	return Catalog.Say("appSSHReasonCert", nil)
+}
+
+// AppSSHReasonCert says "OpenSSH 用户证书无效、不是用户证书或与私钥不匹配，请检查密钥详情"
+// in the language of msgs.
+func (msgs Messages) AppSSHReasonCert() string {
+	return Catalog.Format(msgs.locale, "appSSHReasonCert", nil)
+}
+
+// KeyCertChip says "Cert"
+// in the language the app shows.
+func KeyCertChip() string {
+	return Catalog.Say("keyCertChip", nil)
+}
+
+// KeyCertChip says "Cert"
+// in the language of msgs.
+func (msgs Messages) KeyCertChip() string {
+	return Catalog.Format(msgs.locale, "keyCertChip", nil)
+}
+
+// KeyCertExpiredChip says "证书已过期"
+// in the language the app shows.
+func KeyCertExpiredChip() string {
+	return Catalog.Say("keyCertExpiredChip", nil)
+}
+
+// KeyCertExpiredChip says "证书已过期"
+// in the language of msgs.
+func (msgs Messages) KeyCertExpiredChip() string {
+	return Catalog.Format(msgs.locale, "keyCertExpiredChip", nil)
+}
+
+// KeyCertNotYetValidChip says "证书未生效"
+// in the language the app shows.
+func KeyCertNotYetValidChip() string {
+	return Catalog.Say("keyCertNotYetValidChip", nil)
+}
+
+// KeyCertNotYetValidChip says "证书未生效"
+// in the language of msgs.
+func (msgs Messages) KeyCertNotYetValidChip() string {
+	return Catalog.Format(msgs.locale, "keyCertNotYetValidChip", nil)
+}
+
+// KeyCertSectionOptional says "OpenSSH 证书（可选）"
+// in the language the app shows.
+func KeyCertSectionOptional() string {
+	return Catalog.Say("keyCertSectionOptional", nil)
+}
+
+// KeyCertSectionOptional says "OpenSSH 证书（可选）"
+// in the language of msgs.
+func (msgs Messages) KeyCertSectionOptional() string {
+	return Catalog.Format(msgs.locale, "keyCertSectionOptional", nil)
+}
+
+// KeyCertField says "OpenSSH 证书"
+// in the language the app shows.
+func KeyCertField() string {
+	return Catalog.Say("keyCertField", nil)
+}
+
+// KeyCertField says "OpenSSH 证书"
+// in the language of msgs.
+func (msgs Messages) KeyCertField() string {
+	return Catalog.Format(msgs.locale, "keyCertField", nil)
+}
+
+// KeyCertChooseFile says "选择证书文件…"
+// in the language the app shows.
+func KeyCertChooseFile() string {
+	return Catalog.Say("keyCertChooseFile", nil)
+}
+
+// KeyCertChooseFile says "选择证书文件…"
+// in the language of msgs.
+func (msgs Messages) KeyCertChooseFile() string {
+	return Catalog.Format(msgs.locale, "keyCertChooseFile", nil)
+}
+
+// KeyCertPasteHint says "或粘贴 *-cert.pub 单行内容"
+// in the language the app shows.
+func KeyCertPasteHint() string {
+	return Catalog.Say("keyCertPasteHint", nil)
+}
+
+// KeyCertPasteHint says "或粘贴 *-cert.pub 单行内容"
+// in the language of msgs.
+func (msgs Messages) KeyCertPasteHint() string {
+	return Catalog.Format(msgs.locale, "keyCertPasteHint", nil)
+}
+
+// KeyCertHint says "配套的用户证书（ssh-*-cert-v01@openssh.com），仅保存在加密保险库中。"
+// in the language the app shows.
+func KeyCertHint() string {
+	return Catalog.Say("keyCertHint", nil)
+}
+
+// KeyCertHint says "配套的用户证书（ssh-*-cert-v01@openssh.com），仅保存在加密保险库中。"
+// in the language of msgs.
+func (msgs Messages) KeyCertHint() string {
+	return Catalog.Format(msgs.locale, "keyCertHint", nil)
+}
+
+// KeyCertAutoLoaded says "已自动读取同目录证书 {name}"
+// in the language the app shows.
+func KeyCertAutoLoaded(name string) string {
+	return Catalog.Say("keyCertAutoLoaded", map[string]any{"name": name})
+}
+
+// KeyCertAutoLoaded says "已自动读取同目录证书 {name}"
+// in the language of msgs.
+func (msgs Messages) KeyCertAutoLoaded(name string) string {
+	return Catalog.Format(msgs.locale, "keyCertAutoLoaded", map[string]any{"name": name})
+}
+
+// KeyCertUnboundHint says "可附加与该私钥匹配的 *-cert.pub 用户证书，用于 CA 签发登录。"
+// in the language the app shows.
+func KeyCertUnboundHint() string {
+	return Catalog.Say("keyCertUnboundHint", nil)
+}
+
+// KeyCertUnboundHint says "可附加与该私钥匹配的 *-cert.pub 用户证书，用于 CA 签发登录。"
+// in the language of msgs.
+func (msgs Messages) KeyCertUnboundHint() string {
+	return Catalog.Format(msgs.locale, "keyCertUnboundHint", nil)
+}
+
+// KeyCertAttach says "附加证书"
+// in the language the app shows.
+func KeyCertAttach() string {
+	return Catalog.Say("keyCertAttach", nil)
+}
+
+// KeyCertAttach says "附加证书"
+// in the language of msgs.
+func (msgs Messages) KeyCertAttach() string {
+	return Catalog.Format(msgs.locale, "keyCertAttach", nil)
+}
+
+// KeyCertReplace says "更换证书"
+// in the language the app shows.
+func KeyCertReplace() string {
+	return Catalog.Say("keyCertReplace", nil)
+}
+
+// KeyCertReplace says "更换证书"
+// in the language of msgs.
+func (msgs Messages) KeyCertReplace() string {
+	return Catalog.Format(msgs.locale, "keyCertReplace", nil)
+}
+
+// KeyCertClear says "清除证书"
+// in the language the app shows.
+func KeyCertClear() string {
+	return Catalog.Say("keyCertClear", nil)
+}
+
+// KeyCertClear says "清除证书"
+// in the language of msgs.
+func (msgs Messages) KeyCertClear() string {
+	return Catalog.Format(msgs.locale, "keyCertClear", nil)
+}
+
+// KeyCertSave says "保存证书"
+// in the language the app shows.
+func KeyCertSave() string {
+	return Catalog.Say("keyCertSave", nil)
+}
+
+// KeyCertSave says "保存证书"
+// in the language of msgs.
+func (msgs Messages) KeyCertSave() string {
+	return Catalog.Format(msgs.locale, "keyCertSave", nil)
+}
+
+// KeyCertSaved says "已保存证书"
+// in the language the app shows.
+func KeyCertSaved() string {
+	return Catalog.Say("keyCertSaved", nil)
+}
+
+// KeyCertSaved says "已保存证书"
+// in the language of msgs.
+func (msgs Messages) KeyCertSaved() string {
+	return Catalog.Format(msgs.locale, "keyCertSaved", nil)
+}
+
+// KeyCertCleared says "已清除证书"
+// in the language the app shows.
+func KeyCertCleared() string {
+	return Catalog.Say("keyCertCleared", nil)
+}
+
+// KeyCertCleared says "已清除证书"
+// in the language of msgs.
+func (msgs Messages) KeyCertCleared() string {
+	return Catalog.Format(msgs.locale, "keyCertCleared", nil)
+}
+
+// KeyCertKeyID says "Key ID"
+// in the language the app shows.
+func KeyCertKeyID() string {
+	return Catalog.Say("keyCertKeyID", nil)
+}
+
+// KeyCertKeyID says "Key ID"
+// in the language of msgs.
+func (msgs Messages) KeyCertKeyID() string {
+	return Catalog.Format(msgs.locale, "keyCertKeyID", nil)
+}
+
+// KeyCertPrincipals says "允许用户"
+// in the language the app shows.
+func KeyCertPrincipals() string {
+	return Catalog.Say("keyCertPrincipals", nil)
+}
+
+// KeyCertPrincipals says "允许用户"
+// in the language of msgs.
+func (msgs Messages) KeyCertPrincipals() string {
+	return Catalog.Format(msgs.locale, "keyCertPrincipals", nil)
+}
+
+// KeyCertAnyPrincipal says "（不限制）"
+// in the language the app shows.
+func KeyCertAnyPrincipal() string {
+	return Catalog.Say("keyCertAnyPrincipal", nil)
+}
+
+// KeyCertAnyPrincipal says "（不限制）"
+// in the language of msgs.
+func (msgs Messages) KeyCertAnyPrincipal() string {
+	return Catalog.Format(msgs.locale, "keyCertAnyPrincipal", nil)
+}
+
+// KeyCertValidity says "有效期"
+// in the language the app shows.
+func KeyCertValidity() string {
+	return Catalog.Say("keyCertValidity", nil)
+}
+
+// KeyCertValidity says "有效期"
+// in the language of msgs.
+func (msgs Messages) KeyCertValidity() string {
+	return Catalog.Format(msgs.locale, "keyCertValidity", nil)
+}
+
+// KeyCertForever says "永久有效"
+// in the language the app shows.
+func KeyCertForever() string {
+	return Catalog.Say("keyCertForever", nil)
+}
+
+// KeyCertForever says "永久有效"
+// in the language of msgs.
+func (msgs Messages) KeyCertForever() string {
+	return Catalog.Format(msgs.locale, "keyCertForever", nil)
+}
+
+// KeyCertCA says "CA 指纹"
+// in the language the app shows.
+func KeyCertCA() string {
+	return Catalog.Say("keyCertCA", nil)
+}
+
+// KeyCertCA says "CA 指纹"
+// in the language of msgs.
+func (msgs Messages) KeyCertCA() string {
+	return Catalog.Format(msgs.locale, "keyCertCA", nil)
+}
+
+// KeyCertInvalid says "这不是有效的 OpenSSH 证书（*-cert.pub）"
+// in the language the app shows.
+func KeyCertInvalid() string {
+	return Catalog.Say("keyCertInvalid", nil)
+}
+
+// KeyCertInvalid says "这不是有效的 OpenSSH 证书（*-cert.pub）"
+// in the language of msgs.
+func (msgs Messages) KeyCertInvalid() string {
+	return Catalog.Format(msgs.locale, "keyCertInvalid", nil)
+}
+
+// KeyCertNotUser says "请选择用户证书（user cert），不支持主机证书"
+// in the language the app shows.
+func KeyCertNotUser() string {
+	return Catalog.Say("keyCertNotUser", nil)
+}
+
+// KeyCertNotUser says "请选择用户证书（user cert），不支持主机证书"
+// in the language of msgs.
+func (msgs Messages) KeyCertNotUser() string {
+	return Catalog.Format(msgs.locale, "keyCertNotUser", nil)
+}
+
+// KeyCertMismatch says "证书对应的公钥与该私钥不匹配"
+// in the language the app shows.
+func KeyCertMismatch() string {
+	return Catalog.Say("keyCertMismatch", nil)
+}
+
+// KeyCertMismatch says "证书对应的公钥与该私钥不匹配"
+// in the language of msgs.
+func (msgs Messages) KeyCertMismatch() string {
+	return Catalog.Format(msgs.locale, "keyCertMismatch", nil)
+}
+
+// KeyCertEmpty says "请输入或选择证书文件"
+// in the language the app shows.
+func KeyCertEmpty() string {
+	return Catalog.Say("keyCertEmpty", nil)
+}
+
+// KeyCertEmpty says "请输入或选择证书文件"
+// in the language of msgs.
+func (msgs Messages) KeyCertEmpty() string {
+	return Catalog.Format(msgs.locale, "keyCertEmpty", nil)
+}
+
+// KeyCertParseFailed says "无法解析当前绑定的证书"
+// in the language the app shows.
+func KeyCertParseFailed() string {
+	return Catalog.Say("keyCertParseFailed", nil)
+}
+
+// KeyCertParseFailed says "无法解析当前绑定的证书"
+// in the language of msgs.
+func (msgs Messages) KeyCertParseFailed() string {
+	return Catalog.Format(msgs.locale, "keyCertParseFailed", nil)
+}

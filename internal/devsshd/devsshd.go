@@ -30,9 +30,11 @@ type Options struct {
 	// Addr 必须是回环地址，默认 127.0.0.1:0。
 	Addr string
 	User string
-	// Password 和 AuthorizedKey 至少提供一个。
+	// Password 和 AuthorizedKey / UserCA 至少提供一个。
 	Password      string
 	AuthorizedKey ssh.PublicKey
+	// UserCA 启用 OpenSSH 用户证书认证校验。
+	UserCA ssh.PublicKey
 	// KeyboardInteractive 启用 keyboard-interactive 认证。
 	KeyboardInteractive bool
 	KeyboardQuestions   []string
@@ -66,8 +68,8 @@ func Start(opts Options) (*Server, error) {
 	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
 		return nil, fmt.Errorf("devsshd 只允许监听回环地址，收到 %q", opts.Addr)
 	}
-	if opts.Password == "" && opts.AuthorizedKey == nil && !opts.KeyboardInteractive {
-		return nil, errors.New("devsshd 必须配置密码、公钥或多步验证")
+	if opts.Password == "" && opts.AuthorizedKey == nil && opts.UserCA == nil && !opts.KeyboardInteractive {
+		return nil, errors.New("devsshd 必须配置密码、公钥、用户证书 CA 或多步验证")
 	}
 	if len(opts.Shell) == 0 {
 		opts.Shell = []string{"/bin/sh"}
@@ -82,13 +84,30 @@ func Start(opts Options) (*Server, error) {
 			return nil, errors.New("密码错误")
 		}
 	}
-	if opts.AuthorizedKey != nil {
-		want := opts.AuthorizedKey.Marshal()
-		config.PublicKeyCallback = func(_ ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
-			if string(key.Marshal()) == string(want) {
+	if opts.AuthorizedKey != nil || opts.UserCA != nil {
+		var want []byte
+		if opts.AuthorizedKey != nil {
+			want = opts.AuthorizedKey.Marshal()
+		}
+		var checker *ssh.CertChecker
+		if opts.UserCA != nil {
+			caBytes := opts.UserCA.Marshal()
+			checker = &ssh.CertChecker{
+				IsUserAuthority: func(auth ssh.PublicKey) bool {
+					return string(auth.Marshal()) == string(caBytes)
+				},
+			}
+		}
+		config.PublicKeyCallback = func(conn ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
+			if want != nil && string(key.Marshal()) == string(want) {
 				return nil, nil
 			}
-			return nil, errors.New("公钥未授权")
+			if checker != nil {
+				if _, isCert := key.(*ssh.Certificate); isCert {
+					return checker.Authenticate(conn, key)
+				}
+			}
+			return nil, errors.New("公钥或证书未授权")
 		}
 	}
 	if opts.KeyboardInteractive {
