@@ -308,12 +308,29 @@ func (a *app) paletteItems(query string) []paletteItem {
 		action("radar", locales.PaletteProbeHosts(), func() { a.probeAllHosts(true) })
 	}
 	actionWithShortcut("terminal", locales.PaletteNewLocalTerminal(), shortcutText("T"), a.openLocalTerminal)
+	for _, prof := range a.local.LocalProfiles {
+		cp := *cloneLocalProfile(&prof)
+		title := locales.LocalProfilePaletteRun(cp.Name)
+		sub := localProfileSummary(cp)
+		if sc := fuzzyScore(query, title+" "+cp.Name+" "+sub); sc >= 0 {
+			actions = append(actions, scored{paletteItem{
+				key:      "localprofile:" + cp.ID,
+				section:  locales.PaletteScopeActions(),
+				title:    title,
+				subtitle: sub,
+				icon:     "terminal",
+				run:      func() { a.openLocalTerminalWithProfile(&cp) },
+			}, sc})
+		}
+	}
+	action("terminal", locales.LocalProfilePaletteManage(), func() { a.openSettingsAt(settingsTabTerminal, false) })
 	actionWithShortcut("panel-left", locales.PaletteToggleSidebar(), shortcutText("\\"), a.toggleSidebar)
 	actionWithShortcut("plus", locales.AddHost(), shortcutText("N"), func() { a.openAdd() })
 	action("key-round", locales.ViewKeys(), a.openKeys)
 	action("user-round", locales.IdentitiesManage(), a.openIdentities)
 	action("globe", locales.Proxy(), a.openProxies)
 	action("code", locales.SnippetTitle(), a.openSnippets)
+	action("play", locales.BatchExecPaletteAction(), a.openBatchExec)
 	action("columns-2", locales.WorkspaceTitle(), a.openWorkspaces)
 	if len(a.tabs) > 0 {
 		action("bookmark", locales.WorkspaceSaveCurrent(), a.openSaveCurrentWorkspace)

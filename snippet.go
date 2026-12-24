@@ -438,8 +438,16 @@ func (a *app) snippetListPage() {
 	}, slices.Equal)
 
 	listSheet(listSheetConfig{
-		icon:       "code",
-		title:      locales.SnippetTitle(),
+		icon:  "code",
+		title: locales.SnippetTitle(),
+		headerActions: func() {
+			design.Button(locales.BatchExecAction()).Key("snippetBatchExec").
+				Disabled(func() bool { return len(a.snippetsSig.Get()) == 0 }).
+				OnClick(func() {
+					a.snippetPanel.reset()
+					a.openBatchExec()
+				})
+		},
 		addKey:     "snippetAdd",
 		addLabel:   locales.SnippetNew(),
 		onAdd:      a.startAddSnippet,
@@ -491,6 +499,10 @@ func (a *app) snippetRow(s snippet) {
 		canSend := cur != nil && cur.focus != nil && cur.focus.term != nil && !cur.focus.ended
 		m.Item(locales.Edit()).OnClick(func() { a.editSnippet(s) })
 		m.Item(locales.SnippetSendToTerminal()).Disabled(!canSend).OnClick(func() { a.sendSnippet(s) })
+		m.Item(locales.BatchExecSnippetMenu()).Disabled(len(a.sshHosts()) == 0).OnClick(func() {
+			a.snippetPanel.reset()
+			a.openBatchExecForSnippet(s)
+		})
 		m.Separator()
 		m.Item(locales.Delete()).Danger().OnClick(func() {
 			del := s

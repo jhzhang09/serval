@@ -209,6 +209,7 @@ type app struct {
 	snippetPanel   snippetPanel
 	forwardPanel   forwardPanel
 	workspacePanel workspacePanel
+	batchExec      batchExecPanel
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
 	tunnels          map[string]*liveTunnel
 	forwardErr       map[string]string
@@ -276,6 +277,8 @@ type app struct {
 	chooseKeySavePath    func(defaultName string) (string, error)
 	// chooseLogDir 选会话日志存放的文件夹。和 sz 的选择框分开，标题不能混用。
 	chooseLogDir func() (string, error)
+	// chooseProfileDir 选本机终端 Profile 的默认工作目录。
+	chooseProfileDir func() (string, error)
 	// chooseBackupFile 选要恢复或合并的保险库备份文件。
 	chooseBackupFile func() (string, error)
 	// chooseAIImage 为 AI 提问选择截图图片附件。
@@ -455,6 +458,8 @@ type tab struct {
 	stalled bool
 	// local 为真表示运行在本机伪终端的本地 shell。
 	local bool
+	// localProfile 记录创建本机终端标签时使用的 Profile 深拷贝，用于拆分、复制与重连。
+	localProfile *localProfile
 
 	// restoreSlot 是恢复会话时这个标签在上次会话里的位置（从 1 开始），普通标签为 0。
 	restoreSlot int
@@ -841,6 +846,7 @@ func (a *app) initPanels() {
 	a.snippetPanel.init()
 	a.forwardPanel.init()
 	a.workspacePanel.init()
+	a.batchExec.init()
 	a.settingsPanel.init()
 	a.restore.init()
 	a.pal.init()
@@ -1128,6 +1134,8 @@ func (a *app) lockVault() {
 	a.snippetPanel.reset()
 	a.forwardPanel.reset()
 	a.workspacePanel.reset()
+	a.cancelBatchExec()
+	a.batchExec.reset()
 	a.forwardErr = map[string]string{}
 	a.emitForward()
 	a.settings = settings{}
@@ -1429,7 +1437,7 @@ func (a *app) duplicateTab(t *tab) {
 		return
 	}
 	if t.local {
-		a.openLocalTerminal()
+		a.openLocalTerminalWithProfile(t.localProfile)
 		return
 	}
 	a.connect(t.host, nil)

@@ -46,6 +46,13 @@ func installSystemDialogs(a *app) {
 		}
 		return paths[0], nil
 	}
+	a.chooseProfileDir = func() (string, error) {
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.DialogChooseProfileDir(), DefaultPath: home, ButtonLabel: locales.DialogChoose(), Directory: true})
+		if err != nil || len(paths) == 0 {
+			return "", err
+		}
+		return paths[0], nil
+	}
 	a.chooseUploadFolder = func() (string, error) {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.DialogChooseUploadFolder(), DefaultPath: home, ButtonLabel: locales.Upload(), Directory: true})
 		if err != nil || len(paths) == 0 {

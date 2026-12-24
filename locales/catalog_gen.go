@@ -24825,3 +24825,1227 @@ func DualS2SRoute(src string, dst string) string {
 func (msgs Messages) DualS2SRoute(src string, dst string) string {
 	return Catalog.Format(msgs.locale, "dualS2SRoute", map[string]any{"src": src, "dst": dst})
 }
+
+// HostTerminalThemeGlobal says "跟随全局设置"
+// in the language the app shows.
+func HostTerminalThemeGlobal() string {
+	return Catalog.Say("hostTerminalThemeGlobal", nil)
+}
+
+// HostTerminalThemeGlobal says "跟随全局设置"
+// in the language of msgs.
+func (msgs Messages) HostTerminalThemeGlobal() string {
+	return Catalog.Format(msgs.locale, "hostTerminalThemeGlobal", nil)
+}
+
+// HostTerminalThemeLabel says "终端配色"
+// in the language the app shows.
+func HostTerminalThemeLabel() string {
+	return Catalog.Say("hostTerminalThemeLabel", nil)
+}
+
+// HostTerminalThemeLabel says "终端配色"
+// in the language of msgs.
+func (msgs Messages) HostTerminalThemeLabel() string {
+	return Catalog.Format(msgs.locale, "hostTerminalThemeLabel", nil)
+}
+
+// HostTerminalThemeHint says "留空跟随全局设置；生产环境主机不会默认强制变红。"
+// in the language the app shows.
+func HostTerminalThemeHint() string {
+	return Catalog.Say("hostTerminalThemeHint", nil)
+}
+
+// HostTerminalThemeHint says "留空跟随全局设置；生产环境主机不会默认强制变红。"
+// in the language of msgs.
+func (msgs Messages) HostTerminalThemeHint() string {
+	return Catalog.Format(msgs.locale, "hostTerminalThemeHint", nil)
+}
+
+// DialogChooseProfileDir says "选择默认工作目录"
+// in the language the app shows.
+func DialogChooseProfileDir() string {
+	return Catalog.Say("dialogChooseProfileDir", nil)
+}
+
+// DialogChooseProfileDir says "选择默认工作目录"
+// in the language of msgs.
+func (msgs Messages) DialogChooseProfileDir() string {
+	return Catalog.Format(msgs.locale, "dialogChooseProfileDir", nil)
+}
+
+// LocalProfileCmdUnclosedQuote says "启动命令中存在未闭合的引号"
+// in the language the app shows.
+func LocalProfileCmdUnclosedQuote() string {
+	return Catalog.Say("localProfileCmdUnclosedQuote", nil)
+}
+
+// LocalProfileCmdUnclosedQuote says "启动命令中存在未闭合的引号"
+// in the language of msgs.
+func (msgs Messages) LocalProfileCmdUnclosedQuote() string {
+	return Catalog.Format(msgs.locale, "localProfileCmdUnclosedQuote", nil)
+}
+
+// LocalProfileEnvInvalidLine says "环境变量第 {line, number} 行格式无效，请使用 KEY=VALUE"
+// in the language the app shows.
+func LocalProfileEnvInvalidLine(line int) string {
+	return Catalog.Say("localProfileEnvInvalidLine", map[string]any{"line": line})
+}
+
+// LocalProfileEnvInvalidLine says "环境变量第 {line, number} 行格式无效，请使用 KEY=VALUE"
+// in the language of msgs.
+func (msgs Messages) LocalProfileEnvInvalidLine(line int) string {
+	return Catalog.Format(msgs.locale, "localProfileEnvInvalidLine", map[string]any{"line": line})
+}
+
+// LocalProfileDirInvalid says "工作目录不存在或不是文件夹：{dir}"
+// in the language the app shows.
+func LocalProfileDirInvalid(dir string) string {
+	return Catalog.Say("localProfileDirInvalid", map[string]any{"dir": dir})
+}
+
+// LocalProfileDirInvalid says "工作目录不存在或不是文件夹：{dir}"
+// in the language of msgs.
+func (msgs Messages) LocalProfileDirInvalid(dir string) string {
+	return Catalog.Format(msgs.locale, "localProfileDirInvalid", map[string]any{"dir": dir})
+}
+
+// LocalProfileSystemDefault says "系统默认 Shell"
+// in the language the app shows.
+func LocalProfileSystemDefault() string {
+	return Catalog.Say("localProfileSystemDefault", nil)
+}
+
+// LocalProfileSystemDefault says "系统默认 Shell"
+// in the language of msgs.
+func (msgs Messages) LocalProfileSystemDefault() string {
+	return Catalog.Format(msgs.locale, "localProfileSystemDefault", nil)
+}
+
+// LocalProfileEnvCount says "{count, number} 个环境变量"
+// in the language the app shows.
+func LocalProfileEnvCount(count int) string {
+	return Catalog.Say("localProfileEnvCount", map[string]any{"count": count})
+}
+
+// LocalProfileEnvCount says "{count, number} 个环境变量"
+// in the language of msgs.
+func (msgs Messages) LocalProfileEnvCount(count int) string {
+	return Catalog.Format(msgs.locale, "localProfileEnvCount", map[string]any{"count": count})
+}
+
+// LocalProfileNameRequired says "请输入配置名称"
+// in the language the app shows.
+func LocalProfileNameRequired() string {
+	return Catalog.Say("localProfileNameRequired", nil)
+}
+
+// LocalProfileNameRequired says "请输入配置名称"
+// in the language of msgs.
+func (msgs Messages) LocalProfileNameRequired() string {
+	return Catalog.Format(msgs.locale, "localProfileNameRequired", nil)
+}
+
+// LocalProfileNameTaken says "已存在名为“{name}”的配置"
+// in the language the app shows.
+func LocalProfileNameTaken(name string) string {
+	return Catalog.Say("localProfileNameTaken", map[string]any{"name": name})
+}
+
+// LocalProfileNameTaken says "已存在名为“{name}”的配置"
+// in the language of msgs.
+func (msgs Messages) LocalProfileNameTaken(name string) string {
+	return Catalog.Format(msgs.locale, "localProfileNameTaken", map[string]any{"name": name})
+}
+
+// LocalProfileAdded says "已添加本机终端配置“{name}”"
+// in the language the app shows.
+func LocalProfileAdded(name string) string {
+	return Catalog.Say("localProfileAdded", map[string]any{"name": name})
+}
+
+// LocalProfileAdded says "已添加本机终端配置“{name}”"
+// in the language of msgs.
+func (msgs Messages) LocalProfileAdded(name string) string {
+	return Catalog.Format(msgs.locale, "localProfileAdded", map[string]any{"name": name})
+}
+
+// LocalProfileSaved says "已保存本机终端配置“{name}”"
+// in the language the app shows.
+func LocalProfileSaved(name string) string {
+	return Catalog.Say("localProfileSaved", map[string]any{"name": name})
+}
+
+// LocalProfileSaved says "已保存本机终端配置“{name}”"
+// in the language of msgs.
+func (msgs Messages) LocalProfileSaved(name string) string {
+	return Catalog.Format(msgs.locale, "localProfileSaved", map[string]any{"name": name})
+}
+
+// LocalProfileDeleted says "已删除本机终端配置“{name}”"
+// in the language the app shows.
+func LocalProfileDeleted(name string) string {
+	return Catalog.Say("localProfileDeleted", map[string]any{"name": name})
+}
+
+// LocalProfileDeleted says "已删除本机终端配置“{name}”"
+// in the language of msgs.
+func (msgs Messages) LocalProfileDeleted(name string) string {
+	return Catalog.Format(msgs.locale, "localProfileDeleted", map[string]any{"name": name})
+}
+
+// LocalProfilePickDirFailed says "无法打开文件夹选择框"
+// in the language the app shows.
+func LocalProfilePickDirFailed() string {
+	return Catalog.Say("localProfilePickDirFailed", nil)
+}
+
+// LocalProfilePickDirFailed says "无法打开文件夹选择框"
+// in the language of msgs.
+func (msgs Messages) LocalProfilePickDirFailed() string {
+	return Catalog.Format(msgs.locale, "localProfilePickDirFailed", nil)
+}
+
+// LocalProfileManage says "管理本机终端配置…"
+// in the language the app shows.
+func LocalProfileManage() string {
+	return Catalog.Say("localProfileManage", nil)
+}
+
+// LocalProfileManage says "管理本机终端配置…"
+// in the language of msgs.
+func (msgs Messages) LocalProfileManage() string {
+	return Catalog.Format(msgs.locale, "localProfileManage", nil)
+}
+
+// LocalProfileSectionTitle says "本机终端 Profile"
+// in the language the app shows.
+func LocalProfileSectionTitle() string {
+	return Catalog.Say("localProfileSectionTitle", nil)
+}
+
+// LocalProfileSectionTitle says "本机终端 Profile"
+// in the language of msgs.
+func (msgs Messages) LocalProfileSectionTitle() string {
+	return Catalog.Format(msgs.locale, "localProfileSectionTitle", nil)
+}
+
+// LocalProfileSectionDesc says "自定义本机 Shell 启动命令、工作目录与环境变量，仅保存在本机。"
+// in the language the app shows.
+func LocalProfileSectionDesc() string {
+	return Catalog.Say("localProfileSectionDesc", nil)
+}
+
+// LocalProfileSectionDesc says "自定义本机 Shell 启动命令、工作目录与环境变量，仅保存在本机。"
+// in the language of msgs.
+func (msgs Messages) LocalProfileSectionDesc() string {
+	return Catalog.Format(msgs.locale, "localProfileSectionDesc", nil)
+}
+
+// LocalProfileAdd says "新建配置"
+// in the language the app shows.
+func LocalProfileAdd() string {
+	return Catalog.Say("localProfileAdd", nil)
+}
+
+// LocalProfileAdd says "新建配置"
+// in the language of msgs.
+func (msgs Messages) LocalProfileAdd() string {
+	return Catalog.Format(msgs.locale, "localProfileAdd", nil)
+}
+
+// LocalProfileDefaultLabel says "默认本机终端"
+// in the language the app shows.
+func LocalProfileDefaultLabel() string {
+	return Catalog.Say("localProfileDefaultLabel", nil)
+}
+
+// LocalProfileDefaultLabel says "默认本机终端"
+// in the language of msgs.
+func (msgs Messages) LocalProfileDefaultLabel() string {
+	return Catalog.Format(msgs.locale, "localProfileDefaultLabel", nil)
+}
+
+// LocalProfileDefaultHint says "点击 + 或按快捷键新建本机终端时自动使用此配置。"
+// in the language the app shows.
+func LocalProfileDefaultHint() string {
+	return Catalog.Say("localProfileDefaultHint", nil)
+}
+
+// LocalProfileDefaultHint says "点击 + 或按快捷键新建本机终端时自动使用此配置。"
+// in the language of msgs.
+func (msgs Messages) LocalProfileDefaultHint() string {
+	return Catalog.Format(msgs.locale, "localProfileDefaultHint", nil)
+}
+
+// LocalProfileDefaultBadge says "默认"
+// in the language the app shows.
+func LocalProfileDefaultBadge() string {
+	return Catalog.Say("localProfileDefaultBadge", nil)
+}
+
+// LocalProfileDefaultBadge says "默认"
+// in the language of msgs.
+func (msgs Messages) LocalProfileDefaultBadge() string {
+	return Catalog.Format(msgs.locale, "localProfileDefaultBadge", nil)
+}
+
+// LocalProfileOpenBtn says "打开"
+// in the language the app shows.
+func LocalProfileOpenBtn() string {
+	return Catalog.Say("localProfileOpenBtn", nil)
+}
+
+// LocalProfileOpenBtn says "打开"
+// in the language of msgs.
+func (msgs Messages) LocalProfileOpenBtn() string {
+	return Catalog.Format(msgs.locale, "localProfileOpenBtn", nil)
+}
+
+// LocalProfileOpenNamed says "用 {name} 打开本地终端"
+// in the language the app shows.
+func LocalProfileOpenNamed(name string) string {
+	return Catalog.Say("localProfileOpenNamed", map[string]any{"name": name})
+}
+
+// LocalProfileOpenNamed says "用 {name} 打开本地终端"
+// in the language of msgs.
+func (msgs Messages) LocalProfileOpenNamed(name string) string {
+	return Catalog.Format(msgs.locale, "localProfileOpenNamed", map[string]any{"name": name})
+}
+
+// LocalProfileEditNamed says "编辑配置 {name}"
+// in the language the app shows.
+func LocalProfileEditNamed(name string) string {
+	return Catalog.Say("localProfileEditNamed", map[string]any{"name": name})
+}
+
+// LocalProfileEditNamed says "编辑配置 {name}"
+// in the language of msgs.
+func (msgs Messages) LocalProfileEditNamed(name string) string {
+	return Catalog.Format(msgs.locale, "localProfileEditNamed", map[string]any{"name": name})
+}
+
+// LocalProfileDeleteNamed says "删除配置 {name}"
+// in the language the app shows.
+func LocalProfileDeleteNamed(name string) string {
+	return Catalog.Say("localProfileDeleteNamed", map[string]any{"name": name})
+}
+
+// LocalProfileDeleteNamed says "删除配置 {name}"
+// in the language of msgs.
+func (msgs Messages) LocalProfileDeleteNamed(name string) string {
+	return Catalog.Format(msgs.locale, "localProfileDeleteNamed", map[string]any{"name": name})
+}
+
+// LocalProfileEmptyHint says "还没有自定义配置，默认直接启动系统 Shell。"
+// in the language the app shows.
+func LocalProfileEmptyHint() string {
+	return Catalog.Say("localProfileEmptyHint", nil)
+}
+
+// LocalProfileEmptyHint says "还没有自定义配置，默认直接启动系统 Shell。"
+// in the language of msgs.
+func (msgs Messages) LocalProfileEmptyHint() string {
+	return Catalog.Format(msgs.locale, "localProfileEmptyHint", nil)
+}
+
+// LocalProfileEditTitle says "编辑本机终端配置"
+// in the language the app shows.
+func LocalProfileEditTitle() string {
+	return Catalog.Say("localProfileEditTitle", nil)
+}
+
+// LocalProfileEditTitle says "编辑本机终端配置"
+// in the language of msgs.
+func (msgs Messages) LocalProfileEditTitle() string {
+	return Catalog.Format(msgs.locale, "localProfileEditTitle", nil)
+}
+
+// LocalProfileAddTitle says "新建本机终端配置"
+// in the language the app shows.
+func LocalProfileAddTitle() string {
+	return Catalog.Say("localProfileAddTitle", nil)
+}
+
+// LocalProfileAddTitle says "新建本机终端配置"
+// in the language of msgs.
+func (msgs Messages) LocalProfileAddTitle() string {
+	return Catalog.Format(msgs.locale, "localProfileAddTitle", nil)
+}
+
+// LocalProfileNameLabel says "配置名称"
+// in the language the app shows.
+func LocalProfileNameLabel() string {
+	return Catalog.Say("localProfileNameLabel", nil)
+}
+
+// LocalProfileNameLabel says "配置名称"
+// in the language of msgs.
+func (msgs Messages) LocalProfileNameLabel() string {
+	return Catalog.Format(msgs.locale, "localProfileNameLabel", nil)
+}
+
+// LocalProfileNamePlaceholder says "例如：Fish 开发环境"
+// in the language the app shows.
+func LocalProfileNamePlaceholder() string {
+	return Catalog.Say("localProfileNamePlaceholder", nil)
+}
+
+// LocalProfileNamePlaceholder says "例如：Fish 开发环境"
+// in the language of msgs.
+func (msgs Messages) LocalProfileNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "localProfileNamePlaceholder", nil)
+}
+
+// LocalProfilePresetsLabel says "快捷 Shell"
+// in the language the app shows.
+func LocalProfilePresetsLabel() string {
+	return Catalog.Say("localProfilePresetsLabel", nil)
+}
+
+// LocalProfilePresetsLabel says "快捷 Shell"
+// in the language of msgs.
+func (msgs Messages) LocalProfilePresetsLabel() string {
+	return Catalog.Format(msgs.locale, "localProfilePresetsLabel", nil)
+}
+
+// LocalProfileCmdLabel says "启动命令"
+// in the language the app shows.
+func LocalProfileCmdLabel() string {
+	return Catalog.Say("localProfileCmdLabel", nil)
+}
+
+// LocalProfileCmdLabel says "启动命令"
+// in the language of msgs.
+func (msgs Messages) LocalProfileCmdLabel() string {
+	return Catalog.Format(msgs.locale, "localProfileCmdLabel", nil)
+}
+
+// LocalProfileCmdPlaceholder says "留空使用系统默认 Shell，如 /bin/zsh -l"
+// in the language the app shows.
+func LocalProfileCmdPlaceholder() string {
+	return Catalog.Say("localProfileCmdPlaceholder", nil)
+}
+
+// LocalProfileCmdPlaceholder says "留空使用系统默认 Shell，如 /bin/zsh -l"
+// in the language of msgs.
+func (msgs Messages) LocalProfileCmdPlaceholder() string {
+	return Catalog.Format(msgs.locale, "localProfileCmdPlaceholder", nil)
+}
+
+// LocalProfileCmdHint says "支持带引号的参数，Windows 路径反斜杠会原样保留。"
+// in the language the app shows.
+func LocalProfileCmdHint() string {
+	return Catalog.Say("localProfileCmdHint", nil)
+}
+
+// LocalProfileCmdHint says "支持带引号的参数，Windows 路径反斜杠会原样保留。"
+// in the language of msgs.
+func (msgs Messages) LocalProfileCmdHint() string {
+	return Catalog.Format(msgs.locale, "localProfileCmdHint", nil)
+}
+
+// LocalProfileDirLabel says "工作目录"
+// in the language the app shows.
+func LocalProfileDirLabel() string {
+	return Catalog.Say("localProfileDirLabel", nil)
+}
+
+// LocalProfileDirLabel says "工作目录"
+// in the language of msgs.
+func (msgs Messages) LocalProfileDirLabel() string {
+	return Catalog.Format(msgs.locale, "localProfileDirLabel", nil)
+}
+
+// LocalProfileDirPlaceholder says "留空使用用户主目录，支持 ~/"
+// in the language the app shows.
+func LocalProfileDirPlaceholder() string {
+	return Catalog.Say("localProfileDirPlaceholder", nil)
+}
+
+// LocalProfileDirPlaceholder says "留空使用用户主目录，支持 ~/"
+// in the language of msgs.
+func (msgs Messages) LocalProfileDirPlaceholder() string {
+	return Catalog.Format(msgs.locale, "localProfileDirPlaceholder", nil)
+}
+
+// LocalProfilePickDir says "选择目录"
+// in the language the app shows.
+func LocalProfilePickDir() string {
+	return Catalog.Say("localProfilePickDir", nil)
+}
+
+// LocalProfilePickDir says "选择目录"
+// in the language of msgs.
+func (msgs Messages) LocalProfilePickDir() string {
+	return Catalog.Format(msgs.locale, "localProfilePickDir", nil)
+}
+
+// LocalProfileEnvLabel says "环境变量"
+// in the language the app shows.
+func LocalProfileEnvLabel() string {
+	return Catalog.Say("localProfileEnvLabel", nil)
+}
+
+// LocalProfileEnvLabel says "环境变量"
+// in the language of msgs.
+func (msgs Messages) LocalProfileEnvLabel() string {
+	return Catalog.Format(msgs.locale, "localProfileEnvLabel", nil)
+}
+
+// LocalProfileEnvPlaceholder says "每行一条 KEY=VALUE，# 开头为注释"
+// in the language the app shows.
+func LocalProfileEnvPlaceholder() string {
+	return Catalog.Say("localProfileEnvPlaceholder", nil)
+}
+
+// LocalProfileEnvPlaceholder says "每行一条 KEY=VALUE，# 开头为注释"
+// in the language of msgs.
+func (msgs Messages) LocalProfileEnvPlaceholder() string {
+	return Catalog.Format(msgs.locale, "localProfileEnvPlaceholder", nil)
+}
+
+// LocalProfileEnvHint says "仅追加或覆盖本机终端会话的环境变量，不同步到云端。"
+// in the language the app shows.
+func LocalProfileEnvHint() string {
+	return Catalog.Say("localProfileEnvHint", nil)
+}
+
+// LocalProfileEnvHint says "仅追加或覆盖本机终端会话的环境变量，不同步到云端。"
+// in the language of msgs.
+func (msgs Messages) LocalProfileEnvHint() string {
+	return Catalog.Format(msgs.locale, "localProfileEnvHint", nil)
+}
+
+// LocalProfileCancelEdit says "取消编辑"
+// in the language the app shows.
+func LocalProfileCancelEdit() string {
+	return Catalog.Say("localProfileCancelEdit", nil)
+}
+
+// LocalProfileCancelEdit says "取消编辑"
+// in the language of msgs.
+func (msgs Messages) LocalProfileCancelEdit() string {
+	return Catalog.Format(msgs.locale, "localProfileCancelEdit", nil)
+}
+
+// LocalProfileSave says "保存配置"
+// in the language the app shows.
+func LocalProfileSave() string {
+	return Catalog.Say("localProfileSave", nil)
+}
+
+// LocalProfileSave says "保存配置"
+// in the language of msgs.
+func (msgs Messages) LocalProfileSave() string {
+	return Catalog.Format(msgs.locale, "localProfileSave", nil)
+}
+
+// LocalProfilePick says "选择本机终端配置"
+// in the language the app shows.
+func LocalProfilePick() string {
+	return Catalog.Say("localProfilePick", nil)
+}
+
+// LocalProfilePick says "选择本机终端配置"
+// in the language of msgs.
+func (msgs Messages) LocalProfilePick() string {
+	return Catalog.Format(msgs.locale, "localProfilePick", nil)
+}
+
+// LocalProfilePickTip says "选择 Profile 打开本机终端"
+// in the language the app shows.
+func LocalProfilePickTip() string {
+	return Catalog.Say("localProfilePickTip", nil)
+}
+
+// LocalProfilePickTip says "选择 Profile 打开本机终端"
+// in the language of msgs.
+func (msgs Messages) LocalProfilePickTip() string {
+	return Catalog.Format(msgs.locale, "localProfilePickTip", nil)
+}
+
+// LocalProfileSubmenu says "本机终端配置"
+// in the language the app shows.
+func LocalProfileSubmenu() string {
+	return Catalog.Say("localProfileSubmenu", nil)
+}
+
+// LocalProfileSubmenu says "本机终端配置"
+// in the language of msgs.
+func (msgs Messages) LocalProfileSubmenu() string {
+	return Catalog.Format(msgs.locale, "localProfileSubmenu", nil)
+}
+
+// LocalProfilePaletteRun says "新建本地终端：{name}"
+// in the language the app shows.
+func LocalProfilePaletteRun(name string) string {
+	return Catalog.Say("localProfilePaletteRun", map[string]any{"name": name})
+}
+
+// LocalProfilePaletteRun says "新建本地终端：{name}"
+// in the language of msgs.
+func (msgs Messages) LocalProfilePaletteRun(name string) string {
+	return Catalog.Format(msgs.locale, "localProfilePaletteRun", map[string]any{"name": name})
+}
+
+// LocalProfilePaletteManage says "管理本机终端 Profile"
+// in the language the app shows.
+func LocalProfilePaletteManage() string {
+	return Catalog.Say("localProfilePaletteManage", nil)
+}
+
+// LocalProfilePaletteManage says "管理本机终端 Profile"
+// in the language of msgs.
+func (msgs Messages) LocalProfilePaletteManage() string {
+	return Catalog.Format(msgs.locale, "localProfilePaletteManage", nil)
+}
+
+// BatchExecTitle says "批量执行片段"
+// in the language the app shows.
+func BatchExecTitle() string {
+	return Catalog.Say("batchExecTitle", nil)
+}
+
+// BatchExecTitle says "批量执行片段"
+// in the language of msgs.
+func (msgs Messages) BatchExecTitle() string {
+	return Catalog.Format(msgs.locale, "batchExecTitle", nil)
+}
+
+// BatchExecSubtitle says "按分组或标签并发执行 SSH 非交互命令（最多 4 路并发，零 Token 消耗）。"
+// in the language the app shows.
+func BatchExecSubtitle() string {
+	return Catalog.Say("batchExecSubtitle", nil)
+}
+
+// BatchExecSubtitle says "按分组或标签并发执行 SSH 非交互命令（最多 4 路并发，零 Token 消耗）。"
+// in the language of msgs.
+func (msgs Messages) BatchExecSubtitle() string {
+	return Catalog.Format(msgs.locale, "batchExecSubtitle", nil)
+}
+
+// BatchExecAction says "批量执行"
+// in the language the app shows.
+func BatchExecAction() string {
+	return Catalog.Say("batchExecAction", nil)
+}
+
+// BatchExecAction says "批量执行"
+// in the language of msgs.
+func (msgs Messages) BatchExecAction() string {
+	return Catalog.Format(msgs.locale, "batchExecAction", nil)
+}
+
+// BatchExecPaletteAction says "分组/标签批量执行片段"
+// in the language the app shows.
+func BatchExecPaletteAction() string {
+	return Catalog.Say("batchExecPaletteAction", nil)
+}
+
+// BatchExecPaletteAction says "分组/标签批量执行片段"
+// in the language of msgs.
+func (msgs Messages) BatchExecPaletteAction() string {
+	return Catalog.Format(msgs.locale, "batchExecPaletteAction", nil)
+}
+
+// BatchExecGroupMenu says "分组批量执行片段…"
+// in the language the app shows.
+func BatchExecGroupMenu() string {
+	return Catalog.Say("batchExecGroupMenu", nil)
+}
+
+// BatchExecGroupMenu says "分组批量执行片段…"
+// in the language of msgs.
+func (msgs Messages) BatchExecGroupMenu() string {
+	return Catalog.Format(msgs.locale, "batchExecGroupMenu", nil)
+}
+
+// BatchExecTagMenu says "对 #{tag} 批量执行片段…"
+// in the language the app shows.
+func BatchExecTagMenu(tag string) string {
+	return Catalog.Say("batchExecTagMenu", map[string]any{"tag": tag})
+}
+
+// BatchExecTagMenu says "对 #{tag} 批量执行片段…"
+// in the language of msgs.
+func (msgs Messages) BatchExecTagMenu(tag string) string {
+	return Catalog.Format(msgs.locale, "batchExecTagMenu", map[string]any{"tag": tag})
+}
+
+// BatchExecSnippetMenu says "批量执行…"
+// in the language the app shows.
+func BatchExecSnippetMenu() string {
+	return Catalog.Say("batchExecSnippetMenu", nil)
+}
+
+// BatchExecSnippetMenu says "批量执行…"
+// in the language of msgs.
+func (msgs Messages) BatchExecSnippetMenu() string {
+	return Catalog.Format(msgs.locale, "batchExecSnippetMenu", nil)
+}
+
+// BatchExecSelectSnippetErr says "请选择要执行的代码片段"
+// in the language the app shows.
+func BatchExecSelectSnippetErr() string {
+	return Catalog.Say("batchExecSelectSnippetErr", nil)
+}
+
+// BatchExecSelectSnippetErr says "请选择要执行的代码片段"
+// in the language of msgs.
+func (msgs Messages) BatchExecSelectSnippetErr() string {
+	return Catalog.Format(msgs.locale, "batchExecSelectSnippetErr", nil)
+}
+
+// BatchExecEmptyCmdErr says "片段展开后的命令为空"
+// in the language the app shows.
+func BatchExecEmptyCmdErr() string {
+	return Catalog.Say("batchExecEmptyCmdErr", nil)
+}
+
+// BatchExecEmptyCmdErr says "片段展开后的命令为空"
+// in the language of msgs.
+func (msgs Messages) BatchExecEmptyCmdErr() string {
+	return Catalog.Format(msgs.locale, "batchExecEmptyCmdErr", nil)
+}
+
+// BatchExecSelectHostErr says "请至少选择一台 SSH 主机"
+// in the language the app shows.
+func BatchExecSelectHostErr() string {
+	return Catalog.Say("batchExecSelectHostErr", nil)
+}
+
+// BatchExecSelectHostErr says "请至少选择一台 SSH 主机"
+// in the language of msgs.
+func (msgs Messages) BatchExecSelectHostErr() string {
+	return Catalog.Format(msgs.locale, "batchExecSelectHostErr", nil)
+}
+
+// BatchExecNoSnippets says "还没有可用的代码片段"
+// in the language the app shows.
+func BatchExecNoSnippets() string {
+	return Catalog.Say("batchExecNoSnippets", nil)
+}
+
+// BatchExecNoSnippets says "还没有可用的代码片段"
+// in the language of msgs.
+func (msgs Messages) BatchExecNoSnippets() string {
+	return Catalog.Format(msgs.locale, "batchExecNoSnippets", nil)
+}
+
+// BatchExecGoSnippets says "前往新建片段"
+// in the language the app shows.
+func BatchExecGoSnippets() string {
+	return Catalog.Say("batchExecGoSnippets", nil)
+}
+
+// BatchExecGoSnippets says "前往新建片段"
+// in the language of msgs.
+func (msgs Messages) BatchExecGoSnippets() string {
+	return Catalog.Format(msgs.locale, "batchExecGoSnippets", nil)
+}
+
+// BatchExecSnippetLabel says "代码片段"
+// in the language the app shows.
+func BatchExecSnippetLabel() string {
+	return Catalog.Say("batchExecSnippetLabel", nil)
+}
+
+// BatchExecSnippetLabel says "代码片段"
+// in the language of msgs.
+func (msgs Messages) BatchExecSnippetLabel() string {
+	return Catalog.Format(msgs.locale, "batchExecSnippetLabel", nil)
+}
+
+// BatchExecTargetsLabel says "目标主机"
+// in the language the app shows.
+func BatchExecTargetsLabel() string {
+	return Catalog.Say("batchExecTargetsLabel", nil)
+}
+
+// BatchExecTargetsLabel says "目标主机"
+// in the language of msgs.
+func (msgs Messages) BatchExecTargetsLabel() string {
+	return Catalog.Format(msgs.locale, "batchExecTargetsLabel", nil)
+}
+
+// BatchExecSelectedCount says "已选 {count, number} 台"
+// in the language the app shows.
+func BatchExecSelectedCount(count int) string {
+	return Catalog.Say("batchExecSelectedCount", map[string]any{"count": count})
+}
+
+// BatchExecSelectedCount says "已选 {count, number} 台"
+// in the language of msgs.
+func (msgs Messages) BatchExecSelectedCount(count int) string {
+	return Catalog.Format(msgs.locale, "batchExecSelectedCount", map[string]any{"count": count})
+}
+
+// BatchExecNonSSHSkipped says "已自动跳过 {count, number} 台非 SSH 主机（Telnet / 串口）。"
+// in the language the app shows.
+func BatchExecNonSSHSkipped(count int) string {
+	return Catalog.Say("batchExecNonSSHSkipped", map[string]any{"count": count})
+}
+
+// BatchExecNonSSHSkipped says "已自动跳过 {count, number} 台非 SSH 主机（Telnet / 串口）。"
+// in the language of msgs.
+func (msgs Messages) BatchExecNonSSHSkipped(count int) string {
+	return Catalog.Format(msgs.locale, "batchExecNonSSHSkipped", map[string]any{"count": count})
+}
+
+// BatchExecAllGroups says "全部分组"
+// in the language the app shows.
+func BatchExecAllGroups() string {
+	return Catalog.Say("batchExecAllGroups", nil)
+}
+
+// BatchExecAllGroups says "全部分组"
+// in the language of msgs.
+func (msgs Messages) BatchExecAllGroups() string {
+	return Catalog.Format(msgs.locale, "batchExecAllGroups", nil)
+}
+
+// BatchExecAllTags says "全部标签"
+// in the language the app shows.
+func BatchExecAllTags() string {
+	return Catalog.Say("batchExecAllTags", nil)
+}
+
+// BatchExecAllTags says "全部标签"
+// in the language of msgs.
+func (msgs Messages) BatchExecAllTags() string {
+	return Catalog.Format(msgs.locale, "batchExecAllTags", nil)
+}
+
+// BatchExecSearchPlaceholder says "筛选主机名、地址、分组或标签…"
+// in the language the app shows.
+func BatchExecSearchPlaceholder() string {
+	return Catalog.Say("batchExecSearchPlaceholder", nil)
+}
+
+// BatchExecSearchPlaceholder says "筛选主机名、地址、分组或标签…"
+// in the language of msgs.
+func (msgs Messages) BatchExecSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "batchExecSearchPlaceholder", nil)
+}
+
+// BatchExecSelectVisible says "全选当前"
+// in the language the app shows.
+func BatchExecSelectVisible() string {
+	return Catalog.Say("batchExecSelectVisible", nil)
+}
+
+// BatchExecSelectVisible says "全选当前"
+// in the language of msgs.
+func (msgs Messages) BatchExecSelectVisible() string {
+	return Catalog.Format(msgs.locale, "batchExecSelectVisible", nil)
+}
+
+// BatchExecClearSelection says "清空选择"
+// in the language the app shows.
+func BatchExecClearSelection() string {
+	return Catalog.Say("batchExecClearSelection", nil)
+}
+
+// BatchExecClearSelection says "清空选择"
+// in the language of msgs.
+func (msgs Messages) BatchExecClearSelection() string {
+	return Catalog.Format(msgs.locale, "batchExecClearSelection", nil)
+}
+
+// BatchExecNoSSHHosts says "当前筛选条件下没有 SSH 主机"
+// in the language the app shows.
+func BatchExecNoSSHHosts() string {
+	return Catalog.Say("batchExecNoSSHHosts", nil)
+}
+
+// BatchExecNoSSHHosts says "当前筛选条件下没有 SSH 主机"
+// in the language of msgs.
+func (msgs Messages) BatchExecNoSSHHosts() string {
+	return Catalog.Format(msgs.locale, "batchExecNoSSHHosts", nil)
+}
+
+// BatchExecProdBadge says "生产"
+// in the language the app shows.
+func BatchExecProdBadge() string {
+	return Catalog.Say("batchExecProdBadge", nil)
+}
+
+// BatchExecProdBadge says "生产"
+// in the language of msgs.
+func (msgs Messages) BatchExecProdBadge() string {
+	return Catalog.Format(msgs.locale, "batchExecProdBadge", nil)
+}
+
+// BatchExecTimeoutLabel says "单机超时"
+// in the language the app shows.
+func BatchExecTimeoutLabel() string {
+	return Catalog.Say("batchExecTimeoutLabel", nil)
+}
+
+// BatchExecTimeoutLabel says "单机超时"
+// in the language of msgs.
+func (msgs Messages) BatchExecTimeoutLabel() string {
+	return Catalog.Format(msgs.locale, "batchExecTimeoutLabel", nil)
+}
+
+// BatchExecRun says "开始批量执行"
+// in the language the app shows.
+func BatchExecRun() string {
+	return Catalog.Say("batchExecRun", nil)
+}
+
+// BatchExecRun says "开始批量执行"
+// in the language of msgs.
+func (msgs Messages) BatchExecRun() string {
+	return Catalog.Format(msgs.locale, "batchExecRun", nil)
+}
+
+// BatchExecResultsTitleNamed says "批量执行：{name}"
+// in the language the app shows.
+func BatchExecResultsTitleNamed(name string) string {
+	return Catalog.Say("batchExecResultsTitleNamed", map[string]any{"name": name})
+}
+
+// BatchExecResultsTitleNamed says "批量执行：{name}"
+// in the language of msgs.
+func (msgs Messages) BatchExecResultsTitleNamed(name string) string {
+	return Catalog.Format(msgs.locale, "batchExecResultsTitleNamed", map[string]any{"name": name})
+}
+
+// BatchExecCountTotal says "总计 {count, number}"
+// in the language the app shows.
+func BatchExecCountTotal(count int) string {
+	return Catalog.Say("batchExecCountTotal", map[string]any{"count": count})
+}
+
+// BatchExecCountTotal says "总计 {count, number}"
+// in the language of msgs.
+func (msgs Messages) BatchExecCountTotal(count int) string {
+	return Catalog.Format(msgs.locale, "batchExecCountTotal", map[string]any{"count": count})
+}
+
+// BatchExecCountOK says "成功 {count, number}"
+// in the language the app shows.
+func BatchExecCountOK(count int) string {
+	return Catalog.Say("batchExecCountOK", map[string]any{"count": count})
+}
+
+// BatchExecCountOK says "成功 {count, number}"
+// in the language of msgs.
+func (msgs Messages) BatchExecCountOK(count int) string {
+	return Catalog.Format(msgs.locale, "batchExecCountOK", map[string]any{"count": count})
+}
+
+// BatchExecCountNonZero says "非零 {count, number}"
+// in the language the app shows.
+func BatchExecCountNonZero(count int) string {
+	return Catalog.Say("batchExecCountNonZero", map[string]any{"count": count})
+}
+
+// BatchExecCountNonZero says "非零 {count, number}"
+// in the language of msgs.
+func (msgs Messages) BatchExecCountNonZero(count int) string {
+	return Catalog.Format(msgs.locale, "batchExecCountNonZero", map[string]any{"count": count})
+}
+
+// BatchExecCountFailed says "失败 {count, number}"
+// in the language the app shows.
+func BatchExecCountFailed(count int) string {
+	return Catalog.Say("batchExecCountFailed", map[string]any{"count": count})
+}
+
+// BatchExecCountFailed says "失败 {count, number}"
+// in the language of msgs.
+func (msgs Messages) BatchExecCountFailed(count int) string {
+	return Catalog.Format(msgs.locale, "batchExecCountFailed", map[string]any{"count": count})
+}
+
+// BatchExecCountCanceled says "已取消 {count, number}"
+// in the language the app shows.
+func BatchExecCountCanceled(count int) string {
+	return Catalog.Say("batchExecCountCanceled", map[string]any{"count": count})
+}
+
+// BatchExecCountCanceled says "已取消 {count, number}"
+// in the language of msgs.
+func (msgs Messages) BatchExecCountCanceled(count int) string {
+	return Catalog.Format(msgs.locale, "batchExecCountCanceled", map[string]any{"count": count})
+}
+
+// BatchExecStatusQueued says "排队中"
+// in the language the app shows.
+func BatchExecStatusQueued() string {
+	return Catalog.Say("batchExecStatusQueued", nil)
+}
+
+// BatchExecStatusQueued says "排队中"
+// in the language of msgs.
+func (msgs Messages) BatchExecStatusQueued() string {
+	return Catalog.Format(msgs.locale, "batchExecStatusQueued", nil)
+}
+
+// BatchExecStatusRunning says "执行中…"
+// in the language the app shows.
+func BatchExecStatusRunning() string {
+	return Catalog.Say("batchExecStatusRunning", nil)
+}
+
+// BatchExecStatusRunning says "执行中…"
+// in the language of msgs.
+func (msgs Messages) BatchExecStatusRunning() string {
+	return Catalog.Format(msgs.locale, "batchExecStatusRunning", nil)
+}
+
+// BatchExecStatusOK says "退出 0"
+// in the language the app shows.
+func BatchExecStatusOK() string {
+	return Catalog.Say("batchExecStatusOK", nil)
+}
+
+// BatchExecStatusOK says "退出 0"
+// in the language of msgs.
+func (msgs Messages) BatchExecStatusOK() string {
+	return Catalog.Format(msgs.locale, "batchExecStatusOK", nil)
+}
+
+// BatchExecStatusNonZero says "退出 {code, number}"
+// in the language the app shows.
+func BatchExecStatusNonZero(code int) string {
+	return Catalog.Say("batchExecStatusNonZero", map[string]any{"code": code})
+}
+
+// BatchExecStatusNonZero says "退出 {code, number}"
+// in the language of msgs.
+func (msgs Messages) BatchExecStatusNonZero(code int) string {
+	return Catalog.Format(msgs.locale, "batchExecStatusNonZero", map[string]any{"code": code})
+}
+
+// BatchExecStatusFailed says "失败"
+// in the language the app shows.
+func BatchExecStatusFailed() string {
+	return Catalog.Say("batchExecStatusFailed", nil)
+}
+
+// BatchExecStatusFailed says "失败"
+// in the language of msgs.
+func (msgs Messages) BatchExecStatusFailed() string {
+	return Catalog.Format(msgs.locale, "batchExecStatusFailed", nil)
+}
+
+// BatchExecStatusCanceled says "已取消"
+// in the language the app shows.
+func BatchExecStatusCanceled() string {
+	return Catalog.Say("batchExecStatusCanceled", nil)
+}
+
+// BatchExecStatusCanceled says "已取消"
+// in the language of msgs.
+func (msgs Messages) BatchExecStatusCanceled() string {
+	return Catalog.Format(msgs.locale, "batchExecStatusCanceled", nil)
+}
+
+// BatchExecAuthErr says "{host} 认证失败，请先连接或保存凭据后再批量执行"
+// in the language the app shows.
+func BatchExecAuthErr(host string) string {
+	return Catalog.Say("batchExecAuthErr", map[string]any{"host": host})
+}
+
+// BatchExecAuthErr says "{host} 认证失败，请先连接或保存凭据后再批量执行"
+// in the language of msgs.
+func (msgs Messages) BatchExecAuthErr(host string) string {
+	return Catalog.Format(msgs.locale, "batchExecAuthErr", map[string]any{"host": host})
+}
+
+// BatchExecTimeoutErr says "执行超时"
+// in the language the app shows.
+func BatchExecTimeoutErr() string {
+	return Catalog.Say("batchExecTimeoutErr", nil)
+}
+
+// BatchExecTimeoutErr says "执行超时"
+// in the language of msgs.
+func (msgs Messages) BatchExecTimeoutErr() string {
+	return Catalog.Format(msgs.locale, "batchExecTimeoutErr", nil)
+}
+
+// BatchExecCanceled says "已取消执行"
+// in the language the app shows.
+func BatchExecCanceled() string {
+	return Catalog.Say("batchExecCanceled", nil)
+}
+
+// BatchExecCanceled says "已取消执行"
+// in the language of msgs.
+func (msgs Messages) BatchExecCanceled() string {
+	return Catalog.Format(msgs.locale, "batchExecCanceled", nil)
+}
+
+// BatchExecTruncatedNote says "（输出超过 256 KB，已截断）"
+// in the language the app shows.
+func BatchExecTruncatedNote() string {
+	return Catalog.Say("batchExecTruncatedNote", nil)
+}
+
+// BatchExecTruncatedNote says "（输出超过 256 KB，已截断）"
+// in the language of msgs.
+func (msgs Messages) BatchExecTruncatedNote() string {
+	return Catalog.Format(msgs.locale, "batchExecTruncatedNote", nil)
+}
+
+// BatchExecNoOutput says "无输出"
+// in the language the app shows.
+func BatchExecNoOutput() string {
+	return Catalog.Say("batchExecNoOutput", nil)
+}
+
+// BatchExecNoOutput says "无输出"
+// in the language of msgs.
+func (msgs Messages) BatchExecNoOutput() string {
+	return Catalog.Format(msgs.locale, "batchExecNoOutput", nil)
+}
+
+// BatchExecCopyOutput says "复制输出"
+// in the language the app shows.
+func BatchExecCopyOutput() string {
+	return Catalog.Say("batchExecCopyOutput", nil)
+}
+
+// BatchExecCopyOutput says "复制输出"
+// in the language of msgs.
+func (msgs Messages) BatchExecCopyOutput() string {
+	return Catalog.Format(msgs.locale, "batchExecCopyOutput", nil)
+}
+
+// BatchExecCopyHostLabel says "复制 {host} 的输出"
+// in the language the app shows.
+func BatchExecCopyHostLabel(host string) string {
+	return Catalog.Say("batchExecCopyHostLabel", map[string]any{"host": host})
+}
+
+// BatchExecCopyHostLabel says "复制 {host} 的输出"
+// in the language of msgs.
+func (msgs Messages) BatchExecCopyHostLabel(host string) string {
+	return Catalog.Format(msgs.locale, "batchExecCopyHostLabel", map[string]any{"host": host})
+}
+
+// BatchExecCopiedOutput says "已复制主机输出"
+// in the language the app shows.
+func BatchExecCopiedOutput() string {
+	return Catalog.Say("batchExecCopiedOutput", nil)
+}
+
+// BatchExecCopiedOutput says "已复制主机输出"
+// in the language of msgs.
+func (msgs Messages) BatchExecCopiedOutput() string {
+	return Catalog.Format(msgs.locale, "batchExecCopiedOutput", nil)
+}
+
+// BatchExecCopyReport says "复制汇总"
+// in the language the app shows.
+func BatchExecCopyReport() string {
+	return Catalog.Say("batchExecCopyReport", nil)
+}
+
+// BatchExecCopyReport says "复制汇总"
+// in the language of msgs.
+func (msgs Messages) BatchExecCopyReport() string {
+	return Catalog.Format(msgs.locale, "batchExecCopyReport", nil)
+}
+
+// BatchExecCopiedReport says "已复制汇总报告"
+// in the language the app shows.
+func BatchExecCopiedReport() string {
+	return Catalog.Say("batchExecCopiedReport", nil)
+}
+
+// BatchExecCopiedReport says "已复制汇总报告"
+// in the language of msgs.
+func (msgs Messages) BatchExecCopiedReport() string {
+	return Catalog.Format(msgs.locale, "batchExecCopiedReport", nil)
+}
+
+// BatchExecReportSummary says "总计 {total, number} · 成功 {ok, number} · 非零 {nonzero, number} · 失败 {failed, number} · 已取消 {ca…"
+// in the language the app shows.
+func BatchExecReportSummary(total int, ok int, nonzero int, failed int, canceled int) string {
+	return Catalog.Say("batchExecReportSummary", map[string]any{"total": total, "ok": ok, "nonzero": nonzero, "failed": failed, "canceled": canceled})
+}
+
+// BatchExecReportSummary says "总计 {total, number} · 成功 {ok, number} · 非零 {nonzero, number} · 失败 {failed, number} · 已取消 {ca…"
+// in the language of msgs.
+func (msgs Messages) BatchExecReportSummary(total int, ok int, nonzero int, failed int, canceled int) string {
+	return Catalog.Format(msgs.locale, "batchExecReportSummary", map[string]any{"total": total, "ok": ok, "nonzero": nonzero, "failed": failed, "canceled": canceled})
+}
+
+// BatchExecStop says "停止执行"
+// in the language the app shows.
+func BatchExecStop() string {
+	return Catalog.Say("batchExecStop", nil)
+}
+
+// BatchExecStop says "停止执行"
+// in the language of msgs.
+func (msgs Messages) BatchExecStop() string {
+	return Catalog.Format(msgs.locale, "batchExecStop", nil)
+}
+
+// BatchExecBack says "返回配置"
+// in the language the app shows.
+func BatchExecBack() string {
+	return Catalog.Say("batchExecBack", nil)
+}
+
+// BatchExecBack says "返回配置"
+// in the language of msgs.
+func (msgs Messages) BatchExecBack() string {
+	return Catalog.Format(msgs.locale, "batchExecBack", nil)
+}
+
+// BatchExecRetry says "重试失败主机"
+// in the language the app shows.
+func BatchExecRetry() string {
+	return Catalog.Say("batchExecRetry", nil)
+}
+
+// BatchExecRetry says "重试失败主机"
+// in the language of msgs.
+func (msgs Messages) BatchExecRetry() string {
+	return Catalog.Format(msgs.locale, "batchExecRetry", nil)
+}
+
+// BatchExecProdTitle says "确认在生产环境执行？"
+// in the language the app shows.
+func BatchExecProdTitle() string {
+	return Catalog.Say("batchExecProdTitle", nil)
+}
+
+// BatchExecProdTitle says "确认在生产环境执行？"
+// in the language of msgs.
+func (msgs Messages) BatchExecProdTitle() string {
+	return Catalog.Format(msgs.locale, "batchExecProdTitle", nil)
+}
+
+// BatchExecProdBody says "本次批量执行包含 {count, number} 台生产环境主机：{hosts}。请确认命令安全无误。"
+// in the language the app shows.
+func BatchExecProdBody(count int, hosts string) string {
+	return Catalog.Say("batchExecProdBody", map[string]any{"count": count, "hosts": hosts})
+}
+
+// BatchExecProdBody says "本次批量执行包含 {count, number} 台生产环境主机：{hosts}。请确认命令安全无误。"
+// in the language of msgs.
+func (msgs Messages) BatchExecProdBody(count int, hosts string) string {
+	return Catalog.Format(msgs.locale, "batchExecProdBody", map[string]any{"count": count, "hosts": hosts})
+}
+
+// BatchExecProdConfirm says "确认在生产环境执行"
+// in the language the app shows.
+func BatchExecProdConfirm() string {
+	return Catalog.Say("batchExecProdConfirm", nil)
+}
+
+// BatchExecProdConfirm says "确认在生产环境执行"
+// in the language of msgs.
+func (msgs Messages) BatchExecProdConfirm() string {
+	return Catalog.Format(msgs.locale, "batchExecProdConfirm", nil)
+}

@@ -96,6 +96,7 @@ func (a *app) unlockedView() {
 	a.keysDialog()
 	a.snippetsDialog()
 	a.workspacesDialog()
+	a.batchExecDialog()
 	a.settingsDialog()
 	a.restoreDialog()
 	a.syncMergeDialog()
@@ -163,6 +164,8 @@ func (a *app) hasModalOpenState(track bool) bool {
 		readBool(a.snippetPanel.open) ||
 		readBool(a.snippetPanel.confirming) ||
 		readBool(a.workspacePanel.open) ||
+		readBool(a.batchExec.open) ||
+		readBool(a.batchExec.confirmProd) ||
 		readBool(a.settingsPanel.open) ||
 		readBool(a.settingsPanel.askSyncMerge) ||
 		readBool(a.editor.open) ||

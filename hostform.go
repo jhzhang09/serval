@@ -46,6 +46,39 @@ func serialManualInput() string { return locales.HostSerialManual() }
 
 var serialStopBits = []string{"1", "2"}
 
+// hostTerminalThemes 是单主机手动覆盖终端配色的可选 Ghostty 主题名；
+// 空值表示跟随全局设置（生产环境主机不会默认强制变红）。
+var hostTerminalThemes = []string{
+	"",
+	"Dracula",
+	"Nord",
+	"TokyoNight",
+	"Catppuccin Mocha",
+	"Catppuccin Latte",
+	"GitHub Light Default",
+	"Atom One Light",
+}
+
+func hostTerminalThemeChoices(current string) (vals, labels []string) {
+	baseLabels := []string{
+		locales.HostTerminalThemeGlobal(),
+		"Dracula",
+		"Nord",
+		"Tokyo Night",
+		"Catppuccin Mocha",
+		"Catppuccin Latte",
+		"GitHub",
+		"One Light",
+	}
+	vals = slices.Clone(hostTerminalThemes)
+	labels = slices.Clone(baseLabels)
+	if cur := strings.TrimSpace(current); cur != "" && !slices.Contains(vals, cur) {
+		vals = append(vals, cur)
+		labels = append(labels, cur)
+	}
+	return vals, labels
+}
+
 // hostForm 是添加、编辑和复制主机共用的表单。
 type hostForm struct {
 	open *ui.Signal[bool]
@@ -60,6 +93,7 @@ type hostForm struct {
 	tagsText                         *ui.Signal[string] // 逗号分隔的标签字符串
 	logonScript                      *ui.Signal[string] // 登录成功后自动执行的初始化命令
 	distro                           *ui.Signal[string] // 操作系统或发行版标识
+	terminalTheme                    *ui.Signal[string] // 单主机手动覆盖终端配色名称
 	protoIdx                         *ui.Signal[int]    // 0: SSH, 1: Telnet, 2: 串口
 	baudRateText                     *ui.Signal[string] // 串口波特率字符串
 	dataBitsText                     *ui.Signal[string] // 数据位: 5/6/7/8
@@ -125,6 +159,7 @@ func (f *hostForm) init() {
 	f.tagsText = ui.NewSignal("")
 	f.logonScript = ui.NewSignal("")
 	f.distro = ui.NewSignal("")
+	f.terminalTheme = ui.NewSignal("")
 	f.protoIdx = ui.NewSignal(0)
 	f.baudRateText = ui.NewSignal("115200")
 	f.dataBitsText = ui.NewSignal("8")
@@ -173,6 +208,7 @@ func (f *hostForm) resetFields() {
 	f.tagsText.Set("")
 	f.logonScript.Set("")
 	f.distro.Set("")
+	f.terminalTheme.Set("")
 	f.protoIdx.Set(0)
 	f.baudRateText.Set("115200")
 	f.dataBitsText.Set("8")
@@ -298,6 +334,7 @@ func (a *app) fillFormFrom(h hosts.Host) {
 	f.tagsText.Set(formatTags(h.Tags))
 	f.logonScript.Set(h.LogonScript)
 	f.distro.Set(h.Distro)
+	f.terminalTheme.Set(h.TerminalTheme)
 	f.production.Set(h.Production)
 	f.forwardAgent.Set(h.ForwardAgent)
 	f.aiPolicyIdx.Set(aiPolicyToIdx(h.AIPolicy))
@@ -317,7 +354,7 @@ func (a *app) fillFormFrom(h hosts.Host) {
 	if h.DataBits != 0 && h.DataBits != 8 || (h.Parity != "" && h.Parity != "N") || (h.StopBits != 0 && h.StopBits != 1) {
 		f.showSerialAdv.Set(true)
 	}
-	if h.Distro != "" || h.TOTPSecret != "" || h.ForwardAgent || strings.TrimSpace(h.LogonScript) != "" || h.AIPolicy != "" || strings.TrimSpace(h.AINote) != "" {
+	if h.Distro != "" || h.TerminalTheme != "" || h.TOTPSecret != "" || h.ForwardAgent || strings.TrimSpace(h.LogonScript) != "" || h.AIPolicy != "" || strings.TrimSpace(h.AINote) != "" {
 		f.showSSHAdv.Set(true)
 	}
 	switch h.EffectiveProtocol() {
@@ -537,8 +574,9 @@ func (a *app) buildHostFromForm(requireUniqueName bool) (hosts.Host, hosts.Host,
 		Name: name, Address: address, Port: port, User: user, Auth: auth, IdentityID: identityID, KeyID: keyID,
 		Group: group, Production: f.production.Peek(), ForwardAgent: f.forwardAgent.Peek(),
 		ProxyJump: strings.Join(jumps, ","), ProxyID: proxyID, Proxy: legacyProxy,
-		Distro:   f.distro.Peek(),
-		Protocol: proto, BaudRate: baudRate,
+		Distro:        f.distro.Peek(),
+		TerminalTheme: strings.TrimSpace(f.terminalTheme.Peek()),
+		Protocol:      proto, BaudRate: baudRate,
 		DataBits: dataBits, Parity: parity, StopBits: stopBits,
 		Tags:        parseTags(f.tagsText.Peek()),
 		LogonScript: strings.TrimRight(f.logonScript.Peek(), "\r\n "),
@@ -630,6 +668,7 @@ func (a *app) saveForm() {
 				tab.setHost(h)
 			}
 		}
+		a.refreshTerminals()
 	}
 	title := locales.HostAdded(h.Name)
 	if editing != "" {

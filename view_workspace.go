@@ -77,7 +77,24 @@ func (a *app) tabBar() {
 						})
 					})
 				})
-				iconButton("plus", locales.ViewNewTab(), a.openLocalTerminal).Tooltip(locales.ViewNewLocalTerminalTip(shortcutText("T")))
+				iconButton("plus", locales.ViewNewTab(), a.openLocalTerminal).
+					Tooltip(locales.ViewNewLocalTerminalTip(shortcutText("T"))).
+					PopoverMenu(a.localProfileMenu)
+				ui.Show(func() bool { return len(a.localSig.Get().LocalProfiles) > 0 }, func() {
+					ui.ButtonBase().Key("localProfilePicker").
+						Label(locales.LocalProfilePick()).
+						Tooltip(locales.LocalProfilePickTip()).
+						Style(
+							style.Width(22), style.Height(22),
+							style.Align(style.Center), style.Justify(style.Center),
+							style.Radius(6), style.NoShrink(true),
+							design.Hover, style.Hover(style.Background(design.ColorHover)),
+						).
+						PopoverMenuButton(a.localProfileMenu, menuButtonOptions()).
+						Children(func() {
+							ui.Icon(design.Icon("chevron-down")).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+						})
+				})
 				ui.Show(func() bool { return len(a.tabsSig.Get()) > 1 }, func() {
 					iconButton("chevron-down", locales.ViewSwitchSession(), func() { a.openPaletteWith("", paletteSessions) }).
 						Key("pickSession").Tooltip(locales.ViewSearchOpenTabs())
@@ -207,6 +224,11 @@ func (a *app) connectingTabPill(hostID string) {
 // 英文里也要和 Local terminal 区分开。
 func tabLabel(t *tab) string {
 	if t.local || t.host.ID == "local" {
+		if t.localProfile != nil {
+			if name := strings.TrimSpace(t.localProfile.Name); name != "" && name != locales.LocalTerminal() {
+				return name
+			}
+		}
 		return locales.ThisMachine()
 	}
 	return t.host.Name

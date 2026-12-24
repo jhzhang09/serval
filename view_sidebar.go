@@ -42,6 +42,16 @@ func (a *app) groupMenu(group string) func(m *ui.Menu) {
 		styleGlassMenu(m)
 		m.Item(locales.GroupNew()).OnClick(a.openNewGroup)
 		m.Item(locales.GroupRename()).OnClick(func() { a.openRenameGroup(group) })
+		hasSSH := false
+		for _, h := range a.allHostsInGroup(group) {
+			if h.EffectiveProtocol() == hosts.ProtocolSSH {
+				hasSSH = true
+				break
+			}
+		}
+		m.Separator()
+		m.Item(locales.BatchExecGroupMenu()).Disabled(!hasSSH).OnClick(func() { a.openBatchExecForGroup(group) })
+		m.Separator()
 		empty := len(a.allHostsInGroup(group)) == 0
 		m.Item(locales.GroupDeleteEmpty()).Disabled(!empty).Danger().OnClick(func() { a.deleteEmptyGroup(group) })
 	}
@@ -206,6 +216,9 @@ func (a *app) sidebar() {
 						styleGlassMenu(m)
 						m.Item(locales.AddHost()).OnClick(a.openAdd)
 						m.Item(locales.LocalTerminal()).OnClick(a.openLocalTerminal)
+						if len(a.local.LocalProfiles) > 0 {
+							m.Submenu(locales.LocalProfileSubmenu(), a.localProfileMenu)
+						}
 						m.Separator()
 						m.Item(locales.GroupNew()).OnClick(a.openNewGroup)
 						m.Item(locales.WorkspaceSaveCurrent()).Disabled(len(a.tabs) == 0).OnClick(a.openSaveCurrentWorkspace)
@@ -254,6 +267,19 @@ func (a *app) sidebar() {
 									} else {
 										a.activeTag.Set(tagName)
 									}
+								}).
+								PopoverMenu(func(m *ui.Menu) {
+									styleGlassMenu(m)
+									hasSSH := false
+									for _, h := range a.hosts {
+										if h.EffectiveProtocol() == hosts.ProtocolSSH && slices.Contains(h.Tags, tagName) {
+											hasSSH = true
+											break
+										}
+									}
+									m.Item(locales.BatchExecTagMenu(tagName)).Disabled(!hasSSH).OnClick(func() {
+										a.openBatchExecForTag(tagName)
+									})
 								}).
 								Children(func() {
 									ui.Text("#"+tagName).Style(

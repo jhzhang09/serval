@@ -398,6 +398,7 @@ func (a *app) hostDialogBody(f *hostForm) {
 
 				configDisclosure(nil, "addSSHAdvToggle", "settings", locales.HostAdvSettings(), f.showSSHAdv, func() {
 					a.distroField(f)
+					a.terminalThemeField(f)
 					ui.Show(func() bool { return f.protoIdx.Get() == 0 }, func() {
 						ui.Show(func() bool { return !usingIdentity() }, func() {
 							a.totpField(f)
@@ -643,4 +644,26 @@ func (a *app) distroField(f *hostForm) {
 			}
 		})
 	}).Description(locales.HostDistroHint())
+}
+
+// terminalThemeField 是单主机手动覆盖终端配色的下拉框，空值跟随全局主题。
+func (a *app) terminalThemeField(f *hostForm) {
+	vals, labels := hostTerminalThemeChoices(f.terminalTheme.Peek())
+	selectedLabel := ui.NewSignal(labels[indexOr(vals, f.terminalTheme.Peek(), 0)])
+	ui.Watch(f.terminalTheme.Get, func(cur, _ string) {
+		vs, ls := hostTerminalThemeChoices(cur)
+		selectedLabel.Set(ls[indexOr(vs, cur, 0)])
+	})
+	optionsFn := func() []string {
+		_, ls := hostTerminalThemeChoices(f.terminalTheme.Get())
+		return ls
+	}
+	ui.Field(locales.HostTerminalThemeLabel(), func() {
+		ui.Select(selectedLabel, optionsFn).Key("addTerminalTheme").OnChange(func() {
+			vs, ls := hostTerminalThemeChoices(f.terminalTheme.Peek())
+			if idx := slices.Index(ls, selectedLabel.Peek()); idx >= 0 {
+				f.terminalTheme.Set(vs[idx])
+			}
+		})
+	}).Description(locales.HostTerminalThemeHint())
 }

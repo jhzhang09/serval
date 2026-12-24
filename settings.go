@@ -222,6 +222,19 @@ type deviceSettings struct {
 	SSHAgentConfirm bool `json:"sshAgentConfirm,omitempty"`
 	// SSHAgentPassthrough 为真时将系统 ssh-agent 密钥（含 FIDO2 sk-*）一并透传。
 	SSHAgentPassthrough bool `json:"sshAgentPassthrough,omitempty"`
+	// LocalProfiles 保存仅属于本机的终端启动配置（Shell、参数、工作目录与环境变量）。
+	LocalProfiles []localProfile `json:"localProfiles,omitempty"`
+	// DefaultLocalProfileID 指定默认打开的本机终端 Profile ID；为空表示系统默认 Shell。
+	DefaultLocalProfileID string `json:"defaultLocalProfileID,omitempty"`
+}
+
+// localProfile 定义一条本机终端启动配置，仅保存在 device.json，不进保险库。
+type localProfile struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Command []string `json:"command,omitempty"`
+	Dir     string   `json:"dir,omitempty"`
+	Env     []string `json:"env,omitempty"`
 }
 
 // savedPane 保存一个窗格或窗格拆分。叶子窗格（终端）时 First 和 Second 为空。
@@ -363,6 +376,16 @@ type settingsPanel struct {
 	backupBusy       *ui.Signal[bool]
 	backupErr        *ui.Signal[string]
 	backupVault      *vault.Vault
+
+	// 本机终端 Profile 行内编辑草稿
+	lpEditing    *ui.Signal[bool]
+	lpID         *ui.Signal[string]
+	lpName       *ui.Signal[string]
+	lpCmd        *ui.Signal[string]
+	lpDir        *ui.Signal[string]
+	lpEnv        *ui.Signal[string]
+	lpErr        *ui.Signal[string]
+	lpPickingDir bool
 }
 
 // syncDraft 是设置页与恢复页共享的云端同步配置草稿。
@@ -479,6 +502,14 @@ func (p *settingsPanel) init() {
 	p.showBackupPw = ui.NewSignal(false)
 	p.backupBusy = ui.NewSignal(false)
 	p.backupErr = ui.NewSignal("")
+
+	p.lpEditing = ui.NewSignal(false)
+	p.lpID = ui.NewSignal("")
+	p.lpName = ui.NewSignal("")
+	p.lpCmd = ui.NewSignal("")
+	p.lpDir = ui.NewSignal("")
+	p.lpEnv = ui.NewSignal("")
+	p.lpErr = ui.NewSignal("")
 }
 
 func (p *settingsPanel) reset() {
@@ -558,6 +589,14 @@ func (p *settingsPanel) reset() {
 	p.backupBusy.Set(false)
 	p.backupErr.Set("")
 	p.backupVault = nil
+
+	p.lpEditing.Set(false)
+	p.lpID.Set("")
+	p.lpName.Set("")
+	p.lpCmd.Set("")
+	p.lpDir.Set("")
+	p.lpEnv.Set("")
+	p.lpErr.Set("")
 }
 
 // restorePanel 是空设备“从同步恢复”的面板。
@@ -1169,6 +1208,7 @@ func (a *app) settingsTerminalSection() {
 			}).Description(func() string { return themeNote(a.settingsSig.Get().TerminalThemeLight) })
 		})
 	})
+	a.settingsLocalProfilesSection()
 }
 
 func (a *app) closeSettings() {

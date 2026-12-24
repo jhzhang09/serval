@@ -321,22 +321,39 @@ func (a *app) restoreLocalPaneNode(t *tab, layout *savedPane) (*pane, error) {
 	return sp, nil
 }
 
-// openLocalTerminal 打开本机终端标签。
+// openLocalTerminal 打开本机终端标签。若设置了默认本机终端 Profile，则自动应用。
 func (a *app) openLocalTerminal() {
-	a.openLocalTerminalWithLayout(nil, 0)
+	a.openLocalTerminalWithProfile(a.defaultLocalProfile())
+}
+
+// openLocalTerminalWithProfile 使用指定的本机终端 Profile 打开标签（nil 表示系统默认 Shell）。
+func (a *app) openLocalTerminalWithProfile(prof *localProfile) {
+	a.openLocalTerminalWithLayoutAndProfile(nil, 0, prof)
 }
 
 // openLocalTerminalWithLayout 按分屏布局与槽位打开本机终端标签（slot 为 0 时按普通标签追加）。
 func (a *app) openLocalTerminalWithLayout(layout *savedPane, slot int) {
+	a.openLocalTerminalWithLayoutAndProfile(layout, slot, a.defaultLocalProfile())
+}
+
+func (a *app) openLocalTerminalWithLayoutAndProfile(layout *savedPane, slot int, prof *localProfile) {
+	profCopy := cloneLocalProfile(prof)
+	hostName := locales.AppLocalHostName()
+	if profCopy != nil {
+		if name := strings.TrimSpace(profCopy.Name); name != "" && name != locales.LocalTerminal() {
+			hostName = name
+		}
+	}
 	a.nextID++
 	t := &tab{
-		id:          a.nextID,
-		local:       true,
-		restoreSlot: slot,
+		id:           a.nextID,
+		local:        true,
+		localProfile: profCopy,
+		restoreSlot:  slot,
 		// 标签名不用“本地终端”：侧栏的按钮已经叫这个名字，同一界面里可点击的文字不能重复。
 		host: hosts.Host{
 			ID:   "local",
-			Name: locales.AppLocalHostName(),
+			Name: hostName,
 		},
 	}
 	t.initSignals()
@@ -360,8 +377,8 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 	p.initSignals()
 	opts := terminal.Options{
 		Font:             a.terminalFont(),
-		Theme:            a.terminalTheme(false),
-		DarkTheme:        a.terminalTheme(true),
+		Theme:            a.terminalThemeFor(t.host, false),
+		DarkTheme:        a.terminalThemeFor(t.host, true),
 		Cursor:           a.terminalCursor(),
 		Scrollback:       a.terminalScrollback(),
 		CopyOnSelect:     a.terminalCopyOnSelect(),
@@ -484,6 +501,10 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		}
 		opts.Conn = z
 		p.zconn = z
+	} else if t.localProfile != nil {
+		if err := applyLocalProfileOptions(&opts, t.localProfile); err != nil {
+			return nil, err
+		}
 	}
 	return terminal.New(opts)
 }
@@ -531,14 +552,25 @@ func (a *app) terminalTheme(windowDark bool) *terminal.Theme {
 	return design.Terminal(dark)
 }
 
+// terminalThemeFor 返回单台主机在 windowDark 外观下应使用的终端配色。
+// 仅当主机显式手动配置了有效 TerminalTheme 时覆盖全局配色；生产主机不强制变红。
+func (a *app) terminalThemeFor(h hosts.Host, windowDark bool) *terminal.Theme {
+	if name := strings.TrimSpace(h.TerminalTheme); name != "" {
+		if th, err := terminal.GhosttyTheme(name); err == nil && th != nil {
+			return th
+		}
+	}
+	return a.terminalTheme(windowDark)
+}
+
 // refreshTerminals 让所有运行中的终端应用最新的字体、配色、选中复制与右键行为设置。
 func (a *app) refreshTerminals() {
 	font := a.terminalFont()
-	light := a.terminalTheme(false)
-	dark := a.terminalTheme(true)
 	copyOnSelect := a.terminalCopyOnSelect()
 	rightClick := a.terminalRightClick()
 	for _, t := range a.tabs {
+		light := a.terminalThemeFor(t.host, false)
+		dark := a.terminalThemeFor(t.host, true)
 		t.root.each(func(p *pane) {
 			if p.term == nil {
 				return
@@ -865,11 +897,12 @@ func (a *app) focusPaneStep(t *tab, delta int) {
 // reconnect 用同样的主机信息重新连接，替换已断开的标签。
 func (a *app) reconnect(t *tab) {
 	if t.local {
+		prof := cloneLocalProfile(t.localProfile)
 		a.closeTab(t)
 		if slices.Contains(a.tabs, t) {
 			return
 		}
-		a.openLocalTerminal()
+		a.openLocalTerminalWithProfile(prof)
 		return
 	}
 	h := t.host

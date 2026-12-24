@@ -64,6 +64,9 @@ type Host struct {
 	AINote string `json:"aiNote,omitempty"`
 	// AIPolicy 控制 AI 对这台主机的访问策略：""（默认）、"readonly"、"disabled"、"local_only"。
 	AIPolicy string `json:"aiPolicy,omitempty"`
+	// TerminalTheme 是单主机手动指定的终端配色名称（对应 Ghostty 主题名）；
+	// 为空时跟随全局终端配色设置，生产环境主机不会默认强制变红。
+	TerminalTheme string `json:"terminalTheme,omitempty"`
 }
 
 // 主机级 AI 访问策略常量。

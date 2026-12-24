@@ -390,6 +390,7 @@ func (a *app) apply(changes ...vault.Change) error {
 			}
 		}
 	}
+	a.refreshTerminals()
 	a.noteVaultChanged()
 	return nil
 }
