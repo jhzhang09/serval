@@ -24021,3 +24021,807 @@ func KeyAgentToggleFailed(err string) string {
 func (msgs Messages) KeyAgentToggleFailed(err string) string {
 	return Catalog.Format(msgs.locale, "keyAgentToggleFailed", map[string]any{"err": err})
 }
+
+// DualSelectAllLocal says "全选本地"
+// in the language the app shows.
+func DualSelectAllLocal() string {
+	return Catalog.Say("dualSelectAllLocal", nil)
+}
+
+// DualSelectAllLocal says "全选本地"
+// in the language of msgs.
+func (msgs Messages) DualSelectAllLocal() string {
+	return Catalog.Format(msgs.locale, "dualSelectAllLocal", nil)
+}
+
+// DualSelectAllRemote says "全选远程"
+// in the language the app shows.
+func DualSelectAllRemote() string {
+	return Catalog.Say("dualSelectAllRemote", nil)
+}
+
+// DualSelectAllRemote says "全选远程"
+// in the language of msgs.
+func (msgs Messages) DualSelectAllRemote() string {
+	return Catalog.Format(msgs.locale, "dualSelectAllRemote", nil)
+}
+
+// DualSelectAllPeer says "全选左侧远程"
+// in the language the app shows.
+func DualSelectAllPeer() string {
+	return Catalog.Say("dualSelectAllPeer", nil)
+}
+
+// DualSelectAllPeer says "全选左侧远程"
+// in the language of msgs.
+func (msgs Messages) DualSelectAllPeer() string {
+	return Catalog.Format(msgs.locale, "dualSelectAllPeer", nil)
+}
+
+// DualSelectedCount says "已选 {count, number} 项"
+// in the language the app shows.
+func DualSelectedCount(count int) string {
+	return Catalog.Say("dualSelectedCount", map[string]any{"count": count})
+}
+
+// DualSelectedCount says "已选 {count, number} 项"
+// in the language of msgs.
+func (msgs Messages) DualSelectedCount(count int) string {
+	return Catalog.Format(msgs.locale, "dualSelectedCount", map[string]any{"count": count})
+}
+
+// DualClearSelectionLocal says "取消本地选择"
+// in the language the app shows.
+func DualClearSelectionLocal() string {
+	return Catalog.Say("dualClearSelectionLocal", nil)
+}
+
+// DualClearSelectionLocal says "取消本地选择"
+// in the language of msgs.
+func (msgs Messages) DualClearSelectionLocal() string {
+	return Catalog.Format(msgs.locale, "dualClearSelectionLocal", nil)
+}
+
+// DualClearSelectionRemote says "取消远程选择"
+// in the language the app shows.
+func DualClearSelectionRemote() string {
+	return Catalog.Say("dualClearSelectionRemote", nil)
+}
+
+// DualClearSelectionRemote says "取消远程选择"
+// in the language of msgs.
+func (msgs Messages) DualClearSelectionRemote() string {
+	return Catalog.Format(msgs.locale, "dualClearSelectionRemote", nil)
+}
+
+// DualClearSelectionPeer says "取消左侧选择"
+// in the language the app shows.
+func DualClearSelectionPeer() string {
+	return Catalog.Say("dualClearSelectionPeer", nil)
+}
+
+// DualClearSelectionPeer says "取消左侧选择"
+// in the language of msgs.
+func (msgs Messages) DualClearSelectionPeer() string {
+	return Catalog.Format(msgs.locale, "dualClearSelectionPeer", nil)
+}
+
+// DualBatchUpload says "上传所选"
+// in the language the app shows.
+func DualBatchUpload() string {
+	return Catalog.Say("dualBatchUpload", nil)
+}
+
+// DualBatchUpload says "上传所选"
+// in the language of msgs.
+func (msgs Messages) DualBatchUpload() string {
+	return Catalog.Format(msgs.locale, "dualBatchUpload", nil)
+}
+
+// DualBatchDownload says "下载所选"
+// in the language the app shows.
+func DualBatchDownload() string {
+	return Catalog.Say("dualBatchDownload", nil)
+}
+
+// DualBatchDownload says "下载所选"
+// in the language of msgs.
+func (msgs Messages) DualBatchDownload() string {
+	return Catalog.Format(msgs.locale, "dualBatchDownload", nil)
+}
+
+// DualBatchCopyToRight says "复制到右侧"
+// in the language the app shows.
+func DualBatchCopyToRight() string {
+	return Catalog.Say("dualBatchCopyToRight", nil)
+}
+
+// DualBatchCopyToRight says "复制到右侧"
+// in the language of msgs.
+func (msgs Messages) DualBatchCopyToRight() string {
+	return Catalog.Format(msgs.locale, "dualBatchCopyToRight", nil)
+}
+
+// DualBatchCopyToLeft says "复制到左侧"
+// in the language the app shows.
+func DualBatchCopyToLeft() string {
+	return Catalog.Say("dualBatchCopyToLeft", nil)
+}
+
+// DualBatchCopyToLeft says "复制到左侧"
+// in the language of msgs.
+func (msgs Messages) DualBatchCopyToLeft() string {
+	return Catalog.Format(msgs.locale, "dualBatchCopyToLeft", nil)
+}
+
+// DualBatchChmod says "改权限"
+// in the language the app shows.
+func DualBatchChmod() string {
+	return Catalog.Say("dualBatchChmod", nil)
+}
+
+// DualBatchChmod says "改权限"
+// in the language of msgs.
+func (msgs Messages) DualBatchChmod() string {
+	return Catalog.Format(msgs.locale, "dualBatchChmod", nil)
+}
+
+// DualBatchChmodPeer says "改左侧权限"
+// in the language the app shows.
+func DualBatchChmodPeer() string {
+	return Catalog.Say("dualBatchChmodPeer", nil)
+}
+
+// DualBatchChmodPeer says "改左侧权限"
+// in the language of msgs.
+func (msgs Messages) DualBatchChmodPeer() string {
+	return Catalog.Format(msgs.locale, "dualBatchChmodPeer", nil)
+}
+
+// DualBatchDeleteLocal says "删除所选本地项"
+// in the language the app shows.
+func DualBatchDeleteLocal() string {
+	return Catalog.Say("dualBatchDeleteLocal", nil)
+}
+
+// DualBatchDeleteLocal says "删除所选本地项"
+// in the language of msgs.
+func (msgs Messages) DualBatchDeleteLocal() string {
+	return Catalog.Format(msgs.locale, "dualBatchDeleteLocal", nil)
+}
+
+// DualBatchDeleteRemote says "删除所选远程项"
+// in the language the app shows.
+func DualBatchDeleteRemote() string {
+	return Catalog.Say("dualBatchDeleteRemote", nil)
+}
+
+// DualBatchDeleteRemote says "删除所选远程项"
+// in the language of msgs.
+func (msgs Messages) DualBatchDeleteRemote() string {
+	return Catalog.Format(msgs.locale, "dualBatchDeleteRemote", nil)
+}
+
+// DualBatchDeletePeer says "删除所选左侧项"
+// in the language the app shows.
+func DualBatchDeletePeer() string {
+	return Catalog.Say("dualBatchDeletePeer", nil)
+}
+
+// DualBatchDeletePeer says "删除所选左侧项"
+// in the language of msgs.
+func (msgs Messages) DualBatchDeletePeer() string {
+	return Catalog.Format(msgs.locale, "dualBatchDeletePeer", nil)
+}
+
+// DualBatchUploadCount says "上传所选（{count, number} 项）"
+// in the language the app shows.
+func DualBatchUploadCount(count int) string {
+	return Catalog.Say("dualBatchUploadCount", map[string]any{"count": count})
+}
+
+// DualBatchUploadCount says "上传所选（{count, number} 项）"
+// in the language of msgs.
+func (msgs Messages) DualBatchUploadCount(count int) string {
+	return Catalog.Format(msgs.locale, "dualBatchUploadCount", map[string]any{"count": count})
+}
+
+// DualBatchDownloadCount says "下载所选（{count, number} 项）"
+// in the language the app shows.
+func DualBatchDownloadCount(count int) string {
+	return Catalog.Say("dualBatchDownloadCount", map[string]any{"count": count})
+}
+
+// DualBatchDownloadCount says "下载所选（{count, number} 项）"
+// in the language of msgs.
+func (msgs Messages) DualBatchDownloadCount(count int) string {
+	return Catalog.Format(msgs.locale, "dualBatchDownloadCount", map[string]any{"count": count})
+}
+
+// DualBatchCopyRightCount says "复制到右侧（{count, number} 项）"
+// in the language the app shows.
+func DualBatchCopyRightCount(count int) string {
+	return Catalog.Say("dualBatchCopyRightCount", map[string]any{"count": count})
+}
+
+// DualBatchCopyRightCount says "复制到右侧（{count, number} 项）"
+// in the language of msgs.
+func (msgs Messages) DualBatchCopyRightCount(count int) string {
+	return Catalog.Format(msgs.locale, "dualBatchCopyRightCount", map[string]any{"count": count})
+}
+
+// DualBatchCopyLeftCount says "复制到左侧（{count, number} 项）"
+// in the language the app shows.
+func DualBatchCopyLeftCount(count int) string {
+	return Catalog.Say("dualBatchCopyLeftCount", map[string]any{"count": count})
+}
+
+// DualBatchCopyLeftCount says "复制到左侧（{count, number} 项）"
+// in the language of msgs.
+func (msgs Messages) DualBatchCopyLeftCount(count int) string {
+	return Catalog.Format(msgs.locale, "dualBatchCopyLeftCount", map[string]any{"count": count})
+}
+
+// DualBatchChmodCount says "批量改权限（{count, number} 项）"
+// in the language the app shows.
+func DualBatchChmodCount(count int) string {
+	return Catalog.Say("dualBatchChmodCount", map[string]any{"count": count})
+}
+
+// DualBatchChmodCount says "批量改权限（{count, number} 项）"
+// in the language of msgs.
+func (msgs Messages) DualBatchChmodCount(count int) string {
+	return Catalog.Format(msgs.locale, "dualBatchChmodCount", map[string]any{"count": count})
+}
+
+// DualBatchDeleteCount says "删除所选（{count, number} 项）"
+// in the language the app shows.
+func DualBatchDeleteCount(count int) string {
+	return Catalog.Say("dualBatchDeleteCount", map[string]any{"count": count})
+}
+
+// DualBatchDeleteCount says "删除所选（{count, number} 项）"
+// in the language of msgs.
+func (msgs Messages) DualBatchDeleteCount(count int) string {
+	return Catalog.Format(msgs.locale, "dualBatchDeleteCount", map[string]any{"count": count})
+}
+
+// SheetBatchModeTitle says "批量修改 {count, number} 项权限"
+// in the language the app shows.
+func SheetBatchModeTitle(count int) string {
+	return Catalog.Say("sheetBatchModeTitle", map[string]any{"count": count})
+}
+
+// SheetBatchModeTitle says "批量修改 {count, number} 项权限"
+// in the language of msgs.
+func (msgs Messages) SheetBatchModeTitle(count int) string {
+	return Catalog.Format(msgs.locale, "sheetBatchModeTitle", map[string]any{"count": count})
+}
+
+// SheetDeleteMultipleTitle says "删除选中的 {count, number} 项？"
+// in the language the app shows.
+func SheetDeleteMultipleTitle(count int) string {
+	return Catalog.Say("sheetDeleteMultipleTitle", map[string]any{"count": count})
+}
+
+// SheetDeleteMultipleTitle says "删除选中的 {count, number} 项？"
+// in the language of msgs.
+func (msgs Messages) SheetDeleteMultipleTitle(count int) string {
+	return Catalog.Format(msgs.locale, "sheetDeleteMultipleTitle", map[string]any{"count": count})
+}
+
+// SheetDeleteMultipleBody says "将永久删除以下项目：{preview}。目录会递归删除，此操作无法撤销。"
+// in the language the app shows.
+func SheetDeleteMultipleBody(preview string) string {
+	return Catalog.Say("sheetDeleteMultipleBody", map[string]any{"preview": preview})
+}
+
+// SheetDeleteMultipleBody says "将永久删除以下项目：{preview}。目录会递归删除，此操作无法撤销。"
+// in the language of msgs.
+func (msgs Messages) SheetDeleteMultipleBody(preview string) string {
+	return Catalog.Format(msgs.locale, "sheetDeleteMultipleBody", map[string]any{"preview": preview})
+}
+
+// SheetDeleteMultipleMore says "{names} 等 {count, number} 项"
+// in the language the app shows.
+func SheetDeleteMultipleMore(names string, count int) string {
+	return Catalog.Say("sheetDeleteMultipleMore", map[string]any{"names": names, "count": count})
+}
+
+// SheetDeleteMultipleMore says "{names} 等 {count, number} 项"
+// in the language of msgs.
+func (msgs Messages) SheetDeleteMultipleMore(names string, count int) string {
+	return Catalog.Format(msgs.locale, "sheetDeleteMultipleMore", map[string]any{"names": names, "count": count})
+}
+
+// BatchChmodDone says "已修改 {count, number} 项权限为 {mode}"
+// in the language the app shows.
+func BatchChmodDone(count int, mode string) string {
+	return Catalog.Say("batchChmodDone", map[string]any{"count": count, "mode": mode})
+}
+
+// BatchChmodDone says "已修改 {count, number} 项权限为 {mode}"
+// in the language of msgs.
+func (msgs Messages) BatchChmodDone(count int, mode string) string {
+	return Catalog.Format(msgs.locale, "batchChmodDone", map[string]any{"count": count, "mode": mode})
+}
+
+// BatchChmodPartial says "权限修改完成：成功 {ok, number} 项，失败 {failed, number} 项（{err}）"
+// in the language the app shows.
+func BatchChmodPartial(ok int, failed int, err string) string {
+	return Catalog.Say("batchChmodPartial", map[string]any{"ok": ok, "failed": failed, "err": err})
+}
+
+// BatchChmodPartial says "权限修改完成：成功 {ok, number} 项，失败 {failed, number} 项（{err}）"
+// in the language of msgs.
+func (msgs Messages) BatchChmodPartial(ok int, failed int, err string) string {
+	return Catalog.Format(msgs.locale, "batchChmodPartial", map[string]any{"ok": ok, "failed": failed, "err": err})
+}
+
+// BatchDeleteDone says "已删除 {count, number} 项"
+// in the language the app shows.
+func BatchDeleteDone(count int) string {
+	return Catalog.Say("batchDeleteDone", map[string]any{"count": count})
+}
+
+// BatchDeleteDone says "已删除 {count, number} 项"
+// in the language of msgs.
+func (msgs Messages) BatchDeleteDone(count int) string {
+	return Catalog.Format(msgs.locale, "batchDeleteDone", map[string]any{"count": count})
+}
+
+// BatchDeletePartial says "删除完成：成功 {ok, number} 项，失败 {failed, number} 项（{err}）"
+// in the language the app shows.
+func BatchDeletePartial(ok int, failed int, err string) string {
+	return Catalog.Say("batchDeletePartial", map[string]any{"ok": ok, "failed": failed, "err": err})
+}
+
+// BatchDeletePartial says "删除完成：成功 {ok, number} 项，失败 {failed, number} 项（{err}）"
+// in the language of msgs.
+func (msgs Messages) BatchDeletePartial(ok int, failed int, err string) string {
+	return Catalog.Format(msgs.locale, "batchDeletePartial", map[string]any{"ok": ok, "failed": failed, "err": err})
+}
+
+// TransferPause says "暂停传输"
+// in the language the app shows.
+func TransferPause() string {
+	return Catalog.Say("transferPause", nil)
+}
+
+// TransferPause says "暂停传输"
+// in the language of msgs.
+func (msgs Messages) TransferPause() string {
+	return Catalog.Format(msgs.locale, "transferPause", nil)
+}
+
+// TransferPauseNamed says "暂停 {name}"
+// in the language the app shows.
+func TransferPauseNamed(name string) string {
+	return Catalog.Say("transferPauseNamed", map[string]any{"name": name})
+}
+
+// TransferPauseNamed says "暂停 {name}"
+// in the language of msgs.
+func (msgs Messages) TransferPauseNamed(name string) string {
+	return Catalog.Format(msgs.locale, "transferPauseNamed", map[string]any{"name": name})
+}
+
+// TransferResume says "继续传输"
+// in the language the app shows.
+func TransferResume() string {
+	return Catalog.Say("transferResume", nil)
+}
+
+// TransferResume says "继续传输"
+// in the language of msgs.
+func (msgs Messages) TransferResume() string {
+	return Catalog.Format(msgs.locale, "transferResume", nil)
+}
+
+// TransferResumeNamed says "继续 {name}"
+// in the language the app shows.
+func TransferResumeNamed(name string) string {
+	return Catalog.Say("transferResumeNamed", map[string]any{"name": name})
+}
+
+// TransferResumeNamed says "继续 {name}"
+// in the language of msgs.
+func (msgs Messages) TransferResumeNamed(name string) string {
+	return Catalog.Format(msgs.locale, "transferResumeNamed", map[string]any{"name": name})
+}
+
+// TransferResumeShort says "续传"
+// in the language the app shows.
+func TransferResumeShort() string {
+	return Catalog.Say("transferResumeShort", nil)
+}
+
+// TransferResumeShort says "续传"
+// in the language of msgs.
+func (msgs Messages) TransferResumeShort() string {
+	return Catalog.Format(msgs.locale, "transferResumeShort", nil)
+}
+
+// TransferPaused says "已暂停"
+// in the language the app shows.
+func TransferPaused() string {
+	return Catalog.Say("transferPaused", nil)
+}
+
+// TransferPaused says "已暂停"
+// in the language of msgs.
+func (msgs Messages) TransferPaused() string {
+	return Catalog.Format(msgs.locale, "transferPaused", nil)
+}
+
+// TransferPausedProgress says "已暂停 · {progress}"
+// in the language the app shows.
+func TransferPausedProgress(progress string) string {
+	return Catalog.Say("transferPausedProgress", map[string]any{"progress": progress})
+}
+
+// TransferPausedProgress says "已暂停 · {progress}"
+// in the language of msgs.
+func (msgs Messages) TransferPausedProgress(progress string) string {
+	return Catalog.Format(msgs.locale, "transferPausedProgress", map[string]any{"progress": progress})
+}
+
+// TransferPausedNamed says "已暂停 {name}"
+// in the language the app shows.
+func TransferPausedNamed(name string) string {
+	return Catalog.Say("transferPausedNamed", map[string]any{"name": name})
+}
+
+// TransferPausedNamed says "已暂停 {name}"
+// in the language of msgs.
+func (msgs Messages) TransferPausedNamed(name string) string {
+	return Catalog.Format(msgs.locale, "transferPausedNamed", map[string]any{"name": name})
+}
+
+// ViewTransfersPaused says "{count, number} 项已暂停"
+// in the language the app shows.
+func ViewTransfersPaused(count int) string {
+	return Catalog.Say("viewTransfersPaused", map[string]any{"count": count})
+}
+
+// ViewTransfersPaused says "{count, number} 项已暂停"
+// in the language of msgs.
+func (msgs Messages) ViewTransfersPaused(count int) string {
+	return Catalog.Format(msgs.locale, "viewTransfersPaused", map[string]any{"count": count})
+}
+
+// DualSwitchSource says "切换左侧来源"
+// in the language the app shows.
+func DualSwitchSource() string {
+	return Catalog.Say("dualSwitchSource", nil)
+}
+
+// DualSwitchSource says "切换左侧来源"
+// in the language of msgs.
+func (msgs Messages) DualSwitchSource() string {
+	return Catalog.Format(msgs.locale, "dualSwitchSource", nil)
+}
+
+// DualPeerItemLabel says "左侧 {name}"
+// in the language the app shows.
+func DualPeerItemLabel(name string) string {
+	return Catalog.Say("dualPeerItemLabel", map[string]any{"name": name})
+}
+
+// DualPeerItemLabel says "左侧 {name}"
+// in the language of msgs.
+func (msgs Messages) DualPeerItemLabel(name string) string {
+	return Catalog.Format(msgs.locale, "dualPeerItemLabel", map[string]any{"name": name})
+}
+
+// DualMorePeerActions says "左侧 {name} 的更多操作"
+// in the language the app shows.
+func DualMorePeerActions(name string) string {
+	return Catalog.Say("dualMorePeerActions", map[string]any{"name": name})
+}
+
+// DualMorePeerActions says "左侧 {name} 的更多操作"
+// in the language of msgs.
+func (msgs Messages) DualMorePeerActions(name string) string {
+	return Catalog.Format(msgs.locale, "dualMorePeerActions", map[string]any{"name": name})
+}
+
+// DualFilterPeer says "筛选左侧远程文件"
+// in the language the app shows.
+func DualFilterPeer() string {
+	return Catalog.Say("dualFilterPeer", nil)
+}
+
+// DualFilterPeer says "筛选左侧远程文件"
+// in the language of msgs.
+func (msgs Messages) DualFilterPeer() string {
+	return Catalog.Format(msgs.locale, "dualFilterPeer", nil)
+}
+
+// DualClearPeerFilter says "清除左侧筛选"
+// in the language the app shows.
+func DualClearPeerFilter() string {
+	return Catalog.Say("dualClearPeerFilter", nil)
+}
+
+// DualClearPeerFilter says "清除左侧筛选"
+// in the language of msgs.
+func (msgs Messages) DualClearPeerFilter() string {
+	return Catalog.Format(msgs.locale, "dualClearPeerFilter", nil)
+}
+
+// DualPeerHiddenFiles says "左侧隐藏文件"
+// in the language the app shows.
+func DualPeerHiddenFiles() string {
+	return Catalog.Say("dualPeerHiddenFiles", nil)
+}
+
+// DualPeerHiddenFiles says "左侧隐藏文件"
+// in the language of msgs.
+func (msgs Messages) DualPeerHiddenFiles() string {
+	return Catalog.Format(msgs.locale, "dualPeerHiddenFiles", nil)
+}
+
+// DualPeerSort says "左侧排序"
+// in the language the app shows.
+func DualPeerSort() string {
+	return Catalog.Say("dualPeerSort", nil)
+}
+
+// DualPeerSort says "左侧排序"
+// in the language of msgs.
+func (msgs Messages) DualPeerSort() string {
+	return Catalog.Format(msgs.locale, "dualPeerSort", nil)
+}
+
+// DualPeerEditPath says "编辑左侧路径"
+// in the language the app shows.
+func DualPeerEditPath() string {
+	return Catalog.Say("dualPeerEditPath", nil)
+}
+
+// DualPeerEditPath says "编辑左侧路径"
+// in the language of msgs.
+func (msgs Messages) DualPeerEditPath() string {
+	return Catalog.Format(msgs.locale, "dualPeerEditPath", nil)
+}
+
+// DualPeerParentDir says "左侧上一级"
+// in the language the app shows.
+func DualPeerParentDir() string {
+	return Catalog.Say("dualPeerParentDir", nil)
+}
+
+// DualPeerParentDir says "左侧上一级"
+// in the language of msgs.
+func (msgs Messages) DualPeerParentDir() string {
+	return Catalog.Format(msgs.locale, "dualPeerParentDir", nil)
+}
+
+// DualPeerRefresh says "刷新左侧"
+// in the language the app shows.
+func DualPeerRefresh() string {
+	return Catalog.Say("dualPeerRefresh", nil)
+}
+
+// DualPeerRefresh says "刷新左侧"
+// in the language of msgs.
+func (msgs Messages) DualPeerRefresh() string {
+	return Catalog.Format(msgs.locale, "dualPeerRefresh", nil)
+}
+
+// DualPeerNewFile says "左侧新建文件"
+// in the language the app shows.
+func DualPeerNewFile() string {
+	return Catalog.Say("dualPeerNewFile", nil)
+}
+
+// DualPeerNewFile says "左侧新建文件"
+// in the language of msgs.
+func (msgs Messages) DualPeerNewFile() string {
+	return Catalog.Format(msgs.locale, "dualPeerNewFile", nil)
+}
+
+// DualPeerNewFolder says "左侧新建文件夹"
+// in the language the app shows.
+func DualPeerNewFolder() string {
+	return Catalog.Say("dualPeerNewFolder", nil)
+}
+
+// DualPeerNewFolder says "左侧新建文件夹"
+// in the language of msgs.
+func (msgs Messages) DualPeerNewFolder() string {
+	return Catalog.Format(msgs.locale, "dualPeerNewFolder", nil)
+}
+
+// DualCopyToRight says "复制到右侧"
+// in the language the app shows.
+func DualCopyToRight() string {
+	return Catalog.Say("dualCopyToRight", nil)
+}
+
+// DualCopyToRight says "复制到右侧"
+// in the language of msgs.
+func (msgs Messages) DualCopyToRight() string {
+	return Catalog.Format(msgs.locale, "dualCopyToRight", nil)
+}
+
+// DualCopyToLeft says "复制到左侧"
+// in the language the app shows.
+func DualCopyToLeft() string {
+	return Catalog.Say("dualCopyToLeft", nil)
+}
+
+// DualCopyToLeft says "复制到左侧"
+// in the language of msgs.
+func (msgs Messages) DualCopyToLeft() string {
+	return Catalog.Format(msgs.locale, "dualCopyToLeft", nil)
+}
+
+// DualCopyFolderToRight says "复制文件夹到右侧"
+// in the language the app shows.
+func DualCopyFolderToRight() string {
+	return Catalog.Say("dualCopyFolderToRight", nil)
+}
+
+// DualCopyFolderToRight says "复制文件夹到右侧"
+// in the language of msgs.
+func (msgs Messages) DualCopyFolderToRight() string {
+	return Catalog.Format(msgs.locale, "dualCopyFolderToRight", nil)
+}
+
+// DualCopyFolderToLeft says "复制文件夹到左侧"
+// in the language the app shows.
+func DualCopyFolderToLeft() string {
+	return Catalog.Say("dualCopyFolderToLeft", nil)
+}
+
+// DualCopyFolderToLeft says "复制文件夹到左侧"
+// in the language of msgs.
+func (msgs Messages) DualCopyFolderToLeft() string {
+	return Catalog.Format(msgs.locale, "dualCopyFolderToLeft", nil)
+}
+
+// DualNoOtherHosts says "暂无其他已连接主机"
+// in the language the app shows.
+func DualNoOtherHosts() string {
+	return Catalog.Say("dualNoOtherHosts", nil)
+}
+
+// DualNoOtherHosts says "暂无其他已连接主机"
+// in the language of msgs.
+func (msgs Messages) DualNoOtherHosts() string {
+	return Catalog.Format(msgs.locale, "dualNoOtherHosts", nil)
+}
+
+// DualS2SReplaceTitle says "替换目标主机上的 {name}？"
+// in the language the app shows.
+func DualS2SReplaceTitle(name string) string {
+	return Catalog.Say("dualS2SReplaceTitle", map[string]any{"name": name})
+}
+
+// DualS2SReplaceTitle says "替换目标主机上的 {name}？"
+// in the language of msgs.
+func (msgs Messages) DualS2SReplaceTitle(name string) string {
+	return Catalog.Format(msgs.locale, "dualS2SReplaceTitle", map[string]any{"name": name})
+}
+
+// DualS2SReplaceBody says "{host} 的 {dir} 中已存在同名文件。"
+// in the language the app shows.
+func DualS2SReplaceBody(host string, dir string) string {
+	return Catalog.Say("dualS2SReplaceBody", map[string]any{"host": host, "dir": dir})
+}
+
+// DualS2SReplaceBody says "{host} 的 {dir} 中已存在同名文件。"
+// in the language of msgs.
+func (msgs Messages) DualS2SReplaceBody(host string, dir string) string {
+	return Catalog.Format(msgs.locale, "dualS2SReplaceBody", map[string]any{"host": host, "dir": dir})
+}
+
+// DualS2SFailedNamed says "跨主机直传失败：{name}"
+// in the language the app shows.
+func DualS2SFailedNamed(name string) string {
+	return Catalog.Say("dualS2SFailedNamed", map[string]any{"name": name})
+}
+
+// DualS2SFailedNamed says "跨主机直传失败：{name}"
+// in the language of msgs.
+func (msgs Messages) DualS2SFailedNamed(name string) string {
+	return Catalog.Format(msgs.locale, "dualS2SFailedNamed", map[string]any{"name": name})
+}
+
+// DualS2SDoneNamed says "已直传 {name}"
+// in the language the app shows.
+func DualS2SDoneNamed(name string) string {
+	return Catalog.Say("dualS2SDoneNamed", map[string]any{"name": name})
+}
+
+// DualS2SDoneNamed says "已直传 {name}"
+// in the language of msgs.
+func (msgs Messages) DualS2SDoneNamed(name string) string {
+	return Catalog.Format(msgs.locale, "dualS2SDoneNamed", map[string]any{"name": name})
+}
+
+// DualS2SCanceledNamed says "已取消直传 {name}"
+// in the language the app shows.
+func DualS2SCanceledNamed(name string) string {
+	return Catalog.Say("dualS2SCanceledNamed", map[string]any{"name": name})
+}
+
+// DualS2SCanceledNamed says "已取消直传 {name}"
+// in the language of msgs.
+func (msgs Messages) DualS2SCanceledNamed(name string) string {
+	return Catalog.Format(msgs.locale, "dualS2SCanceledNamed", map[string]any{"name": name})
+}
+
+// DualS2SFolderDoneNamed says "已直传文件夹 {name}"
+// in the language the app shows.
+func DualS2SFolderDoneNamed(name string) string {
+	return Catalog.Say("dualS2SFolderDoneNamed", map[string]any{"name": name})
+}
+
+// DualS2SFolderDoneNamed says "已直传文件夹 {name}"
+// in the language of msgs.
+func (msgs Messages) DualS2SFolderDoneNamed(name string) string {
+	return Catalog.Format(msgs.locale, "dualS2SFolderDoneNamed", map[string]any{"name": name})
+}
+
+// DualS2SFolderCanceledNamed says "已取消直传文件夹 {name}"
+// in the language the app shows.
+func DualS2SFolderCanceledNamed(name string) string {
+	return Catalog.Say("dualS2SFolderCanceledNamed", map[string]any{"name": name})
+}
+
+// DualS2SFolderCanceledNamed says "已取消直传文件夹 {name}"
+// in the language of msgs.
+func (msgs Messages) DualS2SFolderCanceledNamed(name string) string {
+	return Catalog.Format(msgs.locale, "dualS2SFolderCanceledNamed", map[string]any{"name": name})
+}
+
+// DualS2SFolderFailedNamed says "跨主机直传文件夹失败：{name}"
+// in the language the app shows.
+func DualS2SFolderFailedNamed(name string) string {
+	return Catalog.Say("dualS2SFolderFailedNamed", map[string]any{"name": name})
+}
+
+// DualS2SFolderFailedNamed says "跨主机直传文件夹失败：{name}"
+// in the language of msgs.
+func (msgs Messages) DualS2SFolderFailedNamed(name string) string {
+	return Catalog.Format(msgs.locale, "dualS2SFolderFailedNamed", map[string]any{"name": name})
+}
+
+// DualS2SSameTarget says "不能复制到同一位置或其子目录"
+// in the language the app shows.
+func DualS2SSameTarget() string {
+	return Catalog.Say("dualS2SSameTarget", nil)
+}
+
+// DualS2SSameTarget says "不能复制到同一位置或其子目录"
+// in the language of msgs.
+func (msgs Messages) DualS2SSameTarget() string {
+	return Catalog.Format(msgs.locale, "dualS2SSameTarget", nil)
+}
+
+// DualS2SSourceClosed says "源主机或目标主机连接已关闭，无法继续直传"
+// in the language the app shows.
+func DualS2SSourceClosed() string {
+	return Catalog.Say("dualS2SSourceClosed", nil)
+}
+
+// DualS2SSourceClosed says "源主机或目标主机连接已关闭，无法继续直传"
+// in the language of msgs.
+func (msgs Messages) DualS2SSourceClosed() string {
+	return Catalog.Format(msgs.locale, "dualS2SSourceClosed", nil)
+}
+
+// DualS2SRoute says "{src} → {dst}"
+// in the language the app shows.
+func DualS2SRoute(src string, dst string) string {
+	return Catalog.Say("dualS2SRoute", map[string]any{"src": src, "dst": dst})
+}
+
+// DualS2SRoute says "{src} → {dst}"
+// in the language of msgs.
+func (msgs Messages) DualS2SRoute(src string, dst string) string {
+	return Catalog.Format(msgs.locale, "dualS2SRoute", map[string]any{"src": src, "dst": dst})
+}

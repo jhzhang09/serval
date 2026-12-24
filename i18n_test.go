@@ -330,3 +330,56 @@ func TestEnglishAICatalogPagesRender(t *testing.T) {
 	assertHasAllTexts(t, "aiInlineBar", texts, "Generate")
 	assertNoStrayHan(t, "aiInlineBar", texts, defaultGroup)
 }
+
+// TestEnglishDualPaneSFTPRender 验证英文模式下双栏 SFTP 选中态批量栏、已暂停传输项与来源切换菜单无遗漏中文。
+func TestEnglishDualPaneSFTPRender(t *testing.T) {
+	i18n.SetLocaleFunc(func() string { return "en" })
+	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "zh-Hans" }) })
+
+	h := newHarness(t)
+	for name, body := range map[string]string{"one.txt": "1", "two.txt": "2"} {
+		if err := os.WriteFile(filepath.Join(h.a.localDir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := len(h.a.tabs)
+	h.click("dev")
+	h.pump("password prompt", func() bool { return h.a.auth.open.Peek() })
+	h.a.auth.secret.Set(testPassword)
+	h.tt.Frame()
+	h.click("Connect")
+	h.pump("host key prompt", func() bool { return len(h.a.prompts) > 0 })
+	h.click("Trust and connect")
+	h.pump("session connected", func() bool { return len(h.a.tabs) == before+1 })
+	tb := h.a.tabs[before]
+	h.a.toggleFiles()
+	h.pump("dual pane loaded", func() bool {
+		return tb.dir != "" && h.tt.HasText("Local one.txt") && h.tt.HasText("go.mod")
+	})
+
+	h.a.localSelected.Replace(
+		filepath.Join(h.a.localDir, "one.txt"),
+		filepath.Join(h.a.localDir, "two.txt"),
+	)
+	paused := &fileTransfer{
+		id:       88001,
+		kind:     transferDownload,
+		fileName: "archive.tar.gz",
+	}
+	paused.transferred.Store(1024)
+	paused.total.Store(4096)
+	paused.paused.Store(true)
+	paused.done.Store(true)
+	tb.transfers = append(tb.transfers, paused)
+	tb.emitTransfers()
+	h.tt.Frame()
+
+	texts := h.tt.Texts()
+	assertHasAllTexts(t, "dualPaneEn", texts, "2 selected", "1 paused", "Paused", "archive.tar.gz")
+	assertNoStrayHan(t, "dualPaneEn", texts, defaultGroup)
+
+	h.click("Switch left pane source")
+	h.tt.Frame()
+	assertHasAllTexts(t, "dualPaneSourceMenuEn", h.menuItems(), "Local", "No other connected hosts")
+	assertNoStrayHan(t, "dualPaneSourceMenuEn", h.menuItems(), defaultGroup)
+}

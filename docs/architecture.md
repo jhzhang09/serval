@@ -105,7 +105,7 @@ flowchart TB
 | `update.go` | `mygo.Updater` 签名增量自更新（下载进度、取消重试、重启切换）与 GitHub Releases 最新版本检查、语义化版本比对、关于与更新设置区 |
 | `sessionlog.go` | 远程终端输出的纯文本会话日志；开关和目录在本机 `device.json`，默认关闭 |
 | `view.go`、`view_sidebar.go`、`view_workspace.go`、`view_files.go` | 根视图/快捷键/共用控件（`view.go`）、可拖拽侧栏与主机行（`view_sidebar.go`）、标签栏/窗格树/监控栏（`view_workspace.go`）以及文件抽屉与传输队列（`view_files.go`） |
-| `files.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`dialogs.go` | 传输队列（含重试、移除与清理已完成）、文件夹上传下载、拖出到桌面、双栏本机右键操作与系统文件/密钥导出保存对话框接线（`chooseKeySavePath`） |
+| `files.go`、`files_batch.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`dialogs.go` | 传输队列（含暂停/继续、断点续传与清理、重试、移除与清理已完成）、多选批量操作与跨主机 Server-to-Server 流式直传（`files_batch.go`）、文件夹上传下载、拖出到桌面、双栏本机/远程/左侧对端操作与系统文件/密钥导出保存对话框接线（`chooseKeySavePath`） |
 | `editor.go` | 基于 `ui/editor` + `ui/syntax` 的本地/远端文本编辑：自动语法高亮与语言徽章、查找替换、撤销重做、冷调靛蓝配色、随窗口自适应尺寸、快捷键提示、读取上限、拒绝二进制、保存前核对大小和修改时间（`Snapshot`/`MarkSavedAt`） |
 | `sheets.go` | 玻璃浮层 `sheet`、带显隐切换的 `passwordInput` 控件、主机指纹确认、密码询问、设置主密码、锁定页面 |
 | `palette.go` | 命令面板（⌘K）、主机组合筛选、会话定位与操作快捷键 |
@@ -192,7 +192,7 @@ view()
         ├── tabBar                 侧栏收起/展开按钮、可横向滚动标签、+ 新建本机终端、连接中胶囊、AI 运行/待批状态点
         └── workspace              ui.For(a.tabsSig) + .Hidden 保持标签挂载；paneView 扁平挂载叶子与拆分分隔线 + 自适应文件抽屉 / AI Agent 抽屉（窄窗互斥），无标签时挂载 emptyState
 浮层（按 ui.Show 条件挂载顺序，后面的盖在上面）：
-hostKeyDialog → authDialog → challengeDialog → sshAgentApprovalDialog → hostDialog → groupDialog → proxiesDialog → identitiesDialog → forwardsDialog → keysDialog → snippetsDialog → workspacesDialog → settingsDialog → restoreDialog → syncMergeDialog → syncOverwriteDialog → syncConflictDialog → setupDialog → deleteDialog → uploadConfirmDialog → folderConflictDialog → lockConfirmDialog → fileOpDialog → fileDeleteDialog → editorDialog → aiDialogs（aiConfirmDanger / aiRollbackDialog / aiFullOutputDialog / aiDiffDialog / aiAuditDialog） → toasts → paletteDialog → broadcastDialog
+hostKeyDialog → authDialog → challengeDialog → sshAgentApprovalDialog → hostDialog → groupDialog → proxiesDialog → identitiesDialog → forwardsDialog → keysDialog → snippetsDialog → workspacesDialog → settingsDialog → restoreDialog → syncMergeDialog → syncOverwriteDialog → syncConflictDialog → setupDialog → deleteDialog → uploadConfirmDialog → downloadConfirmDialog → remoteCopyConfirmDialog → folderConflictDialog → lockConfirmDialog → fileOpDialog → fileDeleteDialog → editorDialog → aiDialogs（aiConfirmDanger / aiRollbackDialog / aiFullOutputDialog / aiDiffDialog / aiAuditDialog） → toasts → paletteDialog → broadcastDialog
 ```
 
 - 浮层的可见状态由 `app` 上的 `*ui.Signal[bool]`（如 `a.form.open`、`a.keyPanel.open`、`a.auth.open`、`a.setup.open`）及 `aiDialogs()` 控制按需挂载与卸载（关闭即运行 `OnCleanup`，不再逐帧重跑构建函数）；同时所有全局模态及 AI 弹窗均纳入 `hasModalOpenState` 屏蔽 `⌘K` / `⌘W` 等终端外快捷键，并通过 `ui.Watch` 在 Escape 关窗时清理暂存审批上下文。

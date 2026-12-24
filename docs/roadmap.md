@@ -547,9 +547,11 @@
 - **验收**：`core/keys/keys_test.go`、`core/sshagent/agent_test.go`、`core/sshagent/agent_unix_test.go`、`core/sshconn/agent_forward_test.go`、`sshagent_test.go`、`TestEnglishCatalogPagesRender` 覆盖 RSA SHA-256/512、证书与基础公钥、未保存口令跳过、锁库撤销、审批允许/拒绝与并发锁库/关闭取消、上游透传与符号链接自循环防护、残留套接字清理与占用保护、Windows Named Pipe 无 CGO 编译与英文渲染。
 - **依赖**：无（W1 验收后再开分支）。
 
-### P7 双栏 SFTP 进阶（L，待开始）
+### P7 双栏 SFTP 进阶（L，已完成：`feat/P7-sftp-advanced`）
 
-- **范围**：文件列表多选（`⌘`/`Ctrl` 点选、`Shift` 连选、全选）批量上传/下载/删除/改权限；大文件断点续传与暂停/继续；左侧栏可选切换为另一台已连接会话实现 Server-to-Server 流式直传（不落本地磁盘）。
+- **范围**：文件列表多选（`⌘`/`Ctrl` 点选、`Shift` 连选、全选切换与底部紧凑图标批量操作栏，避免列表抖动与窄栏溢出）批量上传/下载/删除/改权限；单文件大传输断点续传（`.part` / `.serval-part-*` 源大小与 mtime 校验、优雅 `pauseCtx` 排空截断无空洞、硬取消与移除清理）及暂停/继续（含浮层队列防自动隐藏与失败续传）；左侧栏可选切换为另一台已连接 SSH 会话（同名标签序号消歧、关闭对端自动回退），实现 Server-to-Server 流式直传（单文件/递归文件夹/双向批量、同名覆盖确认、零本地磁盘落盘）。
+- **涉及**：`core/sshconn/sftp_resume.go`、`core/sshconn/sftp_s2s.go`、`design/icons/pause.svg`、`design/icons/play.svg`、`app.go`、`files.go`、`files_batch.go`、`dualpane.go`、`view_files.go`、`sheets.go`、`view.go`、`locales/`。
+- **验收**：`core/sshconn/sftp_advanced_test.go`、`sftp_advanced_test.go`、`TestEnglishDualPaneSFTPRender` 覆盖断点续传 SHA-256 校验、源变化重启、硬取消与移除清理、多选与底部无偏移批量上传/下载（无 N² 重复）/改权限/取消与确认删除、下载与上传暂停续传及浮层防隐藏、双 `devsshd` 跨主机单文件/覆盖确认/文件夹/反向批量直传与零本地落盘、关闭对端回退本地栏及英文渲染。
 - **依赖**：P5（已完成）。
 
 ### T8 本地终端 Profile、分组批量执行与单主机主题（M，待开始）
