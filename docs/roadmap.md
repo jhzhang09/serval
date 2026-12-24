@@ -176,11 +176,11 @@
 - **验收**：经跳板机连接后，在目标主机上 `ssh-add -l` 能看到本机 agent 的钥匙（集成测试）。
 - **实现**：选项写在主机记录 `forwardAgent`。连接目标时转发；本机没有 agent 则整次连接失败并说明原因。开发服务器会去掉继承来的 `SSH_AUTH_SOCK`，避免测试误把本机套接字当成转发成功。
 
-### C7 证书与硬件密钥（L，OpenSSH 用户证书已完成；FIDO 硬件密钥需决策）
+### C7 证书与硬件密钥（L，OpenSSH 用户证书已完成；FIDO2 已拍板走系统 ssh-agent 透传）
 
-- **范围**：OpenSSH 用户证书（`*-cert.pub`）认证已完成（`feat/desktop-i18n-cert-refactor`）；FIDO 硬件密钥（`sk-ed25519`）需要平台原生接口，仍保留为需决策。
+- **范围**：OpenSSH 用户证书（`*-cert.pub`）认证已完成（`feat/desktop-i18n-cert-refactor`）。
 - **实现（OpenSSH 用户证书）**：`core/keys/cert.go` 校验用户证书类型与公钥匹配并提取 Key ID / Principals / 有效期 / CA 指纹；`keys.Key` 新增可选 `certificate` 字段（兼容 `vault.JSONChange`）；`core/sshconn` 通过 `ssh.NewCertSigner` 支持直连与跳板机证书登录；密钥面板支持导入时自动预填同目录 `<key>-cert.pub`、手动选择/粘贴、列表状态徽章与详情页附加/更换/清除。
-- **需决策**：FIDO 硬件密钥是否做、优先级。
+- **决策记录（2026-12-23）**：FIDO2 硬件密钥（`sk-ed25519`）走系统 `ssh-agent` 透传方案，不引入 `libfido2` / CGO 依赖；归入 `K1` 内置 SSH Agent 一并兼容透传。
 
 ### C8 协议扩展：Telnet 与 串口 Serial（M，已完成：`feat/C8-telnet-serial`）
 
@@ -198,7 +198,7 @@
 
 ### T1 终端设置（M，已完成：feat/T1-terminal-settings）
 
-- **范围**：字体（优先已安装的等宽字体）、字号、行高、光标样式、回滚行数、配色主题（MyGo 终端插件自带 Ghostty 的主题列表，浅色和深色各选一套）。设置随同步。可选：单台主机覆盖主题（生产环境默认用偏红的主题，需决策）。
+- **范围**：字体（优先已安装的等宽字体）、字号、行高、光标样式、回滚行数、配色主题（MyGo 终端插件自带 Ghostty 的主题列表，浅色和深色各选一套）。设置随同步。单主机手动覆盖主题（生产机不强制变红）已拍板归入 `T8`。
 - **涉及**：`design/tokens.go`（`Terminal`、`TerminalFont` 改为读设置）、`settings.go`、设置面板。
 - **验收**：修改后已打开的终端立即生效；重启保留；对比度测试仍然通过（`design/tokens_test.go`）。
 - **依赖**：F2。
@@ -529,6 +529,36 @@
 
 - 统一 AI 安全规则、MCP、提供商高级选项、主机高级设置、串口参数和同步配置步骤。见[浅色](screenshots/settings-mcp.png)和[深色](screenshots/settings-mcp-dark.png)。
 - `TestConfigDisclosureKeepsDraftAndHeader`、`TestConfigDisclosureShortWindowNavigation` 覆盖草稿、键盘切换与多组独立开合。`TestDisclosureCanCollapseAfterScrolling`、`TestDisclosureKeyboardRevealsFirstField` 和 `TestSerialDisclosureControlSpacing` 验证吸顶收起、输入焦点避让与列间距。
+
+## v0.14 迭代计划
+
+按顺序逐个在独立分支开发与验收：**`W1` → `K1` → `P7` → `T8`**。
+
+### W1 工作区模板（M，进行中：`feat/W1-workspaces`）
+
+- **范围**：保险库新增跨设备同步记录类型 `workspace`（无秘密、不强制加密）；支持一键“保存当前窗口为工作区”（采集本机终端与已保存主机的全部标签、分屏树与激活标签，忽略临时连接并提示）、手工新建/编辑/排序/删减标签与预设分屏（单窗格 / 左右分屏 / 上下分屏 / 四宫格 2×2）、从当前窗口更新布局、删除确认；支持一键启动（默认追加标签打开、可选替换当前窗口并二次确认、同主机多标签并行拨号、本地终端分屏恢复、可选自动展开监控栏、缺失主机跳过并提示）。
+- **涉及**：`core/hosts/workspace.go`、`workspace.go`、`workspace_view.go`、`library.go`、`app.go`、`app_connect.go`、`app_terminal.go`、`settings_backup.go`、`components.go`、`view.go`、`view_sidebar.go`、`view_workspace.go`、`palette.go`、`locales/`。
+- **验收**：`core/hosts/workspace_test.go`、`workspace_test.go`、`TestEnglishCatalogPagesRender` 覆盖模型校验、采集落盘与合并、追加/替换启动、缺失主机与临时标签提示、CRUD 与命令面板、锁库清空、200px 窄侧栏工具栏无越界与英文渲染。
+
+### K1 内置 SSH Agent（M–L，待开始）
+
+- **范围**：基于 `golang.org/x/crypto/ssh/agent`（零新依赖），保险库解锁后可选启动本机 Unix socket / Windows Named Pipe 向 `git`、`rsync`、`ansible`、`terraform`、VS Code 等提供允许对外暴露的保险库私钥与 `-cert.pub` 证书；支持按密钥开关、签名审批策略（免确认 / 弹窗审批）、审计日志、锁库即清空撤销，并可选透传系统 `ssh-agent`（兼容 FIDO2 `sk-*` 硬件密钥，不引入 `libfido2` / CGO）。
+- **依赖**：无（W1 验收后再开分支）。
+
+### P7 双栏 SFTP 进阶（L，待开始）
+
+- **范围**：文件列表多选（`⌘`/`Ctrl` 点选、`Shift` 连选、全选）批量上传/下载/删除/改权限；大文件断点续传与暂停/继续；左侧栏可选切换为另一台已连接会话实现 Server-to-Server 流式直传（不落本地磁盘）。
+- **依赖**：P5（已完成）。
+
+### T8 本地终端 Profile、分组批量执行与单主机主题（M，待开始）
+
+- **范围**：
+  - 基于 MyGo `terminal.Options` 原生 `Command`/`Dir`/`Env` 配置本机终端 Profile（指定 Shell 如 `zsh`/`fish`/`pwsh`/WSL/Git Bash、默认工作目录与环境变量，存 `device.json`）；
+  - 按主机分组/标签批量执行已有代码片段（并发 `ExecContext` 汇总各主机退出码与输出，零 Token，生产机强制二次确认）；
+  - 单主机可选手动覆盖终端配色主题（已拍板：生产机不强制自动变红）。
+- **依赖**：T1、T6（均已完成）。
+
+---
 
 ## 需决策（暂不排期）
 
