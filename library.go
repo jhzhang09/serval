@@ -20,14 +20,15 @@ import (
 
 // 保险库里的记录类型。
 const (
-	kindHost     = "host"
-	kindKey      = "key"
-	kindSettings = "settings"
-	kindProxy    = "proxy"
-	kindIdentity = "identity"
-	kindSnippet  = "snippet"
-	kindForward  = "forward"
-	kindAIChat   = "aichat"
+	kindHost      = "host"
+	kindKey       = "key"
+	kindSettings  = "settings"
+	kindProxy     = "proxy"
+	kindIdentity  = "identity"
+	kindSnippet   = "snippet"
+	kindForward   = "forward"
+	kindWorkspace = "workspace"
+	kindAIChat    = "aichat"
 
 	// settingsID 是随同步设置记录的固定 ID，多台设备修改后按同一条记录的 rev 合并。
 	settingsID = "settings"
@@ -113,7 +114,7 @@ func (a *app) syncAIVaultState() {
 // reload 从保险库重新读出主机、私钥、代码片段和随同步设置。保险库是唯一的数据来源，界面上的状态只是它的副本。
 func (a *app) reload() {
 	a.syncAIVaultState()
-	a.hosts, a.keys, a.proxies, a.identities, a.snippets, a.forwards, a.aiChats, a.settings = nil, nil, nil, nil, nil, nil, nil, settings{}
+	a.hosts, a.keys, a.proxies, a.identities, a.snippets, a.forwards, a.workspaces, a.aiChats, a.settings = nil, nil, nil, nil, nil, nil, nil, nil, settings{}
 	hostsErr := ""
 	if err := decodeAll(a.vault, kindHost, &a.hosts); err != nil {
 		hostsErr = err.Error()
@@ -131,6 +132,9 @@ func (a *app) reload() {
 		hostsErr = err.Error()
 	}
 	if err := decodeAll(a.vault, kindSnippet, &a.snippets); err != nil && hostsErr == "" {
+		hostsErr = err.Error()
+	}
+	if err := decodeAll(a.vault, kindWorkspace, &a.workspaces); err != nil && hostsErr == "" {
 		hostsErr = err.Error()
 	}
 	if a.aiVault != nil && a.aiVault.State() == vault.Unlocked {
@@ -207,7 +211,20 @@ func snippetChange(s snippet) vault.Change { return mustJSONChange(kindSnippet, 
 
 func forwardChange(f hosts.Forward) vault.Change { return mustJSONChange(kindForward, f.ID, f) }
 
+func workspaceChange(w hosts.Workspace) vault.Change { return mustJSONChange(kindWorkspace, w.ID, w) }
+
 func aiChatChange(rec aiChatRecord) vault.Change { return mustJSONChange(kindAIChat, rec.ID, rec) }
+
+func (a *app) workspaceByID(id string) (hosts.Workspace, bool) {
+	if id == "" {
+		return hosts.Workspace{}, false
+	}
+	i := slices.IndexFunc(a.workspaces, func(w hosts.Workspace) bool { return w.ID == id })
+	if i < 0 {
+		return hosts.Workspace{}, false
+	}
+	return a.workspaces[i], true
+}
 
 func (a *app) proxyByID(id string) (hosts.Proxy, bool) {
 	i := slices.IndexFunc(a.proxies, func(p hosts.Proxy) bool { return p.ID == id })

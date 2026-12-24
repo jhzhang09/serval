@@ -53,6 +53,7 @@ type app struct {
 	identitiesSig   *ui.Signal[[]hosts.Identity]
 	snippetsSig     *ui.Signal[[]snippet]
 	forwardsSig     *ui.Signal[[]hosts.Forward]
+	workspacesSig   *ui.Signal[[]hosts.Workspace]
 	settingsSig     *ui.Signal[settings]
 	localSig        *ui.Signal[deviceSettings]
 	customGroupsSig *ui.Signal[[]string]
@@ -77,6 +78,7 @@ type app struct {
 	identities      []hosts.Identity
 	snippets        []snippet
 	forwards        []hosts.Forward
+	workspaces      []hosts.Workspace
 	settings        settings
 	hostsError      *ui.Signal[string]
 	// local 是只属于本机的设置（device.json），不进保险库、不参与同步。
@@ -200,12 +202,13 @@ type app struct {
 	auth authSheet
 	form hostForm
 	// deleting 是等待确认删除的主机。
-	deleting      *ui.Signal[*hosts.Host]
-	keyPanel      keyPanel
-	proxyPanel    proxyPanel
-	identityPanel identityPanel
-	snippetPanel  snippetPanel
-	forwardPanel  forwardPanel
+	deleting       *ui.Signal[*hosts.Host]
+	keyPanel       keyPanel
+	proxyPanel     proxyPanel
+	identityPanel  identityPanel
+	snippetPanel   snippetPanel
+	forwardPanel   forwardPanel
+	workspacePanel workspacePanel
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
 	tunnels        map[string]*liveTunnel
 	forwardErr     map[string]string
@@ -715,6 +718,7 @@ func newApp() *app {
 		identitiesSig:        ui.NewSignalFunc[[]hosts.Identity](nil, nil),
 		snippetsSig:          ui.NewSignalFunc[[]snippet](nil, nil),
 		forwardsSig:          ui.NewSignalFunc[[]hosts.Forward](nil, nil),
+		workspacesSig:        ui.NewSignalFunc[[]hosts.Workspace](nil, nil),
 		settingsSig:          ui.NewSignalFunc(settings{}, nil),
 		localSig:             ui.NewSignalFunc(deviceSettings{}, nil),
 		customGroupsSig:      ui.NewSignalFunc[[]string](nil, slices.Equal),
@@ -815,6 +819,7 @@ func (a *app) initPanels() {
 	a.identityPanel.init()
 	a.snippetPanel.init()
 	a.forwardPanel.init()
+	a.workspacePanel.init()
 	a.settingsPanel.init()
 	a.restore.init()
 	a.pal.init()
@@ -842,6 +847,7 @@ func (a *app) emitVaultData() {
 	a.identitiesSig.Set(slices.Clone(a.identities))
 	a.snippetsSig.Set(slices.Clone(a.snippets))
 	a.forwardsSig.Set(slices.Clone(a.forwards))
+	a.workspacesSig.Set(slices.Clone(a.workspaces))
 	a.settingsSig.Set(a.settings)
 	a.customGroupsSig.Set(slices.Clone(a.customGroups))
 	a.aiChatsSig.Set(slices.Clone(a.aiChats))
@@ -1084,11 +1090,13 @@ func (a *app) lockVault() {
 	a.identities = nil
 	a.snippets = nil
 	a.forwards = nil
+	a.workspaces = nil
 	a.aiChats = nil
 	a.proxyPanel.reset()
 	a.identityPanel.reset()
 	a.snippetPanel.reset()
 	a.forwardPanel.reset()
+	a.workspacePanel.reset()
 	a.forwardErr = map[string]string{}
 	a.emitForward()
 	a.settings = settings{}

@@ -50,18 +50,30 @@ func (a *app) connect(h hosts.Host, creds map[int]credential) {
 	a.connectWithLayout(h, creds, nil, 0)
 }
 
+// connectOpts 控制新建连接的布局恢复、槽位排序、同主机并行拨号与自动监控选项。
+type connectOpts struct {
+	layout        *savedPane
+	slot          int
+	allowParallel bool
+	autoMonitor   bool
+}
+
 // connectWithLayout 在后台建立连接，并按 layout 恢复窗格结构（为 nil 时打开单个窗格）。
 // slot 是恢复会话时这个标签在上次会话里的位置（从 1 开始），普通连接为 0。
 func (a *app) connectWithLayout(h hosts.Host, creds map[int]credential, layout *savedPane, slot int) {
-	if !a.hasTabForHost(h.ID) && a.isHostConnecting(h.ID) {
+	a.connectWithOptions(h, creds, connectOpts{layout: layout, slot: slot})
+}
+
+func (a *app) connectWithOptions(h hosts.Host, creds map[int]credential, opts connectOpts) {
+	if !opts.allowParallel && !a.hasTabForHost(h.ID) && a.isHostConnecting(h.ID) {
 		return
 	}
 	switch h.EffectiveProtocol() {
 	case hosts.ProtocolTelnet:
-		a.connectTelnet(h)
+		a.connectTelnetAt(h, opts.slot)
 		return
 	case hosts.ProtocolSerial:
-		a.connectSerial(h)
+		a.connectSerialAt(h, opts.slot)
 		return
 	}
 
@@ -76,8 +88,8 @@ func (a *app) connectWithLayout(h hosts.Host, creds map[int]credential, layout *
 	connKey := a.beginConnect(h, ctx, cancel, locales.AppPhaseEstablishing())
 
 	leafCount := 1
-	if layout != nil {
-		leafCount = layout.leaves()
+	if opts.layout != nil {
+		leafCount = opts.layout.leaves()
 	}
 	if leafCount < 1 {
 		leafCount = 1
@@ -136,8 +148,10 @@ func (a *app) connectWithLayout(h hosts.Host, creds map[int]credential, layout *
 			if !a.local.DisableDistroProbe && h.Distro == "" {
 				a.probeDistroAsync(h, client)
 			}
-			if layout != nil {
-				a.addTabWithLayout(h, client, shells, layout, slot)
+			if opts.layout != nil {
+				a.addTabWithLayoutOptions(h, client, shells, opts.layout, opts.slot, opts.autoMonitor)
+			} else if opts.slot > 0 || opts.autoMonitor {
+				a.addTabWithLayoutOptions(h, client, shells, &savedPane{}, opts.slot, opts.autoMonitor)
 			} else {
 				a.addTab(h, client, shells[0])
 			}
@@ -469,7 +483,11 @@ func (a *app) submitSecret() {
 }
 
 func (a *app) connectTelnet(h hosts.Host) {
-	if !a.hasTabForHost(h.ID) && a.isHostConnecting(h.ID) {
+	a.connectTelnetAt(h, 0)
+}
+
+func (a *app) connectTelnetAt(h hosts.Host, slot int) {
+	if slot == 0 && !a.hasTabForHost(h.ID) && a.isHostConnecting(h.ID) {
 		return
 	}
 	a.notice.Set("")
@@ -498,7 +516,7 @@ func (a *app) connectTelnet(h hosts.Host) {
 				_ = tConn.Close()
 				return
 			}
-			a.addTabWithConn(h, tConn, tConn)
+			a.addTabWithConnAt(h, tConn, tConn, slot)
 		}) {
 			cancel()
 			if err == nil && tConn != nil {
@@ -509,6 +527,10 @@ func (a *app) connectTelnet(h hosts.Host) {
 }
 
 func (a *app) connectSerial(h hosts.Host) {
+	a.connectSerialAt(h, 0)
+}
+
+func (a *app) connectSerialAt(h hosts.Host, slot int) {
 	if a.isHostConnecting(h.ID) {
 		return
 	}
@@ -544,7 +566,7 @@ func (a *app) connectSerial(h hosts.Host) {
 				_ = port.Close()
 				return
 			}
-			a.addTabWithConn(h, port, port)
+			a.addTabWithConnAt(h, port, port, slot)
 		}) {
 			cancel()
 			if err == nil && port != nil {

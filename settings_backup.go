@@ -230,6 +230,7 @@ func (a *app) applyBackupRecords(bv *vault.Vault) {
 		bIdentities []hosts.Identity
 		bForwards   []hosts.Forward
 		bSnippets   []snippet
+		bWorkspaces []hosts.Workspace
 		bKnownHosts []knownHost
 		bAIChats    []aiChatRecord
 	)
@@ -240,6 +241,7 @@ func (a *app) applyBackupRecords(bv *vault.Vault) {
 		func() error { return decodeAll(bv, kindIdentity, &bIdentities) },
 		func() error { return decodeAll(bv, kindForward, &bForwards) },
 		func() error { return decodeAll(bv, kindSnippet, &bSnippets) },
+		func() error { return decodeAll(bv, kindWorkspace, &bWorkspaces) },
 		func() error { return decodeAll(bv, kindKnownHost, &bKnownHosts) },
 		func() error { return decodeAll(bv, kindAIChat, &bAIChats) },
 	} {
@@ -331,6 +333,18 @@ func (a *app) applyBackupRecords(bv *vault.Vault) {
 		sn.Name = uniqueImportedName(sn.Name, usedSnippetNames)
 		hasSecrets = true
 		changes = append(changes, snippetChange(sn))
+	}
+
+	usedWorkspaceNames := make(map[string]bool, len(a.workspaces))
+	for _, ws := range a.workspaces {
+		usedWorkspaceNames[ws.Name] = true
+	}
+	for _, ws := range bWorkspaces {
+		if _, exists := a.workspaceByID(ws.ID); exists {
+			continue
+		}
+		ws.Name = uniqueImportedName(ws.Name, usedWorkspaceNames)
+		changes = append(changes, workspaceChange(ws))
 	}
 
 	for _, kh := range bKnownHosts {

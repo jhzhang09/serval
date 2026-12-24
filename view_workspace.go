@@ -241,6 +241,7 @@ func (a *app) tabMenu(t *tab) func(m *ui.Menu) {
 			m.Item(locales.ViewMoveTabLeft()).Disabled(idx <= 0).OnClick(func() { a.moveTabItem(t, -1) })
 			m.Item(locales.ViewMoveTabRight()).Disabled(idx < 0 || idx >= len(a.tabs)-1).OnClick(func() { a.moveTabItem(t, 1) })
 		}
+		m.Item(locales.WorkspaceSaveCurrent()).OnClick(a.openSaveCurrentWorkspace)
 		m.Separator()
 		m.Item(locales.ViewCloseTab(tabLabel(t))).OnClick(func() { a.closeTab(t) })
 		if len(a.tabs) > 1 {

@@ -104,23 +104,24 @@ func (a *app) updateSettings(withToast bool, fn func(*settings) bool) {
 }
 
 type listSheetConfig struct {
-	icon       string
-	title      string
-	addKey     string
-	addLabel   string
-	onAdd      func()
-	empty      func() bool
-	emptyTitle string
-	emptyBody  string
-	emptyPadV  float32
-	topContent func()
-	scrollKey  string
-	maxHCap    float32
-	renderRows func()
-	errText    *ui.Signal[string]
-	closeKey   string
-	closeLabel string
-	onClose    func()
+	icon          string
+	title         string
+	headerActions func()
+	addKey        string
+	addLabel      string
+	onAdd         func()
+	empty         func() bool
+	emptyTitle    string
+	emptyBody     string
+	emptyPadV     float32
+	topContent    func()
+	scrollKey     string
+	maxHCap       float32
+	renderRows    func()
+	errText       *ui.Signal[string]
+	closeKey      string
+	closeLabel    string
+	onClose       func()
 }
 
 // listSheet 渲染通用管理列表页：标题 + 主新建按钮 + 空态/滚动列表 + 错误提示 + 完成按钮。
@@ -139,9 +140,12 @@ func listSheet(cfg listSheetConfig) {
 		return max(min(size.Get().Height-240, capH), 120)
 	}
 	ui.Column().Style(s.Gap(14)).Children(func() {
-		ui.Row().Style(s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
 			panelTitle(cfg.icon, cfg.title)
 			ui.Spacer()
+			if cfg.headerActions != nil {
+				cfg.headerActions()
+			}
 			design.PrimaryButton(cfg.addLabel).Key(cfg.addKey).OnClick(cfg.onAdd)
 		})
 		ui.Show(cfg.empty,

@@ -208,6 +208,7 @@ func (a *app) sidebar() {
 						m.Item(locales.LocalTerminal()).OnClick(a.openLocalTerminal)
 						m.Separator()
 						m.Item(locales.GroupNew()).OnClick(a.openNewGroup)
+						m.Item(locales.WorkspaceSaveCurrent()).Disabled(len(a.tabs) == 0).OnClick(a.openSaveCurrentWorkspace)
 					}, menuButtonOptions()).
 					Children(func() {
 						ui.Icon(design.Icon("plus")).Style(style.FontSize(15), style.TextColor(design.ColorActionText))
@@ -447,6 +448,13 @@ func (a *app) sidebar() {
 							return locales.ViewSnippetsCount(n)
 						}
 						return locales.SnippetTitle()
+					})
+				sidebarIconButton("openWorkspaces", "columns-2", locales.WorkspaceShort(), func() int { return len(a.workspacesSig.Get()) }, a.openWorkspaces).
+					Tooltip(func() string {
+						if n := len(a.workspacesSig.Get()); n > 0 {
+							return locales.ViewLabelWithCount(locales.WorkspaceTitle(), n)
+						}
+						return locales.WorkspaceTitle()
 					})
 				sidebarIconButton("openSettings", "settings", locales.Settings(), nil, a.openSettings).
 					Tooltip(locales.UiLabelWithShortcut(locales.Settings(), shortcutText(",")))

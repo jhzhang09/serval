@@ -94,6 +94,7 @@ func (a *app) unlockedView() {
 	a.forwardsDialog()
 	a.keysDialog()
 	a.snippetsDialog()
+	a.workspacesDialog()
 	a.settingsDialog()
 	a.restoreDialog()
 	a.syncMergeDialog()
@@ -159,6 +160,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 		readBool(a.forwardPanel.open) ||
 		readBool(a.snippetPanel.open) ||
 		readBool(a.snippetPanel.confirming) ||
+		readBool(a.workspacePanel.open) ||
 		readBool(a.settingsPanel.open) ||
 		readBool(a.settingsPanel.askSyncMerge) ||
 		readBool(a.editor.open) ||
@@ -180,6 +182,8 @@ func (a *app) hasModalOpenState(track bool) bool {
 			(a.identityPanel.deleting != nil && a.identityPanel.deleting.Get() != nil) ||
 			(a.forwardPanel.deleting != nil && a.forwardPanel.deleting.Get() != nil) ||
 			(a.snippetPanel.deleting != nil && a.snippetPanel.deleting.Get() != nil) ||
+			(a.workspacePanel.deleting != nil && a.workspacePanel.deleting.Get() != nil) ||
+			(a.workspacePanel.replacing != nil && a.workspacePanel.replacing.Get() != nil) ||
 			(a.deleting != nil && a.deleting.Get() != nil) ||
 			(a.fileDelete != nil && a.fileDelete.Get() != nil) ||
 			(a.promptsHead != nil && a.promptsHead.Get() != nil) ||
@@ -194,6 +198,8 @@ func (a *app) hasModalOpenState(track bool) bool {
 		(a.identityPanel.deleting != nil && a.identityPanel.deleting.Peek() != nil) ||
 		(a.forwardPanel.deleting != nil && a.forwardPanel.deleting.Peek() != nil) ||
 		(a.snippetPanel.deleting != nil && a.snippetPanel.deleting.Peek() != nil) ||
+		(a.workspacePanel.deleting != nil && a.workspacePanel.deleting.Peek() != nil) ||
+		(a.workspacePanel.replacing != nil && a.workspacePanel.replacing.Peek() != nil) ||
 		(a.deleting != nil && a.deleting.Peek() != nil) ||
 		(a.fileDelete != nil && a.fileDelete.Peek() != nil) ||
 		(a.promptsHead != nil && a.promptsHead.Peek() != nil) ||

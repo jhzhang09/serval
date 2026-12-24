@@ -314,6 +314,26 @@ func (a *app) paletteItems(query string) []paletteItem {
 	action("user-round", locales.IdentitiesManage(), a.openIdentities)
 	action("globe", locales.Proxy(), a.openProxies)
 	action("code", locales.SnippetTitle(), a.openSnippets)
+	action("columns-2", locales.WorkspaceTitle(), a.openWorkspaces)
+	if len(a.tabs) > 0 {
+		action("bookmark", locales.WorkspaceSaveCurrent(), a.openSaveCurrentWorkspace)
+	}
+	for _, ws := range a.sortedWorkspaces() {
+		w := ws
+		names, _ := a.workspaceHostNames(w)
+		hay := w.Name + " " + w.Description + " " + strings.Join(names, " ")
+		if s := fuzzyScore(query, hay); s >= 0 {
+			actions = append(actions, scored{paletteItem{
+				key:      "workspace:" + w.ID,
+				section:  locales.PaletteScopeActions(),
+				title:    w.Name,
+				subtitle: locales.WorkspacePaletteSummary(len(w.Tabs), w.TotalPanes()),
+				icon:     "columns-2",
+				run:      func() { a.launchWorkspace(w, false) },
+				edit:     func() { a.openWorkspaces(); a.editWorkspace(w) },
+			}, s})
+		}
+	}
 	action("arrow-left-right", locales.PortForward(), a.openForwards)
 	actionWithShortcut("sparkles", locales.PaletteAIToggle(), shortcutText("I"), a.toggleAI)
 	if a.current() != nil {
@@ -446,6 +466,7 @@ func (a *app) paletteDialog() {
 			q := a.pal.query.Get()
 			_ = a.hostsSig.Get()
 			_ = a.snippetsSig.Get()
+			_ = a.workspacesSig.Get()
 			for _, t := range a.tabsSig.Get() {
 				_ = t.hostSig.Get()
 			}

@@ -60,9 +60,13 @@ func (a *app) addTab(h hosts.Host, client *sshconn.Client, shell *sshconn.Shell)
 }
 
 func (a *app) addTabWithConn(h hosts.Host, conn shellConn, closer io.Closer) {
+	a.addTabWithConnAt(h, conn, closer, 0)
+}
+
+func (a *app) addTabWithConnAt(h hosts.Host, conn shellConn, closer io.Closer, slot int) {
 	a.nextID++
 	_, stop := context.WithCancel(context.Background())
-	t := &tab{id: a.nextID, host: h, conn: closer, stop: stop}
+	t := &tab{id: a.nextID, host: h, conn: closer, stop: stop, restoreSlot: slot}
 	t.initSignals()
 	leaf, err := a.newPaneWithConn(t, nil, conn)
 	if err != nil {
@@ -76,7 +80,11 @@ func (a *app) addTabWithConn(h hosts.Host, conn shellConn, closer io.Closer) {
 	t.root = leaf
 	t.setFocus(leaf)
 	t.emitTree()
-	a.setTabs(append(slices.Clone(a.tabs), t), len(a.tabs))
+	if slot > 0 {
+		a.insertRestoredTab(t)
+	} else {
+		a.setTabs(append(slices.Clone(a.tabs), t), len(a.tabs))
+	}
 	if _, ok := a.hostByID(h.ID); ok {
 		a.recordRecentHost(h.ID)
 	}
@@ -152,6 +160,10 @@ func (a *app) terminalRightClick() terminal.RightClickAction {
 }
 
 func (a *app) addTabWithLayout(h hosts.Host, client *sshconn.Client, shells []*sshconn.Shell, layout *savedPane, slot int) {
+	a.addTabWithLayoutOptions(h, client, shells, layout, slot, false)
+}
+
+func (a *app) addTabWithLayoutOptions(h hosts.Host, client *sshconn.Client, shells []*sshconn.Shell, layout *savedPane, slot int, autoMonitor bool) {
 	a.nextID++
 	ctx, stop := context.WithCancel(context.Background())
 	t := &tab{id: a.nextID, host: h, client: client, stop: stop, restoreSlot: slot}
@@ -191,10 +203,28 @@ func (a *app) addTabWithLayout(h hosts.Host, client *sshconn.Client, shells []*s
 	a.syncTabDrawers()
 	a.saveSessionLayout()
 	a.syncHostForwards(h.ID)
-	if a.shouldAutoMonitor(h.ID) {
+	if autoMonitor || a.shouldAutoMonitor(h.ID) {
 		t.monitorOpen.Set(true)
 		a.startTabMonitor(t)
 	}
+}
+
+// stampExistingRestoreSlots 在追加打开工作区前，为当前已有标签按现有顺序补齐递增槽位并返回当前最大槽位，
+// 保证并行连接完成的新工作区标签严格排在已有标签之后且保留各自内部顺序。
+func (a *app) stampExistingRestoreSlots() int {
+	maxSlot := 0
+	for _, t := range a.tabs {
+		if t.restoreSlot > maxSlot {
+			maxSlot = t.restoreSlot
+		}
+	}
+	for _, t := range a.tabs {
+		if t.restoreSlot == 0 {
+			maxSlot++
+			t.restoreSlot = maxSlot
+		}
+	}
+	return maxSlot
 }
 
 // insertRestoredTab 把标签放进标签栏。恢复会话的连接是并行建立的，先连上的不一定排在前面：
@@ -258,12 +288,51 @@ func (a *app) restorePaneNode(t *tab, shells []*sshconn.Shell, idx *int, layout 
 	return sp, nil
 }
 
+func (a *app) restoreLocalPaneNode(t *tab, layout *savedPane) (*pane, error) {
+	if layout == nil || (layout.First == nil && layout.Second == nil) {
+		return a.newPane(t, nil)
+	}
+	first, err := a.restoreLocalPaneNode(t, layout.First)
+	if err != nil {
+		return nil, err
+	}
+	second, err := a.restoreLocalPaneNode(t, layout.Second)
+	if err != nil {
+		first.each(func(p *pane) {
+			if p.term != nil {
+				p.term.Close()
+			}
+		})
+		return nil, err
+	}
+	pct := layout.Percent
+	if pct <= 0 || pct >= 100 {
+		pct = 50
+	}
+	a.nextID++
+	sp := &pane{
+		id:       a.nextID,
+		first:    first,
+		second:   second,
+		vertical: layout.Vertical,
+	}
+	sp.initSignals()
+	sp.percent.Set(pct)
+	return sp, nil
+}
+
 // openLocalTerminal 打开本机终端标签。
 func (a *app) openLocalTerminal() {
+	a.openLocalTerminalWithLayout(nil, 0)
+}
+
+// openLocalTerminalWithLayout 按分屏布局与槽位打开本机终端标签（slot 为 0 时按普通标签追加）。
+func (a *app) openLocalTerminalWithLayout(layout *savedPane, slot int) {
 	a.nextID++
 	t := &tab{
-		id:    a.nextID,
-		local: true,
+		id:          a.nextID,
+		local:       true,
+		restoreSlot: slot,
 		// 标签名不用“本地终端”：侧栏的按钮已经叫这个名字，同一界面里可点击的文字不能重复。
 		host: hosts.Host{
 			ID:   "local",
@@ -271,15 +340,19 @@ func (a *app) openLocalTerminal() {
 		},
 	}
 	t.initSignals()
-	leaf, err := a.newPane(t, nil)
+	root, err := a.restoreLocalPaneNode(t, layout)
 	if err != nil {
 		a.notice.Set(locales.AppLocalTerminalStartFailed(friendlyTerminalError(err)))
 		return
 	}
-	t.root = leaf
-	t.setFocus(leaf)
+	t.root = root
+	t.setFocus(firstLeaf(root))
 	t.emitTree()
-	a.setTabs(append(slices.Clone(a.tabs), t), len(a.tabs))
+	if slot > 0 {
+		a.insertRestoredTab(t)
+	} else {
+		a.setTabs(append(slices.Clone(a.tabs), t), len(a.tabs))
+	}
 }
 
 // createTerminal 创建终端控件。conn 为 nil 时是本地终端：插件在伪终端里运行本机 shell。
