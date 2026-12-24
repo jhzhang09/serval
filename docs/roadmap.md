@@ -554,12 +554,14 @@
 - **验收**：`core/sshconn/sftp_advanced_test.go`、`sftp_advanced_test.go`、`TestEnglishDualPaneSFTPRender` 覆盖断点续传 SHA-256 校验、源变化重启、硬取消与移除清理、多选与底部无偏移批量上传/下载（无 N² 重复）/改权限/取消与确认删除、下载与上传暂停续传及浮层防隐藏、双 `devsshd` 跨主机单文件/覆盖确认/文件夹/反向批量直传与零本地落盘、关闭对端回退本地栏及英文渲染。
 - **依赖**：P5（已完成）。
 
-### T8 本地终端 Profile、分组批量执行与单主机主题（M，待开始）
+### T8 本地终端 Profile、分组批量执行与单主机主题（M，已完成：`feat/T8-local-profile-batch-theme`）
 
 - **范围**：
-  - 基于 MyGo `terminal.Options` 原生 `Command`/`Dir`/`Env` 配置本机终端 Profile（指定 Shell 如 `zsh`/`fish`/`pwsh`/WSL/Git Bash、默认工作目录与环境变量，存 `device.json`）；
-  - 按主机分组/标签批量执行已有代码片段（并发 `ExecContext` 汇总各主机退出码与输出，零 Token，生产机强制二次确认）；
-  - 单主机可选手动覆盖终端配色主题（已拍板：生产机不强制自动变红）。
+  - 基于 MyGo `terminal.Options` 原生 `Command`/`Dir`/`Env` 配置本机终端 Profile（指定 Shell 如 `zsh`/`bash`/`fish`/`pwsh`/`nu`/WSL/Git Bash/CMD、默认工作目录与环境变量，存本机 `device.json`，支持默认 Profile、标签栏下拉/右键、`+` 子菜单、命令面板及拆分/复制/重连保留）；
+  - 按主机分组/标签批量执行已有代码片段（并发 `ExecContext` 最多 4 路并发，复用已连接 SSH 会话，汇总各主机退出码与输出，零 Token，含生产机强制 `AlertDialog` 二次确认与重试/复制汇总/锁库清空）；
+  - 单主机可选手动覆盖终端配色主题（`hosts.Host.TerminalTheme`，编辑即时生效且随保险库同步，生产机不默认强制变红）。
+- **涉及**：`core/hosts/hosts.go`、`localprofile.go`、`batch_exec.go`、`batch_exec_view.go`、`app.go`、`app_terminal.go`、`library.go`、`dialogs.go`、`hostform.go`、`hostform_view.go`、`settings.go`、`view.go`、`view_sidebar.go`、`view_workspace.go`、`snippet.go`、`palette.go`、`locales/`。
+- **验收**：`core/hosts/hosts_test.go`（`TestHostTerminalThemeJSON`）、`settings_test.go`（`TestTerminalThemePresetsExist`）、`main_test.go`（`TestSystemDialogsAreWired`）、`t8_test.go`（`TestPerHostTerminalThemeOverride`、`TestLocalProfileCommandAndEnvParsing`、`TestLocalTerminalProfilesLifecycleAndLaunch`、`TestBatchSnippetExecByGroupTagAndProdConfirm`）、`i18n_test.go`（`TestEnglishT8PagesRender`）。
 - **依赖**：T1、T6（均已完成）。
 
 ---

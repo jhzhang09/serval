@@ -79,7 +79,7 @@
 
 | kind | 内容（加密） |
 |---|---|
-| `host` | 名称、地址、端口、用户名、分组、标签（`tags`）、登录后自动执行脚本（`logonScript`）、SFTP 目录书签（`bookmarks`）、认证方式、引用的可复用身份 ID（`identityId`）、引用的私钥 ID、跳板机列表、引用的代理 ID、生产环境标记、是否转发 ssh-agent、手动排序权重、发行版标识、连接协议（ssh / telnet / serial）、串口参数（波特率、数据位、校验位、停止位）、AI 访问策略（`aiPolicy`：`""` / `readonly` / `disabled` / `local_only`）与主机 AI 备注（`aiNote`）、**密码**、**验证码密钥**（Base32，及可选的位数、周期、算法） |
+| `host` | 名称、地址、端口、用户名、分组、标签（`tags`）、登录后自动执行脚本（`logonScript`）、SFTP 目录书签（`bookmarks`）、单主机手动终端配色覆盖（`terminalTheme`，为空跟随全局，生产主机不默认变红）、认证方式、引用的可复用身份 ID（`identityId`）、引用的私钥 ID、跳板机列表、引用的代理 ID、生产环境标记、是否转发 ssh-agent、手动排序权重、发行版标识、连接协议（ssh / telnet / serial）、串口参数（波特率、数据位、校验位、停止位）、AI 访问策略（`aiPolicy`：`""` / `readonly` / `disabled` / `local_only`）与主机 AI 备注（`aiNote`）、**密码**、**验证码密钥**（Base32，及可选的位数、周期、算法） |
 | `identity` | 可复用身份：`id`、`name`、`user`、`keyId`、**密码**（`password`）、**验证码密钥**（`totpSecret`）、备注（`note`）。主机通过 `host.identityId` 引用并统一复用用户名、私钥、密码与验证码；连接成功后按“记住”会写回原身份记录，删除身份时原子解除绑定并保留各主机的用户名 |
 | `proxy` | 名称、协议类型（socks5 / http）、地址、端口、用户名、**代理密码** |
 | `forward` | 端口转发规则：名称、类型（local / remote / dynamic）、可选的绑定主机 ID、监听地址和端口、目标地址和端口。没有密码 |
@@ -115,7 +115,7 @@
 - **第一次保存秘密时设置主密码**：添加私钥、身份或主机表单里填密码/验证码、连接时勾选“记住密码”，第一次发生时弹出“设置主密码”。在此之前保险库处于“未加密”状态：只有主机信息，没有任何秘密，记录以明文 JSON 保存。
 - **查看、复制或导出私钥前再次核验主密码**：即使用户勾选了本机自动解锁，在密钥详情查看明文私钥/已保存口令、复制或导出私钥前，仍须通过 `Vault.VerifyPassword` 重新输入主密码核验；解锁展示会在 60 秒无操作或离开详情页时自动收敛隐藏，复制到剪贴板的私钥/口令会在 30 秒后自动清空（若剪贴板已被用户其他内容覆盖则保留不误删）；导出的私钥以原子写盘方式落盘为 `0600` 权限，公钥为 `0644` 权限。
 - **设置主密码时换一把新的保险库密钥**并加密全部记录。旧的未加密文件即使留在备份里，也只有主机信息。
-- **在这台设备上记住**（默认勾选）：把保险库密钥 VK 存进系统安全存储（`mygo.Secrets`：macOS 钥匙串、Windows 凭据管理器、Linux Secret Service），下次启动自动解锁。数据本身仍然在 `vault.json` 里。系统安全存储里还有同步密码（如果开了 WebDAV / S3）以及本机内置 MCP Server Bearer 令牌（`ai-mcp-token`），同样不参与同步。本机配置 `device.json` 还可保存仅本机生效的 `aiAuditFile`、`aiMinimalContext`、`aiMcpServerOn`、`aiMcpPort`、`biometricUnlock` 以及内置 SSH Agent 开关（`sshAgentOn`、`sshAgentConfirm`、`sshAgentPassthrough`，审计记录仅保留内存且锁库清空）；开启文件审计时，AI 操作审计日志以 `0600` 权限写入配置目录下的 `ai-audit.jsonl`。不勾选“记住”时，每次启动先输入主密码。
+- **在这台设备上记住**（默认勾选）：把保险库密钥 VK 存进系统安全存储（`mygo.Secrets`：macOS 钥匙串、Windows 凭据管理器、Linux Secret Service），下次启动自动解锁。数据本身仍然在 `vault.json` 里。系统安全存储里还有同步密码（如果开了 WebDAV / S3）以及本机内置 MCP Server Bearer 令牌（`ai-mcp-token`），同样不参与同步。本机配置 `device.json` 还可保存仅本机生效的 `aiAuditFile`、`aiMinimalContext`、`aiMcpServerOn`、`aiMcpPort`、`biometricUnlock`、本机终端 Profile（`localProfiles`、`defaultLocalProfileID`）以及内置 SSH Agent 开关（`sshAgentOn`、`sshAgentConfirm`、`sshAgentPassthrough`，审计记录仅保留内存且锁库清空）；开启文件审计时，AI 操作审计日志以 `0600` 权限写入配置目录下的 `ai-audit.jsonl`。不勾选“记住”时，每次启动先输入主密码。
 - **可选生物识别 / 系统用户验证解锁**：在设置“安全”页开启 `biometricUnlock`（仅标记存在 `device.json`，不保存任何秘密）后，写入系统安全存储的 VK 会带上 `mygo.SecretOptions{ThisDeviceOnly: true, Presence: mygo.SecretPresenceUser}`，解锁时通过 `mygo.Secrets.Prompt(reason).Get(key)` 在后台触发系统生物识别（如 Touch ID / Windows Hello / 移动端生物识别）或系统登录密码验证。开启该开关时，启动阶段的无提示检查（`isRememberedOnDevice` / `unlockWithRemembered`）不会读取安全存储以避免意外弹窗，而是在窗口就绪后由后台 goroutine 触发一次解锁验证。不支持或未签名的平台（如无生物识别的 Linux 或未签名 `go run` 构建）会返回 `errors.ErrUnsupported`，界面自动禁用该选项或回退为主密码解锁。
 - 系统没有安全存储（例如没有 Secret Service 的 Linux）时，“记住”和生物识别解锁不可用，每次输入主密码。
 
