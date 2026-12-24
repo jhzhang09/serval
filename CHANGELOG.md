@@ -2,6 +2,19 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.14.0] - 2026-12-24
+
+### Added · 新增
+
+- **跨设备同步工作区模板（Workspaces / `W1`） / Synced Workspace Templates (`W1`)**：新增 `workspace` 保险库记录与“工作区”管理面板；支持一键保存当前窗口的多标签与分屏树布局、手工编排单窗格 / 左右 / 上下 / 四宫格预设、一键追加或二次确认替换启动（支持同主机多标签并行拨号、本地终端分屏恢复、可选自动展开监控栏与缺失主机提示）。Added the `workspace` vault record and Workspaces panel to save the current multi-tab/split layout or compose presets (single, side-by-side, stacked, 2×2 grid) and launch them in one click (append or confirmed replace, parallel multi-tab dials, local split restore, optional auto-monitor, and missing-host notices).
+- **内置 SSH Agent（`K1`） / Built-in SSH Agent (`K1`)**：纯 Go 实现跨平台本机 SSH Agent（Unix socket / Windows Named Pipe，仅当前用户权限并拒绝远程 SMB 客户端），支持按密钥开关暴露保险库私钥与 OpenSSH 证书、签名审批弹窗（默认拒绝）与内存审计日志、锁库即清空撤销，并可选透传系统 `ssh-agent`（兼容 FIDO2 `sk-*` 硬件密钥，零 CGO）。Added a pure-Go cross-platform local SSH Agent (Unix socket / Windows Named Pipe with current-user ACLs and remote SMB rejection) featuring per-key opt-in for vault keys and OpenSSH certificates, optional signing approval dialogs (default deny), an in-memory audit log cleared on vault lock, and optional system `ssh-agent` passthrough for FIDO2 `sk-*` keys with zero CGO.
+- **双栏 SFTP 进阶：多选批量操作、断点续传与跨主机直传（`P7`） / Advanced Dual-Pane SFTP: Multi-Select Batch Ops, Resume & Server-to-Server Copy (`P7`)**：支持文件列表多选（`⌘`/`Ctrl` 点选、`Shift` 连选、全选与底部紧凑批量栏）批量上传 / 下载 / 改权限 / 删除；支持单文件大传输暂停 / 继续与断点续传（`.part` / `.serval-part-*` 源校验、取消/移除自动清理）；左侧栏可切换为另一台已连接 SSH 会话，实现零本地磁盘落盘的 Server-to-Server 流式直传（单文件、递归文件夹、双向批量与同名覆盖确认）。Added multi-select (`⌘`/`Ctrl` click, `Shift` range, select-all, bottom compact batch toolbar) for batch upload/download/chmod/delete, pause/resume and resumable single-file transfers (source validation and `.part` / `.serval-part-*` cleanup on cancel/dismiss), and switching the left pane to another connected SSH session for zero-local-disk Server-to-Server streaming copies (files, recursive folders, bidirectional batches, and overwrite confirmation).
+- **本地终端 Profile、分组/标签并发批量执行与单主机主题（`T8`） / Local Terminal Profiles, Group/Tag Batch Snippet Execution & Per-Host Themes (`T8`)**：支持仅存本机 `device.json` 的本机终端 Profile（自定义 Shell 命令与参数、平台预设自动探测、默认工作目录与环境变量、标签栏下拉 / 右键、`+` 子菜单、命令面板及分屏 / 复制 / 重连保留）；新增按分组 / 标签并发执行代码片段（最多 4 路 `ExecContext`，零 Token，优先复用已打开 SSH 会话，含生产机强制二次确认、取消 / 重试与复制汇总报告）；支持单主机手动覆盖终端配色主题（生产主机不默认强制变红）；中英文双语目录扩充至 `2,169` 个词条。Added device-local terminal profiles (`device.json` with custom shell commands/args, detected presets, working directory, env vars, tab-bar dropdown/context menu, `+` submenu, palette entries, and split/duplicate/reconnect retention), concurrent group/tag snippet batch execution (up to 4 `ExecContext` workers, zero tokens, reusing live SSH tabs, mandatory production confirmation, cancel/retry, and copyable report), optional manual per-host terminal theme overrides (production hosts are not forced red), and expanded bilingual localization to `2,169` catalog keys.
+
+### Fixed · 修复
+
+- **后台主线程回调派发与响应式竞态加固 / Hardened Main-Thread Dispatch & Reactive Race Guards**：将 `app.post` 收口为原子指针派发（`setPost`/`hasPost`/`post`），修复窗口生命周期边界与 `DynamicOn` 并发竞态；CI 检查与发布流水线补充根包并发竞态检查。Consolidated `app.post` behind atomic pointer dispatch (`setPost`/`hasPost`/`post`), fixing window lifecycle boundaries and `DynamicOn` concurrency races while adding root-package `-race` checks to the Check and Release workflows.
+
 ## [0.13.0] - 2026-12-23
 
 ### Added · 新增
