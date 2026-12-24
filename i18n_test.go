@@ -180,6 +180,20 @@ func TestEnglishCatalogPagesRender(t *testing.T) {
 	h.a.identityPanel.open.Set(false)
 	h.tt.Frame()
 
+	// Workspaces list and editor
+	h.a.openWorkspaces()
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "workspacesList", texts, "Workspaces", "New workspace")
+	assertNoStrayHan(t, "workspacesList", texts, defaultGroup)
+	h.a.startAddWorkspace()
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "workspacesEdit", texts, "New workspace", "Tabs", "Add tab", "Save workspace")
+	assertNoStrayHan(t, "workspacesEdit", texts, defaultGroup)
+	h.a.workspacePanel.reset()
+	h.tt.Frame()
+
 	// Built-in editor on a temp JSON file
 	tmpFile := filepath.Join(t.TempDir(), "sample.json")
 	if err := os.WriteFile(tmpFile, []byte("{\"hello\": \"world\"}\n"), 0o600); err != nil {

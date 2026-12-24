@@ -22833,3 +22833,711 @@ func AiPreviewTerminalCtx() string {
 func (msgs Messages) AiPreviewTerminalCtx() string {
 	return Catalog.Format(msgs.locale, "aiPreviewTerminalCtx", nil)
 }
+
+// WorkspaceTitle says "工作区"
+// in the language the app shows.
+func WorkspaceTitle() string {
+	return Catalog.Say("workspaceTitle", nil)
+}
+
+// WorkspaceTitle says "工作区"
+// in the language of msgs.
+func (msgs Messages) WorkspaceTitle() string {
+	return Catalog.Format(msgs.locale, "workspaceTitle", nil)
+}
+
+// WorkspaceShort says "工作区"
+// in the language the app shows.
+func WorkspaceShort() string {
+	return Catalog.Say("workspaceShort", nil)
+}
+
+// WorkspaceShort says "工作区"
+// in the language of msgs.
+func (msgs Messages) WorkspaceShort() string {
+	return Catalog.Format(msgs.locale, "workspaceShort", nil)
+}
+
+// WorkspaceNew says "新建工作区"
+// in the language the app shows.
+func WorkspaceNew() string {
+	return Catalog.Say("workspaceNew", nil)
+}
+
+// WorkspaceNew says "新建工作区"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNew() string {
+	return Catalog.Format(msgs.locale, "workspaceNew", nil)
+}
+
+// WorkspaceEditTitle says "编辑工作区"
+// in the language the app shows.
+func WorkspaceEditTitle() string {
+	return Catalog.Say("workspaceEditTitle", nil)
+}
+
+// WorkspaceEditTitle says "编辑工作区"
+// in the language of msgs.
+func (msgs Messages) WorkspaceEditTitle() string {
+	return Catalog.Format(msgs.locale, "workspaceEditTitle", nil)
+}
+
+// WorkspaceSaveCurrent says "保存当前窗口为工作区"
+// in the language the app shows.
+func WorkspaceSaveCurrent() string {
+	return Catalog.Say("workspaceSaveCurrent", nil)
+}
+
+// WorkspaceSaveCurrent says "保存当前窗口为工作区"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSaveCurrent() string {
+	return Catalog.Format(msgs.locale, "workspaceSaveCurrent", nil)
+}
+
+// WorkspaceRecapture says "从当前窗口更新布局"
+// in the language the app shows.
+func WorkspaceRecapture() string {
+	return Catalog.Say("workspaceRecapture", nil)
+}
+
+// WorkspaceRecapture says "从当前窗口更新布局"
+// in the language of msgs.
+func (msgs Messages) WorkspaceRecapture() string {
+	return Catalog.Format(msgs.locale, "workspaceRecapture", nil)
+}
+
+// WorkspaceEmptyTitle says "还没有工作区模板"
+// in the language the app shows.
+func WorkspaceEmptyTitle() string {
+	return Catalog.Say("workspaceEmptyTitle", nil)
+}
+
+// WorkspaceEmptyTitle says "还没有工作区模板"
+// in the language of msgs.
+func (msgs Messages) WorkspaceEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "workspaceEmptyTitle", nil)
+}
+
+// WorkspaceEmptyBody says "把常用的一组主机标签与分屏布局存成工作区，下次一键拉起。"
+// in the language the app shows.
+func WorkspaceEmptyBody() string {
+	return Catalog.Say("workspaceEmptyBody", nil)
+}
+
+// WorkspaceEmptyBody says "把常用的一组主机标签与分屏布局存成工作区，下次一键拉起。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceEmptyBody() string {
+	return Catalog.Format(msgs.locale, "workspaceEmptyBody", nil)
+}
+
+// WorkspaceSearchPlaceholder says "搜索工作区名称、备注或主机…"
+// in the language the app shows.
+func WorkspaceSearchPlaceholder() string {
+	return Catalog.Say("workspaceSearchPlaceholder", nil)
+}
+
+// WorkspaceSearchPlaceholder says "搜索工作区名称、备注或主机…"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "workspaceSearchPlaceholder", nil)
+}
+
+// WorkspaceSearchLabel says "搜索工作区"
+// in the language the app shows.
+func WorkspaceSearchLabel() string {
+	return Catalog.Say("workspaceSearchLabel", nil)
+}
+
+// WorkspaceSearchLabel says "搜索工作区"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSearchLabel() string {
+	return Catalog.Format(msgs.locale, "workspaceSearchLabel", nil)
+}
+
+// WorkspaceClearFilter says "清除"
+// in the language the app shows.
+func WorkspaceClearFilter() string {
+	return Catalog.Say("workspaceClearFilter", nil)
+}
+
+// WorkspaceClearFilter says "清除"
+// in the language of msgs.
+func (msgs Messages) WorkspaceClearFilter() string {
+	return Catalog.Format(msgs.locale, "workspaceClearFilter", nil)
+}
+
+// WorkspaceNoMatches says "没有匹配的工作区"
+// in the language the app shows.
+func WorkspaceNoMatches() string {
+	return Catalog.Say("workspaceNoMatches", nil)
+}
+
+// WorkspaceNoMatches says "没有匹配的工作区"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNoMatches() string {
+	return Catalog.Format(msgs.locale, "workspaceNoMatches", nil)
+}
+
+// WorkspaceOpen says "打开"
+// in the language the app shows.
+func WorkspaceOpen() string {
+	return Catalog.Say("workspaceOpen", nil)
+}
+
+// WorkspaceOpen says "打开"
+// in the language of msgs.
+func (msgs Messages) WorkspaceOpen() string {
+	return Catalog.Format(msgs.locale, "workspaceOpen", nil)
+}
+
+// WorkspaceOpenLabel says "打开工作区 {name}"
+// in the language the app shows.
+func WorkspaceOpenLabel(name string) string {
+	return Catalog.Say("workspaceOpenLabel", map[string]any{"name": name})
+}
+
+// WorkspaceOpenLabel says "打开工作区 {name}"
+// in the language of msgs.
+func (msgs Messages) WorkspaceOpenLabel(name string) string {
+	return Catalog.Format(msgs.locale, "workspaceOpenLabel", map[string]any{"name": name})
+}
+
+// WorkspaceOpenAppend says "打开（追加标签）"
+// in the language the app shows.
+func WorkspaceOpenAppend() string {
+	return Catalog.Say("workspaceOpenAppend", nil)
+}
+
+// WorkspaceOpenAppend says "打开（追加标签）"
+// in the language of msgs.
+func (msgs Messages) WorkspaceOpenAppend() string {
+	return Catalog.Format(msgs.locale, "workspaceOpenAppend", nil)
+}
+
+// WorkspaceOpenReplace says "替换当前窗口打开"
+// in the language the app shows.
+func WorkspaceOpenReplace() string {
+	return Catalog.Say("workspaceOpenReplace", nil)
+}
+
+// WorkspaceOpenReplace says "替换当前窗口打开"
+// in the language of msgs.
+func (msgs Messages) WorkspaceOpenReplace() string {
+	return Catalog.Format(msgs.locale, "workspaceOpenReplace", nil)
+}
+
+// WorkspaceMoreLabel says "{name} 的更多操作"
+// in the language the app shows.
+func WorkspaceMoreLabel(name string) string {
+	return Catalog.Say("workspaceMoreLabel", map[string]any{"name": name})
+}
+
+// WorkspaceMoreLabel says "{name} 的更多操作"
+// in the language of msgs.
+func (msgs Messages) WorkspaceMoreLabel(name string) string {
+	return Catalog.Format(msgs.locale, "workspaceMoreLabel", map[string]any{"name": name})
+}
+
+// WorkspaceAutoMonitorBadge says "监控"
+// in the language the app shows.
+func WorkspaceAutoMonitorBadge() string {
+	return Catalog.Say("workspaceAutoMonitorBadge", nil)
+}
+
+// WorkspaceAutoMonitorBadge says "监控"
+// in the language of msgs.
+func (msgs Messages) WorkspaceAutoMonitorBadge() string {
+	return Catalog.Format(msgs.locale, "workspaceAutoMonitorBadge", nil)
+}
+
+// WorkspaceAutoMonitorLabel says "打开远程标签时自动展开服务器监控栏"
+// in the language the app shows.
+func WorkspaceAutoMonitorLabel() string {
+	return Catalog.Say("workspaceAutoMonitorLabel", nil)
+}
+
+// WorkspaceAutoMonitorLabel says "打开远程标签时自动展开服务器监控栏"
+// in the language of msgs.
+func (msgs Messages) WorkspaceAutoMonitorLabel() string {
+	return Catalog.Format(msgs.locale, "workspaceAutoMonitorLabel", nil)
+}
+
+// WorkspaceNameLabel says "名称"
+// in the language the app shows.
+func WorkspaceNameLabel() string {
+	return Catalog.Say("workspaceNameLabel", nil)
+}
+
+// WorkspaceNameLabel says "名称"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNameLabel() string {
+	return Catalog.Format(msgs.locale, "workspaceNameLabel", nil)
+}
+
+// WorkspaceNamePlaceholder says "例如：生产值班"
+// in the language the app shows.
+func WorkspaceNamePlaceholder() string {
+	return Catalog.Say("workspaceNamePlaceholder", nil)
+}
+
+// WorkspaceNamePlaceholder says "例如：生产值班"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "workspaceNamePlaceholder", nil)
+}
+
+// WorkspaceDescLabel says "备注"
+// in the language the app shows.
+func WorkspaceDescLabel() string {
+	return Catalog.Say("workspaceDescLabel", nil)
+}
+
+// WorkspaceDescLabel says "备注"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDescLabel() string {
+	return Catalog.Format(msgs.locale, "workspaceDescLabel", nil)
+}
+
+// WorkspaceDescPlaceholder says "可选，说明这组机器的用途"
+// in the language the app shows.
+func WorkspaceDescPlaceholder() string {
+	return Catalog.Say("workspaceDescPlaceholder", nil)
+}
+
+// WorkspaceDescPlaceholder says "可选，说明这组机器的用途"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDescPlaceholder() string {
+	return Catalog.Format(msgs.locale, "workspaceDescPlaceholder", nil)
+}
+
+// WorkspaceTabsSection says "包含的标签页"
+// in the language the app shows.
+func WorkspaceTabsSection() string {
+	return Catalog.Say("workspaceTabsSection", nil)
+}
+
+// WorkspaceTabsSection says "包含的标签页"
+// in the language of msgs.
+func (msgs Messages) WorkspaceTabsSection() string {
+	return Catalog.Format(msgs.locale, "workspaceTabsSection", nil)
+}
+
+// WorkspaceTabsEmptyHint says "还没有标签页，请在下方选择主机或本机终端添加。"
+// in the language the app shows.
+func WorkspaceTabsEmptyHint() string {
+	return Catalog.Say("workspaceTabsEmptyHint", nil)
+}
+
+// WorkspaceTabsEmptyHint says "还没有标签页，请在下方选择主机或本机终端添加。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceTabsEmptyHint() string {
+	return Catalog.Format(msgs.locale, "workspaceTabsEmptyHint", nil)
+}
+
+// WorkspaceSummary says "{tabs, number} 个标签 · {panes, number} 个窗格"
+// in the language the app shows.
+func WorkspaceSummary(tabs int, panes int) string {
+	return Catalog.Say("workspaceSummary", map[string]any{"tabs": tabs, "panes": panes})
+}
+
+// WorkspaceSummary says "{tabs, number} 个标签 · {panes, number} 个窗格"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSummary(tabs int, panes int) string {
+	return Catalog.Format(msgs.locale, "workspaceSummary", map[string]any{"tabs": tabs, "panes": panes})
+}
+
+// WorkspacePaletteSummary says "工作区 · {tabs, number} 个标签 · {panes, number} 个窗格"
+// in the language the app shows.
+func WorkspacePaletteSummary(tabs int, panes int) string {
+	return Catalog.Say("workspacePaletteSummary", map[string]any{"tabs": tabs, "panes": panes})
+}
+
+// WorkspacePaletteSummary says "工作区 · {tabs, number} 个标签 · {panes, number} 个窗格"
+// in the language of msgs.
+func (msgs Messages) WorkspacePaletteSummary(tabs int, panes int) string {
+	return Catalog.Format(msgs.locale, "workspacePaletteSummary", map[string]any{"tabs": tabs, "panes": panes})
+}
+
+// WorkspaceMissingCount says "{count, number} 台主机已删除"
+// in the language the app shows.
+func WorkspaceMissingCount(count int) string {
+	return Catalog.Say("workspaceMissingCount", map[string]any{"count": count})
+}
+
+// WorkspaceMissingCount says "{count, number} 台主机已删除"
+// in the language of msgs.
+func (msgs Messages) WorkspaceMissingCount(count int) string {
+	return Catalog.Format(msgs.locale, "workspaceMissingCount", map[string]any{"count": count})
+}
+
+// WorkspaceHostDeletedLabel says "已删除的主机（{id}）"
+// in the language the app shows.
+func WorkspaceHostDeletedLabel(id string) string {
+	return Catalog.Say("workspaceHostDeletedLabel", map[string]any{"id": id})
+}
+
+// WorkspaceHostDeletedLabel says "已删除的主机（{id}）"
+// in the language of msgs.
+func (msgs Messages) WorkspaceHostDeletedLabel(id string) string {
+	return Catalog.Format(msgs.locale, "workspaceHostDeletedLabel", map[string]any{"id": id})
+}
+
+// WorkspaceSkippedTempHint says "已跳过 {count, number} 个未保存的临时连接标签；如需包含请先将其保存为主机。"
+// in the language the app shows.
+func WorkspaceSkippedTempHint(count int) string {
+	return Catalog.Say("workspaceSkippedTempHint", map[string]any{"count": count})
+}
+
+// WorkspaceSkippedTempHint says "已跳过 {count, number} 个未保存的临时连接标签；如需包含请先将其保存为主机。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSkippedTempHint(count int) string {
+	return Catalog.Format(msgs.locale, "workspaceSkippedTempHint", map[string]any{"count": count})
+}
+
+// WorkspaceAddTab says "添加标签"
+// in the language the app shows.
+func WorkspaceAddTab() string {
+	return Catalog.Say("workspaceAddTab", nil)
+}
+
+// WorkspaceAddTab says "添加标签"
+// in the language of msgs.
+func (msgs Messages) WorkspaceAddTab() string {
+	return Catalog.Format(msgs.locale, "workspaceAddTab", nil)
+}
+
+// WorkspaceCyclePreset says "切换分屏"
+// in the language the app shows.
+func WorkspaceCyclePreset() string {
+	return Catalog.Say("workspaceCyclePreset", nil)
+}
+
+// WorkspaceCyclePreset says "切换分屏"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCyclePreset() string {
+	return Catalog.Format(msgs.locale, "workspaceCyclePreset", nil)
+}
+
+// WorkspaceCyclePresetLabel says "切换第 {index, number} 个标签的分屏布局"
+// in the language the app shows.
+func WorkspaceCyclePresetLabel(index int) string {
+	return Catalog.Say("workspaceCyclePresetLabel", map[string]any{"index": index})
+}
+
+// WorkspaceCyclePresetLabel says "切换第 {index, number} 个标签的分屏布局"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCyclePresetLabel(index int) string {
+	return Catalog.Format(msgs.locale, "workspaceCyclePresetLabel", map[string]any{"index": index})
+}
+
+// WorkspaceCyclePresetTip says "在单窗格、左右分屏、上下分屏、四宫格之间切换"
+// in the language the app shows.
+func WorkspaceCyclePresetTip() string {
+	return Catalog.Say("workspaceCyclePresetTip", nil)
+}
+
+// WorkspaceCyclePresetTip says "在单窗格、左右分屏、上下分屏、四宫格之间切换"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCyclePresetTip() string {
+	return Catalog.Format(msgs.locale, "workspaceCyclePresetTip", nil)
+}
+
+// WorkspaceMoveTabUp says "上移第 {index, number} 个标签"
+// in the language the app shows.
+func WorkspaceMoveTabUp(index int) string {
+	return Catalog.Say("workspaceMoveTabUp", map[string]any{"index": index})
+}
+
+// WorkspaceMoveTabUp says "上移第 {index, number} 个标签"
+// in the language of msgs.
+func (msgs Messages) WorkspaceMoveTabUp(index int) string {
+	return Catalog.Format(msgs.locale, "workspaceMoveTabUp", map[string]any{"index": index})
+}
+
+// WorkspaceMoveTabDown says "下移第 {index, number} 个标签"
+// in the language the app shows.
+func WorkspaceMoveTabDown(index int) string {
+	return Catalog.Say("workspaceMoveTabDown", map[string]any{"index": index})
+}
+
+// WorkspaceMoveTabDown says "下移第 {index, number} 个标签"
+// in the language of msgs.
+func (msgs Messages) WorkspaceMoveTabDown(index int) string {
+	return Catalog.Format(msgs.locale, "workspaceMoveTabDown", map[string]any{"index": index})
+}
+
+// WorkspaceRemoveTab says "移除第 {index, number} 个标签"
+// in the language the app shows.
+func WorkspaceRemoveTab(index int) string {
+	return Catalog.Say("workspaceRemoveTab", map[string]any{"index": index})
+}
+
+// WorkspaceRemoveTab says "移除第 {index, number} 个标签"
+// in the language of msgs.
+func (msgs Messages) WorkspaceRemoveTab(index int) string {
+	return Catalog.Format(msgs.locale, "workspaceRemoveTab", map[string]any{"index": index})
+}
+
+// WorkspacePresetSingle says "单窗格"
+// in the language the app shows.
+func WorkspacePresetSingle() string {
+	return Catalog.Say("workspacePresetSingle", nil)
+}
+
+// WorkspacePresetSingle says "单窗格"
+// in the language of msgs.
+func (msgs Messages) WorkspacePresetSingle() string {
+	return Catalog.Format(msgs.locale, "workspacePresetSingle", nil)
+}
+
+// WorkspacePresetHSplit says "左右 2 窗格"
+// in the language the app shows.
+func WorkspacePresetHSplit() string {
+	return Catalog.Say("workspacePresetHSplit", nil)
+}
+
+// WorkspacePresetHSplit says "左右 2 窗格"
+// in the language of msgs.
+func (msgs Messages) WorkspacePresetHSplit() string {
+	return Catalog.Format(msgs.locale, "workspacePresetHSplit", nil)
+}
+
+// WorkspacePresetVSplit says "上下 2 窗格"
+// in the language the app shows.
+func WorkspacePresetVSplit() string {
+	return Catalog.Say("workspacePresetVSplit", nil)
+}
+
+// WorkspacePresetVSplit says "上下 2 窗格"
+// in the language of msgs.
+func (msgs Messages) WorkspacePresetVSplit() string {
+	return Catalog.Format(msgs.locale, "workspacePresetVSplit", nil)
+}
+
+// WorkspacePresetGrid2x2 says "四宫格 2×2"
+// in the language the app shows.
+func WorkspacePresetGrid2x2() string {
+	return Catalog.Say("workspacePresetGrid2x2", nil)
+}
+
+// WorkspacePresetGrid2x2 says "四宫格 2×2"
+// in the language of msgs.
+func (msgs Messages) WorkspacePresetGrid2x2() string {
+	return Catalog.Format(msgs.locale, "workspacePresetGrid2x2", nil)
+}
+
+// WorkspacePresetCustom says "自定义分屏"
+// in the language the app shows.
+func WorkspacePresetCustom() string {
+	return Catalog.Say("workspacePresetCustom", nil)
+}
+
+// WorkspacePresetCustom says "自定义分屏"
+// in the language of msgs.
+func (msgs Messages) WorkspacePresetCustom() string {
+	return Catalog.Format(msgs.locale, "workspacePresetCustom", nil)
+}
+
+// WorkspaceCustomPaneCount says "自定义分屏（{count, number} 窗格）"
+// in the language the app shows.
+func WorkspaceCustomPaneCount(count int) string {
+	return Catalog.Say("workspaceCustomPaneCount", map[string]any{"count": count})
+}
+
+// WorkspaceCustomPaneCount says "自定义分屏（{count, number} 窗格）"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCustomPaneCount(count int) string {
+	return Catalog.Format(msgs.locale, "workspaceCustomPaneCount", map[string]any{"count": count})
+}
+
+// WorkspaceSave says "保存工作区"
+// in the language the app shows.
+func WorkspaceSave() string {
+	return Catalog.Say("workspaceSave", nil)
+}
+
+// WorkspaceSave says "保存工作区"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSave() string {
+	return Catalog.Format(msgs.locale, "workspaceSave", nil)
+}
+
+// WorkspaceNameRequired says "请填写工作区名称。"
+// in the language the app shows.
+func WorkspaceNameRequired() string {
+	return Catalog.Say("workspaceNameRequired", nil)
+}
+
+// WorkspaceNameRequired says "请填写工作区名称。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNameRequired() string {
+	return Catalog.Format(msgs.locale, "workspaceNameRequired", nil)
+}
+
+// WorkspaceNameExists says "已存在名为“{name}”的工作区。"
+// in the language the app shows.
+func WorkspaceNameExists(name string) string {
+	return Catalog.Say("workspaceNameExists", map[string]any{"name": name})
+}
+
+// WorkspaceNameExists says "已存在名为“{name}”的工作区。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNameExists(name string) string {
+	return Catalog.Format(msgs.locale, "workspaceNameExists", map[string]any{"name": name})
+}
+
+// WorkspaceTabsRequired says "请至少添加一个标签页。"
+// in the language the app shows.
+func WorkspaceTabsRequired() string {
+	return Catalog.Say("workspaceTabsRequired", nil)
+}
+
+// WorkspaceTabsRequired says "请至少添加一个标签页。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceTabsRequired() string {
+	return Catalog.Format(msgs.locale, "workspaceTabsRequired", nil)
+}
+
+// WorkspaceHostMissing says "所选主机已不存在，请重新选择。"
+// in the language the app shows.
+func WorkspaceHostMissing() string {
+	return Catalog.Say("workspaceHostMissing", nil)
+}
+
+// WorkspaceHostMissing says "所选主机已不存在，请重新选择。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceHostMissing() string {
+	return Catalog.Format(msgs.locale, "workspaceHostMissing", nil)
+}
+
+// WorkspaceNoSavableTabs says "当前没有可保存的标签页（临时快速连接不会写入工作区）。"
+// in the language the app shows.
+func WorkspaceNoSavableTabs() string {
+	return Catalog.Say("workspaceNoSavableTabs", nil)
+}
+
+// WorkspaceNoSavableTabs says "当前没有可保存的标签页（临时快速连接不会写入工作区）。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNoSavableTabs() string {
+	return Catalog.Format(msgs.locale, "workspaceNoSavableTabs", nil)
+}
+
+// WorkspaceSaved says "已保存工作区“{name}”"
+// in the language the app shows.
+func WorkspaceSaved(name string) string {
+	return Catalog.Say("workspaceSaved", map[string]any{"name": name})
+}
+
+// WorkspaceSaved says "已保存工作区“{name}”"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSaved(name string) string {
+	return Catalog.Format(msgs.locale, "workspaceSaved", map[string]any{"name": name})
+}
+
+// WorkspaceDeleted says "已删除工作区“{name}”"
+// in the language the app shows.
+func WorkspaceDeleted(name string) string {
+	return Catalog.Say("workspaceDeleted", map[string]any{"name": name})
+}
+
+// WorkspaceDeleted says "已删除工作区“{name}”"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDeleted(name string) string {
+	return Catalog.Format(msgs.locale, "workspaceDeleted", map[string]any{"name": name})
+}
+
+// WorkspaceOpened says "正在打开工作区“{name}”"
+// in the language the app shows.
+func WorkspaceOpened(name string) string {
+	return Catalog.Say("workspaceOpened", map[string]any{"name": name})
+}
+
+// WorkspaceOpened says "正在打开工作区“{name}”"
+// in the language of msgs.
+func (msgs Messages) WorkspaceOpened(name string) string {
+	return Catalog.Format(msgs.locale, "workspaceOpened", map[string]any{"name": name})
+}
+
+// WorkspaceOpenedPartial says "正在打开工作区“{name}”（已跳过 {count, number} 台已删除主机）"
+// in the language the app shows.
+func WorkspaceOpenedPartial(name string, count int) string {
+	return Catalog.Say("workspaceOpenedPartial", map[string]any{"name": name, "count": count})
+}
+
+// WorkspaceOpenedPartial says "正在打开工作区“{name}”（已跳过 {count, number} 台已删除主机）"
+// in the language of msgs.
+func (msgs Messages) WorkspaceOpenedPartial(name string, count int) string {
+	return Catalog.Format(msgs.locale, "workspaceOpenedPartial", map[string]any{"name": name, "count": count})
+}
+
+// WorkspaceAllHostsMissing says "工作区“{name}”引用的主机均已删除，未关闭当前标签。"
+// in the language the app shows.
+func WorkspaceAllHostsMissing(name string) string {
+	return Catalog.Say("workspaceAllHostsMissing", map[string]any{"name": name})
+}
+
+// WorkspaceAllHostsMissing says "工作区“{name}”引用的主机均已删除，未关闭当前标签。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceAllHostsMissing(name string) string {
+	return Catalog.Format(msgs.locale, "workspaceAllHostsMissing", map[string]any{"name": name})
+}
+
+// WorkspaceDeleteTitle says "删除工作区“{name}”？"
+// in the language the app shows.
+func WorkspaceDeleteTitle(name string) string {
+	return Catalog.Say("workspaceDeleteTitle", map[string]any{"name": name})
+}
+
+// WorkspaceDeleteTitle says "删除工作区“{name}”？"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "workspaceDeleteTitle", map[string]any{"name": name})
+}
+
+// WorkspaceDeleteBody says "只会删除工作区模板本身，不会删除里面的主机。"
+// in the language the app shows.
+func WorkspaceDeleteBody() string {
+	return Catalog.Say("workspaceDeleteBody", nil)
+}
+
+// WorkspaceDeleteBody says "只会删除工作区模板本身，不会删除里面的主机。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDeleteBody() string {
+	return Catalog.Format(msgs.locale, "workspaceDeleteBody", nil)
+}
+
+// WorkspaceReplaceTitle says "替换为工作区“{name}”？"
+// in the language the app shows.
+func WorkspaceReplaceTitle(name string) string {
+	return Catalog.Say("workspaceReplaceTitle", map[string]any{"name": name})
+}
+
+// WorkspaceReplaceTitle says "替换为工作区“{name}”？"
+// in the language of msgs.
+func (msgs Messages) WorkspaceReplaceTitle(name string) string {
+	return Catalog.Format(msgs.locale, "workspaceReplaceTitle", map[string]any{"name": name})
+}
+
+// WorkspaceReplaceBody says "将关闭当前已打开的 {count, number} 个标签页，并打开该工作区的全部标签。"
+// in the language the app shows.
+func WorkspaceReplaceBody(count int) string {
+	return Catalog.Say("workspaceReplaceBody", map[string]any{"count": count})
+}
+
+// WorkspaceReplaceBody says "将关闭当前已打开的 {count, number} 个标签页，并打开该工作区的全部标签。"
+// in the language of msgs.
+func (msgs Messages) WorkspaceReplaceBody(count int) string {
+	return Catalog.Format(msgs.locale, "workspaceReplaceBody", map[string]any{"count": count})
+}
+
+// WorkspaceReplaceConfirm says "关闭并打开"
+// in the language the app shows.
+func WorkspaceReplaceConfirm() string {
+	return Catalog.Say("workspaceReplaceConfirm", nil)
+}
+
+// WorkspaceReplaceConfirm says "关闭并打开"
+// in the language of msgs.
+func (msgs Messages) WorkspaceReplaceConfirm() string {
+	return Catalog.Format(msgs.locale, "workspaceReplaceConfirm", nil)
+}

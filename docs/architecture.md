@@ -109,6 +109,7 @@ flowchart TB
 | `sheets.go` | 玻璃浮层 `sheet`、带显隐切换的 `passwordInput` 控件、主机指纹确认、密码询问、设置主密码、锁定页面 |
 | `palette.go` | 命令面板（⌘K）、主机组合筛选、会话定位与操作快捷键 |
 | `snippet.go` | 代码片段：侧栏/面板入口、列表行直接执行与更多菜单、变量替换、发送到当前窗格 |
+| `workspace.go`、`workspace_view.go` | 工作区模板（`core/hosts/workspace.go`）：采集当前窗口布局、手工编排与分屏预设、删除与替换确认、追加/替换一键启动与跨设备同步（`workspace.go`），以及桌面列表/编辑/确认弹窗视图（`workspace_view.go`） |
 | `broadcast.go` | 广播输入：工作区控制条（窗格编号芯片与全选当前窗格）、生产环境确认、把当前窗格的键盘输入镜像到其他窗格 |
 | `paths.go` | `~/` 展开 |
 | `e2e.go` | 只在 `-tags e2e` 构建里引入自动化插件 |
@@ -189,7 +190,7 @@ view()
         ├── tabBar                 侧栏收起/展开按钮、可横向滚动标签、+ 新建本机终端、连接中胶囊、AI 运行/待批状态点
         └── workspace              ui.For(a.tabsSig) + .Hidden 保持标签挂载；paneView 扁平挂载叶子与拆分分隔线 + 自适应文件抽屉 / AI Agent 抽屉（窄窗互斥），无标签时挂载 emptyState
 浮层（按 ui.Show 条件挂载顺序，后面的盖在上面）：
-hostKeyDialog → authDialog → challengeDialog → hostDialog → groupDialog → proxiesDialog → identitiesDialog → forwardsDialog → keysDialog → snippetsDialog → settingsDialog → restoreDialog → syncMergeDialog → syncOverwriteDialog → syncConflictDialog → setupDialog → deleteDialog → uploadConfirmDialog → folderConflictDialog → lockConfirmDialog → fileOpDialog → fileDeleteDialog → editorDialog → aiDialogs（aiConfirmDanger / aiRollbackDialog / aiFullOutputDialog / aiDiffDialog / aiAuditDialog） → toasts → paletteDialog → broadcastDialog
+hostKeyDialog → authDialog → challengeDialog → hostDialog → groupDialog → proxiesDialog → identitiesDialog → forwardsDialog → keysDialog → snippetsDialog → workspacesDialog → settingsDialog → restoreDialog → syncMergeDialog → syncOverwriteDialog → syncConflictDialog → setupDialog → deleteDialog → uploadConfirmDialog → folderConflictDialog → lockConfirmDialog → fileOpDialog → fileDeleteDialog → editorDialog → aiDialogs（aiConfirmDanger / aiRollbackDialog / aiFullOutputDialog / aiDiffDialog / aiAuditDialog） → toasts → paletteDialog → broadcastDialog
 ```
 
 - 浮层的可见状态由 `app` 上的 `*ui.Signal[bool]`（如 `a.form.open`、`a.keyPanel.open`、`a.auth.open`、`a.setup.open`）及 `aiDialogs()` 控制按需挂载与卸载（关闭即运行 `OnCleanup`，不再逐帧重跑构建函数）；同时所有全局模态及 AI 弹窗均纳入 `hasModalOpenState` 屏蔽 `⌘K` / `⌘W` 等终端外快捷键，并通过 `ui.Watch` 在 Escape 关窗时清理暂存审批上下文。
