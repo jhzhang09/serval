@@ -175,6 +175,7 @@ func newBareHarness(t *testing.T, extra ...hosts.Host) *harness {
 		if msgs := h.tt.StoreWrites(); len(msgs) > 0 {
 			t.Errorf("检测到同步 Store 违规写入 StoreWrites: %v", msgs)
 		}
+		h.a.stopSSHAgent()
 		h.a.setPost(nil)
 		h.a.closeAll()
 		server.Close()
@@ -185,6 +186,7 @@ func newBareHarness(t *testing.T, extra ...hosts.Host) *harness {
 // reopen 模拟重启：从磁盘重新打开保险库，像 main 一样先尝试本机记住的密钥。
 func (h *harness) reopen() {
 	h.t.Helper()
+	h.a.stopSSHAgent()
 	h.a.closeAll()
 	v, err := vault.Open(filepath.Join(h.dir, "vault.json"), "test")
 	if err != nil {

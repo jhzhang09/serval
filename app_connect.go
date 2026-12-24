@@ -227,6 +227,9 @@ func (a *app) prepareDialConfigForHost(ctx context.Context, h hosts.Host, creds 
 		if i < len(route) {
 			configs[i].ForwardAgent = false
 		}
+		if ag := a.activeSSHAgent(); ag != nil && (configs[i].UseAgent || configs[i].ForwardAgent) {
+			configs[i].Agent = ag
+		}
 		who := hh
 		configs[i].Challenge = func(name, instruction string, questions []sshconn.Question) ([]string, error) {
 			return a.askChallenge(ctx, who, name, instruction, questions)

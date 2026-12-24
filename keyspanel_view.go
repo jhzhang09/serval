@@ -24,7 +24,8 @@ func (a *app) keysDialog() {
 	ui.Show(func() bool {
 		return !a.setup.open.Get() &&
 			(a.promptsHead == nil || a.promptsHead.Get() == nil) &&
-			(a.challengesHead == nil || a.challengesHead.Get() == nil)
+			(a.challengesHead == nil || a.challengesHead.Get() == nil) &&
+			(a.sshAgentAsksHead == nil || a.sshAgentAsksHead.Get() == nil)
 	}, func() {
 		showSheetBase(p.open, []s.Attr{s.Width(560), s.Padding(22)}, func() {
 			ui.DynamicOn(p.page.Get, func(page int) {
@@ -107,6 +108,9 @@ func (a *app) keyRow(k keys.Key) {
 						ui.Text(k.Name).Style(s.FontWeight(500), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1))
 						if k.IsPostQuantum() {
 							chip(locales.KeyChipPQ(), s.Palette.Accent, design.ColorAccentSoft)
+						}
+						if k.AgentEnabled {
+							chip(locales.KeyAgentChip(), s.Palette.Accent, design.ColorAccentSoft)
 						}
 						if info, hasCert, err := k.CertInfo(time.Now()); hasCert {
 							switch {
@@ -609,6 +613,31 @@ func (a *app) keyDetailPage() {
 							)
 						})
 					}).Description(locales.KeyProtectedDesc(k.FormatLabel()))
+					agentEnabled := syncedSignal(func() bool {
+						cur, ok := currentKey()
+						return ok && cur.AgentEnabled
+					})
+					ui.Field(locales.KeyAgentField(), func() {
+						ui.Show(func() bool {
+							cur, ok := currentKey()
+							return ok && !keyAgentEligible(cur)
+						}, func() {
+							ui.Column().Style(s.Gap(4)).Children(func() {
+								disabledCheck := ui.NewSignal(false)
+								ui.Checkbox(disabledCheck, locales.KeyAgentToggle()).
+									Key("keyAgentEnabled").
+									Disabled(true)
+								ui.Text(locales.KeyAgentUnsavedPassphrase()).
+									Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted))
+							})
+						}, func() {
+							ui.Checkbox(agentEnabled, locales.KeyAgentToggle()).
+								Key("keyAgentEnabled").
+								OnChange(func() {
+									a.toggleKeyAgentEnabled(id, agentEnabled.Peek())
+								})
+						})
+					}).Description(locales.KeyAgentDesc())
 					ui.Show(func() bool {
 						_ = a.hostsSig.Get()
 						return len(a.usedBy(id)) > 0

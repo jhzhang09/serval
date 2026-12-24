@@ -164,6 +164,7 @@ func (a *app) reload() {
 	if a.local.AIMCPServerOn {
 		a.syncAIMCPServer()
 	}
+	a.syncSSHAgent()
 	if len(a.settings.AIMCPServers) > 0 {
 		a.refreshExternalMCPTools()
 	}

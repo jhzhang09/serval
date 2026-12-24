@@ -895,6 +895,9 @@ func (a *app) onVaultReady() {
 		a.syncNow(false)
 	}
 	a.startSyncDir()
+	if a.local.SSHAgentOn {
+		a.syncSSHAgent()
+	}
 	if !a.local.DisableAutoCheckUpdate {
 		a.checkForUpdates(false)
 	}

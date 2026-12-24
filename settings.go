@@ -216,6 +216,12 @@ type deviceSettings struct {
 	EditorNoWrap bool `json:"editorNoWrap,omitempty"`
 	// BiometricUnlock 为真时使用系统生物识别/用户验证保护本机记住的保险库密钥。
 	BiometricUnlock bool `json:"biometricUnlock,omitempty"`
+	// SSHAgentOn 为真时在保险库解锁期间启动内置 SSH Agent（仅本机设置，不同步）。
+	SSHAgentOn bool `json:"sshAgentOn,omitempty"`
+	// SSHAgentConfirm 为真时每次外部工具请求签名都会弹窗等待用户允许。
+	SSHAgentConfirm bool `json:"sshAgentConfirm,omitempty"`
+	// SSHAgentPassthrough 为真时将系统 ssh-agent 密钥（含 FIDO2 sk-*）一并透传。
+	SSHAgentPassthrough bool `json:"sshAgentPassthrough,omitempty"`
 }
 
 // savedPane 保存一个窗格或窗格拆分。叶子窗格（终端）时 First 和 Second 为空。
@@ -276,9 +282,10 @@ type settingsPanel struct {
 	tab         *ui.Signal[settingsTab]
 	err         *ui.Signal[string]
 
-	rememberDevice  *ui.Signal[bool]
-	biometricUnlock *ui.Signal[bool]
-	sessionLog      *ui.Signal[bool]
+	rememberDevice    *ui.Signal[bool]
+	biometricUnlock   *ui.Signal[bool]
+	sessionLog        *ui.Signal[bool]
+	securityShowAgent *ui.Signal[bool]
 
 	// 修改主密码表单
 	changePwOpen    *ui.Signal[bool]
@@ -407,6 +414,7 @@ func (p *settingsPanel) init() {
 	p.rememberDevice = ui.NewSignal(false)
 	p.biometricUnlock = ui.NewSignal(false)
 	p.sessionLog = ui.NewSignal(false)
+	p.securityShowAgent = ui.NewSignal(false)
 	p.changePwOpen = ui.NewSignal(false)
 	p.currentPassword = ui.NewSignal("")
 	p.newPassword = ui.NewSignal("")
@@ -483,6 +491,7 @@ func (p *settingsPanel) reset() {
 	p.rememberDevice.Set(false)
 	p.biometricUnlock.Set(false)
 	p.sessionLog.Set(false)
+	p.securityShowAgent.Set(false)
 	p.changePwOpen.Set(false)
 	p.currentPassword.Set("")
 	p.newPassword.Set("")
@@ -1321,6 +1330,7 @@ func (a *app) settingsSecuritySection() {
 
 	})
 	ui.Column().Style(design.ConfigGroup).Children(a.vaultBackupSection)
+	a.settingsSSHAgentSection()
 	known := ui.Column().Style(design.ConfigGroup).Children(a.knownHostsSection)
 	if p.revealKnown {
 		p.revealKnown = false

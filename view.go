@@ -87,6 +87,7 @@ func (a *app) unlockedView() {
 	a.hostKeyDialog()
 	a.authDialog()
 	a.challengeDialog()
+	a.sshAgentApprovalDialog()
 	a.hostDialog()
 	a.groupDialog()
 	a.proxiesDialog()
@@ -188,6 +189,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 			(a.fileDelete != nil && a.fileDelete.Get() != nil) ||
 			(a.promptsHead != nil && a.promptsHead.Get() != nil) ||
 			(a.challengesHead != nil && a.challengesHead.Get() != nil) ||
+			(a.sshAgentAsksHead != nil && a.sshAgentAsksHead.Get() != nil) ||
 			(a.broadcastAsk != nil && a.broadcastAsk.Get() != nil) ||
 			(a.pendingUploadsHead != nil && a.pendingUploadsHead.Get() != nil) ||
 			(a.pendingDownloadsHead != nil && a.pendingDownloadsHead.Get() != nil) ||
@@ -204,6 +206,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 		(a.fileDelete != nil && a.fileDelete.Peek() != nil) ||
 		(a.promptsHead != nil && a.promptsHead.Peek() != nil) ||
 		(a.challengesHead != nil && a.challengesHead.Peek() != nil) ||
+		(a.sshAgentAsksHead != nil && a.sshAgentAsksHead.Peek() != nil) ||
 		(a.broadcastAsk != nil && a.broadcastAsk.Peek() != nil) ||
 		(a.pendingUploadsHead != nil && a.pendingUploadsHead.Peek() != nil) ||
 		(a.pendingDownloadsHead != nil && a.pendingDownloadsHead.Peek() != nil) ||

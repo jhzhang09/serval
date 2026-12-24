@@ -77,6 +77,7 @@ func shutdownApp(a *app) {
 	a.stopSyncLoop()
 	a.stopSyncDir()
 	a.flushAIConversationsOnExit()
+	a.stopSSHAgent()
 	a.setPost(nil)
 	a.closeAll()
 }

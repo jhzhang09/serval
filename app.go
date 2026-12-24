@@ -210,28 +210,35 @@ type app struct {
 	forwardPanel   forwardPanel
 	workspacePanel workspacePanel
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
-	tunnels        map[string]*liveTunnel
-	forwardErr     map[string]string
-	forwardRev     *ui.Signal[int]
-	dragReadyRev   *ui.Signal[int]
-	settingsPanel  settingsPanel
-	aiFetchSeq     uint64
-	aiFetchTimer   *time.Timer
-	ai             aiPanel
-	aiInline       aiInlineState
-	aiJobs         *aiJobRegistry
-	aiAudit        *aiAuditLog
-	aiMCP          *aiMCPState
-	aiSessions     map[int]*aiPanel // 按标签页 id 隔离各自的 AI 对话与流式任务状态
-	aiTabRedirects map[int]int      // 空状态(0)迁移到首个标签页后的映射，保证运行中的后台回调能找到目标会话
-	aiActiveTabID  int              // 当前绑定到 a.ai 的标签页 id（0 表示未连接终端标签页）
-	aiChats        []aiChatRecord   // 保险库中持久化保存的 AI 历史会话
-	aiActivityRev  *ui.Signal[int]
-	aiMdOpts       *markdown.Options
-	updateURL      string
-	httpClient     *http.Client
-	updater        appUpdater
-	update         updateModel
+	tunnels          map[string]*liveTunnel
+	forwardErr       map[string]string
+	forwardRev       *ui.Signal[int]
+	dragReadyRev     *ui.Signal[int]
+	settingsPanel    settingsPanel
+	aiFetchSeq       uint64
+	aiFetchTimer     *time.Timer
+	ai               aiPanel
+	aiInline         aiInlineState
+	aiJobs           *aiJobRegistry
+	aiAudit          *aiAuditLog
+	aiMCP            *aiMCPState
+	sshAgent         *sshAgentState
+	sshAgentRev      *ui.Signal[int]
+	sshAgentAsks     []*sshAgentAsk
+	sshAgentAsksHead *ui.Signal[*sshAgentAsk]
+	// sshAgentEndpoint / sshAgentUpstream 供测试覆写默认套接字与上游 agent 地址。
+	sshAgentEndpoint string
+	sshAgentUpstream string
+	aiSessions       map[int]*aiPanel // 按标签页 id 隔离各自的 AI 对话与流式任务状态
+	aiTabRedirects   map[int]int      // 空状态(0)迁移到首个标签页后的映射，保证运行中的后台回调能找到目标会话
+	aiActiveTabID    int              // 当前绑定到 a.ai 的标签页 id（0 表示未连接终端标签页）
+	aiChats          []aiChatRecord   // 保险库中持久化保存的 AI 历史会话
+	aiActivityRev    *ui.Signal[int]
+	aiMdOpts         *markdown.Options
+	updateURL        string
+	httpClient       *http.Client
+	updater          appUpdater
+	update           updateModel
 	// lastCopiedText 记录最近一次从终端复制的文字，供 AI 报错分析直接引用。
 	lastCopiedText   string
 	lastCopiedAt     time.Time
@@ -776,6 +783,8 @@ func newApp() *app {
 		pendingDownloadsHead: ui.NewSignalFunc[*pendingDownload](nil, func(x, y *pendingDownload) bool { return x == y }),
 		pendingFoldersHead:   ui.NewSignalFunc[*folderPlan](nil, func(x, y *folderPlan) bool { return x == y }),
 		challengesHead:       ui.NewSignalFunc[*challengeSheet](nil, func(x, y *challengeSheet) bool { return x == y }),
+		sshAgentRev:          ui.NewSignal(0),
+		sshAgentAsksHead:     ui.NewSignalFunc[*sshAgentAsk](nil, func(x, y *sshAgentAsk) bool { return x == y }),
 	}
 	a.allTagsMemo = ui.NewMemoFunc(func() []string {
 		return computeAllTags(a.hostsSig.Get())
@@ -1053,6 +1062,8 @@ func (a *app) lockVault() {
 	a.ignoredConflicts = nil
 	a.stopAllAISessions()
 	a.stopAIMCPServer()
+	a.stopSSHAgent()
+	a.clearSSHAgentAudit()
 	if a.aiFetchTimer != nil {
 		a.aiFetchTimer.Stop()
 		a.aiFetchTimer = nil

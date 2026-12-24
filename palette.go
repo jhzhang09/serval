@@ -359,6 +359,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 	action("server", locales.KnownHosts(), func() {
 		a.openSettingsAt(settingsTabSecurity, true)
 	})
+	action("key-round", locales.AgentPaletteAction(), a.openSSHAgentSettings)
 	if a.vault != nil && a.vault.State() == vault.Unlocked {
 		action("lock", locales.PaletteLockVault(), a.askLockVault)
 	}
@@ -473,6 +474,7 @@ func (a *app) paletteDialog() {
 			_ = a.activeSig.Get()
 			_ = a.broadcastOn.Get()
 			_ = a.localSig.Get()
+			_ = a.sshAgentRev.Get()
 			_ = a.vaultLocked.Get()
 			_ = a.pal.recentRev.Get()
 			return a.paletteItems(q)
