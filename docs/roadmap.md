@@ -534,7 +534,7 @@
 
 按顺序逐个在独立分支开发与验收：**`W1` → `K1` → `P7` → `T8`**。
 
-### W1 工作区模板（M，进行中：`feat/W1-workspaces`）
+### W1 工作区模板（M，已完成：`feat/W1-workspaces`）
 
 - **范围**：保险库新增跨设备同步记录类型 `workspace`（无秘密、不强制加密）；支持一键“保存当前窗口为工作区”（采集本机终端与已保存主机的全部标签、分屏树与激活标签，忽略临时连接并提示）、手工新建/编辑/排序/删减标签与预设分屏（单窗格 / 左右分屏 / 上下分屏 / 四宫格 2×2）、从当前窗口更新布局、删除确认；支持一键启动（默认追加标签打开、可选替换当前窗口并二次确认、同主机多标签并行拨号、本地终端分屏恢复、可选自动展开监控栏、缺失主机跳过并提示）。
 - **涉及**：`core/hosts/workspace.go`、`workspace.go`、`workspace_view.go`、`library.go`、`app.go`、`app_connect.go`、`app_terminal.go`、`settings_backup.go`、`components.go`、`view.go`、`view_sidebar.go`、`view_workspace.go`、`palette.go`、`locales/`。
