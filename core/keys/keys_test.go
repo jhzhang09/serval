@@ -7,6 +7,7 @@ import (
 	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/x509"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"strings"
@@ -311,5 +312,46 @@ func TestParseAndInspectCertificate(t *testing.T) {
 	}
 	if info2, ok, err := userKey.CertInfo(now); !ok || err != nil || info2.KeyID != "alice@laptop" {
 		t.Fatalf("CertInfo 返回异常: ok=%v info=%+v err=%v", ok, info2, err)
+	}
+}
+
+func TestKeyAgentEnabledJSONAndUnsavedPassphrase(t *testing.T) {
+	plain, err := Generate(Ed25519, "plain", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain.HasUnsavedPassphrase() {
+		t.Fatal("无口令私钥不应判定为未保存口令")
+	}
+	raw, err := json.Marshal(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "agentEnabled") {
+		t.Fatalf("AgentEnabled 为 false 时应 omitempty，实际: %s", raw)
+	}
+	plain.AgentEnabled = true
+	raw, err = json.Marshal(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded Key
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if !decoded.AgentEnabled {
+		t.Fatal("反序列化后 AgentEnabled 应为 true")
+	}
+
+	enc, err := Generate(Ed25519, "enc", "", "secret-pass")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if enc.HasUnsavedPassphrase() {
+		t.Fatal("已保存口令时不应判定为未保存口令")
+	}
+	enc.Passphrase = ""
+	if !enc.HasUnsavedPassphrase() {
+		t.Fatal("加密私钥且口令为空时应判定为未保存口令")
 	}
 }

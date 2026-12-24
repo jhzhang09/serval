@@ -69,6 +69,39 @@ func TestAgentForwardingVisibleThroughJump(t *testing.T) {
 	out2.waitFor(t, "SERVAL_AGENT_RC:2")
 }
 
+// 未设置 SSH_AUTH_SOCK 时，直接传入 Config.Agent 也能完成转发并在目标机看到钥匙。
+func TestAgentForwardWithInMemoryAgent(t *testing.T) {
+	requireDevShell(t)
+	if _, err := exec.LookPath("ssh-add"); err != nil {
+		t.Skip("本机没有 ssh-add，跳过转发互通测试")
+	}
+	t.Setenv("SSH_AUTH_SOCK", "")
+
+	_, private, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyring := agent.NewKeyring()
+	if err := keyring.Add(agent.AddedKey{PrivateKey: private, Comment: agentForwardMarker}); err != nil {
+		t.Fatal(err)
+	}
+
+	target := startServer(t, devsshd.Options{})
+	cfg := hopConfig(target, testPassword, acceptAll(t))
+	cfg.Agent = keyring
+	cfg.ForwardAgent = true
+	client := mustDial(t, cfg)
+	shell, err := client.OpenShell(80, 24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shell.Close()
+	out := collect(shell)
+	fmt.Fprintf(shell, "ssh-add -l; echo SERVAL_AGENT_RC:$?\n")
+	out.waitFor(t, agentForwardMarker)
+	out.waitFor(t, "SERVAL_AGENT_RC:0")
+}
+
 // serveTestAgent 在短路径上起一个只含一把测试钥匙的 ssh-agent。
 func serveTestAgent(t *testing.T) string {
 	t.Helper()

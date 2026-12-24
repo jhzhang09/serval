@@ -69,10 +69,12 @@ type Config struct {
 	KeyPassphrase string
 	// CertText 是与私钥配套的 OpenSSH 用户证书内容（*-cert.pub，authorized_keys 单行格式）。
 	CertText []byte
-	// UseAgent 为 true 时尝试使用 SSH_AUTH_SOCK 指向的 ssh-agent。
+	// UseAgent 为 true 时尝试使用 Agent 或 SSH_AUTH_SOCK 指向的 ssh-agent。
 	UseAgent bool
+	// Agent 非空时优先使用该内存 Agent 进行公钥认证与代理转发（跨平台，无需依赖 SSH_AUTH_SOCK）。
+	Agent agent.Agent
 	// ForwardAgent 为 true 时，连接建立后把本机 ssh-agent 转发给这台机器。
-	// 没有 SSH_AUTH_SOCK 或连不上 agent 时，整次连接失败，而不是悄悄不转发。
+	// 未提供 Agent 且没有可用 SSH_AUTH_SOCK 时，整次连接失败，而不是悄悄不转发。
 	ForwardAgent bool
 	// Challenge 在服务器要求多步验证（OTP 等）时被调用。
 	Challenge ChallengeFunc
@@ -156,7 +158,7 @@ func Dial(ctx context.Context, cfg Config) (*Client, error) {
 				// 只在最终目标主机上开启 agent 转发，跳板机只用来建隧道，不能给跳板机暴露本机钥匙。
 				// 先登记通道处理，再打开 shell。服务器要到 shell 里的程序连接
 				// SSH_AUTH_SOCK 时才会打开通道，那时处理函数必须已经在。
-				if ferr := setupAgentForward(client); ferr != nil {
+				if ferr := setupAgentForward(client, hop.Agent); ferr != nil {
 					client.Close()
 					if agentConn != nil {
 						agentConn.Close()
@@ -365,9 +367,15 @@ func (c *Client) closeChain() {
 	}
 }
 
-// setupAgentForward 让这台连接上的 auth-agent 通道转到本机 ssh-agent。
+// setupAgentForward 让这台连接上的 auth-agent 通道转到内存 Agent 或本机 ssh-agent。
 // 套接字不存在或连不上时返回 ErrAgentUnavailable，不把套接字路径写进错误。
-func setupAgentForward(client *ssh.Client) error {
+func setupAgentForward(client *ssh.Client, ag agent.Agent) error {
+	if ag != nil {
+		if err := agent.ForwardToAgent(client, ag); err != nil {
+			return fmt.Errorf("转发 ssh-agent 失败: %w", err)
+		}
+		return nil
+	}
 	sock := os.Getenv("SSH_AUTH_SOCK")
 	if sock == "" {
 		return ErrAgentUnavailable
@@ -401,11 +409,17 @@ func authMethods(cfg Config) ([]ssh.AuthMethod, net.Conn, error) {
 	}
 
 	var agentConn net.Conn
-	if sock := os.Getenv("SSH_AUTH_SOCK"); cfg.UseAgent && sock != "" {
-		// agent 不可用时不算致命错误，用户可能还配置了其他认证方式。
-		if conn, err := net.Dial("unix", sock); err == nil {
-			agentConn = conn
-			methods = append(methods, ssh.PublicKeysCallback(agent.NewClient(conn).Signers))
+	if cfg.UseAgent {
+		if cfg.Agent != nil {
+			if list, err := cfg.Agent.List(); err == nil && len(list) > 0 {
+				methods = append(methods, ssh.PublicKeysCallback(cfg.Agent.Signers))
+			}
+		} else if sock := os.Getenv("SSH_AUTH_SOCK"); sock != "" {
+			// agent 不可用时不算致命错误，用户可能还配置了其他认证方式。
+			if conn, err := net.Dial("unix", sock); err == nil {
+				agentConn = conn
+				methods = append(methods, ssh.PublicKeysCallback(agent.NewClient(conn).Signers))
+			}
 		}
 	}
 

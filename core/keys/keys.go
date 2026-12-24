@@ -32,8 +32,10 @@ type Key struct {
 	// Passphrase 是私钥口令。为空且私钥加了口令时，连接时再询问。
 	Passphrase string `json:"passphrase,omitempty"`
 	// Certificate 是与私钥配套的 OpenSSH 用户证书原文（*-cert.pub，authorized_keys 单行格式）。
-	Certificate string    `json:"certificate,omitempty"`
-	Created     time.Time `json:"created"`
+	Certificate string `json:"certificate,omitempty"`
+	// AgentEnabled 为真时，允许在保险库解锁期间通过内置 SSH Agent 向本机外部工具暴露这把私钥。
+	AgentEnabled bool      `json:"agentEnabled,omitempty"`
+	Created      time.Time `json:"created"`
 }
 
 var (
@@ -50,6 +52,11 @@ func Encrypted(pemText []byte) bool {
 	_, err := ssh.ParseRawPrivateKey(pemText)
 	var missing *ssh.PassphraseMissingError
 	return errors.As(err, &missing)
+}
+
+// HasUnsavedPassphrase 报告私钥本身已加密但保险库中未保存口令。
+func (k Key) HasUnsavedPassphrase() bool {
+	return k.Passphrase == "" && Encrypted([]byte(k.PrivateKey))
 }
 
 // Parse 校验私钥并提取公钥和指纹。加了口令的私钥必须提供正确的口令才能导入：
