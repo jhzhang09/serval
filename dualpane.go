@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -43,12 +44,13 @@ type localEntry struct {
 	ModTime time.Time
 }
 
-// paneDrag 是从文件抽屉某一栏拖出来的一项。local 为真表示来自本机栏。
+// paneDrag 是从文件抽屉某一栏拖出来的一项。local 为真表示来自本机栏；否则 srcTab 指向来源远程标签。
 type paneDrag struct {
-	local bool
-	path  string
-	name  string
-	dir   bool
+	local  bool
+	srcTab *tab
+	path   string
+	name   string
+	dir    bool
 }
 
 // ensureLocalList 在抽屉第一次打开时列出本机目录。测试会事先放好 localDir，避免去读用户的主目录。
@@ -103,6 +105,10 @@ func (a *app) openLocal(dir string) {
 			a.localFailedDir = ""
 			if prevDir != "" && dir != prevDir {
 				a.localFilter.Set("")
+				a.localSelected.Clear()
+				a.localAnchor = ""
+			} else {
+				pruneLocalSelection(a.localSelected, entries, &a.localAnchor)
 			}
 			a.localEntries = entries
 			a.localErr = ""
@@ -297,48 +303,60 @@ func (a *app) localQuickDirs(t *tab) []localQuickDir {
 }
 
 // acceptPaneDrop 把拖到另一栏的文件传过去。同一栏里松开什么都不做。
-// 传到远端时沿用上传的替换确认；下到本机时若同名普通文件已存在则询问替换，目录冲突继续拒绝。
-func (a *app) acceptPaneDrop(t *tab, destLocal bool, destDir string, item paneDrag) {
-	if t == nil || item.local == destLocal || destDir == "" || item.name == "" || item.path == "" {
+// 拖动已选中多项里的任意一项时，会按当前实时选区批量传输。
+// 传到远端时沿用上传替换确认；下到本机时若同名普通文件已存在则询问替换，目录冲突拒绝；远程到远程走流式直传。
+func (a *app) acceptPaneDrop(queueTab, destTab *tab, destLocal bool, destDir string, item paneDrag) {
+	if queueTab == nil || destDir == "" || item.name == "" || item.path == "" {
 		return
 	}
 	if item.local {
-		if t.local || t.files == nil {
+		if destLocal || destTab == nil || destTab.local || destTab.files == nil {
+			return
+		}
+		if a.localSelected.PeekHas(item.path) && a.localSelected.PeekLen() > 1 {
+			for _, e := range a.selectedLocalEntries() {
+				if e.IsDir {
+					a.planFolderUpload(destTab, e.Path, destDir)
+				} else {
+					a.uploadTo(destTab, e.Path, path.Join(destDir, e.Name))
+				}
+			}
 			return
 		}
 		if item.dir {
-			a.planFolderUpload(t, item.path, destDir)
+			a.planFolderUpload(destTab, item.path, destDir)
 			return
 		}
-		a.uploadTo(t, item.path, path.Join(destDir, item.name))
+		a.uploadTo(destTab, item.path, path.Join(destDir, item.name))
 		return
 	}
-	if t.local || t.files == nil {
+	srcTab := item.srcTab
+	if srcTab == nil {
+		srcTab = queueTab
+	}
+	if srcTab == nil || srcTab.local || srcTab.files == nil {
 		return
 	}
-	if err := validateFileName(item.name); err != nil {
-		a.toast(ui.Toast{Title: locales.DualDownloadFileFailed(), Description: err.Error(), Type: "error"})
-		return
-	}
-	local := filepath.Join(destDir, item.name)
-	if info, err := os.Lstat(local); err == nil {
-		if item.dir || info.IsDir() {
-			a.toast(ui.Toast{Title: locales.DualNotDownloaded(item.name), Description: locales.DualLocalNameExists(), Type: "error"})
+	if !destLocal {
+		if destTab == nil || destTab.local || destTab.files == nil || srcTab == destTab {
 			return
 		}
-		a.pendingDownloads = append(a.pendingDownloads, &pendingDownload{
-			tab: t, remotePath: item.path, localPath: local, fileName: item.name,
-		})
-		a.emitPendingDownloads()
+		if srcTab.remoteSelected.PeekHas(item.path) && srcTab.remoteSelected.PeekLen() > 1 {
+			for _, e := range selectedRemoteEntries(srcTab) {
+				a.startRemoteToRemote(queueTab, srcTab, destTab, e.Path, destDir, e.Name, e.IsDir)
+			}
+			return
+		}
+		a.startRemoteToRemote(queueTab, srcTab, destTab, item.path, destDir, item.name, item.dir)
 		return
 	}
-	if item.dir {
-		a.runFolderDownload(t, item.path, local, item.name)
+	if srcTab.remoteSelected.PeekHas(item.path) && srcTab.remoteSelected.PeekLen() > 1 {
+		for _, e := range selectedRemoteEntries(srcTab) {
+			a.downloadToLocal(srcTab, destDir, e.Path, e.Name, e.IsDir)
+		}
 		return
 	}
-	// 拖放时先查一次是为了即时反馈；下载完成、改名落盘前 DownloadIfAbsent
-	// 会再查一次，兜住“检查之后、落盘之前”本地出现同名文件的窗口。
-	a.runTransfer(t, transferDownload, item.path, local, item.name, true)
+	a.downloadToLocal(srcTab, destDir, item.path, item.name, item.dir)
 }
 
 // drawerPath 返回文件抽屉标题栏显示的路径；路径过长时保留末尾层级，避免右端截断遮住当前目录名。
@@ -404,7 +422,7 @@ func fileToolIconButton[L ui.StringValue](icon string, label L, fn func()) ui.El
 		OnClick(fn)
 }
 
-func fileFilterSubbar(keyPrefix string, filter *ui.Signal[string], filterLabel, clearLabel, hiddenLabel, sortLabel string, sortBy *ui.Signal[int], sortDesc, hideHidden *ui.Signal[bool], disabled func() bool) {
+func fileFilterSubbar(keyPrefix string, filter *ui.Signal[string], filterLabel, clearLabel, hiddenLabel, sortLabel, selectAllLabel string, sortBy *ui.Signal[int], sortDesc, hideHidden *ui.Signal[bool], allSelected, disabled func() bool, onSelectAll func()) {
 	ui.Row().Key(keyPrefix+"Subbar").Style(style.Height(28), style.NoShrink(true), style.Padding(0, 10, 4, 10), style.Gap(4), style.Align(style.Center), style.BorderColor(design.ColorHairline), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 		ui.Row().Style(style.Height(22), style.Grow(1), style.MinWidth(0), style.Padding(0, 4, 0, 6), style.Gap(4), style.Align(style.Center), style.Radius(4), style.Background(design.ColorChip)).Children(func() {
 			ui.Icon(design.Icon("search")).Style(style.FontSize(12), style.TextColor(design.ColorTextFaint), style.NoShrink(true))
@@ -421,6 +439,23 @@ func fileFilterSubbar(keyPrefix string, filter *ui.Signal[string], filterLabel, 
 					KeepFocus().OnClick(func() { filter.Set(""); input.Focus() })
 			})
 		})
+		ui.ButtonBase().Key(keyPrefix+"SelectAll").
+			Style(
+				style.Width(22), style.Height(22),
+				style.Align(style.Center), style.Justify(style.Center), style.Radius(4), style.NoShrink(true),
+				design.Hover, hoverBgAttr,
+				style.When(allSelected, accentSoftAttr),
+			).
+			Label(selectAllLabel).Tooltip(selectAllLabel).Disabled(disabled).
+			Children(func() {
+				ui.Icon(design.Icon("check")).Style(style.FontSize(12), style.TextColor(func() style.Color {
+					if allSelected() {
+						return style.Palette.Accent
+					}
+					return style.Palette.TextMuted
+				}))
+			}).
+			OnClick(onSelectAll)
 		hiddenTip := func() string {
 			if hideHidden.Get() {
 				return locales.FileShowDotfiles()
@@ -485,6 +520,108 @@ func fileFilterSubbar(keyPrefix string, filter *ui.Signal[string], filterLabel, 
 	})
 }
 
+func batchActionButton(key, icon, label string, danger bool, disabled func() bool, fn func()) ui.Element {
+	color := style.Palette.Accent
+	if danger {
+		color = design.ColorDanger
+	}
+	btn := ui.ButtonBase().Key(key).Label(label).Tooltip(label).
+		Style(
+			style.Width(22), style.Height(22), style.Radius(4),
+			style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center),
+			design.Hover, hoverBgAttr,
+		).
+		OnClick(fn).
+		Children(func() {
+			ui.Icon(design.Icon(icon)).Style(style.FontSize(13), style.TextColor(color))
+		})
+	if disabled != nil {
+		btn.Disabled(disabled)
+	}
+	return btn
+}
+
+func batchActionBar(keyPrefix string, selected *ui.Set[string], clearLabel string, clearFn func(), actions func()) {
+	ui.Show(func() bool { return selected.Len() > 0 }, func() {
+		ui.Row().Key(keyPrefix+"BatchBar").
+			Style(
+				style.Height(28), style.NoShrink(true),
+				style.Padding(0, 8, 0, 10), style.Gap(4),
+				style.Align(style.Center),
+				style.Background(style.Palette.Accent.Alpha(0.08)),
+				style.BorderColor(design.ColorHairline), style.BorderWidth(1, 0, 0, 0),
+			).
+			Children(func() {
+				ui.Text(func() string { return locales.DualSelectedCount(selected.Len()) }).
+					Style(style.FontSize(design.TextSmall-1), style.FontWeight(500), style.TextColor(style.Palette.Accent), style.FontFeatures("tnum"), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
+				ui.Spacer()
+				actions()
+				ui.ButtonBase().Key(keyPrefix+"ClearSel").Label(clearLabel).Tooltip(clearLabel).
+					Style(style.Width(22), style.Height(22), style.Align(style.Center), style.Justify(style.Center), style.Radius(4), style.NoShrink(true), design.Hover, hoverBgAttr).
+					OnClick(clearFn).
+					Children(func() {
+						ui.Icon(design.Icon("x")).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+					})
+			})
+	})
+}
+
+func (a *app) leftPaneSourceButton(t *tab) {
+	ui.ButtonBase().Key("leftPaneSource").
+		Style(
+			style.Width(22), style.Height(22),
+			style.Align(style.Center), style.Justify(style.Center), style.Radius(4), style.NoShrink(true),
+			design.Hover, hoverBgAttr,
+		).
+		Label(locales.DualSwitchSource()).Tooltip(locales.DualSwitchSource()).
+		Children(func() {
+			ui.Icon(design.Icon("chevron-down")).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+		}).
+		PopoverMenuButton(func(m *ui.Menu) {
+			styleGlassMenu(m)
+			curPeerID := 0
+			if t != nil && t.leftPeerTabID != nil {
+				curPeerID = t.leftPeerTabID.Peek()
+			}
+			localLabel := locales.ViewLocal()
+			if curPeerID == 0 {
+				localLabel = "✓ " + localLabel
+			}
+			m.Item(localLabel).OnClick(func() { a.setLeftPanePeer(t, 0) })
+			m.Separator()
+			var peers []*tab
+			counts := make(map[string]int)
+			for _, other := range a.tabs {
+				if t != nil && other.id == t.id {
+					continue
+				}
+				if other.local || other.client == nil {
+					continue
+				}
+				peers = append(peers, other)
+				counts[tabHostLabel(other)]++
+			}
+			if len(peers) == 0 {
+				m.Item(locales.DualNoOtherHosts()).Disabled(true)
+				return
+			}
+			seen := make(map[string]int, len(counts))
+			for _, other := range peers {
+				peerID := other.id
+				base := tabHostLabel(other)
+				label := base
+				if counts[base] > 1 {
+					seen[base]++
+					label = fmt.Sprintf("%s (#%d)", base, seen[base])
+				}
+				if curPeerID == peerID {
+					label = "✓ " + label
+				}
+				m.Item(label).OnClick(func() { a.setLeftPanePeer(t, peerID) })
+			}
+		}, menuButtonOptions())
+}
+
 func (a *app) localColumn(t *tab) {
 	dragOver := ui.NewSignal(false)
 	col := ui.Column().Key("localPane").
@@ -494,7 +631,7 @@ func (a *app) localColumn(t *tab) {
 		).
 		OnDrop(func(item paneDrag, _ ui.Point) {
 			dragOver.Set(false)
-			a.acceptPaneDrop(t, true, a.localDir, item)
+			a.acceptPaneDrop(t, t, true, a.localDir, item)
 		}).
 		OnDragOver(func(over paneDrag, inside bool) {
 			dragOver.Set(inside && !over.local)
@@ -505,10 +642,18 @@ func (a *app) localColumn(t *tab) {
 		dir := a.localDirSig.Get()
 		return dir == "" || filepath.Dir(dir) == dir
 	}
+	entriesMemo := ui.NewMemoFunc(func() []localEntry {
+		return filterLocalEntries(a.localEntriesSig.Get(), a.localFilter.Get(), a.localSortBy.Get(), a.localSortDesc.Get(), a.localHideHidden.Get())
+	}, nil)
+	allLocalSelected := ui.NewMemo(func() bool {
+		return isAllLocalSelected(entriesMemo.Get(), a.localSelected)
+	})
 
 	col.Children(func() {
 		ui.Row().Style(style.Height(32), style.NoShrink(true), style.Padding(4, 6, 0, 14), style.Gap(2), style.Align(style.Center)).Children(func() {
-			ui.Text(locales.ViewLocal()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+			ui.Text(locales.ViewLocal()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.MinWidth(0), style.SingleLine(true))
+			a.leftPaneSourceButton(t)
+			ui.Spacer()
 			fileToolIconButton("file-plus", locales.LocalNewFile(), a.openLocalNewFile).
 				Disabled(noDir)
 			fileToolIconButton("folder-plus", locales.LocalNewFolder(), a.openLocalNewFolder).
@@ -585,8 +730,10 @@ func (a *app) localColumn(t *tab) {
 					}, menuButtonOptions())
 			})
 		})
-		fileFilterSubbar("local", a.localFilter, locales.DualFilterLocal(), locales.DualClearLocalFilter(), locales.DualLocalHiddenFiles(), locales.DualLocalSort(),
-			a.localSortBy, a.localSortDesc, a.localHideHidden, noDir)
+		fileFilterSubbar("local", a.localFilter, locales.DualFilterLocal(), locales.DualClearLocalFilter(), locales.DualLocalHiddenFiles(), locales.DualLocalSort(), locales.DualSelectAllLocal(),
+			a.localSortBy, a.localSortDesc, a.localHideHidden, allLocalSelected.Get, noDir, func() {
+				toggleSelectAll(a.orderedLocalPaths(), a.localSelected, &a.localAnchor)
+			})
 		ui.Show(func() bool { return a.localErrSig.Get() != "" }, func() {
 			ui.Row().Style(style.Padding(8, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Text(a.localErrSig).Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall), style.Grow(1), style.MinWidth(0)).Selectable()
@@ -608,9 +755,6 @@ func (a *app) localColumn(t *tab) {
 				})
 			})
 		})
-		entriesMemo := ui.NewMemoFunc(func() []localEntry {
-			return filterLocalEntries(a.localEntriesSig.Get(), a.localFilter.Get(), a.localSortBy.Get(), a.localSortDesc.Get(), a.localHideHidden.Get())
-		}, nil)
 		ui.Show(func() bool { return len(entriesMemo.Get()) > 0 }, func() {
 			ui.List(entriesMemo, func(e localEntry) string { return e.Path }, func(entry localEntry, _ ui.ListRow) {
 				a.localFileRow(t, entry)
@@ -656,6 +800,20 @@ func (a *app) localColumn(t *tab) {
 				})
 			})
 		})
+		batchActionBar("local", a.localSelected, locales.DualClearSelectionLocal(), func() {
+			a.localSelected.Clear()
+			a.localAnchor = ""
+		}, func() {
+			canUpload := func() bool {
+				return t == nil || t.local || t.dirSig.Get() == ""
+			}
+			batchActionButton("localBatchUpload", "arrow-up", locales.DualBatchUpload(), false, canUpload, func() {
+				a.batchUploadLocal(t)
+			})
+			batchActionButton("localBatchDelete", "trash-2", locales.DualBatchDeleteLocal(), true, nil, func() {
+				a.askBatchDeleteLocal()
+			})
+		})
 	})
 }
 
@@ -664,6 +822,15 @@ func (a *app) localFileRow(t *tab, entry localEntry) {
 	menu := func(m *ui.Menu) {
 		styleGlassMenu(m)
 		canUpload := t != nil && !t.local && t.files != nil && t.dir != ""
+		if a.localSelected.PeekHas(entry.Path) && a.localSelected.PeekLen() > 1 {
+			n := a.localSelected.PeekLen()
+			m.Item(locales.DualBatchUploadCount(n)).Disabled(!canUpload).OnClick(func() {
+				a.batchUploadLocal(t)
+			})
+			m.Separator()
+			m.Item(locales.DualBatchDeleteCount(n)).Danger().OnClick(func() { a.askBatchDeleteLocal() })
+			return
+		}
 		if entry.IsDir {
 			m.Item(locales.ViewOpen()).OnClick(func() { a.openLocal(entry.Path) })
 			m.Item(locales.ViewUploadFolder()).Disabled(!canUpload).OnClick(func() {
@@ -694,6 +861,7 @@ func (a *app) localFileRow(t *tab, entry localEntry) {
 		).
 		Children(func() {
 			dropOver := ui.NewSignal(false)
+			suppressNextClick := false
 			// 标签带上“本地”，和远端同名文件同时出现时，点击和读屏不会撞在一起。
 			row := ui.ButtonBase().Key("local:"+entry.Path).Label(locales.DualLocalItemLabel(entry.Name)).Tooltip(entry.Name).
 				Style(
@@ -701,26 +869,51 @@ func (a *app) localFileRow(t *tab, entry localEntry) {
 					style.Padding(0, 6, 0, 8), style.Gap(6),
 					style.Justify(style.Start), style.Align(style.Center),
 					style.Radius(design.RadiusRow-2),
-					style.When(dropOver, accentSoftAttr),
+					style.Background(func() style.Color {
+						if dropOver.Get() || a.localSelected.Has(entry.Path) {
+							return style.Palette.Accent.Alpha(0.14)
+						}
+						return style.Transparent
+					}),
 				).
 				PopoverMenu(menu)
 			row.Drag(paneDrag{local: true, path: entry.Path, name: entry.Name, dir: entry.IsDir})
 			if entry.IsDir {
 				row.OnDrop(func(item paneDrag, _ ui.Point) {
 					dropOver.Set(false)
-					a.acceptPaneDrop(t, true, entry.Path, item)
+					a.acceptPaneDrop(t, t, true, entry.Path, item)
 				})
 				row.OnDragOver(func(over paneDrag, inside bool) {
 					dropOver.Set(inside && over.path != entry.Path)
 				})
-				row.OnClick(func() { a.openLocal(entry.Path) })
-			} else {
-				row.OnPointer(func(ev ui.PointerEvent) {
-					if ev.Kind == ui.PointerPress && ev.Button == 0 && ev.Clicks >= 2 {
-						a.openLocalEditor(entry.Path, entry.Name)
-					}
-				})
 			}
+			row.OnPointer(func(ev ui.PointerEvent) {
+				if ev.Kind != ui.PointerPress || ev.Button != 0 {
+					return
+				}
+				if ev.Mods&(ui.Cmd|ui.Ctrl|ui.Shift) != 0 {
+					applyPaneSelection(a.orderedLocalPaths(), entry.Path, ev.Mods, a.localSelected, &a.localAnchor)
+					suppressNextClick = true
+					return
+				}
+				if ev.Clicks >= 2 && !entry.IsDir {
+					a.openLocalEditor(entry.Path, entry.Name)
+					return
+				}
+				if !a.localSelected.PeekHas(entry.Path) {
+					applyPaneSelection(a.orderedLocalPaths(), entry.Path, 0, a.localSelected, &a.localAnchor)
+				}
+			})
+			row.OnClick(func() {
+				if suppressNextClick {
+					suppressNextClick = false
+					return
+				}
+				applyPaneSelection(a.orderedLocalPaths(), entry.Path, 0, a.localSelected, &a.localAnchor)
+				if entry.IsDir {
+					a.openLocal(entry.Path)
+				}
+			})
 			row.Children(func() {
 				icon := "file"
 				color := design.ColorTextFaint
@@ -814,10 +1007,10 @@ func (a *app) remoteColumn(t *tab) {
 		).
 		OnDrop(func(item paneDrag, _ ui.Point) {
 			dragOver.Set(false)
-			a.acceptPaneDrop(t, false, t.dir, item)
+			a.acceptPaneDrop(t, t, false, t.dir, item)
 		}).
 		OnDragOver(func(over paneDrag, inside bool) {
-			dragOver.Set(inside && over.local)
+			dragOver.Set(inside && (over.local || (over.srcTab != nil && over.srcTab != t)))
 		}).
 		OnFileDrop(func(files []string) {
 			fileDragOver.Set(false)
@@ -834,6 +1027,12 @@ func (a *app) remoteColumn(t *tab) {
 		d := t.dirSig.Get()
 		return d == "" || d == "/"
 	}
+	entriesMemo := ui.NewMemoFunc(func() []sshconn.Entry {
+		return filterRemoteEntries(t.entriesSig.Get(), t.filesFilter.Get(), t.filesSortBy.Get(), t.filesSortDesc.Get(), t.filesHideHidden.Get())
+	}, nil)
+	allRemoteSelected := ui.NewMemo(func() bool {
+		return isAllRemoteSelected(entriesMemo.Get(), t.remoteSelected)
+	})
 
 	col.Children(func() {
 		ui.Row().Style(style.Height(32), style.NoShrink(true), style.Padding(4, 6, 0, 14), style.Gap(2), style.Align(style.Center)).Children(func() {
@@ -978,8 +1177,10 @@ func (a *app) remoteColumn(t *tab) {
 				})
 			})
 		})
-		fileFilterSubbar("remote", t.filesFilter, locales.DualFilterRemote(), locales.DualClearRemoteFilter(), locales.DualRemoteHiddenFiles(), locales.DualRemoteSort(),
-			t.filesSortBy, t.filesSortDesc, t.filesHideHidden, noRemoteDir)
+		fileFilterSubbar("remote", t.filesFilter, locales.DualFilterRemote(), locales.DualClearRemoteFilter(), locales.DualRemoteHiddenFiles(), locales.DualRemoteSort(), locales.DualSelectAllRemote(),
+			t.filesSortBy, t.filesSortDesc, t.filesHideHidden, allRemoteSelected.Get, noRemoteDir, func() {
+				toggleSelectAll(orderedRemotePaths(t), t.remoteSelected, &t.remoteAnchor)
+			})
 		ui.Show(func() bool { return t.scanningFoldersSig.Get() > 0 }, func() {
 			ui.Row().Key("scanningFoldersHint").Style(style.Padding(4, 14), style.Gap(6), style.Align(style.Center)).Children(func() {
 				loading.Arc(loading.Options{Size: 12, Color: style.Palette.Accent}).Label(locales.DualScanningFolder()).Style(style.NoShrink(true))
@@ -1018,9 +1219,6 @@ func (a *app) remoteColumn(t *tab) {
 			ui.Text(locales.ViewLocalFilesHint()).
 				Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall), style.Padding(10, 14))
 		}
-		entriesMemo := ui.NewMemoFunc(func() []sshconn.Entry {
-			return filterRemoteEntries(t.entriesSig.Get(), t.filesFilter.Get(), t.filesSortBy.Get(), t.filesSortDesc.Get(), t.filesHideHidden.Get())
-		}, nil)
 		ui.Show(func() bool { return len(entriesMemo.Get()) > 0 }, func() {
 			ui.List(entriesMemo, func(e sshconn.Entry) string { return e.Path }, func(entry sshconn.Entry, _ ui.ListRow) {
 				a.fileRow(t, entry)
@@ -1067,6 +1265,32 @@ func (a *app) remoteColumn(t *tab) {
 				})
 			})
 		})
+		batchActionBar("remote", t.remoteSelected, locales.DualClearSelectionRemote(), func() {
+			t.remoteSelected.Clear()
+			t.remoteAnchor = ""
+		}, func() {
+			ui.DynamicOn(func() *tab { return a.sftpPeerTabTracked(t) }, func(peer *tab) {
+				if peer != nil {
+					canCopy := func() bool {
+						return peer.dirSig.Get() == "" || peer.files == nil
+					}
+					batchActionButton("remoteBatchCopyLeft", "arrow-left-right", locales.DualBatchCopyToLeft(), false, canCopy, func() {
+						a.batchRemoteToRemote(t, t, peer)
+					})
+					return
+				}
+				noLocal := func() bool { return a.localDirSig.Get() == "" }
+				batchActionButton("remoteBatchDownload", "arrow-down", locales.DualBatchDownload(), false, noLocal, func() {
+					a.batchDownloadRemote(t)
+				})
+			})
+			batchActionButton("remoteBatchChmod", "shield-check", locales.DualBatchChmod(), false, nil, func() {
+				a.openBatchPermissions(t)
+			})
+			batchActionButton("remoteBatchDelete", "trash-2", locales.DualBatchDeleteRemote(), true, nil, func() {
+				a.askBatchDeleteRemote(t)
+			})
+		})
 		ui.Show(func() bool { return !t.local && t.dirSig.Get() != "" && fileDragOver.Get() }, func() {
 			ui.Box().Key("remoteDropOverlay").Style(
 				style.Position(style.Absolute), style.Insets(0),
@@ -1089,4 +1313,324 @@ func (a *app) remoteColumn(t *tab) {
 			})
 		})
 	})
+}
+
+// peerRemoteColumn 在文件抽屉左侧挂载另一台已连接主机的远程目录，支持双远程间直接流式传输。
+func (a *app) peerRemoteColumn(t, peer *tab) {
+	dragOver := ui.NewSignal(false)
+	editingPath := ui.NewSignal(false)
+	pathDraft := ui.NewSignal("")
+
+	col := ui.Column().Key("peerPane").
+		Style(
+			style.Grow(1), style.MinWidth(0), style.MinHeight(0),
+			style.When(dragOver, paneDropHighlight),
+		).
+		OnDrop(func(item paneDrag, _ ui.Point) {
+			dragOver.Set(false)
+			a.acceptPaneDrop(t, peer, false, peer.dir, item)
+		}).
+		OnDragOver(func(over paneDrag, inside bool) {
+			dragOver.Set(inside && !over.local && over.srcTab != nil && over.srcTab != peer)
+		})
+
+	noPeerDir := func() bool { return peer.dirSig.Get() == "" || peer.local }
+	noPeerParent := func() bool {
+		d := peer.dirSig.Get()
+		return d == "" || d == "/"
+	}
+	entriesMemo := ui.NewMemoFunc(func() []sshconn.Entry {
+		return filterRemoteEntries(peer.entriesSig.Get(), peer.filesFilter.Get(), peer.filesSortBy.Get(), peer.filesSortDesc.Get(), peer.filesHideHidden.Get())
+	}, nil)
+	allPeerSelected := ui.NewMemo(func() bool {
+		return isAllRemoteSelected(entriesMemo.Get(), peer.remoteSelected)
+	})
+
+	col.Children(func() {
+		ui.Row().Style(style.Height(32), style.NoShrink(true), style.Padding(4, 6, 0, 14), style.Gap(2), style.Align(style.Center)).Children(func() {
+			ui.Text(func() string {
+				_ = peer.hostSig.Get()
+				return tabHostLabel(peer)
+			}).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
+			a.leftPaneSourceButton(t)
+			ui.Spacer()
+			fileToolIconButton("file-plus", locales.DualPeerNewFile(), func() { a.openNewFile(peer) }).Disabled(noPeerDir)
+			fileToolIconButton("folder-plus", locales.DualPeerNewFolder(), func() { a.openNewFolder(peer) }).Disabled(noPeerDir)
+			fileToolIconButton("arrow-up", locales.DualPeerParentDir(), func() { a.openDir(peer, path.Dir(peer.dir)) }).Disabled(noPeerParent)
+			fileToolIconButton("refresh-cw", locales.DualPeerRefresh(), func() { a.refreshRemoteDir(peer) }).Disabled(noPeerDir)
+		})
+		ui.Row().Style(style.Height(26), style.NoShrink(true), style.Padding(0, 6, 2, 14), style.Gap(2), style.Align(style.Center)).Children(func() {
+			ui.Show(func() bool {
+				_ = peer.dirSig.Get()
+				return editingPath.Get() && !peer.local && peer.files != nil
+			}, func() {
+				in := ui.TextInput(pathDraft).
+					OnSubmit(func() {
+						target := strings.TrimSpace(pathDraft.Peek())
+						editingPath.Set(false)
+						if target != "" {
+							a.openDir(peer, target)
+						}
+					}).
+					Key("peerPathInput").
+					Style(style.Height(22), style.Grow(1), style.MinWidth(0), style.FontSize(design.TextSmall)).
+					AutoFocus()
+				in.OnFocus(func(focused bool) {
+					if !focused {
+						editingPath.Set(false)
+					}
+				})
+				in.OnShortcut(0, ui.KeyEscape, func() {
+					editingPath.Set(false)
+				})
+			}, func() {
+				titleFn := func() string {
+					d := peer.dirSig.Get()
+					if d == "" {
+						return locales.ViewFiles()
+					}
+					return drawerPath(d)
+				}
+				ui.ButtonBase().Key("editPeerPath").Label(locales.DualPeerEditPath()).Tooltip(peer.dirSig).
+					Style(style.Height(22), style.Grow(1), style.MinWidth(0), style.Justify(style.Start), style.Align(style.Center), style.Radius(4), design.Hover, hoverBgAttr).
+					Disabled(func() bool { return peer.dirSig.Get() == "" || peer.local || peer.files == nil }).
+					Children(func() {
+						ui.Text(titleFn).Key("peerTitle").Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…")).TruncateStart()
+					}).
+					OnClick(func() {
+						editingPath.Set(true)
+						pathDraft.Set(peer.dir)
+					})
+			})
+		})
+		fileFilterSubbar("peer", peer.filesFilter, locales.DualFilterPeer(), locales.DualClearPeerFilter(), locales.DualPeerHiddenFiles(), locales.DualPeerSort(), locales.DualSelectAllPeer(),
+			peer.filesSortBy, peer.filesSortDesc, peer.filesHideHidden, allPeerSelected.Get, noPeerDir, func() {
+				toggleSelectAll(orderedRemotePaths(peer), peer.remoteSelected, &peer.remoteAnchor)
+			})
+		ui.Show(func() bool { return peer.filesErrorSig.Get() != "" }, func() {
+			ui.Row().Style(style.Padding(8, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
+				ui.Text(peer.filesErrorSig).Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall), style.Grow(1), style.MinWidth(0)).Selectable()
+				design.Button(locales.DualRetry()).Key("peerRetry").Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+					peer.filesError = ""
+					peer.emitFilesState()
+					if peer.files == nil {
+						a.ensureFiles(peer)
+						return
+					}
+					target := peer.filesFailedDir
+					if target == "" {
+						target = peer.dir
+					}
+					if target == "" {
+						target = "."
+					}
+					peer.filesFailedDir = ""
+					a.openDir(peer, target)
+				})
+			})
+		})
+		ui.Show(peer.filesBusySig, func() {
+			ui.Row().Style(style.Padding(10, 14), style.Gap(6), style.Align(style.Center)).Children(func() {
+				loading.Arc(loading.Options{Size: 13, Color: style.Palette.Accent}).Label(locales.ViewOpeningFiles()).Style(style.NoShrink(true))
+				ui.Text(locales.ViewOpeningFiles()).Style(style.TextColor(style.Palette.TextMuted))
+			})
+		})
+		ui.Show(func() bool { return len(entriesMemo.Get()) > 0 }, func() {
+			ui.List(entriesMemo, func(e sshconn.Entry) string { return e.Path }, func(entry sshconn.Entry, _ ui.ListRow) {
+				a.peerFileRow(t, peer, entry)
+			}).RowHeight(28).Style(style.Grow(1), style.MinHeight(0), style.Padding(6, design.ScrollGutter, 8, 6))
+		}, func() {
+			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(6, 6, 8, 6)).Children(func() {
+				ui.Show(func() bool {
+					_ = peer.dirSig.Get()
+					_ = peer.filesBusySig.Get()
+					return peer.files != nil && peer.filesErrorSig.Get() == ""
+				}, func() {
+					ui.DynamicOn(func() int {
+						raw := peer.entriesSig.Get()
+						if len(raw) == 0 {
+							return 0
+						}
+						if peer.filesFilter.Get() == "" && peer.filesHideHidden.Get() {
+							return 1
+						}
+						return 2
+					}, func(kind int) {
+						switch kind {
+						case 0:
+							ui.Text(locales.ViewEmptyDirectory()).Style(style.TextColor(style.Palette.TextMuted), style.Padding(8, 8))
+						case 1:
+							ui.Column().Style(style.Padding(8, 8), style.Gap(6), style.Align(style.Start)).Children(func() {
+								ui.Text(func() string {
+									return locales.DualHiddenDotfiles(len(peer.entriesSig.Get()))
+								}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(design.TextSmall))
+								design.Button(locales.DualShowHidden()).Key("peerShowHidden").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+									peer.filesHideHidden.Set(false)
+								})
+							})
+						default:
+							ui.Column().Style(style.Padding(8, 8), style.Gap(6), style.Align(style.Start)).Children(func() {
+								ui.Text(locales.FileNoMatches()).Style(style.TextColor(style.Palette.TextMuted))
+								design.Button(locales.DualClearFilter()).Key("peerResetFilter").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+									peer.filesFilter.Set("")
+									peer.filesHideHidden.Set(false)
+								})
+							})
+						}
+					})
+				})
+			})
+		})
+		batchActionBar("peer", peer.remoteSelected, locales.DualClearSelectionPeer(), func() {
+			peer.remoteSelected.Clear()
+			peer.remoteAnchor = ""
+		}, func() {
+			canCopy := func() bool {
+				return t == nil || t.local || t.dirSig.Get() == "" || t.files == nil
+			}
+			batchActionButton("peerBatchCopyRight", "arrow-left-right", locales.DualBatchCopyToRight(), false, canCopy, func() {
+				a.batchRemoteToRemote(t, peer, t)
+			})
+			batchActionButton("peerBatchChmod", "shield-check", locales.DualBatchChmodPeer(), false, nil, func() {
+				a.openBatchPermissions(peer)
+			})
+			batchActionButton("peerBatchDelete", "trash-2", locales.DualBatchDeletePeer(), true, nil, func() {
+				a.askBatchDeleteRemote(peer)
+			})
+		})
+	})
+}
+
+func (a *app) peerFileRow(t, peer *tab, entry sshconn.Entry) {
+	c := ui.Current()
+	menu := func(m *ui.Menu) {
+		styleGlassMenu(m)
+		canCopy := t != nil && !t.local && t.files != nil && t.dir != ""
+		if peer.remoteSelected.PeekHas(entry.Path) && peer.remoteSelected.PeekLen() > 1 {
+			n := peer.remoteSelected.PeekLen()
+			m.Item(locales.DualBatchCopyRightCount(n)).Disabled(!canCopy).OnClick(func() {
+				a.batchRemoteToRemote(t, peer, t)
+			})
+			m.Item(locales.DualBatchChmodCount(n)).OnClick(func() { a.openBatchPermissions(peer) })
+			m.Separator()
+			m.Item(locales.DualBatchDeleteCount(n)).Danger().OnClick(func() { a.askBatchDeleteRemote(peer) })
+			return
+		}
+		if entry.IsDir {
+			m.Item(locales.ViewOpen()).OnClick(func() { a.openDir(peer, entry.Path) })
+			m.Item(locales.DualCopyFolderToRight()).Disabled(!canCopy).OnClick(func() {
+				a.startRemoteToRemote(t, peer, t, entry.Path, t.dir, entry.Name, true)
+			})
+		} else {
+			m.Item(locales.Edit()).OnClick(func() { a.openEditor(peer, entry.Path, entry.Name) })
+			m.Item(locales.DualCopyToRight()).Disabled(!canCopy).OnClick(func() {
+				a.startRemoteToRemote(t, peer, t, entry.Path, t.dir, entry.Name, false)
+			})
+		}
+		m.Separator()
+		m.Item(locales.Rename()).OnClick(func() { a.openRenameFile(peer, entry.Path, entry.Name) })
+		m.Item(locales.ChangeMode()).OnClick(func() { a.openPermissions(peer, entry.Path, entry.Name, entry.Mode) })
+		m.Item(locales.ViewCopyPath()).OnClick(func() {
+			c.WriteClipboard(entry.Path)
+			a.toast(ui.Toast{Title: locales.ViewPathCopied()})
+		})
+		m.Separator()
+		m.Item(locales.Delete()).Danger().OnClick(func() { a.askDeleteFile(peer, entry.Path, entry.Name, entry.IsDir) })
+	}
+
+	ui.Row().Key("peerLine:"+entry.Path).
+		Group().
+		Style(
+			style.Align(style.Center),
+			style.Radius(design.RadiusRow-2),
+			style.Padding(0, 2, 0, 0),
+			design.Hover, hoverBgAttr,
+		).
+		Children(func() {
+			dropOver := ui.NewSignal(false)
+			suppressNextClick := false
+			// 标签带上“左侧”，避免与右侧远程同名文件撞在一起。
+			row := ui.ButtonBase().Key("peer:"+entry.Path).Label(locales.DualPeerItemLabel(entry.Name)).Tooltip(entry.Name).
+				Style(
+					style.Height(28), style.Grow(1), style.MinWidth(0),
+					style.Padding(0, 6, 0, 8), style.Gap(6),
+					style.Justify(style.Start), style.Align(style.Center),
+					style.Radius(design.RadiusRow-2),
+					style.Background(func() style.Color {
+						if dropOver.Get() || peer.remoteSelected.Has(entry.Path) {
+							return style.Palette.Accent.Alpha(0.14)
+						}
+						return style.Transparent
+					}),
+				).
+				PopoverMenu(menu)
+			row.Drag(paneDrag{local: false, srcTab: peer, path: entry.Path, name: entry.Name, dir: entry.IsDir})
+			if entry.IsDir {
+				row.OnDrop(func(item paneDrag, _ ui.Point) {
+					dropOver.Set(false)
+					a.acceptPaneDrop(t, peer, false, entry.Path, item)
+				})
+				row.OnDragOver(func(over paneDrag, inside bool) {
+					dropOver.Set(inside && !over.local && over.srcTab != nil && over.srcTab != peer && over.path != entry.Path)
+				})
+			}
+			row.OnPointer(func(ev ui.PointerEvent) {
+				if ev.Kind != ui.PointerPress || ev.Button != 0 {
+					return
+				}
+				if ev.Mods&(ui.Cmd|ui.Ctrl|ui.Shift) != 0 {
+					applyPaneSelection(orderedRemotePaths(peer), entry.Path, ev.Mods, peer.remoteSelected, &peer.remoteAnchor)
+					suppressNextClick = true
+					return
+				}
+				if ev.Clicks >= 2 && !entry.IsDir {
+					a.openEditor(peer, entry.Path, entry.Name)
+					return
+				}
+				if !peer.remoteSelected.PeekHas(entry.Path) {
+					applyPaneSelection(orderedRemotePaths(peer), entry.Path, 0, peer.remoteSelected, &peer.remoteAnchor)
+				}
+			})
+			row.OnClick(func() {
+				if suppressNextClick {
+					suppressNextClick = false
+					return
+				}
+				applyPaneSelection(orderedRemotePaths(peer), entry.Path, 0, peer.remoteSelected, &peer.remoteAnchor)
+				if entry.IsDir {
+					a.openDir(peer, entry.Path)
+				}
+			})
+			row.Children(func() {
+				icon := "file"
+				color := design.ColorTextFaint
+				if entry.IsDir {
+					icon, color = "folder", style.Palette.Accent
+				}
+				ui.Icon(design.Icon(icon)).Style(style.FontSize(14), style.TextColor(color), style.NoShrink(true))
+				ui.Text(entry.Name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
+				if !entry.IsDir {
+					ui.Text(formatSize(entry.Size)).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
+				}
+				if !entry.ModTime.IsZero() {
+					ui.Show(func() bool { return a.paneWidth(true) >= 240 }, func() {
+						ui.Text(formatShortTime(entry.ModTime)).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
+					})
+				}
+			})
+			ui.ButtonBase().Key("peerFileMore:"+entry.Path).Label(locales.DualMorePeerActions(entry.Name)).
+				Style(
+					style.Width(22), style.Height(22),
+					style.Align(style.Center), style.Justify(style.Center),
+					style.Radius(4), style.NoShrink(true),
+					style.Opacity(0),
+					style.GroupHover(style.Opacity(1)),
+					design.Hover, hoverBgAttr,
+					style.FocusVisible(style.Opacity(1)),
+				).
+				PopoverMenuButton(menu, menuButtonOptions()).
+				Children(func() {
+					ui.Icon(design.Icon("ellipsis")).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted))
+				})
+		})
 }

@@ -105,6 +105,7 @@ func (a *app) unlockedView() {
 	a.deleteDialog()
 	a.uploadConfirmDialog()
 	a.downloadConfirmDialog()
+	a.remoteCopyConfirmDialog()
 	a.folderConflictDialog()
 	a.lockConfirmDialog()
 	a.fileOpDialog()
@@ -193,6 +194,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 			(a.broadcastAsk != nil && a.broadcastAsk.Get() != nil) ||
 			(a.pendingUploadsHead != nil && a.pendingUploadsHead.Get() != nil) ||
 			(a.pendingDownloadsHead != nil && a.pendingDownloadsHead.Get() != nil) ||
+			(a.pendingRemoteCopiesHead != nil && a.pendingRemoteCopiesHead.Get() != nil) ||
 			(a.pendingFoldersHead != nil && a.pendingFoldersHead.Get() != nil)
 	}
 	return (a.keyPanel.deleting != nil && a.keyPanel.deleting.Peek() != nil) ||
@@ -210,6 +212,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 		(a.broadcastAsk != nil && a.broadcastAsk.Peek() != nil) ||
 		(a.pendingUploadsHead != nil && a.pendingUploadsHead.Peek() != nil) ||
 		(a.pendingDownloadsHead != nil && a.pendingDownloadsHead.Peek() != nil) ||
+		(a.pendingRemoteCopiesHead != nil && a.pendingRemoteCopiesHead.Peek() != nil) ||
 		(a.pendingFoldersHead != nil && a.pendingFoldersHead.Peek() != nil)
 }
 

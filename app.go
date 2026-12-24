@@ -305,12 +305,17 @@ type app struct {
 	localSortDesc   *ui.Signal[bool]
 	localHideHidden *ui.Signal[bool]
 	localQuickRev   *ui.Signal[int]
+	localSelected   *ui.Set[string]
+	localAnchor     string
 	// pendingUploads 是等待确认替换远端同名文件的上传，一次拖进多个文件时逐个询问。
 	pendingUploads     []*pendingUpload
 	pendingUploadsHead *ui.Signal[*pendingUpload]
 	// pendingDownloads 是拖放下载到本地已有同名普通文件时等待确认替换的队列。
 	pendingDownloads     []*pendingDownload
 	pendingDownloadsHead *ui.Signal[*pendingDownload]
+	// pendingRemoteCopies 是跨主机直传目标已存在同名普通文件时等待确认替换的队列。
+	pendingRemoteCopies     []*pendingRemoteCopy
+	pendingRemoteCopiesHead *ui.Signal[*pendingRemoteCopy]
 	// pendingFolders 是等用户决定如何处理同名文件的文件夹上传。
 	pendingFolders     []*folderPlan
 	pendingFoldersHead *ui.Signal[*folderPlan]
@@ -480,6 +485,9 @@ type tab struct {
 	filesSortDesc   *ui.Signal[bool]
 	filesHideHidden *ui.Signal[bool]
 	filesPinned     *ui.Signal[bool]
+	remoteSelected  *ui.Set[string]
+	remoteAnchor    string
+	leftPeerTabID   *ui.Signal[int]
 
 	transfers         []*fileTransfer
 	remoteHome        string
@@ -526,6 +534,8 @@ func (t *tab) initSignals() {
 	t.filesSortDesc = ui.NewSignal(false)
 	t.filesHideHidden = ui.NewSignal(false)
 	t.filesPinned = ui.NewSignal(false)
+	t.remoteSelected = ui.NewSet[string]()
+	t.leftPeerTabID = ui.NewSignal(0)
 	t.floatingQueue = ui.NewSignal(false)
 	t.monitorOpen = ui.NewSignal(false)
 	t.monitorPopoverOpen = ui.NewSignal(false)
@@ -718,73 +728,75 @@ func newApp() *app {
 		forwardErr:      map[string]string{},
 		updateURL:       defaultUpdateURL,
 
-		vaultLocked:          ui.NewSignal(false),
-		hostsSig:             ui.NewSignalFunc[[]hosts.Host](nil, nil),
-		keysSig:              ui.NewSignalFunc[[]keys.Key](nil, nil),
-		proxiesSig:           ui.NewSignalFunc[[]hosts.Proxy](nil, nil),
-		identitiesSig:        ui.NewSignalFunc[[]hosts.Identity](nil, nil),
-		snippetsSig:          ui.NewSignalFunc[[]snippet](nil, nil),
-		forwardsSig:          ui.NewSignalFunc[[]hosts.Forward](nil, nil),
-		workspacesSig:        ui.NewSignalFunc[[]hosts.Workspace](nil, nil),
-		settingsSig:          ui.NewSignalFunc(settings{}, nil),
-		localSig:             ui.NewSignalFunc(deviceSettings{}, nil),
-		customGroupsSig:      ui.NewSignalFunc[[]string](nil, slices.Equal),
-		aiChatsSig:           ui.NewSignalFunc[[]aiChatRecord](nil, nil),
-		knownHostsRev:        ui.NewSignal(0),
-		appearanceSig:        ui.NewSignal(""),
-		collapsedGroups:      ui.NewSet[string](),
-		hostsError:           ui.NewSignal(""),
-		activeTag:            ui.NewSignal(""),
-		healthRev:            ui.NewSignal(0),
-		editingRemotePath:    ui.NewSignal(false),
-		remotePathDraft:      ui.NewSignal(""),
-		editingLocalPath:     ui.NewSignal(false),
-		localPathDraft:       ui.NewSignal(""),
-		syncOverwriteAskSig:  ui.NewSignal(false),
-		syncRev:              ui.NewSignal(0),
-		askConflictsSig:      ui.NewSignal(false),
-		sidebarOpen:          ui.NewSignal(true),
-		sidebarWidth:         ui.NewSignal[float32](240),
-		sidebarResizing:      ui.NewSignal(false),
-		filesOpen:            ui.NewSignal(false),
-		filesWidth:           ui.NewSignal[float32](560),
-		filesSplit:           ui.NewSignal[float32](50),
-		filesResizing:        ui.NewSignal(false),
-		aiWidth:              ui.NewSignal[float32](460),
-		aiResizing:           ui.NewSignal(false),
-		lastDrawer:           ui.NewSignal(""),
-		hostFilter:           ui.NewSignal(""),
-		tabsSig:              ui.NewSignalFunc[[]*tab](nil, slices.Equal),
-		activeSig:            ui.NewSignal(0),
-		connectingKeys:       ui.NewSignalFunc[[]string](nil, slices.Equal),
-		connectingPhaseRev:   ui.NewSignal(0),
-		sidebarScroll:        ui.NewScrollState(),
-		notice:               ui.NewSignal(""),
-		promptsHead:          ui.NewSignalFunc[*hostKeyPrompt](nil, func(x, y *hostKeyPrompt) bool { return x == y }),
-		filesPromptRev:       ui.NewSignal(0),
-		fileDelete:           ui.NewSignalFunc[*fileDeleteState](nil, func(x, y *fileDeleteState) bool { return x == y }),
-		deleting:             ui.NewSignalFunc[*hosts.Host](nil, func(x, y *hosts.Host) bool { return x == y }),
-		forwardRev:           ui.NewSignal(0),
-		dragReadyRev:         ui.NewSignal(0),
-		aiActivityRev:        ui.NewSignal(0),
-		askingLock:           ui.NewSignal(false),
-		broadcastOn:          ui.NewSignal(false),
-		broadcast:            ui.NewSet[int](),
-		broadcastAsk:         ui.NewSignalFunc[*broadcastAsk](nil, func(x, y *broadcastAsk) bool { return x == y }),
-		localDirSig:          ui.NewSignal(""),
-		localEntriesSig:      ui.NewSignalFunc[[]localEntry](nil, nil),
-		localErrSig:          ui.NewSignal(""),
-		localFilter:          ui.NewSignal(""),
-		localSortBy:          ui.NewSignal(0),
-		localSortDesc:        ui.NewSignal(false),
-		localHideHidden:      ui.NewSignal(false),
-		localQuickRev:        ui.NewSignal(0),
-		pendingUploadsHead:   ui.NewSignalFunc[*pendingUpload](nil, func(x, y *pendingUpload) bool { return x == y }),
-		pendingDownloadsHead: ui.NewSignalFunc[*pendingDownload](nil, func(x, y *pendingDownload) bool { return x == y }),
-		pendingFoldersHead:   ui.NewSignalFunc[*folderPlan](nil, func(x, y *folderPlan) bool { return x == y }),
-		challengesHead:       ui.NewSignalFunc[*challengeSheet](nil, func(x, y *challengeSheet) bool { return x == y }),
-		sshAgentRev:          ui.NewSignal(0),
-		sshAgentAsksHead:     ui.NewSignalFunc[*sshAgentAsk](nil, func(x, y *sshAgentAsk) bool { return x == y }),
+		vaultLocked:             ui.NewSignal(false),
+		hostsSig:                ui.NewSignalFunc[[]hosts.Host](nil, nil),
+		keysSig:                 ui.NewSignalFunc[[]keys.Key](nil, nil),
+		proxiesSig:              ui.NewSignalFunc[[]hosts.Proxy](nil, nil),
+		identitiesSig:           ui.NewSignalFunc[[]hosts.Identity](nil, nil),
+		snippetsSig:             ui.NewSignalFunc[[]snippet](nil, nil),
+		forwardsSig:             ui.NewSignalFunc[[]hosts.Forward](nil, nil),
+		workspacesSig:           ui.NewSignalFunc[[]hosts.Workspace](nil, nil),
+		settingsSig:             ui.NewSignalFunc(settings{}, nil),
+		localSig:                ui.NewSignalFunc(deviceSettings{}, nil),
+		customGroupsSig:         ui.NewSignalFunc[[]string](nil, slices.Equal),
+		aiChatsSig:              ui.NewSignalFunc[[]aiChatRecord](nil, nil),
+		knownHostsRev:           ui.NewSignal(0),
+		appearanceSig:           ui.NewSignal(""),
+		collapsedGroups:         ui.NewSet[string](),
+		hostsError:              ui.NewSignal(""),
+		activeTag:               ui.NewSignal(""),
+		healthRev:               ui.NewSignal(0),
+		editingRemotePath:       ui.NewSignal(false),
+		remotePathDraft:         ui.NewSignal(""),
+		editingLocalPath:        ui.NewSignal(false),
+		localPathDraft:          ui.NewSignal(""),
+		syncOverwriteAskSig:     ui.NewSignal(false),
+		syncRev:                 ui.NewSignal(0),
+		askConflictsSig:         ui.NewSignal(false),
+		sidebarOpen:             ui.NewSignal(true),
+		sidebarWidth:            ui.NewSignal[float32](240),
+		sidebarResizing:         ui.NewSignal(false),
+		filesOpen:               ui.NewSignal(false),
+		filesWidth:              ui.NewSignal[float32](560),
+		filesSplit:              ui.NewSignal[float32](50),
+		filesResizing:           ui.NewSignal(false),
+		aiWidth:                 ui.NewSignal[float32](460),
+		aiResizing:              ui.NewSignal(false),
+		lastDrawer:              ui.NewSignal(""),
+		hostFilter:              ui.NewSignal(""),
+		tabsSig:                 ui.NewSignalFunc[[]*tab](nil, slices.Equal),
+		activeSig:               ui.NewSignal(0),
+		connectingKeys:          ui.NewSignalFunc[[]string](nil, slices.Equal),
+		connectingPhaseRev:      ui.NewSignal(0),
+		sidebarScroll:           ui.NewScrollState(),
+		notice:                  ui.NewSignal(""),
+		promptsHead:             ui.NewSignalFunc[*hostKeyPrompt](nil, func(x, y *hostKeyPrompt) bool { return x == y }),
+		filesPromptRev:          ui.NewSignal(0),
+		fileDelete:              ui.NewSignalFunc[*fileDeleteState](nil, func(x, y *fileDeleteState) bool { return x == y }),
+		deleting:                ui.NewSignalFunc[*hosts.Host](nil, func(x, y *hosts.Host) bool { return x == y }),
+		forwardRev:              ui.NewSignal(0),
+		dragReadyRev:            ui.NewSignal(0),
+		aiActivityRev:           ui.NewSignal(0),
+		askingLock:              ui.NewSignal(false),
+		broadcastOn:             ui.NewSignal(false),
+		broadcast:               ui.NewSet[int](),
+		broadcastAsk:            ui.NewSignalFunc[*broadcastAsk](nil, func(x, y *broadcastAsk) bool { return x == y }),
+		localDirSig:             ui.NewSignal(""),
+		localEntriesSig:         ui.NewSignalFunc[[]localEntry](nil, nil),
+		localErrSig:             ui.NewSignal(""),
+		localFilter:             ui.NewSignal(""),
+		localSortBy:             ui.NewSignal(0),
+		localSortDesc:           ui.NewSignal(false),
+		localHideHidden:         ui.NewSignal(false),
+		localQuickRev:           ui.NewSignal(0),
+		localSelected:           ui.NewSet[string](),
+		pendingUploadsHead:      ui.NewSignalFunc[*pendingUpload](nil, func(x, y *pendingUpload) bool { return x == y }),
+		pendingDownloadsHead:    ui.NewSignalFunc[*pendingDownload](nil, func(x, y *pendingDownload) bool { return x == y }),
+		pendingRemoteCopiesHead: ui.NewSignalFunc[*pendingRemoteCopy](nil, func(x, y *pendingRemoteCopy) bool { return x == y }),
+		pendingFoldersHead:      ui.NewSignalFunc[*folderPlan](nil, func(x, y *folderPlan) bool { return x == y }),
+		challengesHead:          ui.NewSignalFunc[*challengeSheet](nil, func(x, y *challengeSheet) bool { return x == y }),
+		sshAgentRev:             ui.NewSignal(0),
+		sshAgentAsksHead:        ui.NewSignalFunc[*sshAgentAsk](nil, func(x, y *sshAgentAsk) bool { return x == y }),
 	}
 	a.allTagsMemo = ui.NewMemoFunc(func() []string {
 		return computeAllTags(a.hostsSig.Get())
@@ -940,6 +952,14 @@ func (a *app) emitPendingDownloads() {
 		head = a.pendingDownloads[0]
 	}
 	a.pendingDownloadsHead.Set(head)
+}
+
+func (a *app) emitPendingRemoteCopies() {
+	var head *pendingRemoteCopy
+	if len(a.pendingRemoteCopies) > 0 {
+		head = a.pendingRemoteCopies[0]
+	}
+	a.pendingRemoteCopiesHead.Set(head)
 }
 
 func (a *app) emitPendingFolders() {
@@ -1162,8 +1182,12 @@ func (a *app) lockVault() {
 	a.emitPendingUploads()
 	a.pendingDownloads = nil
 	a.emitPendingDownloads()
+	a.pendingRemoteCopies = nil
+	a.emitPendingRemoteCopies()
 	a.pendingFolders = nil
 	a.emitPendingFolders()
+	a.localSelected.Clear()
+	a.localAnchor = ""
 	a.localDir = ""
 	a.localEntries = nil
 	a.localErr = ""
@@ -1468,6 +1492,19 @@ func (a *app) closeTab(t *tab) {
 		a.lastDrawer.Set("")
 		a.filesActiveTabID = 0
 	}
+	for _, other := range a.tabs {
+		if other != t && other.leftPeerTabID != nil && other.leftPeerTabID.Peek() == t.id {
+			other.leftPeerTabID.Set(0)
+		}
+	}
+	if len(a.pendingRemoteCopies) > 0 {
+		a.pendingRemoteCopies = slices.DeleteFunc(a.pendingRemoteCopies, func(c *pendingRemoteCopy) bool {
+			return c.queueTab == t || c.srcTab == t || c.dstTab == t
+		})
+		a.emitPendingRemoteCopies()
+	}
+	localParts, remoteParts, peerCleanups := collectPausedCleanups(t)
+	files := t.files
 	hostID := t.host.ID
 	nextTabs := slices.Delete(slices.Clone(a.tabs), i, i+1)
 	nextActive := a.active
@@ -1478,7 +1515,10 @@ func (a *app) closeTab(t *tab) {
 	a.saveSessionLayout()
 	// 先关掉这条连接上的转发，再关连接本身；还有同主机会话时，等端口释放后再改挂过去。
 	a.stopTunnelsForTab(t.id, func() {
-		go t.close()
+		go func() {
+			cleanupPausedSnapshots(files, localParts, remoteParts, peerCleanups)
+			t.close()
+		}()
 		if hostID != "" {
 			a.syncHostForwards(hostID)
 		}
@@ -1554,7 +1594,10 @@ func (a *app) closeAll() {
 	for _, t := range a.tabs {
 		a.stopTabMonitor(t)
 		lives := byTab[t.id]
+		localParts, remoteParts, peerCleanups := collectPausedCleanups(t)
+		files := t.files
 		go func() {
+			cleanupPausedSnapshots(files, localParts, remoteParts, peerCleanups)
 			closeLiveTunnels(lives)
 			t.close()
 		}()
@@ -1790,6 +1833,10 @@ func (a *app) openDir(t *tab, dir string) {
 			}
 			if t.dir != "" && dir != t.dir {
 				t.filesFilter.Set("")
+				t.remoteSelected.Clear()
+				t.remoteAnchor = ""
+			} else {
+				pruneRemoteSelection(t.remoteSelected, entries, &t.remoteAnchor)
 			}
 			t.dir, t.entries, t.filesError, t.filesFailedDir = dir, entries, "", ""
 			t.emitFilesState()

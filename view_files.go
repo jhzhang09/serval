@@ -71,7 +71,13 @@ func (a *app) filesDrawer(t *tab, widthFn, maxWFn func() float32) {
 			iconButton("x", locales.ViewCloseFilesDrawer(), a.toggleFiles).Tooltip(locales.ViewCloseFilesDrawerTip(shortcutText("J")))
 		})
 		ui.SplitPercent(a.filesSplit, func() {
-			a.localColumn(t)
+			ui.DynamicOn(func() *tab { return a.sftpPeerTabTracked(t) }, func(peer *tab) {
+				if peer != nil {
+					a.peerRemoteColumn(t, peer)
+					return
+				}
+				a.localColumn(t)
+			})
 		}, func() {
 			a.remoteColumn(t)
 		}).Reset(50).Limits(ui.SplitLimits{FirstMin: 120, SecondMin: 120}).
@@ -123,10 +129,14 @@ func (a *app) floatingTransferQueue(t *tab, aiW func() float32, hasAI func() boo
 
 // transferQueueView 展示传输队列面板。
 func (a *app) transferQueueView(t *tab) {
-	transferCounts := func() (activeCount, failedCount int, hasFinished bool) {
+	transferCounts := func() (activeCount, pausedCount, failedCount int, hasFinished bool) {
 		_ = t.transferRev.Get()
 		for _, tr := range t.transfers {
 			if tr.done.Load() {
+				if tr.paused.Load() {
+					pausedCount++
+					continue
+				}
 				hasFinished = true
 				if tr.err != "" && tr.err != locales.FileCancelled() && tr.err != "已取消" {
 					failedCount++
@@ -135,7 +145,7 @@ func (a *app) transferQueueView(t *tab) {
 				activeCount++
 			}
 		}
-		return activeCount, failedCount, hasFinished
+		return activeCount, pausedCount, failedCount, hasFinished
 	}
 	reversedTransfers := func() []*fileTransfer {
 		transfers := t.transfersSig.Get()
@@ -150,26 +160,35 @@ func (a *app) transferQueueView(t *tab) {
 		ui.Row().Style(style.Height(22), style.Gap(6), style.Align(style.Center)).Children(func() {
 			ui.Text(locales.ViewTransferQueue()).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted))
 			ui.Show(func() bool {
-				active, _, _ := transferCounts()
+				active, _, _, _ := transferCounts()
 				return active > 0
 			}, func() {
 				chip(func() string {
-					active, _, _ := transferCounts()
+					active, _, _, _ := transferCounts()
 					return locales.ViewTransfersActive(active)
 				}, style.Palette.Accent, style.Palette.Accent.Alpha(0.14))
 			})
 			ui.Show(func() bool {
-				_, failed, _ := transferCounts()
+				_, paused, _, _ := transferCounts()
+				return paused > 0
+			}, func() {
+				chip(func() string {
+					_, paused, _, _ := transferCounts()
+					return locales.ViewTransfersPaused(paused)
+				}, style.Palette.TextMuted, design.ColorChip)
+			})
+			ui.Show(func() bool {
+				_, _, failed, _ := transferCounts()
 				return failed > 0
 			}, func() {
 				chip(func() string {
-					_, failed, _ := transferCounts()
+					_, _, failed, _ := transferCounts()
 					return locales.ViewTransfersFailed(failed)
 				}, design.ColorDanger, design.ColorDangerSoft)
 			})
 			ui.Spacer()
 			ui.Show(func() bool {
-				active, _, _ := transferCounts()
+				active, _, _, _ := transferCounts()
 				return active > 0
 			}, func() {
 				ui.ButtonBase().Key("cancelAllTransfers").Label(locales.ViewCancelAllTransfers()).
@@ -184,7 +203,7 @@ func (a *app) transferQueueView(t *tab) {
 					})
 			})
 			ui.Show(func() bool {
-				_, _, hasFinished := transferCounts()
+				_, _, _, hasFinished := transferCounts()
 				return hasFinished
 			}, func() {
 				ui.ButtonBase().Key("clearTransfers").Label(locales.ViewClearCompletedTransfers()).
@@ -202,11 +221,23 @@ func (a *app) transferQueueView(t *tab) {
 		ui.ScrollView().Key("transfersScroll").Style(style.MaxHeight(140), style.PaddingRight(design.ScrollGutter)).Children(func() {
 			ui.Column().Style(style.Gap(4)).Children(func() {
 				ui.For(reversedTransfers, func(item *fileTransfer) int { return item.id }, func(item *fileTransfer) {
+					canResumeItem := func() bool {
+						_ = t.filesBusySig.Get()
+						_ = t.dirSig.Get()
+						_ = a.tabsSig.Get()
+						if item.kind == transferRemoteToRemote {
+							return item.srcTab != nil && item.dstTab != nil && item.srcTab.files != nil && item.dstTab.files != nil
+						}
+						return t.files != nil
+					}
 					ui.Column().Key(fmt.Sprintf("tr:%d", item.id)).Style(style.Gap(3), style.Padding(5, 6), style.Radius(design.RadiusRow-2), style.Background(design.ColorHover)).Children(func() {
 						ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 							icon := "arrow-down"
-							if item.kind == transferUpload {
+							switch item.kind {
+							case transferUpload:
 								icon = "arrow-up"
+							case transferRemoteToRemote:
+								icon = "arrow-left-right"
 							}
 							if item.folder {
 								icon = "folder"
@@ -217,29 +248,45 @@ func (a *app) transferQueueView(t *tab) {
 								_ = t.transferRev.Get()
 								return !item.done.Load()
 							}, func() {
+								if !item.folder {
+									iconButton("pause", locales.TransferPauseNamed(item.fileName), func() { a.pauseTransfer(t, item) }).
+										Key(fmt.Sprintf("trPause:%d", item.id)).
+										Tooltip(locales.TransferPause())
+								}
 								iconButton("x", locales.ViewCancelTransfer(), func() { a.cancelTransfer(item) })
 							}, func() {
 								ui.Show(func() bool {
 									_ = t.transferRev.Get()
-									return item.err != ""
+									return item.paused.Load()
 								}, func() {
-									ui.ButtonBase().Key(fmt.Sprintf("trRetry:%d", item.id)).
-										Label(locales.ViewRetryNamed(item.fileName)).
-										Style(
-											style.Height(20), style.Padding(0, 6), style.Radius(design.RadiusChip),
-											style.Align(style.Center), style.Background(design.ColorCard),
-											style.BorderWidth(1), style.BorderColor(design.ColorCardBorder),
-											design.Hover, style.Hover(style.Background(style.Palette.Accent.Alpha(0.14))),
-										).
-										Disabled(func() bool {
-											_ = t.filesBusySig.Get()
-											_ = t.dirSig.Get()
-											return t.files == nil
-										}).
-										OnClick(func() { a.retryTransfer(t, item) }).
-										Children(func() {
-											ui.Text(locales.DualRetry()).Style(style.FontSize(design.TextSmall-1), style.FontWeight(500), style.TextColor(style.Palette.Accent), style.NoWrap(true))
-										})
+									iconButton("play", locales.TransferResumeNamed(item.fileName), func() { a.resumeTransfer(t, item) }).
+										Key(fmt.Sprintf("trResume:%d", item.id)).
+										Tooltip(locales.TransferResume()).
+										Disabled(func() bool { return !canResumeItem() })
+								}, func() {
+									ui.Show(func() bool {
+										_ = t.transferRev.Get()
+										return item.err != ""
+									}, func() {
+										hasCP := !item.folder && item.checkpoint != nil
+										btnText := locales.DualRetry()
+										if hasCP {
+											btnText = locales.TransferResumeShort()
+										}
+										ui.ButtonBase().Key(fmt.Sprintf("trRetry:%d", item.id)).
+											Label(locales.ViewRetryNamed(item.fileName)).
+											Style(
+												style.Height(20), style.Padding(0, 6), style.Radius(design.RadiusChip),
+												style.Align(style.Center), style.Background(design.ColorCard),
+												style.BorderWidth(1), style.BorderColor(design.ColorCardBorder),
+												design.Hover, style.Hover(style.Background(style.Palette.Accent.Alpha(0.14))),
+											).
+											Disabled(func() bool { return !canResumeItem() }).
+											OnClick(func() { a.retryTransfer(t, item) }).
+											Children(func() {
+												ui.Text(btnText).Style(style.FontSize(design.TextSmall-1), style.FontWeight(500), style.TextColor(style.Palette.Accent), style.NoWrap(true))
+											})
+									})
 								})
 								iconButton("x", locales.ViewDismissTransferNamed(item.fileName), func() { a.dismissTransfer(t, item.id) }).
 									Tooltip(locales.ViewDismissTransferTip())
@@ -247,7 +294,7 @@ func (a *app) transferQueueView(t *tab) {
 						})
 						ui.Show(func() bool {
 							_ = t.transferRev.Get()
-							return !item.done.Load()
+							return !item.done.Load() || item.paused.Load()
 						}, func() {
 							ui.ProgressBar(func() float64 {
 								_ = t.transferRev.Get()
@@ -266,11 +313,19 @@ func (a *app) transferQueueView(t *tab) {
 						ui.Row().Children(func() {
 							infoFn := func() string {
 								_ = t.transferRev.Get()
+								route := ""
+								if item.kind == transferRemoteToRemote && item.srcHostName != "" && item.dstHostName != "" {
+									route = locales.DualS2SRoute(item.srcHostName, item.dstHostName) + " · "
+								}
+								if item.paused.Load() {
+									progress := fmt.Sprintf("%s / %s", formatSize(item.transferred.Load()), formatSize(item.total.Load()))
+									return route + locales.TransferPausedProgress(progress)
+								}
 								if item.done.Load() {
 									if item.err != "" {
-										return locales.ViewTransferFailed(item.err)
+										return route + locales.ViewTransferFailed(item.err)
 									}
-									return locales.ViewTransferDone()
+									return route + locales.ViewTransferDone()
 								}
 								speed := item.speed.Load()
 								speedStr := ""
@@ -279,9 +334,9 @@ func (a *app) transferQueueView(t *tab) {
 								}
 								info := fmt.Sprintf("%s / %s%s", formatSize(item.transferred.Load()), formatSize(item.total.Load()), speedStr)
 								if item.folder {
-									return locales.ViewFolderProgress(int(item.filesDone.Load()), int(item.filesTotal.Load()), info)
+									return route + locales.ViewFolderProgress(int(item.filesDone.Load()), int(item.filesTotal.Load()), info)
 								}
-								return info
+								return route + info
 							}
 							ui.Text(infoFn).
 								Style(
@@ -306,23 +361,52 @@ func (a *app) transferQueueView(t *tab) {
 	})
 }
 
-// fileRow 显示一项文件。
+// fileRow 显示右侧远程栏的一项文件。
 func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 	c := ui.Current()
 	menu := func(m *ui.Menu) {
 		styleGlassMenu(m)
+		peer := a.sftpPeerTab(t)
+		if t.remoteSelected.PeekHas(entry.Path) && t.remoteSelected.PeekLen() > 1 {
+			n := t.remoteSelected.PeekLen()
+			if peer != nil {
+				m.Item(locales.DualBatchCopyLeftCount(n)).Disabled(peer.files == nil || peer.dir == "").OnClick(func() {
+					a.batchRemoteToRemote(t, t, peer)
+				})
+			} else {
+				m.Item(locales.DualBatchDownloadCount(n)).Disabled(a.localDir == "").OnClick(func() {
+					a.batchDownloadRemote(t)
+				})
+			}
+			m.Item(locales.DualBatchChmodCount(n)).OnClick(func() { a.openBatchPermissions(t) })
+			m.Separator()
+			m.Item(locales.DualBatchDeleteCount(n)).Danger().OnClick(func() { a.askBatchDeleteRemote(t) })
+			return
+		}
 		if entry.IsDir {
 			m.Item(locales.ViewOpen()).OnClick(func() { a.openDir(t, entry.Path) })
-			m.Item(locales.ViewDownloadFolder()).OnClick(func() { a.startDownloadFolder(t, entry.Path, entry.Name) })
-			m.Item(locales.ViewDownloadToLocal()).Disabled(a.localDir == "").OnClick(func() {
-				a.acceptPaneDrop(t, true, a.localDir, paneDrag{local: false, path: entry.Path, name: entry.Name, dir: true})
-			})
+			if peer != nil {
+				m.Item(locales.DualCopyFolderToLeft()).Disabled(peer.files == nil || peer.dir == "").OnClick(func() {
+					a.startRemoteToRemote(t, t, peer, entry.Path, peer.dir, entry.Name, true)
+				})
+			} else {
+				m.Item(locales.ViewDownloadFolder()).OnClick(func() { a.startDownloadFolder(t, entry.Path, entry.Name) })
+				m.Item(locales.ViewDownloadToLocal()).Disabled(a.localDir == "").OnClick(func() {
+					a.acceptPaneDrop(t, t, true, a.localDir, paneDrag{local: false, srcTab: t, path: entry.Path, name: entry.Name, dir: true})
+				})
+			}
 		} else {
 			m.Item(locales.Edit()).OnClick(func() { a.openEditor(t, entry.Path, entry.Name) })
-			m.Item(locales.Download()).OnClick(func() { a.startDownload(t, entry.Path, entry.Name) })
-			m.Item(locales.ViewDownloadToLocal()).Disabled(a.localDir == "").OnClick(func() {
-				a.acceptPaneDrop(t, true, a.localDir, paneDrag{local: false, path: entry.Path, name: entry.Name, dir: false})
-			})
+			if peer != nil {
+				m.Item(locales.DualCopyToLeft()).Disabled(peer.files == nil || peer.dir == "").OnClick(func() {
+					a.startRemoteToRemote(t, t, peer, entry.Path, peer.dir, entry.Name, false)
+				})
+			} else {
+				m.Item(locales.Download()).OnClick(func() { a.startDownload(t, entry.Path, entry.Name) })
+				m.Item(locales.ViewDownloadToLocal()).Disabled(a.localDir == "").OnClick(func() {
+					a.acceptPaneDrop(t, t, true, a.localDir, paneDrag{local: false, srcTab: t, path: entry.Path, name: entry.Name, dir: false})
+				})
+			}
 		}
 		m.Separator()
 		m.Item(locales.Rename()).OnClick(func() { a.openRenameFile(t, entry.Path, entry.Name) })
@@ -351,6 +435,7 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 				return ok
 			}
 			ui.DynamicOn(dragReadyFn, func(dragPrepared bool) {
+				suppressNextClick := false
 				row := ui.ButtonBase().Key(entry.Path).Label(entry.Name).Tooltip(entry.Name).
 					Style(
 						style.Height(28), style.Grow(1), style.MinWidth(0),
@@ -358,7 +443,7 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 						style.Justify(style.Start), style.Align(style.Center),
 						style.Radius(design.RadiusRow-2),
 						style.Background(func() style.Color {
-							if dropOver.Get() {
+							if dropOver.Get() || t.remoteSelected.Has(entry.Path) {
 								return style.Palette.Accent.Alpha(0.14)
 							}
 							return style.Transparent
@@ -367,11 +452,11 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 					PopoverMenu(menu)
 				// 窗口内拖动交给另一栏。拖到桌面要等副本下好：准备好之后才声明系统拖放，
 				// 否则这次手势会变成系统拖动，本机栏收不到。松手在窗口外才开始下那份副本。
-				row.Drag(paneDrag{path: entry.Path, name: entry.Name, dir: entry.IsDir})
+				row.Drag(paneDrag{srcTab: t, path: entry.Path, name: entry.Name, dir: entry.IsDir})
 				if entry.IsDir {
 					row.OnDrop(func(item paneDrag, _ ui.Point) {
 						dropOver.Set(false)
-						a.acceptPaneDrop(t, false, entry.Path, item)
+						a.acceptPaneDrop(t, t, false, entry.Path, item)
 					})
 					row.OnDragOver(func(v paneDrag, over bool) {
 						dropOver.Set(over && v.path != entry.Path)
@@ -386,15 +471,33 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 				if dragPrepared {
 					a.bindDragOut(row, t, entry)
 				}
-				if entry.IsDir {
-					row.OnClick(func() { a.openDir(t, entry.Path) })
-				} else {
-					row.OnPointer(func(ev ui.PointerEvent) {
-						if ev.Kind == ui.PointerPress && ev.Button == 0 && ev.Clicks >= 2 {
-							a.openEditor(t, entry.Path, entry.Name)
-						}
-					})
-				}
+				row.OnPointer(func(ev ui.PointerEvent) {
+					if ev.Kind != ui.PointerPress || ev.Button != 0 {
+						return
+					}
+					if ev.Mods&(ui.Cmd|ui.Ctrl|ui.Shift) != 0 {
+						applyPaneSelection(orderedRemotePaths(t), entry.Path, ev.Mods, t.remoteSelected, &t.remoteAnchor)
+						suppressNextClick = true
+						return
+					}
+					if ev.Clicks >= 2 && !entry.IsDir {
+						a.openEditor(t, entry.Path, entry.Name)
+						return
+					}
+					if !t.remoteSelected.PeekHas(entry.Path) {
+						applyPaneSelection(orderedRemotePaths(t), entry.Path, 0, t.remoteSelected, &t.remoteAnchor)
+					}
+				})
+				row.OnClick(func() {
+					if suppressNextClick {
+						suppressNextClick = false
+						return
+					}
+					applyPaneSelection(orderedRemotePaths(t), entry.Path, 0, t.remoteSelected, &t.remoteAnchor)
+					if entry.IsDir {
+						a.openDir(t, entry.Path)
+					}
+				})
 				row.Children(func() {
 					icon := "file"
 					color := design.ColorTextFaint

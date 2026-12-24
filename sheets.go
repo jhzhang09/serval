@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"serval/core/vault"
 	"serval/design"
@@ -339,7 +340,11 @@ func (a *app) fileOpDialog() {
 			label = locales.SheetNewName()
 			actionText = locales.Rename()
 		case fileOpPermissions:
-			title = locales.SheetChangeModeTitle(op.name)
+			if len(op.paths) > 1 {
+				title = locales.SheetBatchModeTitle(len(op.paths))
+			} else {
+				title = locales.SheetChangeModeTitle(op.name)
+			}
 			label = locales.SheetOctalMode()
 			actionText = locales.ChangeMode()
 		}
@@ -369,16 +374,30 @@ func (a *app) fileOpDialog() {
 	})
 }
 
-// fileDeleteDialog 确认删除远程文件或目录。
+// fileDeleteDialog 确认删除单个或多个文件/目录（默认按钮是取消）。
 func (a *app) fileDeleteDialog() {
 	ui.DynamicOn(a.fileDelete.Get, func(ptr *fileDeleteState) {
 		if ptr == nil {
 			return
 		}
 		del := *ptr
+		title := locales.SheetDeleteNamed(del.name)
 		message := locales.SheetDeleteFile()
 		if del.isDir {
 			message = locales.SheetDeleteDirectory()
+		}
+		if len(del.items) > 1 {
+			title = locales.SheetDeleteMultipleTitle(len(del.items))
+			limit := min(3, len(del.items))
+			names := make([]string, limit)
+			for i := range limit {
+				names[i] = del.items[i].name
+			}
+			preview := strings.Join(names, ", ")
+			if len(del.items) > limit {
+				preview = locales.SheetDeleteMultipleMore(preview, len(del.items))
+			}
+			message = locales.SheetDeleteMultipleBody(preview)
 		}
 		open := ui.NewSignal(true)
 		handled := false
@@ -387,7 +406,7 @@ func (a *app) fileDeleteDialog() {
 				a.fileDelete.Set(nil)
 			}
 		})
-		ui.AlertDialog(open, locales.SheetDeleteNamed(del.name), message,
+		ui.AlertDialog(open, title, message,
 			ui.AlertButton{
 				Label:       locales.Delete(),
 				Destructive: true,

@@ -26,10 +26,12 @@ type transferKind int
 const (
 	transferDownload transferKind = iota
 	transferUpload
+	transferRemoteToRemote
 )
 
-// fileTransfer 记录单次文件上传或下载的状态。
-// 进度字段在传输的 goroutine 里写、在界面上读，全部用原子操作；其余字段只在主线程读写。
+// fileTransfer 记录单次文件上传、下载或跨主机直传的状态。
+// 进度字段在传输的 goroutine 里写、在界面上读，全部用原子操作；其余字段（含 checkpoint、pauseCancel）只在主线程读写。
+// 对于 transferRemoteToRemote：remotePath 保存源主机路径，localPath 保存目标主机路径。
 type fileTransfer struct {
 	id          int
 	kind        transferKind
@@ -40,15 +42,22 @@ type fileTransfer struct {
 	transferred atomic.Int64
 	speed       atomic.Int64 // bytes / sec
 	done        atomic.Bool
-	// folder 表示这一行是整个文件夹的上传或下载，filesDone/filesTotal 是文件数进度。
-	folder     bool
-	filesDone  atomic.Int64
-	filesTotal atomic.Int64
-	err        string
-	guardLocal bool
-	owner      *sshconn.FileOwner
-	targetUser string
-	cancel     context.CancelFunc
+	paused      atomic.Bool
+	// folder 表示这一行是整个文件夹的上传、下载或直传，filesDone/filesTotal 是文件数进度。
+	folder      bool
+	filesDone   atomic.Int64
+	filesTotal  atomic.Int64
+	err         string
+	guardLocal  bool
+	owner       *sshconn.FileOwner
+	targetUser  string
+	cancel      context.CancelFunc
+	pauseCancel context.CancelFunc
+	checkpoint  *sshconn.TransferCheckpoint
+	srcTab      *tab
+	dstTab      *tab
+	srcHostName string
+	dstHostName string
 }
 
 // pendingUpload 是远端已有同名文件、等用户确认替换的上传。
@@ -404,20 +413,55 @@ func (a *app) runTransfer(t *tab, kind transferKind, remotePath, localPath, file
 }
 
 func (a *app) runTransferOwned(t *tab, kind transferKind, remotePath, localPath, fileName string, guardLocal bool, owner *sshconn.FileOwner, targetUser string) {
+	a.runTransferWithResume(t, kind, remotePath, localPath, fileName, guardLocal, owner, targetUser, nil, nil)
+}
+
+func (a *app) runTransferWithResume(
+	t *tab,
+	kind transferKind,
+	remotePath, localPath, fileName string,
+	guardLocal bool,
+	owner *sshconn.FileOwner,
+	targetUser string,
+	resume *sshconn.TransferCheckpoint,
+	existing *fileTransfer,
+) {
 	if t.files == nil {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	a.nextID++
-	tr := &fileTransfer{
-		id: a.nextID, kind: kind, remotePath: remotePath, localPath: localPath, fileName: fileName,
-		guardLocal: guardLocal, owner: owner, targetUser: targetUser, cancel: cancel,
+	pauseCtx, pauseCancel := context.WithCancel(context.Background())
+	var tr *fileTransfer
+	if existing != nil {
+		tr = existing
+		tr.done.Store(false)
+		tr.paused.Store(false)
+		tr.err = ""
+		tr.speed.Store(0)
+		tr.cancel = cancel
+		tr.pauseCancel = pauseCancel
+		if resume != nil {
+			tr.transferred.Store(resume.Offset)
+			tr.total.Store(resume.SourceSize)
+		}
+	} else {
+		a.nextID++
+		tr = &fileTransfer{
+			id: a.nextID, kind: kind, remotePath: remotePath, localPath: localPath, fileName: fileName,
+			guardLocal: guardLocal, owner: owner, targetUser: targetUser,
+			cancel: cancel, pauseCancel: pauseCancel,
+		}
+		t.transfers = append(t.transfers, tr)
 	}
-	t.transfers = append(t.transfers, tr)
 	t.emitTransfers()
 	a.noteTransferStarted(t)
 	files := t.files
 	loginUser := strings.TrimSpace(t.host.User)
+	var resumeCopy *sshconn.TransferCheckpoint
+	if resume != nil {
+		c := *resume
+		resumeCopy = &c
+	}
 	go func() {
 		lastBytes, lastTime := int64(0), time.Now()
 		var lastWake atomic.Int64
@@ -431,41 +475,68 @@ func (a *app) runTransferOwned(t *tab, kind transferKind, remotePath, localPath,
 			a.wakeUI(&lastWake, 100*time.Millisecond, t.emitTransfers)
 		}
 		var chownErr, err error
-		switch {
-		case kind == transferDownload && guardLocal:
-			err = files.DownloadIfAbsent(ctx, remotePath, localPath, progress)
-		case kind == transferDownload:
-			err = files.Download(ctx, remotePath, localPath, progress)
+		var cp sshconn.TransferCheckpoint
+		switch kind {
+		case transferDownload:
+			cp, err = files.DownloadResumable(ctx, pauseCtx, remotePath, localPath, guardLocal, resumeCopy, progress)
 		default:
-			chownErr, err = files.UploadOwned(ctx, localPath, remotePath, owner, progress)
+			chownErr, cp, err = files.UploadResumable(ctx, pauseCtx, localPath, remotePath, owner, resumeCopy, progress)
 		}
 		a.post(func() {
 			defer cancel()
-			tr.done.Store(true)
+			defer pauseCancel()
+			tr.pauseCancel = nil
+			tr.speed.Store(0)
 			upload := kind == transferUpload
 			switch {
 			case ctx.Err() != nil:
+				tr.checkpoint = nil
+				tr.paused.Store(false)
 				tr.err = locales.FileCancelled()
+				tr.done.Store(true)
 				title := locales.FileDownloadCancelledNamed(fileName)
 				if upload {
 					title = locales.FileUploadCancelledNamed(fileName)
 				}
 				a.toast(ui.Toast{Title: title})
+			case errors.Is(err, sshconn.ErrPaused):
+				cpCopy := cp
+				tr.checkpoint = &cpCopy
+				tr.paused.Store(true)
+				tr.transferred.Store(cp.Offset)
+				tr.total.Store(cp.SourceSize)
+				tr.err = ""
+				tr.done.Store(true)
+				a.toast(ui.Toast{Title: locales.TransferPausedNamed(fileName)})
 			case errors.Is(err, sshconn.ErrLocalExists):
+				tr.checkpoint = nil
+				tr.paused.Store(false)
 				tr.err = locales.FileLocalSameName()
+				tr.done.Store(true)
 				a.toast(ui.Toast{Title: locales.DualNotDownloaded(fileName), Description: locales.FileLocalAppearedDuringDownload(), Type: "error"})
 			case err != nil:
+				tr.paused.Store(false)
+				if cp.PartPath != "" && cp.Offset > 0 {
+					cpCopy := cp
+					tr.checkpoint = &cpCopy
+				} else {
+					tr.checkpoint = nil
+				}
 				reason := transferReason(err)
 				if upload && errors.Is(err, os.ErrPermission) && targetUser != "" && loginUser != "" && targetUser != loginUser {
 					reason = locales.FilePermissionDeniedHint(loginUser, targetUser, targetUser)
 				}
 				tr.err = reason
+				tr.done.Store(true)
 				title := locales.FileDownloadFailedNamed(fileName)
 				if upload {
 					title = locales.FileUploadFailedNamed(fileName)
 				}
 				a.toast(ui.Toast{Title: title, Description: tr.err, Type: "error"})
 			default:
+				tr.checkpoint = nil
+				tr.paused.Store(false)
+				tr.done.Store(true)
 				title := locales.FileDownloadedNamed(fileName)
 				if upload {
 					title = locales.FileUploadedNamed(fileName)
@@ -525,7 +596,14 @@ func (a *app) dismissTransfer(t *tab, id int) {
 		return
 	}
 	t.transfers = slices.DeleteFunc(t.transfers, func(tr *fileTransfer) bool {
-		return tr.id == id && tr.done.Load()
+		if tr.id == id && tr.done.Load() {
+			if tr.checkpoint != nil {
+				a.cleanupTransferPart(t, tr.kind, tr.dstTab, tr.checkpoint.PartPath)
+				tr.checkpoint = nil
+			}
+			return true
+		}
+		return false
 	})
 	t.emitTransfers()
 	a.maybeScheduleHideFloatingQueue(t)
@@ -536,14 +614,45 @@ func (a *app) clearFinishedTransfers(t *tab) {
 		return
 	}
 	t.transfers = slices.DeleteFunc(t.transfers, func(tr *fileTransfer) bool {
-		return tr.done.Load()
+		// 暂停中的传输仍需用户继续或手动取消，一键清除已完成时保留它们。
+		if tr.done.Load() && !tr.paused.Load() {
+			if tr.checkpoint != nil {
+				a.cleanupTransferPart(t, tr.kind, tr.dstTab, tr.checkpoint.PartPath)
+				tr.checkpoint = nil
+			}
+			return true
+		}
+		return false
 	})
 	t.emitTransfers()
 	a.maybeScheduleHideFloatingQueue(t)
 }
 
 func (a *app) retryTransfer(t *tab, item *fileTransfer) {
-	if t == nil || item == nil || !item.done.Load() || item.err == "" || t.files == nil {
+	if t == nil || item == nil || !item.done.Load() || item.err == "" {
+		return
+	}
+	if item.kind == transferRemoteToRemote {
+		if item.folder {
+			a.dismissTransfer(t, item.id)
+			a.runRemoteToRemoteFolder(t, item.srcTab, item.dstTab, item.remotePath, item.localPath, item.fileName)
+			return
+		}
+		if item.checkpoint != nil {
+			a.resumeTransfer(t, item)
+			return
+		}
+		srcTab, dstTab := item.srcTab, item.dstTab
+		srcPath, dstPath, name := item.remotePath, item.localPath, item.fileName
+		a.dismissTransfer(t, item.id)
+		a.runRemoteToRemoteTransfer(t, srcTab, dstTab, srcPath, dstPath, name, nil, nil)
+		return
+	}
+	if t.files == nil {
+		return
+	}
+	if !item.folder && item.checkpoint != nil {
+		a.resumeTransfer(t, item)
 		return
 	}
 	a.dismissTransfer(t, item.id)
@@ -591,6 +700,7 @@ type fileOpState struct {
 	local bool
 	tab   *tab
 	path  string
+	paths []string
 	name  string
 	input *ui.Signal[string]
 	err   *ui.Signal[string]
@@ -614,10 +724,17 @@ func (s *fileOpState) reset() {
 	s.local = false
 	s.tab = nil
 	s.path = ""
+	s.paths = nil
 	s.name = ""
 	s.input.Set("")
 	s.err.Set("")
 	s.busy.Set(false)
+}
+
+type fileDeleteItem struct {
+	path  string
+	name  string
+	isDir bool
 }
 
 type fileDeleteState struct {
@@ -626,6 +743,7 @@ type fileDeleteState struct {
 	path  string
 	name  string
 	isDir bool
+	items []fileDeleteItem
 }
 
 func (a *app) openNewFolder(t *tab) {
@@ -796,13 +914,51 @@ func (a *app) submitFileOp() {
 			return
 		}
 		files := t.files
-		target := op.path
 		perm, err := strconv.ParseUint(input, 8, 32)
 		if err != nil || perm > 0o7777 {
 			op.err.Set(locales.FileModeInvalid())
 			return
 		}
-		run, done = func() error { return files.Chmod(target, fs.FileMode(perm)) }, locales.FileModeChanged(fmt.Sprintf("%04o", perm))
+		modeText := fmt.Sprintf("%04o", perm)
+		if len(op.paths) > 0 {
+			targets := slices.Clone(op.paths)
+			op.busy.Set(true)
+			op.err.Set("")
+			go func() {
+				okCount, failCount := 0, 0
+				var firstErr error
+				for _, p := range targets {
+					if cerr := files.Chmod(p, fs.FileMode(perm)); cerr != nil {
+						failCount++
+						if firstErr == nil {
+							firstErr = cerr
+						}
+					} else {
+						okCount++
+					}
+				}
+				a.post(func() {
+					op := &a.fileOp
+					op.busy.Set(false)
+					if failCount > 0 && okCount == 0 && firstErr != nil {
+						op.err.Set(transferReason(firstErr))
+						return
+					}
+					a.fileOp.reset()
+					if failCount > 0 {
+						a.toast(ui.Toast{Title: locales.BatchChmodPartial(okCount, failCount, transferReason(firstErr)), Type: "error"})
+					} else {
+						a.toast(ui.Toast{Title: locales.BatchChmodDone(okCount, modeText)})
+					}
+					if slices.Contains(a.tabs, t) {
+						a.refreshRemoteDir(t)
+					}
+				})
+			}()
+			return
+		}
+		target := op.path
+		run, done = func() error { return files.Chmod(target, fs.FileMode(perm)) }, locales.FileModeChanged(modeText)
 	default:
 		return
 	}
@@ -857,7 +1013,7 @@ func removeLocalPath(target string, isDir bool) error {
 	return os.RemoveAll(cleaned)
 }
 
-// confirmDeleteFile 在后台安全删除文件或递归删除目录（支持本地与远程，不跟随符号链接）。
+// confirmDeleteFile 在后台安全删除文件或递归删除目录（支持单个或批量，不跟随符号链接）。
 func (a *app) confirmDeleteFile() {
 	del := a.fileDelete.Peek()
 	a.fileDelete.Set(nil)
@@ -871,6 +1027,59 @@ func (a *app) confirmDeleteFile() {
 		remoteFiles = t.files
 	}
 	vctx := a.vaultContext()
+	if len(del.items) > 0 {
+		items := slices.Clone(del.items)
+		go func() {
+			var removed []string
+			failCount := 0
+			var firstErr error
+			for _, item := range items {
+				var err error
+				if isLocal {
+					err = removeLocalPath(item.path, item.isDir)
+				} else if item.isDir {
+					err = remoteFiles.RemoveAll(vctx, item.path)
+				} else {
+					err = remoteFiles.Remove(item.path)
+				}
+				if err != nil {
+					failCount++
+					if firstErr == nil {
+						firstErr = err
+					}
+				} else {
+					removed = append(removed, item.path)
+				}
+			}
+			a.post(func() {
+				if !a.vaultOpen() {
+					return
+				}
+				if isLocal {
+					for _, p := range removed {
+						a.localSelected.Delete(p)
+					}
+				} else if t != nil && t.remoteSelected != nil {
+					for _, p := range removed {
+						t.remoteSelected.Delete(p)
+					}
+				}
+				if failCount > 0 {
+					a.toast(ui.Toast{Title: locales.BatchDeletePartial(len(removed), failCount, transferReason(firstErr)), Type: "error"})
+				} else {
+					a.toast(ui.Toast{Title: locales.BatchDeleteDone(len(removed))})
+				}
+				if isLocal {
+					a.refreshLocalDir()
+					return
+				}
+				if slices.Contains(a.tabs, t) {
+					a.refreshRemoteDir(t)
+				}
+			})
+		}()
+		return
+	}
 	go func() {
 		var err error
 		if isLocal {
@@ -889,6 +1098,11 @@ func (a *app) confirmDeleteFile() {
 			if err != nil {
 				a.toast(ui.Toast{Title: locales.FileNotDeletedNamed(del.name), Description: transferReason(err), Type: "error"})
 				return
+			}
+			if isLocal {
+				a.localSelected.Delete(del.path)
+			} else if t != nil && t.remoteSelected != nil {
+				t.remoteSelected.Delete(del.path)
 			}
 			a.toast(ui.Toast{Title: locales.FileDeletedNamed(del.name)})
 			if isLocal {
@@ -1148,7 +1362,7 @@ func hasActiveTransfer(t *tab) bool {
 		return false
 	}
 	for _, tr := range t.transfers {
-		if !tr.done.Load() {
+		if !tr.done.Load() || tr.paused.Load() {
 			return true
 		}
 	}
@@ -1169,6 +1383,11 @@ func (a *app) hasPendingForTab(t *tab) bool {
 	}
 	for _, d := range a.pendingDownloads {
 		if d.tab == t {
+			return true
+		}
+	}
+	for _, c := range a.pendingRemoteCopies {
+		if c.queueTab == t {
 			return true
 		}
 	}
@@ -1215,7 +1434,7 @@ func (a *app) maybeScheduleHideFloatingQueue(t *tab) {
 		return
 	}
 	for _, tr := range t.transfers {
-		if !tr.done.Load() || tr.err != "" {
+		if !tr.done.Load() || tr.paused.Load() || tr.err != "" {
 			a.cancelFloatingQueueTimer(t)
 			return
 		}
@@ -1229,7 +1448,7 @@ func (a *app) maybeScheduleHideFloatingQueue(t *tab) {
 				return
 			}
 			for _, tr := range t.transfers {
-				if !tr.done.Load() || tr.err != "" {
+				if !tr.done.Load() || tr.paused.Load() || tr.err != "" {
 					return
 				}
 			}
