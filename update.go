@@ -317,9 +317,6 @@ func (a *app) checkForUpdates(manual bool) {
 			info, err = fetchLatestRelease(ctx, httpClient, apiURL)
 		}
 
-		if a.post == nil {
-			return
-		}
 		a.post(func() {
 			a.update.checking.Set(false)
 			a.update.lastChecked.Set(time.Now())
@@ -387,7 +384,7 @@ func (a *app) startInstallUpdate() {
 	var lastTick time.Time
 	go func() {
 		err := up.Install(ctx, func(downloaded, total int64) {
-			if a.post == nil {
+			if !a.hasPost() {
 				return
 			}
 			now := time.Now()
@@ -403,9 +400,6 @@ func (a *app) startInstallUpdate() {
 				a.update.total.Set(total)
 			})
 		})
-		if a.post == nil {
-			return
-		}
 		a.post(func() {
 			a.update.installing.Set(false)
 			a.update.installCancel = nil

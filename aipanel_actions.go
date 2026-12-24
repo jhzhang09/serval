@@ -274,7 +274,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 
 		hbDone := make(chan struct{})
 		defer close(hbDone)
-		if a.post != nil {
+		if a.hasPost() {
 			go func() {
 				ticker := time.NewTicker(time.Second)
 				defer ticker.Stop()

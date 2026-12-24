@@ -34,7 +34,7 @@ type knownHostsResult struct {
 
 // app 是窗口显示的全部状态。所有字段与 Signal 只在主线程读写，后台 goroutine 必须通过 post 回到主线程。
 type app struct {
-	post          func(func())
+	postFn        atomic.Pointer[func(func())]
 	uiCtx         *ui.Context
 	pendingToasts []ui.Toast
 
@@ -120,6 +120,7 @@ type app struct {
 	syncEvery           time.Duration
 	syncTimer           *time.Timer
 	syncLoopStop        context.CancelFunc
+	autoLockStop        context.CancelFunc
 	syncing             bool
 	syncAgain           bool
 	syncManual          bool
@@ -609,8 +610,9 @@ type pane struct {
 	fileDrag *ui.Signal[bool]
 
 	endedSig      *ui.Signal[bool]
-	termSig       *ui.Signal[*terminal.Terminal]
-	zmodemSig     *ui.Signal[*zmodemTransfer]
+	termRev       *ui.Signal[int]
+	zmodemNext    int
+	zmodemSeq     *ui.Signal[int]
 	zmodemRev     *ui.Signal[int]
 	promptUserSig *ui.Signal[string]
 	promptDirSig  *ui.Signal[string]
@@ -639,8 +641,13 @@ func (p *pane) initSignals() {
 	p.searchStatus = ui.NewSignal(terminal.SearchStatus{})
 	p.fileDrag = ui.NewSignal(false)
 	p.endedSig = ui.NewSignal(p.ended)
-	p.termSig = ui.NewSignalFunc(p.term, func(a, b *terminal.Terminal) bool { return a == b })
-	p.zmodemSig = ui.NewSignalFunc(p.zmodem, func(a, b *zmodemTransfer) bool { return a == b })
+	p.termRev = ui.NewSignal(0)
+	initZmodemSeq := 0
+	if p.zmodem != nil {
+		p.zmodemNext++
+		initZmodemSeq = p.zmodemNext
+	}
+	p.zmodemSeq = ui.NewSignal(initZmodemSeq)
 	p.zmodemRev = ui.NewSignal(0)
 	p.promptUserSig = ui.NewSignal(p.promptUser)
 	p.promptDirSig = ui.NewSignal(p.promptDir)
@@ -649,8 +656,11 @@ func (p *pane) initSignals() {
 
 func (p *pane) setTerm(term *terminal.Terminal) {
 	p.initSignals()
+	if p.term == term {
+		return
+	}
 	p.term = term
-	p.termSig.Set(term)
+	p.termRev.Update(func(n int) int { return n + 1 })
 }
 
 func (p *pane) setEnded(v bool) {
@@ -661,8 +671,17 @@ func (p *pane) setEnded(v bool) {
 
 func (p *pane) setZmodem(tr *zmodemTransfer) {
 	p.initSignals()
+	if p.zmodem == tr {
+		p.zmodemRev.Update(func(n int) int { return n + 1 })
+		return
+	}
 	p.zmodem = tr
-	p.zmodemSig.Set(tr)
+	if tr == nil {
+		p.zmodemSeq.Set(0)
+	} else {
+		p.zmodemNext++
+		p.zmodemSeq.Set(p.zmodemNext)
+	}
 	p.zmodemRev.Update(func(n int) int { return n + 1 })
 }
 
@@ -1140,15 +1159,58 @@ func (a *app) lockVault() {
 	a.toast(ui.Toast{Title: locales.AppVaultLocked()})
 }
 
+// setPost 并发安全地设置主线程派发函数；传入 nil 表示窗口尚未就绪或已关闭。
+func (a *app) setPost(fn func(func())) {
+	if a == nil {
+		return
+	}
+	if fn == nil {
+		a.postFn.Store(nil)
+		return
+	}
+	a.postFn.Store(&fn)
+}
+
+// hasPost 并发安全地返回主线程派发函数是否已就绪。
+func (a *app) hasPost() bool {
+	return a != nil && a.postFn.Load() != nil
+}
+
+// post 并发安全地将回调派发到主线程执行。若派发器尚未就绪或已关闭，静默忽略并返回 false。
+func (a *app) post(fn func()) bool {
+	if a == nil || fn == nil {
+		return false
+	}
+	p := a.postFn.Load()
+	if p == nil || *p == nil {
+		return false
+	}
+	(*p)(fn)
+	return true
+}
+
+func (a *app) stopAutoLock() {
+	if a.autoLockStop != nil {
+		a.autoLockStop()
+		a.autoLockStop = nil
+	}
+}
+
 func (a *app) startAutoLock() {
+	a.stopAutoLock()
+	ctx, cancel := context.WithCancel(context.Background())
+	a.autoLockStop = cancel
 	go func() {
 		ticker := time.NewTicker(5 * time.Second)
 		defer ticker.Stop()
-		for range ticker.C {
-			if a.autoLockMinutes.Load() <= 0 || !a.vaultUnlocked.Load() {
-				continue
-			}
-			if a.post != nil {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if a.autoLockMinutes.Load() <= 0 || !a.vaultUnlocked.Load() {
+					continue
+				}
 				a.post(func() {
 					a.checkAutoLock()
 				})
@@ -1605,7 +1667,7 @@ func (a *app) syncTabDrawers() {
 
 // wakeUI 在后台传输进度更新时按最小间隔节流唤醒主线程刷新绑定。
 func (a *app) wakeUI(lastNano *atomic.Int64, interval time.Duration, onWake ...func()) {
-	if a == nil || a.post == nil || lastNano == nil {
+	if a == nil || !a.hasPost() || lastNano == nil {
 		return
 	}
 	now := time.Now().UnixNano()

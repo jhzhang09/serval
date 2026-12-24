@@ -83,9 +83,7 @@ func (a *app) recordAIAudit(entry aiAuditEntry) {
 			}
 		}
 	}
-	if a.post != nil {
-		a.post(func() { a.emitAIAudit() })
-	}
+	a.post(func() { a.emitAIAudit() })
 }
 
 func (a *app) snapshotAIAudit() []aiAuditEntry {

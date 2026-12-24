@@ -324,13 +324,7 @@ func (a *app) startOn(f hosts.Forward, t *tab) {
 		vctx := a.vaultContext()
 		go func() {
 			tun, err := client.ListenRemote(f.ListenHost(), f.BindPort, f.TargetHost, f.TargetPort)
-			if a.post == nil {
-				if tun != nil {
-					_ = tun.Close()
-				}
-				return
-			}
-			a.post(func() {
+			if !a.post(func() {
 				if !a.vaultOpen() || vctx.Err() != nil || !slices.Contains(a.tabs, t) || t.client != client {
 					if tun != nil {
 						go tun.Close()
@@ -345,7 +339,12 @@ func (a *app) startOn(f hosts.Forward, t *tab) {
 				delete(a.forwardErr, f.ID)
 				a.tunnels[f.ID] = &liveTunnel{tunnel: tun, tabID: t.id}
 				a.emitForward()
-			})
+			}) {
+				if tun != nil {
+					_ = tun.Close()
+				}
+				return
+			}
 		}()
 		return
 	}

@@ -1,12 +1,17 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"runtime"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"serval/core/hosts"
+	"serval/core/sshconn"
 	"serval/core/vault"
 )
 
@@ -40,10 +45,13 @@ func TestBootstrapAppAndLifecycle(t *testing.T) {
 	a1.local.DisableAutoCheckUpdate = true
 	var q1 []func()
 	startAppLifecycle(a1, func(fn func()) { q1 = append(q1, fn) }, func() time.Duration { return 0 }, opts1)
-	if a1.post == nil || a1.idleTime == nil {
+	if !a1.hasPost() || a1.idleTime == nil {
 		t.Fatal("startAppLifecycle did not wire post and idleTime")
 	}
 	shutdownApp(a1)
+	if a1.hasPost() {
+		t.Fatal("shutdownApp 应清空主线程派发器")
+	}
 
 	// 2. 受保护保险库写入了本机记住的密钥时，bootstrapApp 自动解锁并读出数据。
 	dir2 := t.TempDir()
@@ -99,4 +107,84 @@ func TestBootstrapAppAndLifecycle(t *testing.T) {
 		t.Fatalf("locked vault must not load hosts, got %+v", a3.hosts)
 	}
 	shutdownApp(a3)
+}
+
+func TestPostConcurrentSetNilAndDispatch(t *testing.T) {
+	a := newApp()
+	a.setPost(func(fn func()) { fn() })
+	var called atomic.Int64
+	var ready sync.WaitGroup
+	var wg sync.WaitGroup
+	stop := make(chan struct{})
+	first := make(chan struct{})
+	var firstOnce sync.Once
+
+	// 并发高频派发回调的同时反复切换 setPost(nil) 与 setPost(fn)，验证零 panic、零数据竞态。
+	for range 6 {
+		ready.Add(1)
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ready.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					if a.post(func() { called.Add(1) }) {
+						firstOnce.Do(func() { close(first) })
+					}
+					runtime.Gosched()
+				}
+			}
+		}()
+	}
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		ready.Wait()
+		<-first
+		for i := 0; i < 400; i++ {
+			if i%2 == 0 {
+				a.setPost(nil)
+			} else {
+				a.setPost(func(fn func()) { fn() })
+			}
+			runtime.Gosched()
+		}
+		close(stop)
+	}()
+	wg.Wait()
+
+	if called.Load() == 0 {
+		t.Fatal("期望至少成功派发一次回调")
+	}
+
+	// 清空派发器后，post 返回 false，且阻塞等待主线程的辅助方法必须立即返回而非死等。
+	a.setPost(nil)
+	if a.hasPost() {
+		t.Fatal("setPost(nil) 后 hasPost 应为 false")
+	}
+	if a.post(func() { t.Fatal("派发器为空时不应执行回调") }) {
+		t.Fatal("setPost(nil) 后 post 应返回 false")
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if err := a.runMainSync(context.Background(), func() {}); err != context.Canceled {
+			t.Errorf("runMainSync 期望返回 context.Canceled，实际 %v", err)
+		}
+		if a.confirmHostKey(context.Background(), sshconn.HostKeyInfo{}) {
+			t.Error("confirmHostKey 在无派发器时应返回 false")
+		}
+		if _, err := a.askChallenge(context.Background(), hosts.Host{}, "", "", []sshconn.Question{{Text: "OTP:"}}); err != context.Canceled {
+			t.Errorf("askChallenge 期望返回 context.Canceled，实际 %v", err)
+		}
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("派发器为空时 runMainSync / confirmHostKey / askChallenge 不应阻塞")
+	}
 }

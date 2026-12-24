@@ -251,7 +251,7 @@ func (a *app) openAdd() {
 		a.form.keyName.Set(a.keys[0].Name) // 只有一把私钥时直接选上，添加完私钥就能用
 	}
 	a.form.open.Set(true)
-	if a.post != nil {
+	if a.hasPost() {
 		go func() {
 			ports := serial.ListPorts()
 			a.post(func() {
@@ -275,7 +275,7 @@ func (a *app) fillFormFrom(h hosts.Host) {
 		if slices.Contains(ports, h.Address) {
 			pick = h.Address
 		}
-	} else if a.post != nil {
+	} else if a.hasPost() {
 		go func() {
 			scanned := serial.ListPorts()
 			a.post(func() {
@@ -661,11 +661,7 @@ func (a *app) testHostConnection() {
 	start := time.Now()
 
 	finish := func(ok bool, msg string) {
-		if a.post == nil {
-			cancel()
-			return
-		}
-		a.post(func() {
+		if !a.post(func() {
 			cancel()
 			if !f.open.Peek() || f.testSeq != seq {
 				return
@@ -674,7 +670,9 @@ func (a *app) testHostConnection() {
 			f.testCancel = nil
 			f.testOK.Set(ok)
 			f.testMsg.Set(msg)
-		})
+		}) {
+			cancel()
+		}
 	}
 
 	switch h.EffectiveProtocol() {

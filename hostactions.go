@@ -117,7 +117,7 @@ func (a *app) probeAllHosts(force bool) {
 			}
 		}
 	}
-	if a.vault == nil || a.post == nil || len(a.hosts) == 0 {
+	if a.vault == nil || !a.hasPost() || len(a.hosts) == 0 {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -229,9 +229,6 @@ func (a *app) probeOneHost(h hosts.Host) {
 			Timeout:   3 * time.Second,
 			ExpectSSH: spec.expectSSH,
 		})
-		if a.post == nil {
-			return
-		}
 		a.post(func() {
 			if !a.vaultOpen() || vctx.Err() != nil {
 				return
@@ -531,35 +528,29 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 				case sem <- struct{}{}:
 					defer func() { <-sem }()
 				case <-batchCtx.Done():
-					if a.post != nil {
-						a.post(func() {
-							if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
-								return
-							}
-							a.updateDeployItem(tk.host.ID, deployCanceled, locales.DeployCanceled())
-						})
-					}
-					return
-				}
-				if batchCtx.Err() != nil {
-					if a.post != nil {
-						a.post(func() {
-							if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
-								return
-							}
-							a.updateDeployItem(tk.host.ID, deployCanceled, locales.DeployCanceled())
-						})
-					}
-					return
-				}
-				if a.post != nil {
 					a.post(func() {
 						if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
 							return
 						}
-						a.updateDeployItem(tk.host.ID, deployRunning, "")
+						a.updateDeployItem(tk.host.ID, deployCanceled, locales.DeployCanceled())
 					})
+					return
 				}
+				if batchCtx.Err() != nil {
+					a.post(func() {
+						if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
+							return
+						}
+						a.updateDeployItem(tk.host.ID, deployCanceled, locales.DeployCanceled())
+					})
+					return
+				}
+				a.post(func() {
+					if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
+						return
+					}
+					a.updateDeployItem(tk.host.ID, deployRunning, "")
+				})
 
 				client := tk.existing
 				if client == nil {
@@ -571,14 +562,12 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 						if errors.Is(err, context.Canceled) || batchCtx.Err() != nil {
 							st, msg = deployCanceled, locales.DeployCanceled()
 						}
-						if a.post != nil {
-							a.post(func() {
-								if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
-									return
-								}
-								a.updateDeployItem(tk.host.ID, st, msg)
-							})
-						}
+						a.post(func() {
+							if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
+								return
+							}
+							a.updateDeployItem(tk.host.ID, st, msg)
+						})
 						return
 					}
 					defer c.Close()
@@ -593,14 +582,12 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 					if errors.Is(err, context.Canceled) || batchCtx.Err() != nil {
 						st, msg = deployCanceled, locales.DeployCanceled()
 					}
-					if a.post != nil {
-						a.post(func() {
-							if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
-								return
-							}
-							a.updateDeployItem(tk.host.ID, st, msg)
-						})
-					}
+					a.post(func() {
+						if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
+							return
+						}
+						a.updateDeployItem(tk.host.ID, st, msg)
+					})
 					return
 				}
 
@@ -608,25 +595,21 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 				if res.AlreadyPresent {
 					st = deployExists
 				}
-				if a.post != nil {
-					a.post(func() {
-						if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
-							return
-						}
-						a.updateDeployItem(tk.host.ID, st, "")
-					})
-				}
+				a.post(func() {
+					if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
+						return
+					}
+					a.updateDeployItem(tk.host.ID, st, "")
+				})
 			}()
 		}
 		wg.Wait()
-		if a.post != nil {
-			a.post(func() {
-				if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
-					return
-				}
-				a.finishBatchDeploy(k, gen)
-			})
-		}
+		a.post(func() {
+			if !a.vaultOpen() || vctx.Err() != nil || a.keyPanel.deployGen != gen {
+				return
+			}
+			a.finishBatchDeploy(k, gen)
+		})
 	}()
 }
 

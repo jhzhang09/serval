@@ -156,11 +156,11 @@ func newBareHarness(t *testing.T, extra ...hosts.Host) *harness {
 		return nil
 	}
 	h.a.updateURL = ""
-	h.a.post = func(fn func()) {
+	h.a.setPost(func(fn func()) {
 		h.mu.Lock()
 		h.queue = append(h.queue, fn)
 		h.mu.Unlock()
-	}
+	})
 	h.tt = ui.NewTester(h.a.view, 1180, 720)
 	t.Cleanup(func() {
 		if msgs := h.tt.Untracked(); len(msgs) > 0 {
@@ -175,6 +175,7 @@ func newBareHarness(t *testing.T, extra ...hosts.Host) *harness {
 		if msgs := h.tt.StoreWrites(); len(msgs) > 0 {
 			t.Errorf("检测到同步 Store 违规写入 StoreWrites: %v", msgs)
 		}
+		h.a.setPost(nil)
 		h.a.closeAll()
 		server.Close()
 	})
@@ -1875,15 +1876,20 @@ func TestRestoreSessionRequiresPostReady(t *testing.T) {
 	h.a.local.SavedSession = &savedSession{
 		Tabs: []savedTab{{HostID: dev.ID}},
 	}
-	origPost := h.a.post
-	h.a.post = nil
+	origPost := h.a.postFn.Load()
+	h.a.setPost(nil)
+	defer func() {
+		if origPost != nil {
+			h.a.setPost(*origPost)
+		}
+	}()
 	h.a.restoreSession()
 	if len(h.a.connecting) != 0 || len(h.a.tabs) != 0 {
 		t.Fatalf("a.post 为空时 restoreSession 不应发起连接: connecting=%d tabs=%d", len(h.a.connecting), len(h.a.tabs))
 	}
 	time.Sleep(80 * time.Millisecond)
 
-	h.a.post = origPost
+	h.a.setPost(*origPost)
 	h.a.restoreSession()
 	h.pump("a.post 就绪后正常恢复会话", func() bool { return len(h.a.tabs) == 1 })
 }

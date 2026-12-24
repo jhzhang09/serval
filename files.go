@@ -1224,9 +1224,6 @@ func (a *app) maybeScheduleHideFloatingQueue(t *tab) {
 	gen := t.transferHideGen
 	delay := a.floatingQueueHideDelay()
 	t.transferHideTimer = time.AfterFunc(delay, func() {
-		if a.post == nil {
-			return
-		}
 		a.post(func() {
 			if gen != t.transferHideGen || !slices.Contains(a.tabs, t) || !t.floatingQueue.Peek() || t.filesOpen.Peek() || a.hasPendingForTab(t) {
 				return

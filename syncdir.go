@@ -60,7 +60,7 @@ func conflictCopyName(name string) bool {
 }
 
 func (a *app) startSyncDir() {
-	if strings.TrimSpace(a.local.SyncDir) == "" || !a.vaultOpen() || a.post == nil || a.syncDirStop != nil {
+	if strings.TrimSpace(a.local.SyncDir) == "" || !a.vaultOpen() || !a.hasPost() || a.syncDirStop != nil {
 		return
 	}
 	// 启用前另一台设备可能已经把更新的保险库放进文件夹了。
@@ -89,9 +89,6 @@ func (a *app) startSyncDir() {
 				}
 				lastFP = fp
 				snap := readSyncDir(dir)
-				if a.post == nil {
-					continue
-				}
 				a.post(func() {
 					if a.local.SyncDir != dir || !a.vaultOpen() {
 						return

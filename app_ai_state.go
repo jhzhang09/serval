@@ -46,7 +46,7 @@ func (a *app) copySecretToClipboard(secret, toastTitle string) {
 	}
 	a.secretClipValue = secret
 	ttl := a.effectiveSecretClipTTL()
-	if a.post != nil {
+	if a.hasPost() {
 		a.secretClipTimer = time.AfterFunc(ttl, func() {
 			a.post(func() {
 				a.clearSecretClipboardIfMatch(secret)

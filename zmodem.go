@@ -633,8 +633,9 @@ func (s *localSink) Abort() {
 // zmodemBar 是窗格里 rz/sz 传输的进度条：传的是哪个文件、传了多少，可以取消。
 // 传输期间终端不接受键盘输入，这一行也说明了原因和 Ctrl+C 取消。
 func (a *app) zmodemBar(p *pane) {
-	ui.DynamicOn(p.zmodemSig.Get, func(tr *zmodemTransfer) {
-		if tr == nil {
+	ui.DynamicOn(p.zmodemSeq.Get, func(seq int) {
+		tr := p.zmodem
+		if seq <= 0 || tr == nil {
 			return
 		}
 		verb, icon := locales.ZmUploading(), "arrow-up"

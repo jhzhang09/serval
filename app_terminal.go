@@ -367,9 +367,6 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 			sendLogon = func() {
 				logonOnce.Do(func() {
 					time.AfterFunc(120*time.Millisecond, func() {
-						if a.post == nil {
-							return
-						}
 						a.post(func() {
 							if p.term == nil || p.ended || !slices.Contains(a.tabs, t) {
 								return
@@ -616,7 +613,7 @@ func (a *app) split(t *tab, vertical bool) {
 			shell, err = client.OpenShellContext(shellCtx, 80, 24)
 			cancelShell()
 		}
-		a.post(func() {
+		if !a.post(func() {
 			t.splitting = false
 			t.splittingSig.Set(false)
 			if err != nil {
@@ -667,7 +664,9 @@ func (a *app) split(t *tab, vertical bool) {
 			// 新窗格还没加入广播。焦点已经移走，不能再把原来那个窗格的写入镜像出去。
 			a.syncBroadcastSource()
 			a.saveSessionLayout()
-		})
+		}) && shell != nil {
+			_ = shell.Close()
+		}
 	}()
 }
 
@@ -1107,7 +1106,7 @@ func (a *app) saveSessionLayout() {
 }
 
 func (a *app) restoreSession() {
-	if a.post == nil || a.local.DisableRestoreSession || a.local.SavedSession == nil || len(a.local.SavedSession.Tabs) == 0 {
+	if !a.hasPost() || a.local.DisableRestoreSession || a.local.SavedSession == nil || len(a.local.SavedSession.Tabs) == 0 {
 		return
 	}
 	// 各台主机并行连接。需要密码或核对指纹的主机会各自弹出询问。

@@ -337,7 +337,7 @@ func (a *app) resetKeyRevealTimer() {
 		p.revealTimer.Stop()
 		p.revealTimer = nil
 	}
-	if a.post == nil {
+	if !a.hasPost() {
 		return
 	}
 	p.revealTimer = time.AfterFunc(a.effectiveSecretRevealTTL(), func() {
@@ -384,9 +384,6 @@ func (a *app) submitVerifyMasterForKey() {
 	p.verifyErr.Set("")
 	go func() {
 		err := v.VerifyPassword(pw)
-		if a.post == nil {
-			return
-		}
 		a.post(func() {
 			kp := &a.keyPanel
 			if kp.verifyBusy == nil {
@@ -530,9 +527,6 @@ func (a *app) exportKeyFile(k keys.Key, public bool) {
 				err = writePrivateFile(path, []byte(content))
 			}
 		}
-		if a.post == nil {
-			return
-		}
 		a.post(func() {
 			if a.keyPanel.exportBusy != nil {
 				a.keyPanel.exportBusy.Set(false)
@@ -583,9 +577,6 @@ func (a *app) pickKeyFile() {
 				}
 			}
 		}
-		if a.post == nil {
-			return
-		}
 		a.post(func() {
 			p := &a.keyPanel
 			if !a.vaultOpen() || !p.open.Peek() || p.page.Peek() != keyAdd || p.isGenerate() {
@@ -626,9 +617,6 @@ func (a *app) pickCertFile(forDetail bool) {
 			if err == nil {
 				data, err = os.ReadFile(path)
 			}
-		}
-		if a.post == nil {
-			return
 		}
 		a.post(func() {
 			p := &a.keyPanel

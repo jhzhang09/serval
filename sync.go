@@ -479,7 +479,7 @@ func (a *app) configureSyncWithMeta(rawURL, user, password string, enabled bool,
 	if err := a.saveLocal(next); err != nil {
 		return err
 	}
-	if enabled && a.vaultOpen() && a.post != nil {
+	if enabled && a.vaultOpen() && a.hasPost() {
 		a.onVaultReady()
 	} else if !enabled {
 		a.stopSyncLoop()
@@ -601,7 +601,7 @@ func (a *app) testSyncFromPanel() {
 	if password == "" {
 		password = a.syncPassword()
 	}
-	if a.post == nil {
+	if !a.hasPost() {
 		p.probeOK.Set(false)
 		p.probeMsg.Set(locales.SyncWindowNotReady())
 		return
@@ -785,7 +785,7 @@ func (a *app) submitRestore() {
 		p.err.Set(locales.SyncRestoreHasLocalData())
 		return
 	}
-	if a.post == nil {
+	if !a.hasPost() {
 		p.err.Set(locales.SyncWindowNotReady())
 		return
 	}
@@ -887,7 +887,7 @@ func (a *app) syncPassword() string {
 
 // onVaultReady 在保险库解锁并且本机设置已经加载后调用：开了同步就先对齐一次，之后每几分钟再对齐。
 func (a *app) onVaultReady() {
-	if !a.vaultOpen() || a.post == nil {
+	if !a.vaultOpen() || !a.hasPost() {
 		return
 	}
 	if a.syncConfigured() {
@@ -968,9 +968,6 @@ func (a *app) noteVaultChanged() {
 		a.syncTimer.Stop()
 	}
 	a.syncTimer = time.AfterFunc(delay, func() {
-		if a.post == nil {
-			return
-		}
 		a.post(func() { a.syncNow(false) })
 	})
 }
@@ -1001,9 +998,6 @@ func (a *app) startSyncLoop() {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if a.post == nil {
-					continue
-				}
 				a.post(func() { a.syncNow(false) })
 			}
 		}
@@ -1037,7 +1031,7 @@ func (a *app) syncNow(manual bool) {
 		}
 		return
 	}
-	if a.post == nil {
+	if !a.hasPost() {
 		return
 	}
 	if a.syncing {

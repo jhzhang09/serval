@@ -428,10 +428,12 @@ func localCmdTargetsServalVault(snap aiSessionSnapshot, cmd string) bool {
 
 func (a *app) runMainSync(ctx context.Context, fn func()) error {
 	done := make(chan struct{})
-	a.post(func() {
+	if !a.post(func() {
 		fn()
 		close(done)
-	})
+	}) {
+		return context.Canceled
+	}
 	select {
 	case <-done:
 		return nil

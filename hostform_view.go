@@ -90,9 +90,6 @@ func (a *app) importKeyFromHostForm() {
 				}
 			}
 		}
-		if a.post == nil {
-			return
-		}
 		a.post(func() {
 			if !a.vaultOpen() || !a.form.open.Peek() {
 				return

@@ -91,28 +91,24 @@ func (a *app) startTabMonitor(t *tab) {
 			now := time.Now()
 			stats, next := parseProcMetrics(out, sample, now)
 			sample = next
-			if a.post != nil {
-				a.post(func() {
-					if t.monitorOpen.Peek() && t.monitorStop == stop {
-						t.stats = stats
-						t.emitStats()
-					}
-				})
-			}
+			a.post(func() {
+				if t.monitorOpen.Peek() && t.monitorStop == stop {
+					t.stats = stats
+					t.emitStats()
+				}
+			})
 		} else {
 			select {
 			case <-stop:
 				return
 			default:
 			}
-			if a.post != nil {
-				a.post(func() {
-					if t.monitorOpen.Peek() && t.monitorStop == stop {
-						t.stats.LastErr = locales.MonitorProbeFailed()
-						t.emitStats()
-					}
-				})
-			}
+			a.post(func() {
+				if t.monitorOpen.Peek() && t.monitorStop == stop {
+					t.stats.LastErr = locales.MonitorProbeFailed()
+					t.emitStats()
+				}
+			})
 		}
 
 		for {
@@ -122,26 +118,22 @@ func (a *app) startTabMonitor(t *tab) {
 			case now := <-ticker.C:
 				out, err := probeMonitor(baseCtx, client)
 				if err != nil {
-					if a.post != nil {
-						a.post(func() {
-							if t.monitorOpen.Peek() && t.monitorStop == stop {
-								t.stats.LastErr = locales.MonitorProbeFailed()
-								t.emitStats()
-							}
-						})
-					}
+					a.post(func() {
+						if t.monitorOpen.Peek() && t.monitorStop == stop {
+							t.stats.LastErr = locales.MonitorProbeFailed()
+							t.emitStats()
+						}
+					})
 					continue
 				}
 				stats, next := parseProcMetrics(out, sample, now)
 				sample = next
-				if a.post != nil {
-					a.post(func() {
-						if t.monitorOpen.Peek() && t.monitorStop == stop {
-							t.stats = stats
-							t.emitStats()
-						}
-					})
-				}
+				a.post(func() {
+					if t.monitorOpen.Peek() && t.monitorStop == stop {
+						t.stats = stats
+						t.emitStats()
+					}
+				})
 			}
 		}
 	}(t.client)

@@ -115,7 +115,7 @@ func (a *app) connectWithLayout(h hosts.Host, creds map[int]credential, layout *
 				}
 			}
 		}
-		a.post(func() {
+		if !a.post(func() {
 			defer cancel()
 			a.endConnect(connKey)
 			if err != nil {
@@ -141,7 +141,19 @@ func (a *app) connectWithLayout(h hosts.Host, creds map[int]credential, layout *
 			} else {
 				a.addTab(h, client, shells[0])
 			}
-		})
+		}) {
+			cancel()
+			if err == nil {
+				for _, s := range shells {
+					if s != nil {
+						s.Close()
+					}
+				}
+				if client != nil {
+					client.Close()
+				}
+			}
+		}
 	}()
 }
 
@@ -472,7 +484,7 @@ func (a *app) connectTelnet(h hosts.Host) {
 
 	go func() {
 		tConn, err := telnet.DialContext(ctx, addr)
-		a.post(func() {
+		if !a.post(func() {
 			defer cancel()
 			a.endConnect(connKey)
 			if err != nil {
@@ -487,7 +499,12 @@ func (a *app) connectTelnet(h hosts.Host) {
 				return
 			}
 			a.addTabWithConn(h, tConn, tConn)
-		})
+		}) {
+			cancel()
+			if err == nil && tConn != nil {
+				_ = tConn.Close()
+			}
+		}
 	}()
 }
 
@@ -513,7 +530,7 @@ func (a *app) connectSerial(h hosts.Host) {
 
 	go func() {
 		port, err := serial.Open(cfg)
-		a.post(func() {
+		if !a.post(func() {
 			defer cancel()
 			a.endConnect(connKey)
 			if err != nil {
@@ -528,7 +545,12 @@ func (a *app) connectSerial(h hosts.Host) {
 				return
 			}
 			a.addTabWithConn(h, port, port)
-		})
+		}) {
+			cancel()
+			if err == nil && port != nil {
+				_ = port.Close()
+			}
+		}
 	}()
 }
 
@@ -536,10 +558,12 @@ func (a *app) connectSerial(h hosts.Host) {
 func (a *app) confirmHostKey(ctx context.Context, info sshconn.HostKeyInfo) bool {
 	answer := make(chan bool, 1)
 	prompt := &hostKeyPrompt{info: info, answer: answer}
-	a.post(func() {
+	if !a.post(func() {
 		a.prompts = append(a.prompts, prompt)
 		a.emitPrompts()
-	})
+	}) {
+		return false
+	}
 	select {
 	case v := <-answer:
 		return v
@@ -571,11 +595,13 @@ func (a *app) askChallenge(ctx context.Context, host hosts.Host, name, instructi
 		answers:     make([]string, len(questions)),
 		answerChan:  ch,
 	}
-	a.post(func() {
+	if !a.post(func() {
 		prompt.ensureSignals()
 		a.challenges = append(a.challenges, prompt)
 		a.emitChallenges()
-	})
+	}) {
+		return nil, context.Canceled
+	}
 	select {
 	case res := <-ch:
 		return res.answers, res.err

@@ -55,7 +55,7 @@ func bootstrapApp(opts appBootstrapOptions) (*app, error) {
 // startAppLifecycle 在窗口/界面就绪后挂载主线程派发函数并启动后台任务。
 func startAppLifecycle(a *app, post func(func()), idleTime func() time.Duration, opts appBootstrapOptions) {
 	// 后台任务的结果都通过 post 回到主线程，再修改界面状态。
-	a.post = post
+	a.setPost(post)
 	a.idleTime = idleTime
 	a.startAutoLock()
 	a.onVaultReady()
@@ -73,9 +73,11 @@ func startAppLifecycle(a *app, post func(func()), idleTime func() time.Duration,
 
 // shutdownApp 停止后台循环、刷新未落盘的 AI 会话并关闭活动终端连接。
 func shutdownApp(a *app) {
+	a.stopAutoLock()
 	a.stopSyncLoop()
 	a.stopSyncDir()
 	a.flushAIConversationsOnExit()
+	a.setPost(nil)
 	a.closeAll()
 }
 

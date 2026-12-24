@@ -708,9 +708,6 @@ func (a *app) unlockWithBiometric() {
 	reason := locales.BiometricUnlockReason()
 	go func() {
 		key, err := ps.GetWithPrompt(rememberedKeyName(vid), reason)
-		if a.post == nil {
-			return
-		}
 		a.post(func() {
 			u.busy.Set(false)
 			if a.vault == nil || a.vault.State() != vault.Locked {

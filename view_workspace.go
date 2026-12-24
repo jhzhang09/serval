@@ -881,11 +881,13 @@ func (a *app) paneView(t *tab) {
 					ui.Show(p.searchOpen, func() {
 						a.searchBar(t, p)
 					})
-					ui.Show(func() bool { return p.zmodemSig.Get() != nil }, func() {
+					ui.Show(func() bool { return p.zmodemSeq.Get() > 0 }, func() {
 						a.zmodemBar(p)
 					})
-					// 固定的 Key 加上 termSig：查找栏显示/拆分移动均不重建终端控件，仅断线重连更换实例时平滑切换。
-					ui.DynamicOn(p.termSig.Get, func(term *terminal.Terminal) {
+					// 固定的 Key 加上 termRev：查找栏显示/拆分移动均不重建终端控件，仅断线重连更换实例时平滑切换。
+					// 用整型版本号而非 *terminal.Terminal 指针作 DynamicOn 键，避免测试态 remakeLog 反射读取正在后台读写的 Terminal 字段触发数据竞态。
+					ui.DynamicOn(p.termRev.Get, func(_ int) {
+						term := p.term
 						if term == nil {
 							return
 						}

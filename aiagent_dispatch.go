@@ -28,7 +28,7 @@ func (a *app) executeAgentTool(ctx context.Context, convID string, seq uint64, s
 func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uint64, snap aiSessionSnapshot, mode aiPermissionMode, turnState *aiTurnExecState, toolRec *aiToolRecord, tc ai.ToolCall, onProgress func(string)) (string, bool) {
 	if turnState == nil {
 		var allowRx, denyRx, redactRx []*regexp.Regexp
-		if a.post != nil {
+		if a.hasPost() {
 			_ = a.runMainSync(ctx, func() {
 				allowRx, denyRx, redactRx = a.compiledAIRegexes()
 			})
