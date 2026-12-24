@@ -146,7 +146,7 @@ sequenceDiagram
     BG->>UI: a.post(func(){ 失败 → connectFailed / 成功 → addTab })
 ```
 
-- `a.post` 在正式运行时是 `win.Update`，在测试里是一个队列，由 `harness.pump` 在测试线程执行。
+- `a.post` 内部通过 `atomic.Pointer`（`setPost`/`hasPost`/`post`）并发安全地派发回调：正式运行时是 `win.Update`，测试里是一个队列由 `harness.pump` 在测试线程执行。窗口未就绪或 `shutdownApp` 清理后 `a.post` 静默返回 `false`，避免后台迟到回调触发空指针崩溃。
 - 后台 goroutine 可以直接调用并发安全的对象（`vault.Vault`、`sshconn.Client`），但不能碰 `a.hosts`、`a.tabs` 或任何 `*ui.Signal`。`vaultTrust` 就是这样：它在连接 goroutine 里读写保险库，不碰界面。
 - 需要阻塞的系统调用（文件选择框 `mygo.Dialog.Open`）也放在后台，结果用 `a.post` 送回来（见 `pickKeyFile`）。
 - 取消：每个连接有一个 `context`。`cancel` 只能在回到主线程之后调用，否则 `connectFailed` 会把真正的失败误判成用户取消。所有绑定保险库会话的后台任务派生自 `a.vaultCtx`，锁定保险库时统一调用 `a.vaultCancel()` 级联中止。
@@ -201,7 +201,7 @@ hostKeyDialog → authDialog → challengeDialog → hostDialog → groupDialog 
 - MyGo 的滚动条覆盖在视口边缘。浮层内用 `panelScroll()` 从右边距借出 `design.ScrollGutter`（16 个逻辑像素），覆盖默认 12 宽的拖动区域，并让卡片与页脚右对齐。抽屉、文件列表与内嵌文本区在内容侧留出同样的空间。不要在悬停时动态更改宽度。
 - 无标签时，`emptyState` 根据工作区实际尺寸居中显示快捷操作和最近连接。窄窗隐藏快捷键提示，内容超高时整页滚动。主机名和地址分行截断，悬停可查看完整信息。
 - AI 消息区通过 `ScrollView.FollowEnd` 在布局时跟随最新输出，向上滚动即暂停跟随。`TrackScroll` 恢复非零偏移，卸载时额外记录首行位置，避免从历史列表返回时跳到底部。
-- 工作区使用 `ui.For(a.tabsSig)` + `.Hidden(...)` 保持已打开标签挂载，并在 `paneView` 中用 `ui.For(leafList)` + `ui.For(splitList)` + `p.termSig` 扁平定位窗格与拆分分隔线，使标签切换、分屏与关闭窗格均不销毁重挂正在运行的 `terminal.View`。
+- 工作区使用 `ui.For(a.tabsSig)` + `.Hidden(...)` 保持已打开标签挂载，并在 `paneView` 中用 `ui.For(leafList)` + `ui.For(splitList)` + `p.termRev`（整型版本信号，避免反射键竞态）扁平定位窗格与拆分分隔线，使标签切换、分屏与关闭窗格均不销毁重挂正在运行的 `terminal.View`。
 - 入场动画由 `design.Pop` / `design.SheetMotion` 等声明式入离场 `Transition` 与 `ui.AnimateTo` 驱动，不再手写 `fresh` 标记。
 - 关闭浮层或锁定时清空其输入信号与密码明文显隐开关，不把输入过的秘密或显隐偏好留在内存里。
 

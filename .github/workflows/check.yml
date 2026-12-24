@@ -40,6 +40,11 @@ jobs:
         run: go test -race -count=1 -timeout 10m ./core/... ./design/... ./internal/...
         env:
           CGO_ENABLED: '1'
+      - name: Run root concurrency race tests
+        if: runner.os == 'Linux'
+        run: go test -race -count=1 -timeout 10m -run '^Test(RestoreSession|BootstrapAppAndLifecycle|PostConcurrent|Split|Reconnect|AutoReconnect|ExitDoesNotAutoReconnect|RestoredTabs|StaleShell|EnterReconnects|CloseAllStops|CancelAutoReconnect|SessionRestore|DisableSessionRestore|SyncUploads|SyncJoin|OneClickSplits|RapidSplit|PaneExitAfterSplit)' .
+        env:
+          CGO_ENABLED: '1'
       - name: Run root UI & interop tests
         if: runner.os == 'Linux'
         run: go test -count=1 -timeout 10m .
