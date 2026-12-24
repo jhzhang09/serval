@@ -611,7 +611,7 @@ func TestTerminalSettingsPersistAndApplyLive(t *testing.T) {
 
 // 预设配色必须在 Ghostty 主题表里存在，否则选了没有任何效果（验收时发现 4 个名字写错）。
 func TestTerminalThemePresetsExist(t *testing.T) {
-	for _, list := range [][]string{popularDarkThemes, popularLightThemes} {
+	for _, list := range [][]string{popularDarkThemes, popularLightThemes, hostTerminalThemes} {
 		for _, name := range list {
 			if name == "" {
 				continue

@@ -383,3 +383,64 @@ func TestEnglishDualPaneSFTPRender(t *testing.T) {
 	assertHasAllTexts(t, "dualPaneSourceMenuEn", h.menuItems(), "Local", "No other connected hosts")
 	assertNoStrayHan(t, "dualPaneSourceMenuEn", h.menuItems(), defaultGroup)
 }
+
+// TestEnglishT8PagesRender 验证英文模式下单主机主题、本机终端 Profile 与分组批量执行页面完整渲染英文且无遗漏中文。
+func TestEnglishT8PagesRender(t *testing.T) {
+	i18n.SetLocaleFunc(func() string { return "en" })
+	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "zh-Hans" }) })
+
+	h := newBareHarness(t)
+	h.tt.Frame()
+
+	// 1. Host form advanced disclosure with per-host terminal theme field
+	h.a.openAdd()
+	h.a.form.showSSHAdv.Set(true)
+	h.tt.Frame()
+	texts := h.tt.Texts()
+	assertHasAllTexts(t, "hostThemeEn", texts, "Terminal theme", "Follow global setting")
+	assertNoStrayHan(t, "hostThemeEn", texts, defaultGroup, "自动识别")
+	h.a.closeHostForm()
+	h.tt.Frame()
+
+	// 2. Settings -> Terminal -> Local terminal profiles section and editor
+	h.a.openSettingsAt(settingsTabTerminal, false)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "localProfilesEn", texts, "Local terminal profiles", "New profile")
+	assertNoStrayHan(t, "localProfilesEn", texts, defaultGroup)
+	h.a.startAddLocalProfile()
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "localProfileEditorEn", texts, "New local terminal profile", "Profile name", "Save profile")
+	assertNoStrayHan(t, "localProfileEditorEn", texts, defaultGroup)
+	h.a.closeSettings()
+	h.tt.Frame()
+
+	// 3. Batch snippet execution config page, production confirmation dialog, and results page
+	h.a.batchExec.open.Set(true)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "batchExecConfigEn", texts, "Batch run snippet", "Target hosts", "Run on selected hosts")
+	assertNoStrayHan(t, "batchExecConfigEn", texts, defaultGroup)
+
+	h.a.batchExec.confirmProdHosts = []string{"prod-web-1"}
+	h.a.batchExec.confirmProd.Set(true)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "batchExecProdConfirmEn", texts, "Run on production hosts?", "Run on production", "Cancel")
+	assertNoStrayHan(t, "batchExecProdConfirmEn", texts, defaultGroup)
+	h.a.cancelBatchExecProd()
+	h.tt.Frame()
+
+	h.a.batchExec.lastSnippetName = "Health"
+	h.a.batchExec.items.Set([]batchExecItem{
+		{HostID: "h1", HostName: "web-1", State: batchExecOK, Stdout: "ok"},
+	})
+	h.a.batchExec.page.Set(1)
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "batchExecResultsEn", texts, "Batch run: Health", "Copy report", "Exit 0")
+	assertNoStrayHan(t, "batchExecResultsEn", texts, defaultGroup)
+	h.a.closeBatchExec()
+	h.tt.Frame()
+}
