@@ -540,9 +540,11 @@
 - **涉及**：`core/hosts/workspace.go`、`workspace.go`、`workspace_view.go`、`library.go`、`app.go`、`app_connect.go`、`app_terminal.go`、`settings_backup.go`、`components.go`、`view.go`、`view_sidebar.go`、`view_workspace.go`、`palette.go`、`locales/`。
 - **验收**：`core/hosts/workspace_test.go`、`workspace_test.go`、`TestEnglishCatalogPagesRender` 覆盖模型校验、采集落盘与合并、追加/替换启动、缺失主机与临时标签提示、CRUD 与命令面板、锁库清空、200px 窄侧栏工具栏无越界与英文渲染。
 
-### K1 内置 SSH Agent（M–L，待开始）
+### K1 内置 SSH Agent（M–L，进行中：`feat/K1-ssh-agent`）
 
-- **范围**：基于 `golang.org/x/crypto/ssh/agent`（零新依赖），保险库解锁后可选启动本机 Unix socket / Windows Named Pipe 向 `git`、`rsync`、`ansible`、`terraform`、VS Code 等提供允许对外暴露的保险库私钥与 `-cert.pub` 证书；支持按密钥开关、签名审批策略（免确认 / 弹窗审批）、审计日志、锁库即清空撤销，并可选透传系统 `ssh-agent`（兼容 FIDO2 `sk-*` 硬件密钥，不引入 `libfido2` / CGO）。
+- **范围**：基于 `golang.org/x/crypto/ssh/agent`（零新外部依赖），保险库解锁后可选启动本机 Unix socket / Windows Named Pipe（仅当前用户 ACL 且拒绝远程 SMB 客户端）向 `git`、`rsync`、`ansible`、`terraform`、VS Code 等提供允许对外暴露的保险库私钥与 `-cert.pub` 证书；支持按密钥开关、签名审批策略（免确认 / 弹窗审批，默认拒绝）、内存审计日志、锁库即清空撤销，并可选透传系统 `ssh-agent`（兼容 FIDO2 `sk-*` 硬件密钥，不引入 `libfido2` / CGO）；同时通过 `sshconn.Config.Agent` 支持跨平台内存 Agent 认证与转发。
+- **涉及**：`core/keys/keys.go`、`core/sshagent/`、`core/sshconn/client.go`、`sshagent.go`、`sshagent_view.go`、`settings.go`、`keyspanel_view.go`、`app.go`、`app_connect.go`、`library.go`、`sync.go`、`bootstrap.go`、`view.go`、`palette.go`、`locales/`。
+- **验收**：`core/keys/keys_test.go`、`core/sshagent/agent_test.go`、`core/sshagent/agent_unix_test.go`、`core/sshconn/agent_forward_test.go`、`sshagent_test.go`、`TestEnglishCatalogPagesRender` 覆盖 RSA SHA-256/512、证书与基础公钥、未保存口令跳过、锁库撤销、审批允许/拒绝与并发锁库/关闭取消、上游透传与符号链接自循环防护、残留套接字清理与占用保护、Windows Named Pipe 无 CGO 编译与英文渲染。
 - **依赖**：无（W1 验收后再开分支）。
 
 ### P7 双栏 SFTP 进阶（L，待开始）

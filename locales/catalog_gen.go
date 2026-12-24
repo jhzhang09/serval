@@ -23541,3 +23541,483 @@ func WorkspaceReplaceConfirm() string {
 func (msgs Messages) WorkspaceReplaceConfirm() string {
 	return Catalog.Format(msgs.locale, "workspaceReplaceConfirm", nil)
 }
+
+// AgentSectionTitle says "内置 SSH Agent"
+// in the language the app shows.
+func AgentSectionTitle() string {
+	return Catalog.Say("agentSectionTitle", nil)
+}
+
+// AgentSectionTitle says "内置 SSH Agent"
+// in the language of msgs.
+func (msgs Messages) AgentSectionTitle() string {
+	return Catalog.Format(msgs.locale, "agentSectionTitle", nil)
+}
+
+// AgentEnableToggle says "启用内置 SSH Agent"
+// in the language the app shows.
+func AgentEnableToggle() string {
+	return Catalog.Say("agentEnableToggle", nil)
+}
+
+// AgentEnableToggle says "启用内置 SSH Agent"
+// in the language of msgs.
+func (msgs Messages) AgentEnableToggle() string {
+	return Catalog.Format(msgs.locale, "agentEnableToggle", nil)
+}
+
+// AgentEnableDesc says "…"
+// in the language the app shows.
+func AgentEnableDesc() string {
+	return Catalog.Say("agentEnableDesc", nil)
+}
+
+// AgentEnableDesc says "…"
+// in the language of msgs.
+func (msgs Messages) AgentEnableDesc() string {
+	return Catalog.Format(msgs.locale, "agentEnableDesc", nil)
+}
+
+// AgentConfirmToggle says "每次签名弹窗确认"
+// in the language the app shows.
+func AgentConfirmToggle() string {
+	return Catalog.Say("agentConfirmToggle", nil)
+}
+
+// AgentConfirmToggle says "每次签名弹窗确认"
+// in the language of msgs.
+func (msgs Messages) AgentConfirmToggle() string {
+	return Catalog.Format(msgs.locale, "agentConfirmToggle", nil)
+}
+
+// AgentConfirmDesc says "外部工具每次请求签名时，在 Serval 中弹窗展示密钥指纹并等待允许。"
+// in the language the app shows.
+func AgentConfirmDesc() string {
+	return Catalog.Say("agentConfirmDesc", nil)
+}
+
+// AgentConfirmDesc says "外部工具每次请求签名时，在 Serval 中弹窗展示密钥指纹并等待允许。"
+// in the language of msgs.
+func (msgs Messages) AgentConfirmDesc() string {
+	return Catalog.Format(msgs.locale, "agentConfirmDesc", nil)
+}
+
+// AgentPassthroughToggle says "透传系统 ssh-agent"
+// in the language the app shows.
+func AgentPassthroughToggle() string {
+	return Catalog.Say("agentPassthroughToggle", nil)
+}
+
+// AgentPassthroughToggle says "透传系统 ssh-agent"
+// in the language of msgs.
+func (msgs Messages) AgentPassthroughToggle() string {
+	return Catalog.Format(msgs.locale, "agentPassthroughToggle", nil)
+}
+
+// AgentPassthroughDesc says "将系统 ssh-agent 中的密钥一并暴露（兼容 FIDO2 sk-* 硬件密钥，无需额外驱动）。"
+// in the language the app shows.
+func AgentPassthroughDesc() string {
+	return Catalog.Say("agentPassthroughDesc", nil)
+}
+
+// AgentPassthroughDesc says "将系统 ssh-agent 中的密钥一并暴露（兼容 FIDO2 sk-* 硬件密钥，无需额外驱动）。"
+// in the language of msgs.
+func (msgs Messages) AgentPassthroughDesc() string {
+	return Catalog.Format(msgs.locale, "agentPassthroughDesc", nil)
+}
+
+// AgentStatusRunning says "运行中 · 已加载 {keys, number} 把密钥（{ids, number} 条身份）"
+// in the language the app shows.
+func AgentStatusRunning(keys int, ids int) string {
+	return Catalog.Say("agentStatusRunning", map[string]any{"keys": keys, "ids": ids})
+}
+
+// AgentStatusRunning says "运行中 · 已加载 {keys, number} 把密钥（{ids, number} 条身份）"
+// in the language of msgs.
+func (msgs Messages) AgentStatusRunning(keys int, ids int) string {
+	return Catalog.Format(msgs.locale, "agentStatusRunning", map[string]any{"keys": keys, "ids": ids})
+}
+
+// AgentStatusSkippedEncrypted says "已跳过 {count, number} 把未保存口令的加密私钥"
+// in the language the app shows.
+func AgentStatusSkippedEncrypted(count int) string {
+	return Catalog.Say("agentStatusSkippedEncrypted", map[string]any{"count": count})
+}
+
+// AgentStatusSkippedEncrypted says "已跳过 {count, number} 把未保存口令的加密私钥"
+// in the language of msgs.
+func (msgs Messages) AgentStatusSkippedEncrypted(count int) string {
+	return Catalog.Format(msgs.locale, "agentStatusSkippedEncrypted", map[string]any{"count": count})
+}
+
+// AgentStatusSkippedInvalid says "已跳过 {count, number} 把无法解析的私钥"
+// in the language the app shows.
+func AgentStatusSkippedInvalid(count int) string {
+	return Catalog.Say("agentStatusSkippedInvalid", map[string]any{"count": count})
+}
+
+// AgentStatusSkippedInvalid says "已跳过 {count, number} 把无法解析的私钥"
+// in the language of msgs.
+func (msgs Messages) AgentStatusSkippedInvalid(count int) string {
+	return Catalog.Format(msgs.locale, "agentStatusSkippedInvalid", map[string]any{"count": count})
+}
+
+// AgentStatusLocked says "已开启，解锁保险库后自动启动。"
+// in the language the app shows.
+func AgentStatusLocked() string {
+	return Catalog.Say("agentStatusLocked", nil)
+}
+
+// AgentStatusLocked says "已开启，解锁保险库后自动启动。"
+// in the language of msgs.
+func (msgs Messages) AgentStatusLocked() string {
+	return Catalog.Format(msgs.locale, "agentStatusLocked", nil)
+}
+
+// AgentStatusDisabled says "未开启。打开上方开关并前往密钥详情启用单把私钥后，外部工具即可复用。"
+// in the language the app shows.
+func AgentStatusDisabled() string {
+	return Catalog.Say("agentStatusDisabled", nil)
+}
+
+// AgentStatusDisabled says "未开启。打开上方开关并前往密钥详情启用单把私钥后，外部工具即可复用。"
+// in the language of msgs.
+func (msgs Messages) AgentStatusDisabled() string {
+	return Catalog.Format(msgs.locale, "agentStatusDisabled", nil)
+}
+
+// AgentStartFailed says "启动失败：{err}"
+// in the language the app shows.
+func AgentStartFailed(err string) string {
+	return Catalog.Say("agentStartFailed", map[string]any{"err": err})
+}
+
+// AgentStartFailed says "启动失败：{err}"
+// in the language of msgs.
+func (msgs Messages) AgentStartFailed(err string) string {
+	return Catalog.Format(msgs.locale, "agentStartFailed", map[string]any{"err": err})
+}
+
+// AgentAddrInUse says "目标地址已被其他运行中的进程占用，请先关闭占用程序或重启。"
+// in the language the app shows.
+func AgentAddrInUse() string {
+	return Catalog.Say("agentAddrInUse", nil)
+}
+
+// AgentAddrInUse says "目标地址已被其他运行中的进程占用，请先关闭占用程序或重启。"
+// in the language of msgs.
+func (msgs Messages) AgentAddrInUse() string {
+	return Catalog.Format(msgs.locale, "agentAddrInUse", nil)
+}
+
+// AgentEndpointLabel says "监听地址"
+// in the language the app shows.
+func AgentEndpointLabel() string {
+	return Catalog.Say("agentEndpointLabel", nil)
+}
+
+// AgentEndpointLabel says "监听地址"
+// in the language of msgs.
+func (msgs Messages) AgentEndpointLabel() string {
+	return Catalog.Format(msgs.locale, "agentEndpointLabel", nil)
+}
+
+// AgentCopyEnv says "复制环境变量"
+// in the language the app shows.
+func AgentCopyEnv() string {
+	return Catalog.Say("agentCopyEnv", nil)
+}
+
+// AgentCopyEnv says "复制环境变量"
+// in the language of msgs.
+func (msgs Messages) AgentCopyEnv() string {
+	return Catalog.Format(msgs.locale, "agentCopyEnv", nil)
+}
+
+// AgentCopyEnvDone says "已复制 SSH_AUTH_SOCK 命令"
+// in the language the app shows.
+func AgentCopyEnvDone() string {
+	return Catalog.Say("agentCopyEnvDone", nil)
+}
+
+// AgentCopyEnvDone says "已复制 SSH_AUTH_SOCK 命令"
+// in the language of msgs.
+func (msgs Messages) AgentCopyEnvDone() string {
+	return Catalog.Format(msgs.locale, "agentCopyEnvDone", nil)
+}
+
+// AgentManageKeys says "管理密钥"
+// in the language the app shows.
+func AgentManageKeys() string {
+	return Catalog.Say("agentManageKeys", nil)
+}
+
+// AgentManageKeys says "管理密钥"
+// in the language of msgs.
+func (msgs Messages) AgentManageKeys() string {
+	return Catalog.Format(msgs.locale, "agentManageKeys", nil)
+}
+
+// AgentAuditTitle says "最近签名记录"
+// in the language the app shows.
+func AgentAuditTitle() string {
+	return Catalog.Say("agentAuditTitle", nil)
+}
+
+// AgentAuditTitle says "最近签名记录"
+// in the language of msgs.
+func (msgs Messages) AgentAuditTitle() string {
+	return Catalog.Format(msgs.locale, "agentAuditTitle", nil)
+}
+
+// AgentAuditEmpty says "暂无外部签名记录。"
+// in the language the app shows.
+func AgentAuditEmpty() string {
+	return Catalog.Say("agentAuditEmpty", nil)
+}
+
+// AgentAuditEmpty says "暂无外部签名记录。"
+// in the language of msgs.
+func (msgs Messages) AgentAuditEmpty() string {
+	return Catalog.Format(msgs.locale, "agentAuditEmpty", nil)
+}
+
+// AgentAuditClear says "清空记录"
+// in the language the app shows.
+func AgentAuditClear() string {
+	return Catalog.Say("agentAuditClear", nil)
+}
+
+// AgentAuditClear says "清空记录"
+// in the language of msgs.
+func (msgs Messages) AgentAuditClear() string {
+	return Catalog.Format(msgs.locale, "agentAuditClear", nil)
+}
+
+// AgentSourceVault says "保险库"
+// in the language the app shows.
+func AgentSourceVault() string {
+	return Catalog.Say("agentSourceVault", nil)
+}
+
+// AgentSourceVault says "保险库"
+// in the language of msgs.
+func (msgs Messages) AgentSourceVault() string {
+	return Catalog.Format(msgs.locale, "agentSourceVault", nil)
+}
+
+// AgentSourceUpstream says "系统透传"
+// in the language the app shows.
+func AgentSourceUpstream() string {
+	return Catalog.Say("agentSourceUpstream", nil)
+}
+
+// AgentSourceUpstream says "系统透传"
+// in the language of msgs.
+func (msgs Messages) AgentSourceUpstream() string {
+	return Catalog.Format(msgs.locale, "agentSourceUpstream", nil)
+}
+
+// AgentOutcomeAllowed says "已允许"
+// in the language the app shows.
+func AgentOutcomeAllowed() string {
+	return Catalog.Say("agentOutcomeAllowed", nil)
+}
+
+// AgentOutcomeAllowed says "已允许"
+// in the language of msgs.
+func (msgs Messages) AgentOutcomeAllowed() string {
+	return Catalog.Format(msgs.locale, "agentOutcomeAllowed", nil)
+}
+
+// AgentOutcomeDenied says "已拒绝"
+// in the language the app shows.
+func AgentOutcomeDenied() string {
+	return Catalog.Say("agentOutcomeDenied", nil)
+}
+
+// AgentOutcomeDenied says "已拒绝"
+// in the language of msgs.
+func (msgs Messages) AgentOutcomeDenied() string {
+	return Catalog.Format(msgs.locale, "agentOutcomeDenied", nil)
+}
+
+// AgentOutcomeError says "失败"
+// in the language the app shows.
+func AgentOutcomeError() string {
+	return Catalog.Say("agentOutcomeError", nil)
+}
+
+// AgentOutcomeError says "失败"
+// in the language of msgs.
+func (msgs Messages) AgentOutcomeError() string {
+	return Catalog.Format(msgs.locale, "agentOutcomeError", nil)
+}
+
+// AgentCertSuffix says "证书"
+// in the language the app shows.
+func AgentCertSuffix() string {
+	return Catalog.Say("agentCertSuffix", nil)
+}
+
+// AgentCertSuffix says "证书"
+// in the language of msgs.
+func (msgs Messages) AgentCertSuffix() string {
+	return Catalog.Format(msgs.locale, "agentCertSuffix", nil)
+}
+
+// AgentApprovalTitle says "允许 SSH Agent 签名？"
+// in the language the app shows.
+func AgentApprovalTitle() string {
+	return Catalog.Say("agentApprovalTitle", nil)
+}
+
+// AgentApprovalTitle says "允许 SSH Agent 签名？"
+// in the language of msgs.
+func (msgs Messages) AgentApprovalTitle() string {
+	return Catalog.Format(msgs.locale, "agentApprovalTitle", nil)
+}
+
+// AgentApprovalMessage says "外部工具请求使用密钥「{name}」进行签名。\n\n来源：{source}\n算法：{keyType}\n指纹：{fingerprint…"
+// in the language the app shows.
+func AgentApprovalMessage(name string, source string, keyType string, fingerprint string) string {
+	return Catalog.Say("agentApprovalMessage", map[string]any{"name": name, "source": source, "keyType": keyType, "fingerprint": fingerprint})
+}
+
+// AgentApprovalMessage says "外部工具请求使用密钥「{name}」进行签名。\n\n来源：{source}\n算法：{keyType}\n指纹：{fingerprint…"
+// in the language of msgs.
+func (msgs Messages) AgentApprovalMessage(name string, source string, keyType string, fingerprint string) string {
+	return Catalog.Format(msgs.locale, "agentApprovalMessage", map[string]any{"name": name, "source": source, "keyType": keyType, "fingerprint": fingerprint})
+}
+
+// AgentApprovalAllow says "允许签名"
+// in the language the app shows.
+func AgentApprovalAllow() string {
+	return Catalog.Say("agentApprovalAllow", nil)
+}
+
+// AgentApprovalAllow says "允许签名"
+// in the language of msgs.
+func (msgs Messages) AgentApprovalAllow() string {
+	return Catalog.Format(msgs.locale, "agentApprovalAllow", nil)
+}
+
+// AgentApprovalDeny says "拒绝"
+// in the language the app shows.
+func AgentApprovalDeny() string {
+	return Catalog.Say("agentApprovalDeny", nil)
+}
+
+// AgentApprovalDeny says "拒绝"
+// in the language of msgs.
+func (msgs Messages) AgentApprovalDeny() string {
+	return Catalog.Format(msgs.locale, "agentApprovalDeny", nil)
+}
+
+// AgentApprovalTimeout says "签名确认超时"
+// in the language the app shows.
+func AgentApprovalTimeout() string {
+	return Catalog.Say("agentApprovalTimeout", nil)
+}
+
+// AgentApprovalTimeout says "签名确认超时"
+// in the language of msgs.
+func (msgs Messages) AgentApprovalTimeout() string {
+	return Catalog.Format(msgs.locale, "agentApprovalTimeout", nil)
+}
+
+// AgentApprovalCanceled says "签名确认已取消"
+// in the language the app shows.
+func AgentApprovalCanceled() string {
+	return Catalog.Say("agentApprovalCanceled", nil)
+}
+
+// AgentApprovalCanceled says "签名确认已取消"
+// in the language of msgs.
+func (msgs Messages) AgentApprovalCanceled() string {
+	return Catalog.Format(msgs.locale, "agentApprovalCanceled", nil)
+}
+
+// AgentPaletteAction says "内置 SSH Agent"
+// in the language the app shows.
+func AgentPaletteAction() string {
+	return Catalog.Say("agentPaletteAction", nil)
+}
+
+// AgentPaletteAction says "内置 SSH Agent"
+// in the language of msgs.
+func (msgs Messages) AgentPaletteAction() string {
+	return Catalog.Format(msgs.locale, "agentPaletteAction", nil)
+}
+
+// KeyAgentField says "内置 SSH Agent"
+// in the language the app shows.
+func KeyAgentField() string {
+	return Catalog.Say("keyAgentField", nil)
+}
+
+// KeyAgentField says "内置 SSH Agent"
+// in the language of msgs.
+func (msgs Messages) KeyAgentField() string {
+	return Catalog.Format(msgs.locale, "keyAgentField", nil)
+}
+
+// KeyAgentToggle says "允许通过内置 SSH Agent 暴露给本机工具"
+// in the language the app shows.
+func KeyAgentToggle() string {
+	return Catalog.Say("keyAgentToggle", nil)
+}
+
+// KeyAgentToggle says "允许通过内置 SSH Agent 暴露给本机工具"
+// in the language of msgs.
+func (msgs Messages) KeyAgentToggle() string {
+	return Catalog.Format(msgs.locale, "keyAgentToggle", nil)
+}
+
+// KeyAgentDesc says "启用后，保险库解锁期间本机终端、git 等可通过 SSH_AUTH_SOCK 使用此私钥（不导出明文）。"
+// in the language the app shows.
+func KeyAgentDesc() string {
+	return Catalog.Say("keyAgentDesc", nil)
+}
+
+// KeyAgentDesc says "启用后，保险库解锁期间本机终端、git 等可通过 SSH_AUTH_SOCK 使用此私钥（不导出明文）。"
+// in the language of msgs.
+func (msgs Messages) KeyAgentDesc() string {
+	return Catalog.Format(msgs.locale, "keyAgentDesc", nil)
+}
+
+// KeyAgentUnsavedPassphrase says "该私钥已加密且未保存口令，无法自动加载进内置 SSH Agent…"
+// in the language the app shows.
+func KeyAgentUnsavedPassphrase() string {
+	return Catalog.Say("keyAgentUnsavedPassphrase", nil)
+}
+
+// KeyAgentUnsavedPassphrase says "该私钥已加密且未保存口令，无法自动加载进内置 SSH Agent…"
+// in the language of msgs.
+func (msgs Messages) KeyAgentUnsavedPassphrase() string {
+	return Catalog.Format(msgs.locale, "keyAgentUnsavedPassphrase", nil)
+}
+
+// KeyAgentChip says "Agent"
+// in the language the app shows.
+func KeyAgentChip() string {
+	return Catalog.Say("keyAgentChip", nil)
+}
+
+// KeyAgentChip says "Agent"
+// in the language of msgs.
+func (msgs Messages) KeyAgentChip() string {
+	return Catalog.Format(msgs.locale, "keyAgentChip", nil)
+}
+
+// KeyAgentToggleFailed says "更新 SSH Agent 开关失败：{err}"
+// in the language the app shows.
+func KeyAgentToggleFailed(err string) string {
+	return Catalog.Say("keyAgentToggleFailed", map[string]any{"err": err})
+}
+
+// KeyAgentToggleFailed says "更新 SSH Agent 开关失败：{err}"
+// in the language of msgs.
+func (msgs Messages) KeyAgentToggleFailed(err string) string {
+	return Catalog.Format(msgs.locale, "keyAgentToggleFailed", map[string]any{"err": err})
+}

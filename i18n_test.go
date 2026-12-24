@@ -231,6 +231,15 @@ func TestEnglishCatalogPagesRender(t *testing.T) {
 		h.a.closeSettings()
 		h.tt.Frame()
 	}
+
+	// Expanded Built-in SSH Agent section inside Settings -> Security
+	h.a.openSSHAgentSettings()
+	h.tt.Frame()
+	texts = h.tt.Texts()
+	assertHasAllTexts(t, "settingsSSHAgent", texts, "Built-in SSH Agent", "Enable built-in SSH Agent", "Ask before each signature", "Pass through system ssh-agent", "Recent signing activity")
+	assertNoStrayHan(t, "settingsSSHAgent", texts, defaultGroup)
+	h.a.closeSettings()
+	h.tt.Frame()
 }
 
 // TestEnglishAICatalogPagesRender 验证英文模式下 AI 设置页、AI Agent 抽屉、审计弹窗与行内 AI 浮条完整渲染英文且无遗漏中文 UI 文案。
