@@ -242,7 +242,7 @@ func assertShellUsable(t *testing.T, h *harness, tb *tab, dir string) {
 // dropOnTerminal 把本地文件拖到当前窗格的终端中央，返回是否有元素接住。
 func dropOnTerminal(t *testing.T, h *harness, paths ...string) bool {
 	t.Helper()
-	box, ok := h.tt.Find("Terminal")
+	box, ok := h.tt.Find("终端")
 	if !ok {
 		t.Fatalf("找不到终端: %q", h.tt.Texts())
 	}

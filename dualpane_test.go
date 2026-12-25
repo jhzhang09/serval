@@ -201,9 +201,9 @@ func TestDualPaneColumnsStretchAndScroll(t *testing.T) {
 	}
 
 	// 拖动抽屉内部左右栏之间的分隔线，验证本地栏与远程栏比例可左右调整。
-	div, ok := h.tt.Find("Divider")
+	div, ok := h.tt.Find("分隔条")
 	if !ok {
-		t.Fatal("找不到 Divider")
+		t.Fatal("找不到 分隔条")
 	}
 	midX, midY := div.X+div.W/2, div.Y+div.H/2
 	h.tt.Press(ui.Point{X: midX, Y: midY}, 0)
@@ -224,7 +224,7 @@ func dragOnto(t *testing.T, h *harness, from, to string) {
 		t.Fatalf("找不到 %s: %q", from, h.tt.Texts())
 	}
 	if !strings.HasPrefix(from, "本地 ") {
-		if sep, ok := h.tt.Find("Divider"); ok && src.X < sep.X {
+		if sep, ok := h.tt.Find("分隔条"); ok && src.X < sep.X {
 			for _, a := range h.tt.AccessAll() {
 				if a.Role == ui.RoleButton && a.Name == from && a.Bounds.X > sep.X && a.Bounds.W > 0 && a.Bounds.H > 0 {
 					src = a.Bounds
@@ -460,7 +460,7 @@ func TestDualPaneNewFileFilterSortHiddenRecursiveDeleteAndPin(t *testing.T) {
 	h.click("创建")
 	h.pump("远程空文件已创建", func() bool {
 		info, err := os.Stat(filepath.Join(tb.dir, "created-remote.txt"))
-		return err == nil && !info.IsDir() && h.tt.HasText("created-remote.txt")
+		return err == nil && !info.IsDir() && !h.a.fileOp.open.Peek() && h.tt.HasText("created-remote.txt")
 	})
 
 	// 2. 隐藏以 . 开头的文件 + 筛选 + 按大小降序

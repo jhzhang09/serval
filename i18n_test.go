@@ -8,8 +8,6 @@ import (
 	"sort"
 	"strings"
 	"testing"
-
-	"github.com/egoist/mygo/i18n"
 )
 
 var (
@@ -142,8 +140,7 @@ func assertHasAllTexts(t *testing.T, page string, texts []string, wants ...strin
 
 // TestEnglishCatalogPagesRender 验证英文模式下主要界面与非 AI 设置页完整渲染英文且无遗漏中文 UI 文案。
 func TestEnglishCatalogPagesRender(t *testing.T) {
-	i18n.SetLocaleFunc(func() string { return "en" })
-	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "zh-Hans" }) })
+	setTestLocale(t, "en")
 
 	h := newBareHarness(t)
 	h.tt.Frame()
@@ -244,8 +241,7 @@ func TestEnglishCatalogPagesRender(t *testing.T) {
 
 // TestEnglishAICatalogPagesRender 验证英文模式下 AI 设置页、AI Agent 抽屉、审计弹窗与行内 AI 浮条完整渲染英文且无遗漏中文 UI 文案。
 func TestEnglishAICatalogPagesRender(t *testing.T) {
-	i18n.SetLocaleFunc(func() string { return "en" })
-	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "zh-Hans" }) })
+	setTestLocale(t, "en")
 
 	h := newHarness(t)
 	h.tt.Frame()
@@ -333,8 +329,7 @@ func TestEnglishAICatalogPagesRender(t *testing.T) {
 
 // TestEnglishDualPaneSFTPRender 验证英文模式下双栏 SFTP 选中态批量栏、已暂停传输项与来源切换菜单无遗漏中文。
 func TestEnglishDualPaneSFTPRender(t *testing.T) {
-	i18n.SetLocaleFunc(func() string { return "en" })
-	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "zh-Hans" }) })
+	setTestLocale(t, "en")
 
 	h := newHarness(t)
 	for name, body := range map[string]string{"one.txt": "1", "two.txt": "2"} {
@@ -386,8 +381,7 @@ func TestEnglishDualPaneSFTPRender(t *testing.T) {
 
 // TestEnglishT8PagesRender 验证英文模式下单主机主题、本机终端 Profile 与分组批量执行页面完整渲染英文且无遗漏中文。
 func TestEnglishT8PagesRender(t *testing.T) {
-	i18n.SetLocaleFunc(func() string { return "en" })
-	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "zh-Hans" }) })
+	setTestLocale(t, "en")
 
 	h := newBareHarness(t)
 	h.tt.Frame()

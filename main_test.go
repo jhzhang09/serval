@@ -33,13 +33,26 @@ const (
 	masterPassword = "test master password"
 )
 
+var testLocale = "zh-Hans"
+
+func setTestLocale(t *testing.T, lang string) {
+	t.Helper()
+	prev := testLocale
+	testLocale = lang
+	i18n.SetLocaleFunc(func() string { return lang })
+	t.Cleanup(func() {
+		testLocale = prev
+		i18n.SetLocaleFunc(func() string { return prev })
+	})
+}
+
 func init() {
 	// 测试里用很低的派生成本，正式参数见 vault.DefaultKDF。
 	vault.DefaultKDF = vault.KDF{Alg: "argon2id", Time: 1, MemoryKiB: 1024, Threads: 1}
 	// 界面测试按简体中文文案点击。正式运行跟随系统语言；这里钉住目录语言，
 	// 避免英文系统上 App.Locale 选到 en 后把现有点击测试全部点空。
 	// 只影响测试二进制（main_test.go 不会编进应用）。
-	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
+	i18n.SetLocaleFunc(func() string { return testLocale })
 }
 
 // harness 让视图在没有窗口的情况下跑完真实的 SSH 连接流程。
@@ -162,6 +175,7 @@ func newBareHarness(t *testing.T, extra ...hosts.Host) *harness {
 		h.mu.Unlock()
 	})
 	h.tt = ui.NewTester(h.a.view, 1180, 720)
+	h.tt.SetLocale(testLocale)
 	t.Cleanup(func() {
 		if msgs := h.tt.Untracked(); len(msgs) > 0 {
 			t.Errorf("检测到未追踪的响应式读取 Untracked: %v", msgs)
@@ -372,8 +386,7 @@ func (h *harness) enterPassword(password string) {
 // TestEnglishCatalogRenders 确认英文目录真的画到界面上，并且简体中文原文没被改掉。
 // 其他测试把语言钉在 zh-Hans，这里临时改成 en，结束时恢复。
 func TestEnglishCatalogRenders(t *testing.T) {
-	i18n.SetLocaleFunc(func() string { return "en" })
-	t.Cleanup(func() { i18n.SetLocaleFunc(func() string { return "zh-Hans" }) })
+	setTestLocale(t, "en")
 	if got := locales.In("zh-Hans").ViewConnectHost(); got != "连接一台主机" {
 		t.Fatalf("简体中文被改成了 %q", got)
 	}
@@ -1592,6 +1605,18 @@ func TestSystemDialogsAreWired(t *testing.T) {
 			a.chooseKeyFile != nil, a.chooseCertFile != nil, a.chooseUploadFile != nil, a.chooseSavePath != nil, a.chooseKeySavePath != nil,
 			a.chooseUploadFiles != nil, a.chooseFolder != nil, a.chooseLogDir != nil, a.chooseProfileDir != nil,
 			a.chooseBackupFile != nil, a.chooseUploadFolder != nil, a.chooseDownloadFolder != nil, a.openURL != nil)
+	}
+}
+
+func TestWindowDragHooksWired(t *testing.T) {
+	a := newApp()
+	installWindowDragHooks(a, nil)
+	if a.startFileDrag != nil || a.pointerOutsideWindow != nil {
+		t.Fatal("win 为 nil 时不应接线窗口拖放钩子")
+	}
+	installWindowDragHooks(a, &mygo.Window{})
+	if a.startFileDrag == nil || a.pointerOutsideWindow == nil {
+		t.Fatalf("窗口拖放钩子未接上: startFileDrag=%v pointerOutsideWindow=%v", a.startFileDrag != nil, a.pointerOutsideWindow != nil)
 	}
 }
 
