@@ -72,11 +72,12 @@ type zmodemConn struct {
 	// 如果写终端时持有 mu，终端的应答又要拿 mu，两边就会互相等待。
 	wmu sync.Mutex
 
-	mu      sync.Mutex
-	space   *sync.Cond // 队列有空间了
-	det     zmodem.Detector
-	active  *zmodemSession
-	readErr error
+	mu       sync.Mutex
+	space    *sync.Cond // 队列有空间了
+	det      zmodem.Detector
+	active   *zmodemSession
+	readErr  error
+	readOnly atomic.Bool
 }
 
 // zmodemSession 是一次 rz/sz 请求。
@@ -103,6 +104,7 @@ func newZmodemConn(shell shellConn, onRequest func(*zmodemSession)) *zmodemConn 
 func (z *zmodemConn) Read(p []byte) (int, error) { return z.pr.Read(p) }
 
 // Write 把键盘输入发给 shell。传输期间不发：输入会打乱协议数据；按 Ctrl+C 取消传输。
+// 只读锁定时放行终端查询应答，阻断其余用户输入字节（涵盖 Linux 下不经过 OnKey 的文本输入）。
 func (z *zmodemConn) Write(p []byte) (int, error) {
 	z.mu.Lock()
 	s := z.active
@@ -112,6 +114,9 @@ func (z *zmodemConn) Write(p []byte) (int, error) {
 	}
 	z.mu.Unlock()
 	if s == nil {
+		if z.readOnly.Load() && !isTerminalReply(p) {
+			return len(p), nil
+		}
 		n, err := z.shell.Write(p)
 		// 终端应答和用户按键走同一个 Write。应答不通知 onInput，避免广播到其他机器。
 		if err == nil && n == len(p) && n > 0 && z.onInput != nil && !isTerminalReply(p) {

@@ -106,6 +106,7 @@ type hostForm struct {
 	identityName                     *ui.Signal[string] // 选中的可复用身份名称，noIdentity 表示单独配置
 	keyName                          *ui.Signal[string] // 选中的私钥名称，noKey 表示不用
 	production                       *ui.Signal[bool]
+	readOnlyOnConnect                *ui.Signal[bool]
 	forwardAgent                     *ui.Signal[bool]
 	aiPolicyIdx                      *ui.Signal[int]    // 0: 默认, 1: 仅只读, 2: 禁止 AI, 3: 仅本地模型
 	aiNote                           *ui.Signal[string] // 主机级 AI 运维备注
@@ -172,6 +173,7 @@ func (f *hostForm) init() {
 	f.identityName = ui.NewSignal(noIdentity())
 	f.keyName = ui.NewSignal(noKey())
 	f.production = ui.NewSignal(false)
+	f.readOnlyOnConnect = ui.NewSignal(false)
 	f.forwardAgent = ui.NewSignal(false)
 	f.aiPolicyIdx = ui.NewSignal(0)
 	f.aiNote = ui.NewSignal("")
@@ -221,6 +223,7 @@ func (f *hostForm) resetFields() {
 	f.identityName.Set(noIdentity())
 	f.keyName.Set(noKey())
 	f.production.Set(false)
+	f.readOnlyOnConnect.Set(false)
 	f.forwardAgent.Set(false)
 	f.aiPolicyIdx.Set(0)
 	f.aiNote.Set("")
@@ -336,6 +339,7 @@ func (a *app) fillFormFrom(h hosts.Host) {
 	f.distro.Set(h.Distro)
 	f.terminalTheme.Set(h.TerminalTheme)
 	f.production.Set(h.Production)
+	f.readOnlyOnConnect.Set(h.ReadOnlyOnConnect)
 	f.forwardAgent.Set(h.ForwardAgent)
 	f.aiPolicyIdx.Set(aiPolicyToIdx(h.AIPolicy))
 	f.aiNote.Set(h.AINote)
@@ -572,7 +576,7 @@ func (a *app) buildHostFromForm(requireUniqueName bool) (hosts.Host, hosts.Host,
 
 	h := hosts.Host{
 		Name: name, Address: address, Port: port, User: user, Auth: auth, IdentityID: identityID, KeyID: keyID,
-		Group: group, Production: f.production.Peek(), ForwardAgent: f.forwardAgent.Peek(),
+		Group: group, Production: f.production.Peek(), ReadOnlyOnConnect: f.readOnlyOnConnect.Peek(), ForwardAgent: f.forwardAgent.Peek(),
 		ProxyJump: strings.Join(jumps, ","), ProxyID: proxyID, Proxy: legacyProxy,
 		Distro:        f.distro.Peek(),
 		TerminalTheme: strings.TrimSpace(f.terminalTheme.Peek()),

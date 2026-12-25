@@ -393,6 +393,7 @@ func (a *app) hostDialogBody(f *hostForm) {
 						ui.Checkbox(f.production, locales.HostProduction()).Key("addProduction")
 						ui.Text(locales.HostProductionHint()).
 							Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+						ui.Checkbox(f.readOnlyOnConnect, locales.HostReadOnlyOnConnect()).Key("addReadOnlyOnConnect")
 					})
 				})
 

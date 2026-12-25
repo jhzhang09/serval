@@ -8,6 +8,7 @@ import (
 	"serval/core/sshconn"
 	"serval/design"
 	"serval/locales"
+	"slices"
 )
 
 func (a *app) filesDrawer(t *tab, widthFn, maxWFn func() float32) {
@@ -68,7 +69,21 @@ func (a *app) filesDrawer(t *tab, widthFn, maxWFn func() float32) {
 				})
 			})
 			ui.Spacer()
+			ui.ButtonBase().Key("filesCompare").
+				Label(locales.CompareDirTitle()).Tooltip(locales.CompareDirTitle()).
+				Style(
+					style.Width(24), style.Height(24), style.Align(style.Center), style.Justify(style.Center),
+					style.Radius(design.RadiusRow-2), style.NoShrink(true), design.Hover, hoverBgAttr,
+					style.When(func() bool { return t.compareMode != nil && t.compareMode.Get() }, accentSoftAttr),
+				).
+				OnClick(func() { a.toggleDirCompare(t) }).
+				Children(func() {
+					ui.Icon(design.Icon("columns-2")).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted))
+				})
 			iconButton("x", locales.ViewCloseFilesDrawer(), a.toggleFiles).Tooltip(locales.ViewCloseFilesDrawerTip(shortcutText("J")))
+		})
+		ui.Show(func() bool { return !t.local && t.compareMode != nil && t.compareMode.Get() }, func() {
+			a.dirCompareBar(t)
 		})
 		ui.SplitPercent(a.filesSplit, func() {
 			ui.DynamicOn(func() *tab { return a.sftpPeerTabTracked(t) }, func(peer *tab) {
@@ -379,6 +394,11 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 				})
 			}
 			m.Item(locales.DualBatchChmodCount(n)).OnClick(func() { a.openBatchPermissions(t) })
+			m.Submenu(locales.ArchivePackMenu(), func(sub *ui.Menu) {
+				sub.Item(locales.ArchivePackTarGz()).OnClick(func() { a.packRemoteItems(t, selectedRemoteNames(t), sshconn.ArchiveTarGz, false) })
+				sub.Item(locales.ArchivePackZip()).OnClick(func() { a.packRemoteItems(t, selectedRemoteNames(t), sshconn.ArchiveZip, false) })
+				sub.Item(locales.ArchivePackAndDownload()).OnClick(func() { a.packRemoteItems(t, selectedRemoteNames(t), sshconn.ArchiveTarGz, true) })
+			})
 			m.Separator()
 			m.Item(locales.DualBatchDeleteCount(n)).Danger().OnClick(func() { a.askBatchDeleteRemote(t) })
 			return
@@ -398,10 +418,20 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 		} else {
 			m.Item(locales.Edit()).OnClick(func() { a.openEditor(t, entry.Path, entry.Name) })
 			if peer != nil {
+				if le, ok := a.hasMatchingRemoteFile(peer, entry.Name); ok {
+					m.Item(locales.DiffCompareSameName()).OnClick(func() {
+						a.openFileDiffRemoteVsRemote(peer, t, le.Path, entry.Path, entry.Name)
+					})
+				}
 				m.Item(locales.DualCopyToLeft()).Disabled(peer.files == nil || peer.dir == "").OnClick(func() {
 					a.startRemoteToRemote(t, t, peer, entry.Path, peer.dir, entry.Name, false)
 				})
 			} else {
+				if le, ok := a.hasMatchingLocalFile(entry.Name); ok {
+					m.Item(locales.DiffCompareSameName()).OnClick(func() {
+						a.openFileDiffLocalVsRemote(t, le.Path, entry.Path, entry.Name)
+					})
+				}
 				m.Item(locales.Download()).OnClick(func() { a.startDownload(t, entry.Path, entry.Name) })
 				m.Item(locales.ViewDownloadToLocal()).Disabled(a.localDir == "").OnClick(func() {
 					a.acceptPaneDrop(t, t, true, a.localDir, paneDrag{local: false, srcTab: t, path: entry.Path, name: entry.Name, dir: false})
@@ -409,8 +439,22 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 			}
 		}
 		m.Separator()
+		packTargets := []string{entry.Name}
+		if sel := selectedRemoteNames(t); len(sel) > 1 && slices.Contains(sel, entry.Name) {
+			packTargets = sel
+		}
+		m.Submenu(locales.ArchivePackMenu(), func(sub *ui.Menu) {
+			sub.Item(locales.ArchivePackTarGz()).OnClick(func() { a.packRemoteItems(t, packTargets, sshconn.ArchiveTarGz, false) })
+			sub.Item(locales.ArchivePackZip()).OnClick(func() { a.packRemoteItems(t, packTargets, sshconn.ArchiveZip, false) })
+			sub.Item(locales.ArchivePackAndDownload()).OnClick(func() { a.packRemoteItems(t, packTargets, sshconn.ArchiveTarGz, true) })
+		})
+		if !entry.IsDir && sshconn.IsSupportedArchive(entry.Name) {
+			m.Item(locales.ArchiveExtractHere()).OnClick(func() { a.extractRemoteArchive(t, t.dir, entry.Name) })
+		}
+		m.Separator()
 		m.Item(locales.Rename()).OnClick(func() { a.openRenameFile(t, entry.Path, entry.Name) })
 		m.Item(locales.ChangeMode()).OnClick(func() { a.openPermissions(t, entry.Path, entry.Name, entry.Mode) })
+		m.Item(locales.PropsMenuItem()).OnClick(func() { a.openRemoteProps(t, entry.Path, entry.Name) })
 		m.Item(locales.ViewCopyPath()).OnClick(func() {
 			c.WriteClipboard(entry.Path)
 			a.toast(ui.Toast{Title: locales.ViewPathCopied()})
@@ -508,6 +552,7 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 					}
 					ui.Icon(design.Icon(icon)).Style(style.FontSize(14), style.TextColor(color), style.NoShrink(true))
 					ui.Text(entry.Name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
+					renderDiffBadge(t, a, entry.Name, false)
 					if dragPrepared {
 						chip(locales.ViewDraggableChip(), style.Palette.Accent, style.Palette.Accent.Alpha(0.14))
 					}

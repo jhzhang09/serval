@@ -634,6 +634,25 @@ func (a *app) forwardRow(f hosts.Forward) {
 				})
 			}).OnClick(func() { a.editForward(f) })
 		design.Button(actionTextFn).Key("forwardRun:" + f.ID).Label(actionLabelFn).Style(style.NoShrink(true)).OnClick(func() { a.toggleForward(f) })
+		ui.Show(func() bool {
+			_ = a.forwardRev.Get()
+			return localForwardBrowserURL(f, a.tunnels[f.ID]) != ""
+		}, func() {
+			ui.ButtonBase().Key("forwardOpenBrowser:"+f.ID).
+				Label(locales.ForwardOpenBrowser()).
+				Tooltip(func() string {
+					_ = a.forwardRev.Get()
+					return locales.ForwardOpenBrowserURL(localForwardBrowserURL(f, a.tunnels[f.ID]))
+				}).
+				Style(
+					style.Width(26), style.Height(26), style.Align(style.Center), style.Justify(style.Center), style.Radius(6), style.NoShrink(true),
+					design.Hover, style.Hover(style.Background(design.ColorHover)),
+				).
+				Children(func() {
+					ui.Icon(design.Icon("external-link")).Style(style.FontSize(14), style.TextColor(style.Palette.Accent))
+				}).
+				OnClick(func() { a.openForwardInBrowser(f) })
+		})
 		ui.ButtonBase().Key("forwardDelete:"+f.ID).Label(locales.ForwardDeleteItem(f.Name)).Tooltip(locales.ForwardDeleteItem(f.Name)).Style(
 			style.Width(26), style.Height(26), style.Align(style.Center), style.Justify(style.Center), style.Radius(6), style.NoShrink(true),
 			design.Hover, style.Hover(style.Background(design.ColorHover)),
@@ -644,6 +663,39 @@ func (a *app) forwardRow(f hosts.Forward) {
 			a.forwardPanel.deleting.Set(&del)
 		})
 	})
+}
+
+func localForwardBrowserURL(f hosts.Forward, live *liveTunnel) string {
+	if f.Kind != hosts.ForwardLocal || live == nil || live.tunnel == nil {
+		return ""
+	}
+	addr := strings.TrimSpace(live.tunnel.Addr())
+	if addr == "" {
+		return ""
+	}
+	host, portStr, err := net.SplitHostPort(addr)
+	if err != nil {
+		return ""
+	}
+	switch host {
+	case "", "0.0.0.0", "::", "*":
+		host = "127.0.0.1"
+	}
+	scheme := "http"
+	if f.TargetPort == 443 || f.TargetPort == 8443 {
+		scheme = "https"
+	}
+	return scheme + "://" + net.JoinHostPort(host, portStr)
+}
+
+func (a *app) openForwardInBrowser(f hosts.Forward) {
+	u := localForwardBrowserURL(f, a.tunnels[f.ID])
+	if u == "" || a.openURL == nil {
+		return
+	}
+	if err := a.openURL(u); err != nil {
+		a.toast(ui.Toast{Title: locales.ForwardOpenBrowserFailed(), Description: err.Error(), Type: "error"})
+	}
 }
 
 func forwardAutoHostLabel(hostList []hosts.Host, hostID string) string {

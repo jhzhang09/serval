@@ -695,6 +695,10 @@ func (a *app) insertCommandToTerminalWithConfirm(cmd string, confirmed bool) {
 		a.toast(ui.Toast{Title: locales.AiNoActivePane()})
 		return
 	}
+	if a.isPaneReadOnly(t.focus) {
+		a.notifyReadOnlyBlocked(t.focus)
+		return
+	}
 
 	// 兜底剥离所有换行符，保证绝不自动敲击回车
 	safeCmd := strings.NewReplacer("\r", "", "\n", "").Replace(cmd)

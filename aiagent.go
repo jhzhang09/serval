@@ -494,6 +494,7 @@ func (a *app) requestAgentApproval(ctx context.Context, tabID int, convID string
 				sess.setPendingApproval(ap)
 			}
 			a.emitAIActivity()
+			a.notifyAIApproval(tabID, cmd)
 			return
 		}
 		if !(convID == "" && seq == 0) && seq != sess.reqSeq {
@@ -506,6 +507,7 @@ func (a *app) requestAgentApproval(ctx context.Context, tabID int, convID string
 		}
 		sess.setPendingApproval(ap)
 		a.emitAIActivity()
+		a.notifyAIApproval(tabID, cmd)
 	}); err != nil {
 		return aiApprovalDecision{}, err
 	}

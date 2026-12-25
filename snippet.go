@@ -377,6 +377,10 @@ func (a *app) sendToFocused(body string) {
 		a.toast(ui.Toast{Title: locales.SnippetNeedTerminal()})
 		return
 	}
+	if a.isPaneReadOnly(t.focus) {
+		a.notifyReadOnlyBlocked(t.focus)
+		return
+	}
 	if !strings.HasSuffix(body, "\n") {
 		body += "\n"
 	}

@@ -99,6 +99,8 @@ type settings struct {
 	TerminalThemeDark    string `json:"terminalThemeDark,omitempty"`
 	TerminalCopyOnSelect bool   `json:"terminalCopyOnSelect,omitempty"`
 	TerminalRightClick   string `json:"terminalRightClick,omitempty"`
+	// ProdReadOnlyOnConnect 为真时，所有标记为生产环境的主机在连接后默认开启终端只读锁定。
+	ProdReadOnlyOnConnect bool `json:"prodReadOnlyOnConnect,omitempty"`
 
 	// AI 助手设置（随加密保险库同步）
 	AIBaseURL        string               `json:"aiBaseURL,omitempty"`
@@ -190,6 +192,16 @@ type deviceSettings struct {
 	HostMonitor map[string]bool `json:"hostMonitor,omitempty"`
 	// DisableDistroProbe 为真时，不在首次连接时执行发行版探测命令。
 	DisableDistroProbe bool `json:"disableDistroProbe,omitempty"`
+	// DisableNotifications 为真时，不发送后台长命令完成/响铃/AI 审批桌面通知。
+	DisableNotifications bool `json:"disableNotifications,omitempty"`
+	// NotifyMinSeconds 指定后台命令触发完成通知的最短耗时（秒），0 表示默认 10 秒。
+	NotifyMinSeconds int `json:"notifyMinSeconds,omitempty"`
+	// TrayEnabled 控制是否显示系统托盘 / 菜单栏快速连接图标（仅本机设置）。
+	TrayEnabled bool `json:"trayEnabled,omitempty"`
+	// CloseToTray 为真时点击窗口关闭按钮最小化常驻托盘，不断开会话与转发。
+	CloseToTray bool `json:"closeToTray,omitempty"`
+	// GlobalHotkey 指定全局唤起 Serval 的系统热键（如 Alt+Shift+Space），为空表示关闭。
+	GlobalHotkey string `json:"globalHotkey,omitempty"`
 	// SyncKind 为同步提供商类型："webdav"、"s3"、空（根据 SyncURL 自动识别）
 	SyncKind string `json:"syncKind,omitempty"`
 	// SyncURL 是 WebDAV 或 S3 上 vault.json 的统一地址。密码/私钥在系统安全存储。
@@ -1091,6 +1103,108 @@ func (a *app) settingsGeneralSection() {
 						}
 					})
 			}).Description(locales.SetDistroDesc())
+
+			notifyOn := syncedSignal(func() bool { return !a.localSig.Get().DisableNotifications })
+			ui.Field(locales.SetNotifyField(), func() {
+				ui.Checkbox(notifyOn, locales.SetNotifyToggle()).
+					Key("settingsNotifications").
+					OnChange(func() {
+						next := a.local
+						next.DisableNotifications = !notifyOn.Peek()
+						if err := a.saveLocal(next); err != nil {
+							p.err.Set(err.Error())
+						}
+					})
+			}).Description(locales.SetNotifyDesc())
+
+			notifyMinIdx := syncedSignal(func() int {
+				sec := a.localSig.Get().NotifyMinSeconds
+				if sec <= 0 {
+					sec = defaultNotifyMinSeconds
+				}
+				return indexOr(notifyMinChoices, sec, 1)
+			})
+			ui.Field(locales.SetNotifyMinField(), func() {
+				configChoice(notifyMinIdx, notifyMinLabels()...).
+					Key("settingsNotifyMin").
+					OnChange(func() {
+						next := a.local
+						next.NotifyMinSeconds = notifyMinChoices[notifyMinIdx.Peek()]
+						if err := a.saveLocal(next); err != nil {
+							p.err.Set(err.Error())
+						}
+					})
+			}).Description(locales.SetNotifyMinDesc())
+		})
+		ui.Column().Style(design.ConfigGroup).Children(func() {
+			trayOn := syncedSignal(func() bool { return a.localSig.Get().TrayEnabled })
+			ui.Field(locales.SetTrayField(), func() {
+				ui.Checkbox(trayOn, locales.SetTrayToggle()).
+					Key("settingsTrayEnabled").
+					OnChange(func() {
+						p.err.Set("")
+						prev := a.local
+						next := prev
+						next.TrayEnabled = trayOn.Peek()
+						if !next.TrayEnabled {
+							next.CloseToTray = false
+						}
+						if err := a.saveLocal(next); err != nil {
+							p.err.Set(err.Error())
+							return
+						}
+						if err := a.syncDesktopIntegration(); err != nil {
+							_ = a.saveLocal(prev)
+							p.err.Set(locales.SetTrayError(err.Error()))
+						}
+					})
+			}).Description(locales.SetTrayDesc())
+
+			closeToTray := syncedSignal(func() bool { return a.localSig.Get().CloseToTray })
+			ui.Field(locales.SetCloseToTrayField(), func() {
+				ui.Checkbox(closeToTray, locales.SetCloseToTrayToggle()).
+					Key("settingsCloseToTray").
+					OnChange(func() {
+						p.err.Set("")
+						prev := a.local
+						next := prev
+						next.CloseToTray = closeToTray.Peek()
+						if next.CloseToTray {
+							next.TrayEnabled = true
+						}
+						if err := a.saveLocal(next); err != nil {
+							p.err.Set(err.Error())
+							return
+						}
+						if err := a.syncDesktopIntegration(); err != nil {
+							_ = a.saveLocal(prev)
+							p.err.Set(locales.SetTrayError(err.Error()))
+						}
+					})
+			}).Description(locales.SetCloseToTrayDesc())
+
+			hotkeyIdx := syncedSignal(func() int {
+				return indexOr(globalHotkeyChoices, a.localSig.Get().GlobalHotkey, 0)
+			})
+			ui.Field(locales.SetHotkeyField(), func() {
+				configChoice(hotkeyIdx, globalHotkeyLabels()...).
+					Key("settingsGlobalHotkey").
+					OnChange(func() {
+						p.err.Set("")
+						prev := a.local
+						next := prev
+						next.GlobalHotkey = globalHotkeyChoices[hotkeyIdx.Peek()]
+						if err := a.saveLocal(next); err != nil {
+							p.err.Set(err.Error())
+							return
+						}
+						if err := a.syncDesktopIntegration(); err != nil {
+							_ = a.saveLocal(prev)
+							_ = a.syncDesktopIntegration()
+							p.err.Set(locales.SetHotkeyError(next.GlobalHotkey))
+						}
+					})
+			}).Description(locales.SetHotkeyDesc())
 		})
 	})
 }
@@ -1181,6 +1295,16 @@ func (a *app) settingsTerminalSection() {
 						a.setTerminalRightClick(rightClickModes[rightClickIdx.Peek()])
 					})
 			}).Description(locales.SetRightClickDesc())
+
+			prodRO := syncedSignal(func() bool { return a.settingsSig.Get().ProdReadOnlyOnConnect })
+			ui.Field(locales.SetProdReadOnlyField(), func() {
+				ui.Checkbox(prodRO, locales.SetProdReadOnlyToggle()).
+					Key("settingsProdReadOnly").
+					OnChange(func() {
+						p.err.Set("")
+						a.saveProdReadOnlyOnConnect(prodRO.Peek())
+					})
+			}).Description(locales.SetProdReadOnlyDesc())
 		})
 		ui.Column().Style(design.ConfigGroup).Children(func() {
 			darkThemeIdx := syncedSignal(func() int {

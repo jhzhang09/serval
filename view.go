@@ -115,6 +115,9 @@ func (a *app) unlockedView() {
 	a.lockConfirmDialog()
 	a.fileOpDialog()
 	a.fileDeleteDialog()
+	a.fileDiffDialog()
+	a.filePropsDialog()
+	a.monitorDetailDialog()
 	a.editorDialog()
 	a.paletteDialog()
 	a.broadcastDialog()
@@ -174,6 +177,9 @@ func (a *app) hasModalOpenState(track bool) bool {
 		readBool(a.settingsPanel.askSyncMerge) ||
 		readBool(a.editor.open) ||
 		readBool(a.fileOp.open) ||
+		readBool(a.fileDiff.open) ||
+		readBool(a.fileProps.open) ||
+		readBool(a.monitorDetail.open) ||
 		readBool(a.update.sheetOpen) ||
 		readBool(a.askingLock) ||
 		readBool(a.syncOverwriteAskSig) ||
@@ -193,6 +199,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 			(a.snippetPanel.deleting != nil && a.snippetPanel.deleting.Get() != nil) ||
 			(a.workspacePanel.deleting != nil && a.workspacePanel.deleting.Get() != nil) ||
 			(a.workspacePanel.replacing != nil && a.workspacePanel.replacing.Get() != nil) ||
+			(a.monitorDetail.killAsk != nil && a.monitorDetail.killAsk.Get() != nil) ||
 			(a.deleting != nil && a.deleting.Get() != nil) ||
 			(a.fileDelete != nil && a.fileDelete.Get() != nil) ||
 			(a.promptsHead != nil && a.promptsHead.Get() != nil) ||
@@ -211,6 +218,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 		(a.snippetPanel.deleting != nil && a.snippetPanel.deleting.Peek() != nil) ||
 		(a.workspacePanel.deleting != nil && a.workspacePanel.deleting.Peek() != nil) ||
 		(a.workspacePanel.replacing != nil && a.workspacePanel.replacing.Peek() != nil) ||
+		(a.monitorDetail.killAsk != nil && a.monitorDetail.killAsk.Peek() != nil) ||
 		(a.deleting != nil && a.deleting.Peek() != nil) ||
 		(a.fileDelete != nil && a.fileDelete.Peek() != nil) ||
 		(a.promptsHead != nil && a.promptsHead.Peek() != nil) ||
@@ -258,6 +266,21 @@ func (a *app) shortcuts() {
 			ui.Shortcut(mods, ui.KeyF, func() {
 				if t := a.current(); t != nil {
 					a.openSearch(t)
+				}
+			})
+			ui.Shortcut(mods, ui.KeyUp, func() {
+				if t := a.current(); t != nil {
+					a.jumpPrompt(t, -1)
+				}
+			})
+			ui.Shortcut(mods, ui.KeyDown, func() {
+				if t := a.current(); t != nil {
+					a.jumpPrompt(t, 1)
+				}
+			})
+			ui.Shortcut(mods, ui.KeyL, func() {
+				if t := a.current(); t != nil {
+					a.togglePaneReadOnly(t, t.focus)
 				}
 			})
 			ui.Show(func() bool {
@@ -368,6 +391,15 @@ func (a *app) handleChromeShortcut(mods ui.Modifiers, key ui.Key) bool {
 	switch {
 	case mods == baseMods && key == ui.KeyF:
 		a.openSearch(t)
+		return true
+	case mods == baseMods && key == ui.KeyUp:
+		a.jumpPrompt(t, -1)
+		return true
+	case mods == baseMods && key == ui.KeyDown:
+		a.jumpPrompt(t, 1)
+		return true
+	case mods == baseMods && key == ui.KeyL:
+		a.togglePaneReadOnly(t, t.focus)
 		return true
 	case mods == (baseMods|ui.Alt) && key == ui.KeyLeft && t.root.leaves() > 1:
 		a.focusPaneStep(t, -1)

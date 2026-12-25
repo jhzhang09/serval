@@ -78,6 +78,7 @@ func shutdownApp(a *app) {
 	a.stopSyncDir()
 	a.flushAIConversationsOnExit()
 	a.stopSSHAgent()
+	a.teardownDesktopIntegration()
 	a.setPost(nil)
 	a.closeAll()
 }

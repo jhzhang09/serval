@@ -1620,6 +1620,18 @@ func TestWindowDragHooksWired(t *testing.T) {
 	}
 }
 
+func TestDesktopIntegrationHooksWired(t *testing.T) {
+	a := newApp()
+	stop := installDesktopIntegration(a, nil)
+	defer stop()
+	if a.sendNotification == nil || a.clearNotifications == nil || a.focusWindow == nil ||
+		a.windowActive == nil || a.hideWindow == nil || a.quitApp == nil || a.tray == nil || a.hotkeys == nil {
+		t.Fatalf("桌面集成钩子未全部接上: notify=%v clear=%v focus=%v active=%v hide=%v quit=%v tray=%v hotkeys=%v",
+			a.sendNotification != nil, a.clearNotifications != nil, a.focusWindow != nil,
+			a.windowActive != nil, a.hideWindow != nil, a.quitApp != nil, a.tray != nil, a.hotkeys != nil)
+	}
+}
+
 // 远端已有同名文件时，上传前先确认替换；取消就不传，确认才替换。
 func TestUploadAsksBeforeReplacing(t *testing.T) {
 	h := newHarness(t)

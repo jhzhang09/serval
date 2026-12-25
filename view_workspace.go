@@ -403,11 +403,27 @@ func (a *app) tabItem(t *tab) {
 					}
 					return 0
 				}
+				tabBadgeMode := func() string {
+					if t.unreadBadge == nil {
+						return ""
+					}
+					return t.unreadBadge.Get()
+				}
 				ui.Show(func() bool { return tabAIMode() == 2 }, func() {
 					ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(design.ColorDanger), style.NoShrink(true))
 				}, func() {
 					ui.Show(func() bool { return tabAIMode() == 1 }, func() {
 						ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.Accent), style.NoShrink(true))
+					}, func() {
+						ui.Show(func() bool { return tabBadgeMode() == "err" }, func() {
+							ui.Box().Key(fmt.Sprintf("tabBadgeErr:%d", t.id)).Label(locales.NotifyTabBadgeFailed()).
+								Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(design.ColorDanger), style.NoShrink(true))
+						}, func() {
+							ui.Show(func() bool { return tabBadgeMode() != "" }, func() {
+								ui.Box().Key(fmt.Sprintf("tabBadgeDone:%d", t.id)).Label(locales.NotifyTabBadgeDone()).
+									Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.Accent), style.NoShrink(true))
+							})
+						})
 					})
 				})
 			})
@@ -1360,6 +1376,25 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 						style.Hover(style.Background(design.ColorHover)),
 					).
 					OnClick(a.openForwards).
+					PopoverMenu(func(m *ui.Menu) {
+						styleGlassMenu(m)
+						hasURL := false
+						for _, f := range a.forwards {
+							live := a.tunnels[f.ID]
+							if live == nil || live.tabID != t.id {
+								continue
+							}
+							if u := localForwardBrowserURL(f, live); u != "" {
+								fwd := f
+								hasURL = true
+								m.Item(locales.ForwardOpenBrowserURL(u)).OnClick(func() { a.openForwardInBrowser(fwd) })
+							}
+						}
+						if hasURL {
+							m.Separator()
+						}
+						m.Item(locales.ForwardManageAll()).OnClick(a.openForwards)
+					}).
 					Children(func() {
 						ui.Box().Style(style.Width(5), style.Height(5), style.Radius(3), style.Background(design.ColorLive))
 						ui.Text(tunnelLabel).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.NoWrap(true))
@@ -1436,6 +1471,46 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 			})
 		})
 
+		roBtn := ui.ButtonBase().Key(fmt.Sprintf("paneReadOnly:%d", p.id)).
+			Label(func() string {
+				if p.readOnly != nil && p.readOnly.Get() {
+					return locales.PaneReadOnlyUnlock()
+				}
+				return locales.PaneReadOnlyLock()
+			}).
+			Tooltip(func() string {
+				if p.readOnly != nil && p.readOnly.Get() {
+					return locales.PaneReadOnlyUnlockTip(shortcutText("L"))
+				}
+				return locales.PaneReadOnlyLockTip(shortcutText("L"))
+			}).
+			Style(style.NoShrink(true), design.Hover).
+			OnClick(func() { a.togglePaneReadOnly(t, p) })
+		roBtn.Children(func() {
+			ui.Show(func() bool { return p.readOnly != nil && p.readOnly.Get() }, func() {
+				fg := func() style.Color {
+					if t.hostSig.Get().Production {
+						return design.ColorDanger
+					}
+					return style.Palette.Accent
+				}
+				bg := func() style.Color {
+					if t.hostSig.Get().Production {
+						return design.ColorDangerSoft
+					}
+					return design.ColorAccentSoft
+				}
+				ui.Row().Style(style.Height(20), style.Padding(0, 7), style.Gap(4), style.Radius(design.RadiusChip), style.Align(style.Center), style.Background(bg)).Children(func() {
+					ui.Icon(design.Icon("lock")).Style(style.FontSize(11), style.TextColor(fg))
+					ui.Text(locales.PaneReadOnlyBadge()).Style(style.FontSize(design.TextSmall-0.5), style.FontWeight(600), style.TextColor(fg), style.NoWrap(true))
+				})
+			}, func() {
+				ui.Box().Style(style.Width(26), style.Height(26), style.Align(style.Center), style.Justify(style.Center), style.Radius(design.RadiusRow), style.Hover(style.Background(design.ColorHover))).Children(func() {
+					ui.Icon(design.Icon("lock")).Style(style.FontSize(13), style.TextColor(design.ColorTextFaint))
+				})
+			})
+		})
+
 		moreLabel := func() string {
 			if root := t.rootSig.Get(); root.leaves() > 1 {
 				return fmt.Sprintf("%s %d", locales.PaneMoreActions(), paneOrdinal(root, p))
@@ -1451,6 +1526,13 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 			).
 			PopoverMenuButton(func(m *ui.Menu) {
 				styleGlassMenu(m)
+				roLabel := locales.PaneReadOnlyLock()
+				if a.isPaneReadOnly(p) {
+					roLabel = locales.PaneReadOnlyUnlock()
+				}
+				m.Item(roLabel + "  " + shortcutText("L")).OnClick(func() {
+					a.togglePaneReadOnly(t, p)
+				})
 				member := a.broadcast.PeekHas(p.id)
 				broadcastLabel := broadcastButtonLabel(member, t.host.Name, paneOrdinal(t.root, p))
 				m.Item(broadcastLabel).Disabled(p.endedSig.Peek() && !member).OnClick(func() {
@@ -1466,7 +1548,23 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 					t.setFocus(p)
 					a.split(t, true)
 				})
+				m.Separator()
+				m.Item(locales.NotifyJumpPrevPrompt()).OnClick(func() {
+					t.setFocus(p)
+					a.jumpPrompt(t, -1)
+				})
+				m.Item(locales.NotifyJumpNextPrompt()).OnClick(func() {
+					t.setFocus(p)
+					a.jumpPrompt(t, 1)
+				})
+				m.Item(locales.NotifyCopyLastOutput()).Disabled(!p.hasLastCmdOutput).OnClick(func() {
+					t.setFocus(p)
+					a.copyLastCommandOutput(t)
+				})
 				if !t.local {
+					if t.client != nil {
+						m.Item(locales.MonitorDetailTitle()).OnClick(func() { a.openMonitorDetail(t) })
+					}
 					m.Item(locales.ViewReconnectSession()).OnClick(func() { a.reconnect(t) })
 				}
 				m.Separator()
@@ -1747,6 +1845,12 @@ func (a *app) paneMonitorMetrics(t *tab, p *pane) {
 					ui.Show(func() bool { return stats().LastErr != "" }, func() {
 						ui.Text(locales.ViewMonitorRetryWaiting()).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorDanger))
 					})
+					design.Button(locales.MonitorDetailOpenBtn()).Key(fmt.Sprintf("monitorDetailOpen:%d", p.id)).
+						Style(style.Height(26), style.Width(style.Fill)).
+						OnClick(func() {
+							p.monitorPopoverOpen.Set(false)
+							a.openMonitorDetail(t)
+						})
 				})
 			})
 		}

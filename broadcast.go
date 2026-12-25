@@ -178,6 +178,10 @@ func (a *app) requestJoin(t *tab, p *pane) {
 	if t == nil || p == nil || p.term == nil || p.ended || a.broadcast.PeekHas(p.id) {
 		return
 	}
+	if a.isPaneReadOnly(p) {
+		a.notifyReadOnlyBlocked(p)
+		return
+	}
 	if t.host.Production {
 		a.broadcastAsk.Set(&broadcastAsk{tab: t, pane: p})
 		a.broadcastOn.Set(true)
@@ -247,7 +251,7 @@ func (a *app) mirrorBroadcast(from int, data []byte) {
 			continue
 		}
 		t.root.each(func(p *pane) {
-			if p.id == from || !a.broadcast.PeekHas(p.id) || p.ended || p.term == nil {
+			if p.id == from || !a.broadcast.PeekHas(p.id) || p.ended || p.term == nil || a.isPaneReadOnly(p) {
 				return
 			}
 			p.term.Send(data)

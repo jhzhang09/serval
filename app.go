@@ -198,6 +198,8 @@ type app struct {
 
 	fileOp     fileOpState
 	fileDelete *ui.Signal[*fileDeleteState]
+	fileDiff   fileDiffState
+	fileProps  filePropsState
 	// editor 是正在编辑的远端文本。锁定保险库时清空，避免内存里留下文件内容。
 	editor editorState
 
@@ -212,6 +214,7 @@ type app struct {
 	forwardPanel   forwardPanel
 	workspacePanel workspacePanel
 	batchExec      batchExecPanel
+	monitorDetail  monitorDetailState
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
 	tunnels          map[string]*liveTunnel
 	forwardErr       map[string]string
@@ -344,6 +347,18 @@ type app struct {
 	secretRevealTTL time.Duration
 	// resolveUserHome 已被替换为 resolveUserInfo：查询远程指定用户的主目录与 UID/GID（测试可覆盖；为 nil 时走 resolveRemoteUserInfo）。
 	resolveUserInfo func(ctx context.Context, client *sshconn.Client, files *sshconn.Files, user string) (remoteUserInfo, error)
+
+	// 桌面通知、托盘、全局热键与窗口控制钩子（正式运行时由 installDesktopIntegration 设置，测试可替换）。
+	sendNotification   func(desktopNotification) error
+	clearNotifications func()
+	windowActive       func() bool
+	focusWindow        func()
+	hideWindow         func()
+	quitApp            func()
+	tray               trayHost
+	hotkeys            hotkeyHost
+	activeHotkey       string
+	nowFn              func() time.Time
 }
 
 // hostKeyPrompt 是等待用户回答的未知主机询问。
@@ -535,6 +550,9 @@ type tab struct {
 	transfersSig        *ui.Signal[[]*fileTransfer]
 	transferRev         *ui.Signal[int]
 	statsSig            *ui.Signal[ServerStats]
+	unreadBadge         *ui.Signal[string]
+	compareMode         *ui.Signal[bool]
+	compareOnlyDiff     *ui.Signal[bool]
 }
 
 func (t *tab) initSignals() {
@@ -552,6 +570,9 @@ func (t *tab) initSignals() {
 	t.floatingQueue = ui.NewSignal(false)
 	t.monitorOpen = ui.NewSignal(false)
 	t.monitorPopoverOpen = ui.NewSignal(false)
+	t.unreadBadge = ui.NewSignal("")
+	t.compareMode = ui.NewSignal(false)
+	t.compareOnlyDiff = ui.NewSignal(false)
 
 	t.hostSig = ui.NewSignalFunc(t.host, nil)
 	t.rootSig = ui.NewSignalFunc[*pane](t.root, nil)
@@ -659,6 +680,20 @@ type pane struct {
 	lastTermTitle string
 	prompt        *promptTracker
 
+	// OSC 133 提示符跳转、上一条命令输出提取与通知冷却状态（仅主线程读写）。
+	promptRows        []int
+	cmdRunning        bool
+	cmdStartedAt      time.Time
+	cmdStartLineCount int
+	cmdStartAnchor    string
+	lastCmdOutput     string
+	lastCmdExitCode   int
+	hasLastCmdOutput  bool
+	lastBellNotifyAt  time.Time
+
+	readOnly          *ui.Signal[bool]
+	lastReadOnlyToast time.Time
+
 	first, second *pane
 	vertical      bool
 	percent       *ui.Signal[float32]
@@ -684,6 +719,7 @@ func (p *pane) initSignals() {
 	p.zmodemRev = ui.NewSignal(0)
 	p.promptUserSig = ui.NewSignal(p.promptUser)
 	p.promptDirSig = ui.NewSignal(p.promptDir)
+	p.readOnly = ui.NewSignal(false)
 	p.percent = ui.NewSignal[float32](50)
 }
 
@@ -846,6 +882,9 @@ func (a *app) initPanels() {
 	a.unlock.init()
 	a.groupSheet.init()
 	a.fileOp.init()
+	a.fileDiff.init()
+	a.fileProps.init()
+	a.monitorDetail.init()
 	a.editor.init()
 	a.form.init()
 	a.keyPanel.init()
@@ -864,6 +903,9 @@ func (a *app) initPanels() {
 }
 
 func (a *app) now() time.Time {
+	if a.nowFn != nil {
+		return a.nowFn()
+	}
 	if a.uiCtx != nil {
 		return a.uiCtx.Now()
 	}
@@ -1142,6 +1184,9 @@ func (a *app) lockVault() {
 	a.snippetPanel.reset()
 	a.forwardPanel.reset()
 	a.workspacePanel.reset()
+	a.fileDiff.reset()
+	a.fileProps.reset()
+	a.monitorDetail.reset()
 	a.cancelBatchExec()
 	a.batchExec.reset()
 	a.forwardErr = map[string]string{}
@@ -1349,6 +1394,7 @@ func (a *app) endConnect(connKey string) {
 // activateTab 在点击标签、从主机返回或搜索定位时统一恢复焦点，不重建终端。
 func (a *app) activateTab(t *tab) {
 	if idx := slices.Index(a.tabs, t); idx >= 0 {
+		a.clearUnreadForTab(t)
 		if a.active != idx {
 			a.setActiveTab(idx)
 		}

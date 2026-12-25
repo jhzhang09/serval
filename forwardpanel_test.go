@@ -237,3 +237,42 @@ func TestForwardLongNameAndHostSelect(t *testing.T) {
 		t.Fatalf("编辑页应展示自动开启下拉框: %q", h.tt.Texts())
 	}
 }
+
+func TestLocalForwardBrowserURLAndOpen(t *testing.T) {
+	h := newHarness(t)
+	tb := h.connectDev()
+	f := hosts.Forward{
+		ID: "fwd-browser-1", Name: "LocalHTTP", Kind: hosts.ForwardLocal,
+		HostID: tb.host.ID, BindHost: "127.0.0.1", BindPort: freeLoopbackPort(t), TargetHost: "127.0.0.1", TargetPort: 80,
+	}
+	if err := h.a.apply(forwardChange(f)); err != nil {
+		t.Fatal(err)
+	}
+	h.a.startOn(f, tb)
+	h.pump("等待转发启动", func() bool { return h.a.tunnels[f.ID] != nil })
+	live := h.a.tunnels[f.ID]
+	gotURL := localForwardBrowserURL(f, live)
+	if !strings.HasPrefix(gotURL, "http://127.0.0.1:") {
+		t.Fatalf("localForwardBrowserURL = %q", gotURL)
+	}
+	fHTTPS := f
+	fHTTPS.TargetPort = 443
+	if got := localForwardBrowserURL(fHTTPS, live); !strings.HasPrefix(got, "https://127.0.0.1:") {
+		t.Fatalf("expected https URL for 443, got %q", got)
+	}
+	fRemote := f
+	fRemote.Kind = hosts.ForwardRemote
+	if got := localForwardBrowserURL(fRemote, live); got != "" {
+		t.Fatalf("remote forward should not produce browser URL, got %q", got)
+	}
+
+	var opened string
+	h.a.openURL = func(u string) error {
+		opened = u
+		return nil
+	}
+	h.a.openForwardInBrowser(f)
+	if opened != gotURL {
+		t.Fatalf("openForwardInBrowser opened %q, want %q", opened, gotURL)
+	}
+}

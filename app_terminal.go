@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"io"
 	"serval/core/hosts"
@@ -390,6 +391,15 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		OnTitle: func(string) {
 			a.post(func() { a.syncPanePrompt(t, p) })
 		},
+		OnShellStatus: func(st terminal.ShellStatus) {
+			a.post(func() { a.onPaneShellStatus(t, p, st) })
+		},
+		OnBell: func() {
+			a.post(func() { a.onPaneBell(t, p) })
+		},
+		OnNotify: func(title, body string) {
+			a.post(func() { a.onPaneOSCNotify(t, p, title, body) })
+		},
 		OnExit: func(int) {
 			a.post(func() { a.paneEnded(t, p, shell) })
 		},
@@ -429,12 +439,26 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 			a.reconnect(t)
 			return true
 		}
+		if a.isPaneReadOnly(p) {
+			if readOnlyAllowedKey(mods, key) {
+				return false
+			}
+			a.notifyReadOnlyBlocked(p)
+			return true
+		}
 		// 远程字符流会经 Conn 的 onInput 镜像，只有本地终端需要在这里捕获键盘按键。
 		if conn != nil || a.broadcastSource.Load() != int64(p.id) {
 			return false
 		}
 		if b := localBroadcastBytes(mods, key); len(b) > 0 {
 			a.mirrorBroadcast(p.id, b)
+		}
+		return false
+	}
+	opts.OnPaste = func(d transfer.Data) bool {
+		if a.isPaneReadOnly(p) {
+			a.notifyReadOnlyBlocked(p)
+			return true
 		}
 		return false
 	}
@@ -526,6 +550,9 @@ func (a *app) newPaneWithConn(t *tab, shell *sshconn.Shell, conn shellConn) (*pa
 		return nil, err
 	}
 	p.setTerm(term)
+	if !t.local && (t.host.ReadOnlyOnConnect || (t.host.Production && a.settings.ProdReadOnlyOnConnect)) {
+		p.setReadOnly(true)
+	}
 	a.ensureSessionLog(t, p)
 	return p, nil
 }

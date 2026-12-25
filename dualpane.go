@@ -248,6 +248,10 @@ func (a *app) cdTerminalToRemoteDir(t *tab) {
 		a.toast(ui.Toast{Title: locales.RemoteCdDisconnected(), Type: "error"})
 		return
 	}
+	if a.isPaneReadOnly(t.focus) {
+		a.notifyReadOnlyBlocked(t.focus)
+		return
+	}
 	t.followed = t.dir
 	t.focus.term.Send([]byte("cd " + shellSingleQuote(t.dir) + "\n"))
 	t.focus.termEl.Focus()
@@ -644,7 +648,8 @@ func (a *app) localColumn(t *tab) {
 		return dir == "" || filepath.Dir(dir) == dir
 	}
 	entriesMemo := ui.NewMemoFunc(func() []localEntry {
-		return filterLocalEntries(a.localEntriesSig.Get(), a.localFilter.Get(), a.localSortBy.Get(), a.localSortDesc.Get(), a.localHideHidden.Get())
+		base := filterLocalEntries(a.localEntriesSig.Get(), a.localFilter.Get(), a.localSortBy.Get(), a.localSortDesc.Get(), a.localHideHidden.Get())
+		return a.filterLocalEntriesForCompare(t, base)
 	}, nil)
 	allLocalSelected := ui.NewMemo(func() bool {
 		return isAllLocalSelected(entriesMemo.Get(), a.localSelected)
@@ -839,12 +844,18 @@ func (a *app) localFileRow(t *tab, entry localEntry) {
 			})
 		} else {
 			m.Item(locales.Edit()).OnClick(func() { a.openLocalEditor(entry.Path, entry.Name) })
+			if re, ok := a.hasMatchingRemoteFile(t, entry.Name); ok {
+				m.Item(locales.DiffCompareSameName()).OnClick(func() {
+					a.openFileDiffLocalVsRemote(t, entry.Path, re.Path, entry.Name)
+				})
+			}
 			m.Item(locales.ViewUploadFile()).Disabled(!canUpload).OnClick(func() {
 				a.uploadTo(t, entry.Path, path.Join(t.dir, entry.Name))
 			})
 		}
 		m.Separator()
 		m.Item(locales.Rename()).OnClick(func() { a.openLocalRenameFile(entry.Path, entry.Name) })
+		m.Item(locales.PropsMenuItem()).OnClick(func() { a.openLocalProps(entry.Path, entry.Name) })
 		m.Item(locales.ViewCopyPath()).OnClick(func() {
 			c.WriteClipboard(entry.Path)
 			a.toast(ui.Toast{Title: locales.ViewPathCopied()})
@@ -924,6 +935,7 @@ func (a *app) localFileRow(t *tab, entry localEntry) {
 				}
 				ui.Icon(design.Icon(icon)).Style(style.FontSize(14), style.TextColor(color), style.NoShrink(true))
 				ui.Text(entry.Name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
+				renderDiffBadge(t, a, entry.Name, true)
 				if !entry.IsDir {
 					ui.Text(formatSize(entry.Size)).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
 				}
@@ -1031,7 +1043,8 @@ func (a *app) remoteColumn(t *tab) {
 		return d == "" || d == "/"
 	}
 	entriesMemo := ui.NewMemoFunc(func() []sshconn.Entry {
-		return filterRemoteEntries(t.entriesSig.Get(), t.filesFilter.Get(), t.filesSortBy.Get(), t.filesSortDesc.Get(), t.filesHideHidden.Get())
+		base := filterRemoteEntries(t.entriesSig.Get(), t.filesFilter.Get(), t.filesSortBy.Get(), t.filesSortDesc.Get(), t.filesHideHidden.Get())
+		return a.filterRemoteEntriesForCompare(t, t, base)
 	}, nil)
 	allRemoteSelected := ui.NewMemo(func() bool {
 		return isAllRemoteSelected(entriesMemo.Get(), t.remoteSelected)
@@ -1344,7 +1357,8 @@ func (a *app) peerRemoteColumn(t, peer *tab) {
 		return d == "" || d == "/"
 	}
 	entriesMemo := ui.NewMemoFunc(func() []sshconn.Entry {
-		return filterRemoteEntries(peer.entriesSig.Get(), peer.filesFilter.Get(), peer.filesSortBy.Get(), peer.filesSortDesc.Get(), peer.filesHideHidden.Get())
+		base := filterRemoteEntries(peer.entriesSig.Get(), peer.filesFilter.Get(), peer.filesSortBy.Get(), peer.filesSortDesc.Get(), peer.filesHideHidden.Get())
+		return a.filterRemoteEntriesForCompare(t, peer, base)
 	}, nil)
 	allPeerSelected := ui.NewMemo(func() bool {
 		return isAllRemoteSelected(entriesMemo.Get(), peer.remoteSelected)
@@ -1620,6 +1634,7 @@ func (a *app) peerFileRow(t, peer *tab, entry sshconn.Entry) {
 				}
 				ui.Icon(design.Icon(icon)).Style(style.FontSize(14), style.TextColor(color), style.NoShrink(true))
 				ui.Text(entry.Name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
+				renderDiffBadge(t, a, entry.Name, true)
 				if !entry.IsDir {
 					ui.Text(formatSize(entry.Size)).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
 				}

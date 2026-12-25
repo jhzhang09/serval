@@ -295,6 +295,10 @@ func (a *app) paletteItems(query string) []paletteItem {
 			action("x", locales.PaletteCloseOtherTabs(), func() { a.closeOtherTabs(t) })
 		}
 		actionWithShortcut("sparkles", locales.AiAnalyzeOutput(), shortcutText("E"), a.openAIExplainFromActivePane)
+		actionWithShortcut("arrow-up", locales.NotifyJumpPrevPrompt(), shortcutText("↑"), func() { a.jumpPrompt(t, -1) })
+		actionWithShortcut("arrow-down", locales.NotifyJumpNextPrompt(), shortcutText("↓"), func() { a.jumpPrompt(t, 1) })
+		action("copy", locales.NotifyCopyLastOutput(), func() { a.copyLastCommandOutput(t) })
+		actionWithShortcut("lock", locales.PaletteToggleReadOnly(), shortcutText("L"), func() { a.togglePaneReadOnly(t, t.focus) })
 	}
 	if a.broadcastOn.Peek() {
 		action("radio", locales.PaletteBroadcastOff(), a.toggleBroadcast)
@@ -303,6 +307,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 	}
 	if t := a.current(); t != nil && !t.local && t.client != nil {
 		actionWithShortcut("folder", locales.PaletteToggleFiles(), shortcutText("J"), a.toggleFiles)
+		action("activity", locales.MonitorDetailTitle(), func() { a.openMonitorDetail(t) })
 	}
 	if len(a.hosts) > 0 {
 		action("radar", locales.PaletteProbeHosts(), func() { a.probeAllHosts(true) })

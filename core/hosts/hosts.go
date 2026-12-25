@@ -25,6 +25,8 @@ type Host struct {
 	Group    string `json:"group,omitempty"`
 	// Production 为 true 的主机会有明显的危险标记。
 	Production bool `json:"production,omitempty"`
+	// ReadOnlyOnConnect 为真时，连接到这台主机后默认开启终端只读锁定防止误操作。
+	ReadOnlyOnConnect bool `json:"readOnlyOnConnect,omitempty"`
 	// ProxyJump 是逗号分隔的跳板机列表（OpenSSH 的写法），每项是另一台主机的名称，
 	// 或者 [user@]host[:port]。见 ResolveRoute。
 	ProxyJump string `json:"proxyJump,omitempty"`
