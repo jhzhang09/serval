@@ -121,6 +121,7 @@ func (a *app) unlockedView() {
 	a.tailscaleDialog()
 	a.containersDialog()
 	a.castPlayDialog()
+	a.cmdHistoryDialog()
 	a.editorDialog()
 	a.paletteDialog()
 	a.broadcastDialog()
@@ -186,6 +187,8 @@ func (a *app) hasModalOpenState(track bool) bool {
 		readBool(a.tailscale.open) ||
 		readBool(a.containers.open) ||
 		readBool(a.castPlay.open) ||
+		readBool(a.cmdHistoryPanel.open) ||
+		readBool(a.cmdHistoryPanel.askClear) ||
 		readBool(a.update.sheetOpen) ||
 		readBool(a.askingLock) ||
 		readBool(a.syncOverwriteAskSig) ||
@@ -289,6 +292,7 @@ func (a *app) shortcuts() {
 					a.togglePaneReadOnly(t, t.focus)
 				}
 			})
+			ui.Shortcut(mods, ui.KeyR, a.openCmdHistory)
 			ui.Show(func() bool {
 				t := a.activeTabMemo.Get()
 				return t != nil && t.rootSig.Get().leaves() > 1
@@ -342,6 +346,9 @@ func (a *app) handleChromeShortcut(mods ui.Modifiers, key ui.Key) bool {
 	switch {
 	case mods == baseMods && key == ui.KeyK:
 		a.openPalette()
+		return true
+	case mods == baseMods && key == ui.KeyR:
+		a.openCmdHistory()
 		return true
 	case mods == baseMods && key == ui.KeyI:
 		a.toggleAI()

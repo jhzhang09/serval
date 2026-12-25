@@ -703,6 +703,7 @@ func (a *app) insertCommandToTerminalWithConfirm(cmd string, confirmed bool) {
 	// 兜底剥离所有换行符，保证绝不自动敲击回车
 	safeCmd := strings.NewReplacer("\r", "", "\n", "").Replace(cmd)
 	t.focus.term.Paste(safeCmd)
+	a.recordCommandHistory(safeCmd, t.host.ID, tabLabel(t), "ai")
 	a.toast(ui.Toast{Title: locales.AiInsertedToast()})
 }
 

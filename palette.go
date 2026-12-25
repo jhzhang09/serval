@@ -370,6 +370,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 		action("radio", label, func() { a.togglePaneRecording(cur, p) })
 	}
 	action("play", locales.CastOpenPlaybackMenu(), a.openCastPlaybackPicker)
+	actionWithShortcut("history", locales.CmdHistoryTitle(), shortcutText("R"), a.openCmdHistory)
 	actionWithShortcut("sparkles", locales.PaletteAIToggle(), shortcutText("I"), a.toggleAI)
 	if a.current() != nil {
 		_, shortcut := inlineAIShortcut(runtime.GOOS)

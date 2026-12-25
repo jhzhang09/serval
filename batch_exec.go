@@ -367,6 +367,9 @@ func (a *app) executeBatchSnippet(targets []hosts.Host, snippetName, cmd string,
 	p.lastCmd = cmd
 	p.lastSnippetName = snippetName
 	p.err.Set("")
+	for _, h := range targets {
+		a.recordCommandHistory(cmd, h.ID, h.Name, "batch")
+	}
 
 	timeout := time.Duration(p.timeoutSec.Peek()) * time.Second
 	if timeout <= 0 {

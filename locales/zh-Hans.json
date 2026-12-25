@@ -2339,5 +2339,21 @@
   "castPause": "暂停",
   "castRestart": "重播",
   "castFileTooLarge": "录制文件超过 20 MB 上限，无法在内置回放器中打开。",
-  "castLoadFailed": "无法加载录制文件：{err}"
+  "castLoadFailed": "无法加载录制文件：{err}",
+  "cmdHistoryTitle": "跨主机命令历史",
+  "cmdHistoryScopeAll": "全部主机",
+  "cmdHistoryScopeCurrent": "当前主机",
+  "cmdHistorySearchPlaceholder": "搜索历史命令或主机…",
+  "cmdHistoryEmpty": "暂无匹配的命令历史",
+  "cmdHistoryInsertBtn": "插入",
+  "cmdHistorySaveSnippet": "存为代码片段",
+  "cmdHistoryHint": "↑↓ 选择 · Enter 仅插入不执行 · 空格开头自动跳过",
+  "cmdHistoryClearBtn": "清空历史",
+  "cmdHistoryClearTitle": "清空全部命令历史？",
+  "cmdHistoryClearBody": "将删除保险库中保存的所有跨主机命令历史记录，此操作不可撤销。",
+  "cmdHistoryClearConfirm": "清空",
+  "cmdHistoryCleared": "已清空命令历史",
+  "setCmdHistoryField": "命令历史",
+  "setCmdHistoryToggle": "记录跨主机脱敏命令历史",
+  "setCmdHistoryDesc": "保存前自动脱敏令牌与密码并过滤密码提示行；以空格开头的命令不会记录，数据加密存储在保险库内。"
 }

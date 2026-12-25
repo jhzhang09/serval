@@ -28113,3 +28113,195 @@ func CastLoadFailed(err string) string {
 func (msgs Messages) CastLoadFailed(err string) string {
 	return Catalog.Format(msgs.locale, "castLoadFailed", map[string]any{"err": err})
 }
+
+// CmdHistoryTitle says "跨主机命令历史"
+// in the language the app shows.
+func CmdHistoryTitle() string {
+	return Catalog.Say("cmdHistoryTitle", nil)
+}
+
+// CmdHistoryTitle says "跨主机命令历史"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryTitle() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryTitle", nil)
+}
+
+// CmdHistoryScopeAll says "全部主机"
+// in the language the app shows.
+func CmdHistoryScopeAll() string {
+	return Catalog.Say("cmdHistoryScopeAll", nil)
+}
+
+// CmdHistoryScopeAll says "全部主机"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryScopeAll() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryScopeAll", nil)
+}
+
+// CmdHistoryScopeCurrent says "当前主机"
+// in the language the app shows.
+func CmdHistoryScopeCurrent() string {
+	return Catalog.Say("cmdHistoryScopeCurrent", nil)
+}
+
+// CmdHistoryScopeCurrent says "当前主机"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryScopeCurrent() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryScopeCurrent", nil)
+}
+
+// CmdHistorySearchPlaceholder says "搜索历史命令或主机…"
+// in the language the app shows.
+func CmdHistorySearchPlaceholder() string {
+	return Catalog.Say("cmdHistorySearchPlaceholder", nil)
+}
+
+// CmdHistorySearchPlaceholder says "搜索历史命令或主机…"
+// in the language of msgs.
+func (msgs Messages) CmdHistorySearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "cmdHistorySearchPlaceholder", nil)
+}
+
+// CmdHistoryEmpty says "暂无匹配的命令历史"
+// in the language the app shows.
+func CmdHistoryEmpty() string {
+	return Catalog.Say("cmdHistoryEmpty", nil)
+}
+
+// CmdHistoryEmpty says "暂无匹配的命令历史"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryEmpty() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryEmpty", nil)
+}
+
+// CmdHistoryInsertBtn says "插入"
+// in the language the app shows.
+func CmdHistoryInsertBtn() string {
+	return Catalog.Say("cmdHistoryInsertBtn", nil)
+}
+
+// CmdHistoryInsertBtn says "插入"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryInsertBtn() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryInsertBtn", nil)
+}
+
+// CmdHistorySaveSnippet says "存为代码片段"
+// in the language the app shows.
+func CmdHistorySaveSnippet() string {
+	return Catalog.Say("cmdHistorySaveSnippet", nil)
+}
+
+// CmdHistorySaveSnippet says "存为代码片段"
+// in the language of msgs.
+func (msgs Messages) CmdHistorySaveSnippet() string {
+	return Catalog.Format(msgs.locale, "cmdHistorySaveSnippet", nil)
+}
+
+// CmdHistoryHint says "↑↓ 选择 · Enter 仅插入不执行 · 空格开头自动跳过"
+// in the language the app shows.
+func CmdHistoryHint() string {
+	return Catalog.Say("cmdHistoryHint", nil)
+}
+
+// CmdHistoryHint says "↑↓ 选择 · Enter 仅插入不执行 · 空格开头自动跳过"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryHint() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryHint", nil)
+}
+
+// CmdHistoryClearBtn says "清空历史"
+// in the language the app shows.
+func CmdHistoryClearBtn() string {
+	return Catalog.Say("cmdHistoryClearBtn", nil)
+}
+
+// CmdHistoryClearBtn says "清空历史"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryClearBtn() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryClearBtn", nil)
+}
+
+// CmdHistoryClearTitle says "清空全部命令历史？"
+// in the language the app shows.
+func CmdHistoryClearTitle() string {
+	return Catalog.Say("cmdHistoryClearTitle", nil)
+}
+
+// CmdHistoryClearTitle says "清空全部命令历史？"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryClearTitle() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryClearTitle", nil)
+}
+
+// CmdHistoryClearBody says "将删除保险库中保存的所有跨主机命令历史记录，此操作不可撤销。"
+// in the language the app shows.
+func CmdHistoryClearBody() string {
+	return Catalog.Say("cmdHistoryClearBody", nil)
+}
+
+// CmdHistoryClearBody says "将删除保险库中保存的所有跨主机命令历史记录，此操作不可撤销。"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryClearBody() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryClearBody", nil)
+}
+
+// CmdHistoryClearConfirm says "清空"
+// in the language the app shows.
+func CmdHistoryClearConfirm() string {
+	return Catalog.Say("cmdHistoryClearConfirm", nil)
+}
+
+// CmdHistoryClearConfirm says "清空"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryClearConfirm() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryClearConfirm", nil)
+}
+
+// CmdHistoryCleared says "已清空命令历史"
+// in the language the app shows.
+func CmdHistoryCleared() string {
+	return Catalog.Say("cmdHistoryCleared", nil)
+}
+
+// CmdHistoryCleared says "已清空命令历史"
+// in the language of msgs.
+func (msgs Messages) CmdHistoryCleared() string {
+	return Catalog.Format(msgs.locale, "cmdHistoryCleared", nil)
+}
+
+// SetCmdHistoryField says "命令历史"
+// in the language the app shows.
+func SetCmdHistoryField() string {
+	return Catalog.Say("setCmdHistoryField", nil)
+}
+
+// SetCmdHistoryField says "命令历史"
+// in the language of msgs.
+func (msgs Messages) SetCmdHistoryField() string {
+	return Catalog.Format(msgs.locale, "setCmdHistoryField", nil)
+}
+
+// SetCmdHistoryToggle says "记录跨主机脱敏命令历史"
+// in the language the app shows.
+func SetCmdHistoryToggle() string {
+	return Catalog.Say("setCmdHistoryToggle", nil)
+}
+
+// SetCmdHistoryToggle says "记录跨主机脱敏命令历史"
+// in the language of msgs.
+func (msgs Messages) SetCmdHistoryToggle() string {
+	return Catalog.Format(msgs.locale, "setCmdHistoryToggle", nil)
+}
+
+// SetCmdHistoryDesc says "…"
+// in the language the app shows.
+func SetCmdHistoryDesc() string {
+	return Catalog.Say("setCmdHistoryDesc", nil)
+}
+
+// SetCmdHistoryDesc says "…"
+// in the language of msgs.
+func (msgs Messages) SetCmdHistoryDesc() string {
+	return Catalog.Format(msgs.locale, "setCmdHistoryDesc", nil)
+}

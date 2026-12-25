@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"path"
 	"serval/core/cast"
+	"serval/core/engine"
 	"serval/core/hosts"
 	"serval/core/keys"
 	"serval/core/serial"
@@ -24,6 +25,7 @@ import (
 	"serval/locales"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -207,18 +209,22 @@ type app struct {
 	auth authSheet
 	form hostForm
 	// deleting 是等待确认删除的主机。
-	deleting       *ui.Signal[*hosts.Host]
-	keyPanel       keyPanel
-	proxyPanel     proxyPanel
-	identityPanel  identityPanel
-	snippetPanel   snippetPanel
-	forwardPanel   forwardPanel
-	workspacePanel workspacePanel
-	batchExec      batchExecPanel
-	monitorDetail  monitorDetailState
-	tailscale      tailscaleState
-	containers     containerPanelState
-	castPlay       castPlayState
+	deleting        *ui.Signal[*hosts.Host]
+	keyPanel        keyPanel
+	proxyPanel      proxyPanel
+	identityPanel   identityPanel
+	snippetPanel    snippetPanel
+	forwardPanel    forwardPanel
+	workspacePanel  workspacePanel
+	batchExec       batchExecPanel
+	monitorDetail   monitorDetailState
+	tailscale       tailscaleState
+	containers      containerPanelState
+	castPlay        castPlayState
+	cmdHistoryPanel cmdHistoryPanelState
+	cmdHistory      []engine.CommandHistoryEntry
+	cmdHistoryDirty bool
+	cmdHistoryTimer *time.Timer
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
 	tunnels          map[string]*liveTunnel
 	forwardErr       map[string]string
@@ -706,6 +712,11 @@ type pane struct {
 	recording  *ui.Signal[bool]
 	recordPath string
 
+	cmdLineMu  sync.Mutex
+	cmdLineBuf []byte
+	cmdInEsc   bool
+	cmdEscMode int
+
 	first, second *pane
 	vertical      bool
 	percent       *ui.Signal[float32]
@@ -901,6 +912,7 @@ func (a *app) initPanels() {
 	a.tailscale.init()
 	a.containers.init()
 	a.castPlay.init()
+	a.cmdHistoryPanel.init()
 	a.editor.init()
 	a.form.init()
 	a.keyPanel.init()
@@ -1207,6 +1219,7 @@ func (a *app) lockVault() {
 	a.containers.reset()
 	a.stopAllRecordings()
 	a.castPlay.reset()
+	a.clearCmdHistoryMemory()
 	a.cancelBatchExec()
 	a.batchExec.reset()
 	a.forwardErr = map[string]string{}

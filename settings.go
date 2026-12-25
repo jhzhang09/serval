@@ -202,6 +202,8 @@ type deviceSettings struct {
 	CloseToTray bool `json:"closeToTray,omitempty"`
 	// GlobalHotkey 指定全局唤起 Serval 的系统热键（如 Alt+Shift+Space），为空表示关闭。
 	GlobalHotkey string `json:"globalHotkey,omitempty"`
+	// DisableCmdHistory 为真时，不记录跨主机脱敏命令历史。
+	DisableCmdHistory bool `json:"disableCmdHistory,omitempty"`
 	// SyncKind 为同步提供商类型："webdav"、"s3"、空（根据 SyncURL 自动识别）
 	SyncKind string `json:"syncKind,omitempty"`
 	// SyncURL 是 WebDAV 或 S3 上 vault.json 的统一地址。密码/私钥在系统安全存储。
@@ -1135,6 +1137,19 @@ func (a *app) settingsGeneralSection() {
 						}
 					})
 			}).Description(locales.SetNotifyMinDesc())
+
+			cmdHistOn := syncedSignal(func() bool { return !a.localSig.Get().DisableCmdHistory })
+			ui.Field(locales.SetCmdHistoryField(), func() {
+				ui.Checkbox(cmdHistOn, locales.SetCmdHistoryToggle()).
+					Key("settingsCmdHistory").
+					OnChange(func() {
+						next := a.local
+						next.DisableCmdHistory = !cmdHistOn.Peek()
+						if err := a.saveLocal(next); err != nil {
+							p.err.Set(err.Error())
+						}
+					})
+			}).Description(locales.SetCmdHistoryDesc())
 		})
 		ui.Column().Style(design.ConfigGroup).Children(func() {
 			trayOn := syncedSignal(func() bool { return a.localSig.Get().TrayEnabled })

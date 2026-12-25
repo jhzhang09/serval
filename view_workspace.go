@@ -1575,6 +1575,7 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 					t.setFocus(p)
 					a.copyLastCommandOutput(t)
 				})
+				m.Item(locales.CmdHistoryTitle() + "  " + shortcutText("R")).OnClick(a.openCmdHistory)
 				if !t.local {
 					if t.client != nil {
 						m.Item(locales.MonitorDetailTitle()).OnClick(func() { a.openMonitorDetail(t) })

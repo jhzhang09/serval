@@ -2339,5 +2339,21 @@
   "castPause": "Pause",
   "castRestart": "Restart",
   "castFileTooLarge": "Recording exceeds the 20 MB built-in player limit.",
-  "castLoadFailed": "Could not load recording: {err}"
+  "castLoadFailed": "Could not load recording: {err}",
+  "cmdHistoryTitle": "Command History",
+  "cmdHistoryScopeAll": "All hosts",
+  "cmdHistoryScopeCurrent": "Current host",
+  "cmdHistorySearchPlaceholder": "Search commands or hosts…",
+  "cmdHistoryEmpty": "No matching command history",
+  "cmdHistoryInsertBtn": "Insert",
+  "cmdHistorySaveSnippet": "Save as snippet",
+  "cmdHistoryHint": "↑↓ select · Enter inserts without running · leading space skips",
+  "cmdHistoryClearBtn": "Clear history",
+  "cmdHistoryClearTitle": "Clear all command history?",
+  "cmdHistoryClearBody": "All cross-host command history stored in the vault will be permanently deleted.",
+  "cmdHistoryClearConfirm": "Clear",
+  "cmdHistoryCleared": "Command history cleared",
+  "setCmdHistoryField": "Command history",
+  "setCmdHistoryToggle": "Record redacted cross-host history",
+  "setCmdHistoryDesc": "Automatically redacts tokens and skips password prompts and commands starting with a space. Stored encrypted in your vault."
 }

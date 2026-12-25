@@ -196,6 +196,12 @@ func (a *app) startAddSnippet() {
 	p.err.Set("")
 }
 
+func (a *app) openSnippetAddWithBody(body string) {
+	a.openSnippets()
+	a.startAddSnippet()
+	a.snippetPanel.body.Set(body)
+}
+
 func (a *app) editSnippet(s snippet) {
 	p := &a.snippetPanel
 	p.editing.Set(true)
@@ -385,6 +391,7 @@ func (a *app) sendToFocused(body string) {
 		body += "\n"
 	}
 	t.focus.term.Send([]byte(body))
+	a.recordCommandHistory(body, t.host.ID, tabLabel(t), "snippet")
 	a.toast(ui.Toast{Title: locales.SnippetSentToTerminal()})
 }
 

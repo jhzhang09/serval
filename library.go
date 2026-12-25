@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"serval/core/engine"
 	"serval/core/hosts"
 	"serval/core/keys"
 	"serval/core/vault"
@@ -154,6 +155,15 @@ func (a *app) reload() {
 	if err := decodeSettings(a.vault, &a.settings); err != nil && hostsErr == "" {
 		hostsErr = err.Error()
 	}
+	a.cmdHistory = nil
+	if rec, ok, err := a.vault.Get(cmdHistoryRecordID); err == nil && ok {
+		var store engine.CommandHistoryStore
+		if json.Unmarshal(rec.Data, &store) == nil {
+			a.cmdHistory = store.Entries
+		}
+	}
+	a.cmdHistoryPanel.init()
+	a.cmdHistoryPanel.entriesSig.Set(append([]engine.CommandHistoryEntry(nil), a.cmdHistory...))
 	a.hostsError.Set(hostsErr)
 	a.customGroups = slices.Clone(a.settings.CustomGroups)
 	a.vaultUnlocked.Store(a.vaultOpen())

@@ -523,13 +523,25 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 				a.post(a.noteSessionLogError)
 			}
 		}
-		// 回调在终端的输入 goroutine 上：只比较原子里的窗格 id，把字节拷走再回到主线程。
+		// 回调在终端的输入 goroutine 上：把字节拷走后分别处理命令历史行缓冲与广播镜像。
 		z.onInput = func(b []byte) {
-			if a.broadcastSource.Load() != int64(p.id) {
+			lines := p.feedCmdInput(b)
+			isBroadcast := a.broadcastSource.Load() == int64(p.id)
+			if len(lines) == 0 && !isBroadcast {
 				return
 			}
-			cp := append([]byte(nil), b...)
-			a.post(func() { a.mirrorBroadcast(p.id, cp) })
+			var cp []byte
+			if isBroadcast {
+				cp = append([]byte(nil), b...)
+			}
+			a.post(func() {
+				for _, line := range lines {
+					a.recordTerminalCommandLine(t, p, line)
+				}
+				if isBroadcast {
+					a.mirrorBroadcast(p.id, cp)
+				}
+			})
 		}
 		opts.Conn = z
 		p.zconn = z
