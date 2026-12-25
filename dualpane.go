@@ -647,9 +647,13 @@ func (a *app) localColumn(t *tab) {
 		dir := a.localDirSig.Get()
 		return dir == "" || filepath.Dir(dir) == dir
 	}
+	diffMemo := a.newDirDiffMemo(t)
 	entriesMemo := ui.NewMemoFunc(func() []localEntry {
 		base := filterLocalEntries(a.localEntriesSig.Get(), a.localFilter.Get(), a.localSortBy.Get(), a.localSortDesc.Get(), a.localHideHidden.Get())
-		return a.filterLocalEntriesForCompare(t, base)
+		if t == nil || t.local || t.compareMode == nil || !t.compareMode.Get() || !t.compareOnlyDiff.Get() {
+			return base
+		}
+		return filterLocalByDiff(base, diffMemo.Get())
 	}, nil)
 	allLocalSelected := ui.NewMemo(func() bool {
 		return isAllLocalSelected(entriesMemo.Get(), a.localSelected)
@@ -763,7 +767,7 @@ func (a *app) localColumn(t *tab) {
 		})
 		ui.Show(func() bool { return len(entriesMemo.Get()) > 0 }, func() {
 			ui.List(entriesMemo, func(e localEntry) string { return e.Path }, func(entry localEntry, _ ui.ListRow) {
-				a.localFileRow(t, entry)
+				a.localFileRow(t, entry, diffMemo)
 			}).RowHeight(28).Style(style.Grow(1), style.MinHeight(0), style.Padding(6, design.ScrollGutter, 8, 6))
 		}, func() {
 			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(6, 6, 8, 6)).Children(func() {
@@ -823,7 +827,7 @@ func (a *app) localColumn(t *tab) {
 	})
 }
 
-func (a *app) localFileRow(t *tab, entry localEntry) {
+func (a *app) localFileRow(t *tab, entry localEntry, diffMemo *ui.Memo[dirDiffSummary]) {
 	c := ui.Current()
 	menu := func(m *ui.Menu) {
 		styleGlassMenu(m)
@@ -935,7 +939,7 @@ func (a *app) localFileRow(t *tab, entry localEntry) {
 				}
 				ui.Icon(design.Icon(icon)).Style(style.FontSize(14), style.TextColor(color), style.NoShrink(true))
 				ui.Text(entry.Name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
-				renderDiffBadge(t, a, entry.Name, true)
+				renderDiffBadge(diffMemo, entry.Name, true)
 				if !entry.IsDir {
 					ui.Text(formatSize(entry.Size)).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
 				}
@@ -1042,9 +1046,13 @@ func (a *app) remoteColumn(t *tab) {
 		d := t.dirSig.Get()
 		return d == "" || d == "/"
 	}
+	diffMemo := a.newDirDiffMemo(t)
 	entriesMemo := ui.NewMemoFunc(func() []sshconn.Entry {
 		base := filterRemoteEntries(t.entriesSig.Get(), t.filesFilter.Get(), t.filesSortBy.Get(), t.filesSortDesc.Get(), t.filesHideHidden.Get())
-		return a.filterRemoteEntriesForCompare(t, t, base)
+		if t == nil || t.local || t.compareMode == nil || !t.compareMode.Get() || !t.compareOnlyDiff.Get() {
+			return base
+		}
+		return filterRemoteByDiff(base, diffMemo.Get())
 	}, nil)
 	allRemoteSelected := ui.NewMemo(func() bool {
 		return isAllRemoteSelected(entriesMemo.Get(), t.remoteSelected)
@@ -1237,7 +1245,7 @@ func (a *app) remoteColumn(t *tab) {
 		}
 		ui.Show(func() bool { return len(entriesMemo.Get()) > 0 }, func() {
 			ui.List(entriesMemo, func(e sshconn.Entry) string { return e.Path }, func(entry sshconn.Entry, _ ui.ListRow) {
-				a.fileRow(t, entry)
+				a.fileRow(t, entry, diffMemo)
 			}).RowHeight(28).Style(style.Grow(1), style.MinHeight(0), style.Padding(6, design.ScrollGutter, 8, 6))
 		}, func() {
 			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(6, 6, 8, 6)).Children(func() {
@@ -1356,9 +1364,13 @@ func (a *app) peerRemoteColumn(t, peer *tab) {
 		d := peer.dirSig.Get()
 		return d == "" || d == "/"
 	}
+	diffMemo := a.newDirDiffMemo(t)
 	entriesMemo := ui.NewMemoFunc(func() []sshconn.Entry {
 		base := filterRemoteEntries(peer.entriesSig.Get(), peer.filesFilter.Get(), peer.filesSortBy.Get(), peer.filesSortDesc.Get(), peer.filesHideHidden.Get())
-		return a.filterRemoteEntriesForCompare(t, peer, base)
+		if t == nil || t.local || t.compareMode == nil || !t.compareMode.Get() || !t.compareOnlyDiff.Get() {
+			return base
+		}
+		return filterRemoteByDiff(base, diffMemo.Get())
 	}, nil)
 	allPeerSelected := ui.NewMemo(func() bool {
 		return isAllRemoteSelected(entriesMemo.Get(), peer.remoteSelected)
@@ -1455,7 +1467,7 @@ func (a *app) peerRemoteColumn(t, peer *tab) {
 		})
 		ui.Show(func() bool { return len(entriesMemo.Get()) > 0 }, func() {
 			ui.List(entriesMemo, func(e sshconn.Entry) string { return e.Path }, func(entry sshconn.Entry, _ ui.ListRow) {
-				a.peerFileRow(t, peer, entry)
+				a.peerFileRow(t, peer, entry, diffMemo)
 			}).RowHeight(28).Style(style.Grow(1), style.MinHeight(0), style.Padding(6, design.ScrollGutter, 8, 6))
 		}, func() {
 			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(6, 6, 8, 6)).Children(func() {
@@ -1519,7 +1531,7 @@ func (a *app) peerRemoteColumn(t, peer *tab) {
 	})
 }
 
-func (a *app) peerFileRow(t, peer *tab, entry sshconn.Entry) {
+func (a *app) peerFileRow(t, peer *tab, entry sshconn.Entry, diffMemo *ui.Memo[dirDiffSummary]) {
 	c := ui.Current()
 	menu := func(m *ui.Menu) {
 		styleGlassMenu(m)
@@ -1634,7 +1646,7 @@ func (a *app) peerFileRow(t, peer *tab, entry sshconn.Entry) {
 				}
 				ui.Icon(design.Icon(icon)).Style(style.FontSize(14), style.TextColor(color), style.NoShrink(true))
 				ui.Text(entry.Name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
-				renderDiffBadge(t, a, entry.Name, true)
+				renderDiffBadge(diffMemo, entry.Name, true)
 				if !entry.IsDir {
 					ui.Text(formatSize(entry.Size)).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
 				}

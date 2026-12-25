@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"serval/core/ai"
 	"serval/core/vault"
 	"serval/locales"
 	"slices"
@@ -231,7 +232,9 @@ func (a *app) notifyAIApproval(tabID int, command string) {
 	if t != nil {
 		hostName = tabLabel(t)
 	}
-	body := truncateNotifyText(strings.TrimSpace(command), 120)
+	_, _, redactRx := a.compiledAIRegexes()
+	redacted, _ := ai.RedactSecretsWithCustom(strings.TrimSpace(command), redactRx)
+	body := truncateNotifyText(redacted, 120)
 	if body == "" {
 		body = locales.NotifyAIApprovalBody()
 	}

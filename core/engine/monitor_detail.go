@@ -12,7 +12,7 @@ import (
 )
 
 // ProcessProbeCommand 采样 CPU 占用最高的进程列表（兼容 Linux procps 与 BSD/macOS ps）。
-const ProcessProbeCommand = `ps -eo pid,user,pcpu,pmem,args --sort=-pcpu 2>/dev/null | head -n 60 || ps -axo pid,user,pcpu,pmem,command 2>/dev/null | head -n 60`
+const ProcessProbeCommand = `(ps -eo pid,user,pcpu,pmem,args --sort=-pcpu 2>/dev/null || ps -axo pid,user,pcpu,pmem,command 2>/dev/null) | head -n 60`
 
 // ListenPortsProbeCommand 探测本机 TCP 监听端口（优先 ss，回退 netstat）。
 const ListenPortsProbeCommand = `ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null`

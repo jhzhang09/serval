@@ -75,12 +75,12 @@ func main() {
 			Content:  ui.View(a.view),
 		})
 		installWindowDragHooks(a, win)
-		stopDesktop := installDesktopIntegration(a, win)
 		// 用户在系统设置里切换“减少透明度”时立刻跟着变，不用重启应用。
 		stop := mygo.Theme.OnUpdated(func() {
 			win.SetVibrancy(vibrancyFor(mygo.Theme.Preferences().ReduceTransparency))
 		})
 		startAppLifecycle(a, win.Update, mygo.Power.IdleTime, opts)
+		stopDesktop := installDesktopIntegration(a, win)
 		win.OnClosed(func() {
 			stopDesktop()
 			stop()

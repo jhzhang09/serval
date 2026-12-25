@@ -28,6 +28,7 @@ type trayMenuItem struct {
 type trayHost interface {
 	SetEnabled(enabled bool) error
 	SetMenuBuilder(fn func() []trayMenuItem)
+	Refresh()
 	Destroy()
 }
 
@@ -123,13 +124,19 @@ func (a *app) handleGlobalHotkey() {
 	if a.isWindowFocused() {
 		a.showAndFocusWindow()
 		if a.vault != nil && a.vault.State() != vault.Locked && !a.vaultLocked.Peek() {
-			if !a.pal.open.Peek() {
+			if !a.pal.open.Peek() && !a.hasModalOpenPeek() {
 				a.openPalette()
 			}
 		}
 		return
 	}
 	a.showAndFocusWindow()
+}
+
+func (a *app) refreshTrayMenu() {
+	if a.tray != nil && a.local.TrayEnabled {
+		a.tray.Refresh()
+	}
 }
 
 func (a *app) syncDesktopIntegration() error {
@@ -184,7 +191,9 @@ func (a *app) buildTrayMenu() []trayMenuItem {
 		{ID: "show", Label: locales.TrayShowWindow(), OnClick: a.showAndFocusWindow},
 		{ID: "palette", Label: locales.TrayOpenPalette(), OnClick: func() {
 			a.showAndFocusWindow()
-			a.openPalette()
+			if !a.hasModalOpenPeek() {
+				a.openPalette()
+			}
 		}},
 		{ID: "local", Label: locales.LocalTerminal(), OnClick: func() {
 			a.showAndFocusWindow()
@@ -281,9 +290,14 @@ func (a *app) buildTrayMenu() []trayMenuItem {
 	}
 	if a.vault.State() == vault.Unlocked {
 		items = append(items, trayMenuItem{
-			ID:      "lock",
-			Label:   locales.TrayLockVault(),
-			OnClick: a.askLockVault,
+			ID:    "lock",
+			Label: locales.TrayLockVault(),
+			OnClick: func() {
+				if len(a.tabs) > 0 {
+					a.showAndFocusWindow()
+				}
+				a.askLockVault()
+			},
 		})
 	}
 	items = append(items, trayMenuItem{
@@ -325,13 +339,21 @@ func itoa(n int) string {
 type mygoTrayHost struct {
 	tray    *mygo.Tray
 	builder func() []trayMenuItem
+	enabled bool
 }
 
 func (h *mygoTrayHost) SetMenuBuilder(fn func() []trayMenuItem) {
 	h.builder = fn
 }
 
+func (h *mygoTrayHost) Refresh() {
+	if h.tray != nil && h.enabled && h.builder != nil {
+		h.tray.SetMenu(toMygoMenu(h.builder()))
+	}
+}
+
 func (h *mygoTrayHost) SetEnabled(enabled bool) error {
+	h.enabled = enabled
 	if !enabled {
 		if h.tray != nil {
 			h.tray.SetVisible(false)
@@ -363,6 +385,7 @@ func (h *mygoTrayHost) SetEnabled(enabled bool) error {
 }
 
 func (h *mygoTrayHost) Destroy() {
+	h.enabled = false
 	if h.tray != nil {
 		h.tray.Destroy()
 		h.tray = nil
@@ -389,7 +412,7 @@ func toMygoMenuItems(items []trayMenuItem) []*mygo.MenuItem {
 			Checked:  item.Checked,
 			Disabled: item.Disabled,
 		}
-		if item.Checked {
+		if item.Checked && len(item.Submenu) == 0 {
 			mi.Type = mygo.MenuItemCheckbox
 		}
 		if len(item.Submenu) > 0 {

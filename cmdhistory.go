@@ -125,24 +125,30 @@ func (a *app) recordTerminalCommandLine(t *tab, p *pane, raw string) {
 	vp := p.term.Viewport()
 	visRow := row - vp.Top
 	lineText := ""
+	prevLineText := ""
 	if visRow >= 0 && visRow < vp.Rows {
 		lineText = p.term.RowText(visRow)
+		if visRow > 0 {
+			prevLineText = p.term.RowText(visRow - 1)
+		}
 		if engine.IsPasswordPromptLine(lineText) {
 			return
 		}
-		if visRow > 0 && engine.IsPasswordPromptLine(p.term.RowText(visRow-1)) {
+		if prevLineText != "" && engine.IsPasswordPromptLine(prevLineText) {
 			return
 		}
 	}
-	// 3) 非空闲（命令运行中，如 sudo/ssh/mysql 隐藏输入）且可见行不含候选命令前缀时跳过。
+	// 3) 非空闲（命令运行中，如 sudo/ssh/mysql 隐藏输入）且当前/上一可见行不含候选命令前缀时跳过。
 	st := p.term.ShellStatus()
 	trimmed := strings.TrimSpace(raw)
-	if st.Phase != terminal.ShellIdle && lineText != "" && trimmed != "" {
-		prefix := trimmed
-		if len(prefix) > 24 {
-			prefix = prefix[:24]
+	combined := prevLineText + "\n" + lineText
+	if st.Phase != terminal.ShellIdle && strings.TrimSpace(combined) != "" && trimmed != "" {
+		rs := []rune(trimmed)
+		if len(rs) > 24 {
+			rs = rs[:24]
 		}
-		if !strings.Contains(lineText, prefix) {
+		prefix := string(rs)
+		if !strings.Contains(combined, prefix) {
 			return
 		}
 	}
@@ -242,8 +248,20 @@ func (a *app) filteredCmdHistory(track bool) []engine.CommandHistoryEntry {
 	}
 	hostID := ""
 	if scope == 1 {
-		if t := a.current(); t != nil {
-			hostID = t.host.ID
+		t := a.current()
+		if t == nil {
+			return nil
+		}
+		hostID = t.host.ID
+		// 本机终端 HostID 为空：只筛选 HostID == "" 的命令，避免混入远程记录。
+		if hostID == "" {
+			var localOnly []engine.CommandHistoryEntry
+			for _, e := range entries {
+				if e.HostID == "" {
+					localOnly = append(localOnly, e)
+				}
+			}
+			return engine.FilterCommands(localOnly, q, "")
 		}
 	}
 	return engine.FilterCommands(entries, q, hostID)
@@ -290,11 +308,7 @@ func (a *app) cmdHistoryDialog() {
 	s := &a.cmdHistoryPanel
 	s.init()
 	winSize := c.Size()
-	a.sheet(s.open, 600, 20, func() {
-		s.open.Set(false)
-		s.query.Set("")
-		s.selected.Set(0)
-	}, func() {
+	a.sheet(s.open, 600, 20, s.reset, func() {
 		filteredMemo := ui.NewMemoFunc(func() []engine.CommandHistoryEntry {
 			return a.filteredCmdHistory(true)
 		}, nil)

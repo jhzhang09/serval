@@ -66,4 +66,19 @@ func TestContainerPanelAndSharedClientRefSafety(t *testing.T) {
 	if err2 != nil || !strings.Contains(res2.Stdout, "child-alive") {
 		t.Fatalf("关闭父标签后共享容器标签连接应仍存活: out=%q err=%v", res2.Stdout, err2)
 	}
+
+	// 重连容器标签时不应重复叠加标题前缀（parent 已关闭，用 ctab2 验证）。
+	wantTitle := ctab2.host.Name
+	h.a.spawnContainerTab(ctab2, "box-c", "printf 'container-c\\n'; sleep 10")
+	h.pump("等待第三个容器标签建立", func() bool { return len(h.a.tabs) == 2 })
+	ctab3 := h.a.tabs[1]
+	wantC3 := strings.SplitN(wantTitle, " / ", 2)[0] + " / box-c"
+	if ctab3.host.Name != wantC3 || ctab3.containerName != "box-c" {
+		t.Fatalf("容器标签标题重复叠加: got=%q want=%q containerName=%q", ctab3.host.Name, wantC3, ctab3.containerName)
+	}
+	h.a.reconnect(ctab2)
+	h.pump("等待重连容器标签", func() bool { return len(h.a.tabs) == 2 && h.a.tabs[1].containerName == "box-b" })
+	if h.a.tabs[1].host.Name != wantTitle {
+		t.Fatalf("重连后容器标签标题应保持 %q，got=%q", wantTitle, h.a.tabs[1].host.Name)
+	}
 }

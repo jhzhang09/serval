@@ -377,7 +377,7 @@ func (a *app) transferQueueView(t *tab) {
 }
 
 // fileRow 显示右侧远程栏的一项文件。
-func (a *app) fileRow(t *tab, entry sshconn.Entry) {
+func (a *app) fileRow(t *tab, entry sshconn.Entry, diffMemo *ui.Memo[dirDiffSummary]) {
 	c := ui.Current()
 	menu := func(m *ui.Menu) {
 		styleGlassMenu(m)
@@ -552,7 +552,7 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 					}
 					ui.Icon(design.Icon(icon)).Style(style.FontSize(14), style.TextColor(color), style.NoShrink(true))
 					ui.Text(entry.Name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
-					renderDiffBadge(t, a, entry.Name, false)
+					renderDiffBadge(diffMemo, entry.Name, false)
 					if dragPrepared {
 						chip(locales.ViewDraggableChip(), style.Palette.Accent, style.Palette.Accent.Alpha(0.14))
 					}

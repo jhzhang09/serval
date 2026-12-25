@@ -11,10 +11,12 @@ import (
 )
 
 type fakeTrayHost struct {
-	enabled bool
-	builder func() []trayMenuItem
-	destroy int
-	fail    error
+	enabled      bool
+	builder      func() []trayMenuItem
+	refreshCount int
+	lastMenu     []trayMenuItem
+	destroy      int
+	fail         error
 }
 
 func (f *fakeTrayHost) SetEnabled(enabled bool) error {
@@ -27,6 +29,13 @@ func (f *fakeTrayHost) SetEnabled(enabled bool) error {
 
 func (f *fakeTrayHost) SetMenuBuilder(fn func() []trayMenuItem) {
 	f.builder = fn
+}
+
+func (f *fakeTrayHost) Refresh() {
+	f.refreshCount++
+	if f.builder != nil {
+		f.lastMenu = f.builder()
+	}
 }
 
 func (f *fakeTrayHost) Destroy() {
@@ -74,6 +83,16 @@ func TestTrayIconPNGValid(t *testing.T) {
 
 func TestTrayMenuPrivacyAndActions(t *testing.T) {
 	h := newHarness(t)
+	tr := &fakeTrayHost{}
+	h.a.tray = tr
+	next := h.a.local
+	next.TrayEnabled = true
+	if err := h.a.saveLocal(next); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.a.syncDesktopIntegration(); err != nil {
+		t.Fatal(err)
+	}
 	tb := h.connectDev()
 	devHost := h.a.hosts[0]
 	if err := h.a.apply(forwardChange(hosts.Forward{
@@ -95,13 +114,15 @@ func TestTrayMenuPrivacyAndActions(t *testing.T) {
 	if !slices.Contains(labels, devHost.Name) {
 		t.Fatalf("解锁态托盘应包含最近主机 %q，got=%v", devHost.Name, labels)
 	}
-	var sessionsItem, fwdItem *trayMenuItem
+	var sessionsItem, fwdItem, lockItem *trayMenuItem
 	for i := range items {
 		switch items[i].ID {
 		case "sessions":
 			sessionsItem = &items[i]
 		case "forwards":
 			fwdItem = &items[i]
+		case "lock":
+			lockItem = &items[i]
 		case "quit":
 			items[i].OnClick()
 		}
@@ -116,13 +137,25 @@ func TestTrayMenuPrivacyAndActions(t *testing.T) {
 	if focused != 1 || h.a.current() != tb || quit != 1 {
 		t.Fatalf("托盘动作结果异常: focused=%d quit=%d", focused, quit)
 	}
+	// 有打开标签时点击托盘“锁定”应先聚焦窗口再弹出确认框。
+	if lockItem == nil {
+		t.Fatal("已解锁态托盘应包含锁定菜单项")
+	}
+	lockItem.OnClick()
+	if focused != 2 || !h.a.askingLock.Peek() {
+		t.Fatalf("有打开标签点击托盘锁定应先聚焦窗口并弹确认框: focused=%d askingLock=%v", focused, h.a.askingLock.Peek())
+	}
+	h.a.askingLock.Set(false)
 
-	// 锁定保险库后，托盘菜单严禁泄露任何主机名、会话标签或端口转发规则。
+	// 锁定保险库后，应主动刷新托盘菜单且严禁泄露任何主机名、会话标签或端口转发规则。
+	beforeRefresh := tr.refreshCount
 	h.a.lockVault()
-	lockedItems := h.a.buildTrayMenu()
-	for _, it := range lockedItems {
+	if tr.refreshCount <= beforeRefresh {
+		t.Fatalf("lockVault 后应主动调用托盘 Refresh: before=%d after=%d", beforeRefresh, tr.refreshCount)
+	}
+	for _, it := range tr.lastMenu {
 		if it.Label == devHost.Name || it.ID == "sessions" || it.ID == "forwards" || it.ID == "recent:"+devHost.ID {
-			t.Fatalf("锁库态托盘泄露了敏感信息: %+v", it)
+			t.Fatalf("锁库刷新后的托盘菜单泄露了敏感信息: %+v", it)
 		}
 	}
 }
@@ -154,12 +187,19 @@ func TestTrayEnableCloseToTrayAndHotkey(t *testing.T) {
 		t.Fatalf("桌面集成未生效: enabled=%v hide=%v reg=%v", tr.enabled, h.a.shouldHideOnClose(), hk.reg)
 	}
 
-	// 失焦时全局热键唤起窗口；前台时打开命令面板。
+	// 失焦时全局热键唤起窗口；存在其他模态时前台热键不叠开命令面板；无模态时打开命令面板。
 	h.a.handleGlobalHotkey()
 	if !focused || h.a.pal.open.Peek() {
 		t.Fatalf("失焦热键应仅聚焦窗口: focused=%v pal=%v", focused, h.a.pal.open.Peek())
 	}
 	h.a.windowActive = func() bool { return true }
+	h.a.settingsPanel.open.Set(true)
+	h.a.handleGlobalHotkey()
+	h.tt.Frame()
+	if h.a.pal.open.Peek() {
+		t.Fatal("已有模态弹窗时前台热键不应叠开命令面板")
+	}
+	h.a.settingsPanel.open.Set(false)
 	h.a.handleGlobalHotkey()
 	h.tt.Frame()
 	if !h.a.pal.open.Peek() {

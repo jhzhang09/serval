@@ -426,6 +426,11 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 			})
 		},
 		OnDrop: func(paths []string) bool {
+			if a.isPaneReadOnly(p) {
+				p.fileDrag.Set(false)
+				a.notifyReadOnlyBlocked(p)
+				return true
+			}
 			if len(paths) == 0 || t.local || t.client == nil || p.ended {
 				return false
 			}
@@ -955,8 +960,12 @@ func (a *app) reconnect(t *tab) {
 	}
 	if t.containerExec != "" {
 		cmd := t.containerExec
+		cname := t.containerName
 		client := t.client
 		hostCopy := t.host
+		if cname == "" {
+			cname = hostCopy.Name
+		}
 		a.closeTab(t)
 		if slices.Contains(a.tabs, t) {
 			return
@@ -965,14 +974,17 @@ func (a *app) reconnect(t *tab) {
 			a.notice.Set(locales.ContainerParentClosed())
 			return
 		}
-		parent := &tab{host: hostCopy, client: client}
+		var parent *tab
 		for _, other := range a.tabs {
-			if other.client == client {
+			if other.client == client && other.containerExec == "" {
 				parent = other
 				break
 			}
+			if other.client == client && parent == nil {
+				parent = other
+			}
 		}
-		a.spawnContainerTab(parent, hostCopy.Name, cmd)
+		a.spawnContainerTab(parent, cname, cmd)
 		return
 	}
 	h := t.host

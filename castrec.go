@@ -56,7 +56,7 @@ func (a *app) togglePaneRecording(t *tab, p *pane) {
 	go func() {
 		chosen, err := a.chooseCastSavePath(defaultName)
 		a.post(func() {
-			if err != nil || strings.TrimSpace(chosen) == "" || !slices.Contains(a.tabs, t) || !t.root.contains(p) {
+			if err != nil || strings.TrimSpace(chosen) == "" || !slices.Contains(a.tabs, t) || !t.root.contains(p) || p.ended {
 				return
 			}
 			a.startPaneRecordingAt(t, p, chosen)

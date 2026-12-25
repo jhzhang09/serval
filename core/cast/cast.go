@@ -244,7 +244,9 @@ func Parse(r io.Reader) (*Recording, error) {
 		if ts < 0 {
 			ts = 0
 		}
-		if ts > maxTime {
+		if ts < maxTime {
+			ts = maxTime
+		} else {
 			maxTime = ts
 		}
 		events = append(events, Event{Time: ts, Type: kind, Data: data})
@@ -264,19 +266,27 @@ func LoadFile(path string, maxBytes int64) (*Recording, error) {
 	if maxBytes <= 0 {
 		maxBytes = DefaultMaxRecordingBytes
 	}
-	info, err := os.Stat(path)
+	f, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("cast: 无法读取录制文件: %w", err)
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return nil, fmt.Errorf("cast: 无法读取录制文件: %w", err)
+	}
+	if info.IsDir() {
+		return nil, fmt.Errorf("cast: 目标路径是目录: %s", path)
 	}
 	if info.Size() > maxBytes {
 		return nil, fmt.Errorf("%w: %d > %d", ErrRecordingTooLarge, info.Size(), maxBytes)
 	}
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("cast: 打开录制文件失败: %w", err)
+	lr := &io.LimitedReader{R: f, N: maxBytes + 1}
+	rec, err := Parse(lr)
+	if lr.N <= 0 {
+		return nil, fmt.Errorf("%w: > %d", ErrRecordingTooLarge, maxBytes)
 	}
-	defer f.Close()
-	return Parse(io.LimitReader(f, maxBytes+1))
+	return rec, err
 }
 
 // EventIndexAt 使用二分查找返回时间戳 <= sec 的事件数量（即下一个待播放索引）。

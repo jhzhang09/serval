@@ -48,6 +48,9 @@ var passwordPromptSubstrings = []string{
 	"current password",
 	"login password",
 	"passcode",
+	"密码",
+	"口令",
+	"验证码",
 }
 
 // IsPasswordPromptLine 检测终端当前提示行是否像交互式密码、口令或验证码输入提示。

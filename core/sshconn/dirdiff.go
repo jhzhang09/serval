@@ -90,7 +90,10 @@ func CompareDirs(left, right []DiffItem) []DirDiffEntry {
 			}
 			return 1
 		}
-		return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		if c := cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Name, b.Name)
 	})
 	return out
 }

@@ -121,19 +121,24 @@ func (a *app) openCastPlaybackPicker() {
 	}
 	go func() {
 		chosen, err := a.chooseCastOpenFile()
+		if err != nil || strings.TrimSpace(chosen) == "" {
+			return
+		}
+		rec, loadErr := cast.LoadFile(chosen, cast.DefaultMaxRecordingBytes)
 		a.post(func() {
-			if err != nil || strings.TrimSpace(chosen) == "" {
-				return
-			}
-			a.openCastFile(chosen)
+			a.openLoadedCast(chosen, rec, loadErr)
 		})
 	}()
 }
 
 func (a *app) openCastFile(path string) {
+	rec, err := cast.LoadFile(path, cast.DefaultMaxRecordingBytes)
+	a.openLoadedCast(path, rec, err)
+}
+
+func (a *app) openLoadedCast(path string, rec *cast.Recording, err error) {
 	s := &a.castPlay
 	s.reset()
-	rec, err := cast.LoadFile(path, cast.DefaultMaxRecordingBytes)
 	if err != nil {
 		if errors.Is(err, cast.ErrRecordingTooLarge) {
 			s.err.Set(locales.CastFileTooLarge())
@@ -198,7 +203,7 @@ func (a *app) setCastPlaying(play bool) {
 		s.playing.Set(false)
 		return
 	}
-	if s.posSec.Peek() >= s.rec.Duration && s.rec.Duration > 0 {
+	if s.nextIdx >= len(s.rec.Events) && len(s.rec.Events) > 0 {
 		a.seekCast(0)
 	}
 	s.playing.Set(true)

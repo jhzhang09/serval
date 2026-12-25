@@ -64,7 +64,7 @@ func (f *Files) DetailedStat(remotePath string) (FileDetail, error) {
 
 // FormatOctalMode 返回四位八进制权限字符串（如 0755 或 0644）。
 func FormatOctalMode(mode fs.FileMode) string {
-	return fmt.Sprintf("0%o", mode.Perm())
+	return fmt.Sprintf("%04o", mode.Perm())
 }
 
 // ParseDuOutput 解析 `du -sh -- <path>` 输出中的首列大小文字。

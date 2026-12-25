@@ -500,6 +500,7 @@ type tab struct {
 	// restoreSlot 是恢复会话时这个标签在上次会话里的位置（从 1 开始），普通标签为 0。
 	restoreSlot   int
 	containerExec string
+	containerName string
 
 	filesOpen  *ui.Signal[bool]
 	lastDrawer string
@@ -992,6 +993,7 @@ func (a *app) setTabs(tabs []*tab, active int) {
 		a.active = min(max(active, 0), len(a.tabs)-1)
 	}
 	a.emitTabs()
+	a.refreshTrayMenu()
 }
 
 func (a *app) setActiveTab(idx int) {
@@ -1068,6 +1070,7 @@ func (a *app) emitSync() {
 
 func (a *app) emitForward() {
 	a.forwardRev.Update(func(n int) int { return n + 1 })
+	a.refreshTrayMenu()
 }
 
 func (a *app) emitDragReady() {
@@ -1190,6 +1193,7 @@ func (a *app) lockVault() {
 		a.probeCancel = nil
 	}
 	a.closeAll()
+	a.flushCmdHistory(false)
 	if a.vault != nil {
 		a.vault.Lock()
 	}
@@ -1220,10 +1224,14 @@ func (a *app) lockVault() {
 	a.stopAllRecordings()
 	a.castPlay.reset()
 	a.clearCmdHistoryMemory()
+	if a.clearNotifications != nil {
+		a.clearNotifications()
+	}
 	a.cancelBatchExec()
 	a.batchExec.reset()
 	a.forwardErr = map[string]string{}
 	a.emitForward()
+	a.refreshTrayMenu()
 	a.settings = settings{}
 	a.hostsError.Set("")
 	a.notice.Set("")

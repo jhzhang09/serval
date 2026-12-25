@@ -178,6 +178,7 @@ func (a *app) reload() {
 	if len(a.settings.AIMCPServers) > 0 {
 		a.refreshExternalMCPTools()
 	}
+	a.refreshTrayMenu()
 }
 
 func decodeAll[T any](v *vault.Vault, kind string, out *[]T) error {

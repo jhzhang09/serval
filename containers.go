@@ -94,10 +94,14 @@ func (a *app) refreshContainers() {
 				return
 			}
 			s.loading.Set(false)
-			if err != nil && strings.TrimSpace(res.Stdout) == "" {
+			if err != nil {
 				s.items.Set(nil)
 				s.runtime.Set("")
-				s.err.Set(friendlySSHConnectReason(err))
+				desc := strings.TrimSpace(res.Stderr)
+				if desc == "" {
+					desc = friendlySSHConnectReason(err)
+				}
+				s.err.Set(desc)
 				return
 			}
 			rt, list, parseErr := engine.ParseContainerList(res.Stdout)
@@ -173,7 +177,13 @@ func (a *app) openContainerInTab(parent *tab, info engine.ContainerInfo) {
 func (a *app) spawnContainerTab(parent *tab, containerName, cmd string) {
 	client := parent.client
 	hostCopy := parent.host
-	hostCopy.Name = fmt.Sprintf("%s / %s", tabLabel(parent), containerName)
+	hostPrefix := tabLabel(parent)
+	if parent.containerExec != "" {
+		if base, _, ok := strings.Cut(hostPrefix, " / "); ok {
+			hostPrefix = base
+		}
+	}
+	hostCopy.Name = fmt.Sprintf("%s / %s", hostPrefix, containerName)
 	shellTimeout := a.shellTimeout()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), shellTimeout)
@@ -194,6 +204,7 @@ func (a *app) spawnContainerTab(parent *tab, containerName, cmd string) {
 				host:          hostCopy,
 				client:        client,
 				containerExec: cmd,
+				containerName: containerName,
 			}
 			t.initSignals()
 			leaf, err := a.newPane(t, sh)

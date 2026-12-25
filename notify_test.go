@@ -112,11 +112,16 @@ func TestLongCommandNotificationAndClickSwitch(t *testing.T) {
 		t.Fatalf("点击通知应切回并清空角标: focused=%v cur=%v badge=%q", focused, h.a.current() == tb, tb.unreadBadge.Peek())
 	}
 
-	// AI 待审批通知与点击展开 AI 面板。
+	// AI 待审批通知（须先脱敏敏感令牌）与点击展开 AI 面板。
 	active = false
-	h.a.notifyAIApproval(tb.id, "rm -rf /tmp/build")
+	cleared := 0
+	h.a.clearNotifications = func() { cleared++ }
+	h.a.notifyAIApproval(tb.id, "curl -H 'Authorization: Bearer sk-secret-token-12345' https://example.com")
 	if len(sent) != 3 || !strings.HasSuffix(sent[2].ID, ":ai") {
 		t.Fatalf("AI 待审批应发送通知，sent=%+v", sent)
+	}
+	if strings.Contains(sent[2].Body, "sk-secret-token-12345") {
+		t.Fatalf("AI 待审批通知正文泄露了敏感令牌: %q", sent[2].Body)
 	}
 	h.a.ai.open.Set(false)
 	h.a.handleNotificationAction(sent[2].ID, "review")
@@ -136,6 +141,12 @@ func TestLongCommandNotificationAndClickSwitch(t *testing.T) {
 	h.a.onPaneBell(tb, p)
 	if len(sent) != 5 {
 		t.Fatalf("超过冷却期后响铃应再次发送通知，sent=%d", len(sent))
+	}
+
+	// 锁库时必须清理已投递的系统通知。
+	h.a.lockVault()
+	if cleared != 1 {
+		t.Fatalf("lockVault 后应调用 clearNotifications，实际 %d", cleared)
 	}
 }
 

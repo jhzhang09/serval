@@ -237,6 +237,10 @@ func (a *app) createQuickLocalForward(t *tab, lp engine.ListenPort) {
 		if f.Kind == hosts.ForwardLocal && f.TargetPort == lp.Port && (f.HostID == t.host.ID || f.HostID == "") {
 			if _, running := a.tunnels[f.ID]; !running {
 				a.startOn(f, t)
+				if errMsg := a.forwardErr[f.ID]; errMsg != "" {
+					a.toast(ui.Toast{Title: locales.ForwardStartFailed(), Description: errMsg, Type: "error"})
+					return
+				}
 			}
 			a.toast(ui.Toast{Title: locales.MonitorDetailForwardReady(f.BindPort)})
 			return
@@ -266,6 +270,10 @@ func (a *app) createQuickLocalForward(t *tab, lp engine.ListenPort) {
 		return
 	}
 	a.startOn(f, t)
+	if errMsg := a.forwardErr[f.ID]; errMsg != "" {
+		a.toast(ui.Toast{Title: locales.ForwardStartFailed(), Description: errMsg, Type: "error"})
+		return
+	}
 	a.toast(ui.Toast{Title: locales.MonitorDetailForwardReady(f.BindPort)})
 }
 
@@ -473,13 +481,13 @@ func (a *app) monitorPortsList() {
 					_, _, ok := a.findActiveLocalForward(m.targetTab, lp.Port)
 					return ok
 				}, func() {
-					design.Button(locales.ForwardOpenBrowser()).Key(fmt.Sprintf("portOpen:%d", lp.Port)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+					design.Button(locales.ForwardOpenBrowser()).Key(fmt.Sprintf("portOpen:%s:%d", lp.LocalAddr, lp.Port)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 						if f, _, ok := a.findActiveLocalForward(m.targetTab, lp.Port); ok {
 							a.openForwardInBrowser(f)
 						}
 					})
 				}, func() {
-					design.Button(locales.MonitorDetailForwardBtn()).Key(fmt.Sprintf("portForward:%d", lp.Port)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+					design.Button(locales.MonitorDetailForwardBtn()).Key(fmt.Sprintf("portForward:%s:%d", lp.LocalAddr, lp.Port)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 						a.createQuickLocalForward(m.targetTab, lp)
 					})
 				})

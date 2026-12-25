@@ -201,11 +201,19 @@ func (a *app) syncCompareRightToLeft(t *tab) {
 	a.toast(ui.Toast{Title: locales.CompareSyncQueued(count)})
 }
 
-func (a *app) diffBadgeForEntry(t *tab, name string, isLeft bool) (text string, fg, bg style.Color, ok bool) {
-	if t == nil || t.local || t.compareMode == nil || !t.compareMode.Get() {
+func (a *app) newDirDiffMemo(t *tab) *ui.Memo[dirDiffSummary] {
+	return ui.NewMemoFunc(func() dirDiffSummary {
+		if t == nil || t.local || t.compareMode == nil || !t.compareMode.Get() {
+			return dirDiffSummary{}
+		}
+		return a.computeDirDiff(t, true)
+	}, nil)
+}
+
+func diffBadgeFromSummary(sum dirDiffSummary, name string, isLeft bool) (text string, fg, bg style.Color, ok bool) {
+	if sum.byName == nil {
 		return "", style.Transparent, style.Transparent, false
 	}
-	sum := a.computeDirDiff(t, true)
 	st, exists := sum.byName[name]
 	if !exists || st == sshconn.DiffSame {
 		return "", style.Transparent, style.Transparent, false
@@ -230,25 +238,44 @@ func (a *app) diffBadgeForEntry(t *tab, name string, isLeft bool) (text string, 
 	}
 }
 
+func (a *app) diffBadgeForEntry(t *tab, name string, isLeft bool) (text string, fg, bg style.Color, ok bool) {
+	if t == nil || t.local || t.compareMode == nil || !t.compareMode.Get() {
+		return "", style.Transparent, style.Transparent, false
+	}
+	return diffBadgeFromSummary(a.computeDirDiff(t, true), name, isLeft)
+}
+
+func filterLocalByDiff(entries []localEntry, sum dirDiffSummary) []localEntry {
+	if sum.byName == nil {
+		return entries
+	}
+	return slices.DeleteFunc(slices.Clone(entries), func(e localEntry) bool {
+		return sum.byName[e.Name] == sshconn.DiffSame
+	})
+}
+
+func filterRemoteByDiff(entries []sshconn.Entry, sum dirDiffSummary) []sshconn.Entry {
+	if sum.byName == nil {
+		return entries
+	}
+	return slices.DeleteFunc(slices.Clone(entries), func(e sshconn.Entry) bool {
+		return sum.byName[e.Name] == sshconn.DiffSame
+	})
+}
+
 func (a *app) filterLocalEntriesForCompare(t *tab, entries []localEntry) []localEntry {
 	if t == nil || t.local || t.compareMode == nil || !t.compareMode.Get() || !t.compareOnlyDiff.Get() {
 		return entries
 	}
-	sum := a.computeDirDiff(t, true)
-	return slices.DeleteFunc(slices.Clone(entries), func(e localEntry) bool {
-		return sum.byName[e.Name] == sshconn.DiffSame
-	})
+	return filterLocalByDiff(entries, a.computeDirDiff(t, true))
 }
 
 func (a *app) filterRemoteEntriesForCompare(t *tab, hostTab *tab, entries []sshconn.Entry) []sshconn.Entry {
 	if t == nil || t.local || t.compareMode == nil || !t.compareMode.Get() || !t.compareOnlyDiff.Get() {
 		return entries
 	}
-	sum := a.computeDirDiff(t, true)
 	_ = hostTab
-	return slices.DeleteFunc(slices.Clone(entries), func(e sshconn.Entry) bool {
-		return sum.byName[e.Name] == sshconn.DiffSame
-	})
+	return filterRemoteByDiff(entries, a.computeDirDiff(t, true))
 }
 
 func (a *app) hasMatchingRemoteFile(t *tab, name string) (sshconn.Entry, bool) {
@@ -272,21 +299,24 @@ func (a *app) hasMatchingLocalFile(name string) (localEntry, bool) {
 	return localEntry{}, false
 }
 
-func renderDiffBadge(t *tab, a *app, name string, isLeft bool) {
+func renderDiffBadge(diffMemo *ui.Memo[dirDiffSummary], name string, isLeft bool) {
+	if diffMemo == nil {
+		return
+	}
 	ui.Show(func() bool {
-		_, _, _, ok := a.diffBadgeForEntry(t, name, isLeft)
+		_, _, _, ok := diffBadgeFromSummary(diffMemo.Get(), name, isLeft)
 		return ok
 	}, func() {
 		txt := func() string {
-			s, _, _, _ := a.diffBadgeForEntry(t, name, isLeft)
+			s, _, _, _ := diffBadgeFromSummary(diffMemo.Get(), name, isLeft)
 			return s
 		}
 		fg := func() style.Color {
-			_, f, _, _ := a.diffBadgeForEntry(t, name, isLeft)
+			_, f, _, _ := diffBadgeFromSummary(diffMemo.Get(), name, isLeft)
 			return f
 		}
 		bg := func() style.Color {
-			_, _, b, _ := a.diffBadgeForEntry(t, name, isLeft)
+			_, _, b, _ := diffBadgeFromSummary(diffMemo.Get(), name, isLeft)
 			return b
 		}
 		ui.Row().Key(fmt.Sprintf("diffBadge:%v:%s", isLeft, name)).

@@ -28,6 +28,9 @@ func (a *app) packRemoteItems(t *tab, names []string, format sshconn.ArchiveForm
 	if t == nil || t.local || t.client == nil || t.dir == "" || len(names) == 0 {
 		return
 	}
+	if downloadAfter && t.files == nil {
+		return
+	}
 	base := "archive"
 	if len(names) == 1 {
 		base = names[0]
@@ -36,7 +39,8 @@ func (a *app) packRemoteItems(t *tab, names []string, format sshconn.ArchiveForm
 	if format == sshconn.ArchiveZip {
 		ext = ".zip"
 	}
-	archiveName := fmt.Sprintf("%s%s", base, ext)
+	displayName := fmt.Sprintf("%s%s", base, ext)
+	archiveName := displayName
 	if downloadAfter {
 		archiveName = fmt.Sprintf(".serval-pack-%d%s", time.Now().UnixNano(), ext)
 	}
@@ -50,35 +54,37 @@ func (a *app) packRemoteItems(t *tab, names []string, format sshconn.ArchiveForm
 		a.toast(ui.Toast{Title: locales.ArchivePackFailed(), Description: err.Error(), Type: "error"})
 		return
 	}
-	var localDst string
 	if downloadAfter {
+		cmd = "umask 077 && " + cmd
 		if a.chooseSavePath == nil {
 			return
 		}
 		go func() {
-			chosen, err := a.chooseSavePath(fmt.Sprintf("%s%s", base, ext))
+			chosen, err := a.chooseSavePath(displayName)
 			a.post(func() {
-				if err != nil || strings.TrimSpace(chosen) == "" || !slices.Contains(a.tabs, t) {
+				if err != nil || strings.TrimSpace(chosen) == "" || !slices.Contains(a.tabs, t) || t.client == nil || t.files == nil {
 					return
 				}
-				localDst = chosen
-				a.runRemotePack(t, dir, archivePath, archiveName, cmd, localDst)
+				a.runRemotePack(t, dir, archivePath, displayName, cmd, chosen)
 			})
 		}()
 		return
 	}
-	a.runRemotePack(t, dir, archivePath, archiveName, cmd, "")
+	a.runRemotePack(t, dir, archivePath, displayName, cmd, "")
 }
 
-func (a *app) runRemotePack(t *tab, dir, archivePath, archiveName, cmd, localDst string) {
+func (a *app) runRemotePack(t *tab, dir, archivePath, displayName, cmd, localDst string) {
 	client := t.client
 	files := t.files
-	a.toast(ui.Toast{Title: locales.ArchivePacking(archiveName)})
+	a.toast(ui.Toast{Title: locales.ArchivePacking(displayName)})
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		res, err := client.ExecContext(ctx, cmd, 64<<10)
 		cancel()
 		if err != nil {
+			if localDst != "" && files != nil {
+				_ = files.Remove(archivePath)
+			}
 			a.post(func() {
 				if !slices.Contains(a.tabs, t) {
 					return
@@ -112,7 +118,7 @@ func (a *app) runRemotePack(t *tab, dir, archivePath, archiveName, cmd, localDst
 			if !slices.Contains(a.tabs, t) {
 				return
 			}
-			a.toast(ui.Toast{Title: locales.ArchivePackDone(archiveName)})
+			a.toast(ui.Toast{Title: locales.ArchivePackDone(displayName)})
 			if t.dir == dir {
 				a.refreshRemoteDir(t)
 			}

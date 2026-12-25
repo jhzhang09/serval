@@ -66,11 +66,31 @@ func TestCmdHistoryCapturePersistInsertAndWipe(t *testing.T) {
 		t.Fatal("清空后历史应为空")
 	}
 
-	// 锁库清内存。
-	h.a.recordCommandHistory("uname -a", tb.host.ID, tb.host.Name, "terminal")
+	// 验证 2 秒防抖期内 lockVault 仍先加密落盘再清空内存，解锁 reload 后可恢复。
+	h.a.recordCommandHistory("ls /中文目录/这是一个非常长的路径用于校验按字符截断不会损坏UTF8字符集", tb.host.ID, tb.host.Name, "terminal")
+	h.a.recordCommandHistory("pwd", "local", "local", "terminal")
+	h.a.cmdHistoryPanel.scopeIdx.Set(1)
+	if got := h.a.filteredCmdHistory(false); len(got) != 1 || got[0].HostID != tb.host.ID {
+		t.Fatalf("远程标签下当前主机作用域应只返回该主机命令: got=%+v", got)
+	}
+	h.a.openLocalTerminal()
+	h.tt.Frame()
+	if got := h.a.filteredCmdHistory(false); len(got) != 1 || got[0].Command != "pwd" {
+		t.Fatalf("本机标签下当前主机作用域应只返回本机命令: got=%+v", got)
+	}
 	h.a.lockVault()
 	if len(h.a.cmdHistory) != 0 {
 		t.Fatal("lockVault 后应清空内存中的命令历史")
+	}
+	if got := h.a.filteredCmdHistory(false); len(got) != 0 {
+		t.Fatalf("无打开标签时当前主机作用域应返回空: got=%+v", got)
+	}
+	if err := h.a.vault.Unlock(masterPassword); err != nil {
+		t.Fatal(err)
+	}
+	h.a.reload()
+	if len(h.a.cmdHistory) != 2 {
+		t.Fatalf("防抖期内 lockVault 应先落盘，重新解锁 reload 后期望 2 条，实际 %d", len(h.a.cmdHistory))
 	}
 
 	// 行缓冲区转义序列与退格测试。

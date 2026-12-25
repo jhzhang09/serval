@@ -2,8 +2,20 @@ package engine
 
 import (
 	"errors"
+	"os/exec"
+	"strings"
 	"testing"
 )
+
+func TestProcessProbeCommandFallback(t *testing.T) {
+	if !strings.HasPrefix(ProcessProbeCommand, "(") || !strings.Contains(ProcessProbeCommand, ") | head -n 60") {
+		t.Fatalf("ProcessProbeCommand must group fallback before pipe: %s", ProcessProbeCommand)
+	}
+	out, err := exec.Command("sh", "-c", `(false || printf 'fallback-ok\n') | head -n 60`).Output()
+	if err != nil || strings.TrimSpace(string(out)) != "fallback-ok" {
+		t.Fatalf("grouped fallback failed: out=%q err=%v", out, err)
+	}
+}
 
 func TestParseProcessList(t *testing.T) {
 	raw := `PID USER %CPU %MEM COMMAND

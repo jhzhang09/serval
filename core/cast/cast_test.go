@@ -128,4 +128,16 @@ func TestParseErrorsAndSizeCap(t *testing.T) {
 	if _, err := LoadFile(p, 100); !errors.Is(err, ErrRecordingTooLarge) {
 		t.Fatalf("expected ErrRecordingTooLarge, got %v", err)
 	}
+	if _, err := LoadFile(t.TempDir(), DefaultMaxRecordingBytes); err == nil {
+		t.Fatal("expected error when loading a directory")
+	}
+
+	outOfOrder := "{\"version\":2,\"width\":80,\"height\":24}\n[2.0,\"o\",\"a\"]\n[1.0,\"o\",\"b\"]\n[3.5,\"o\",\"c\"]\n"
+	rec, err := Parse(bytes.NewBufferString(outOfOrder))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Events[0].Time != 2.0 || rec.Events[1].Time != 2.0 || rec.Events[2].Time != 3.5 || rec.Duration != 3.5 {
+		t.Fatalf("expected monotonic clamped timestamps, got events=%+v dur=%v", rec.Events, rec.Duration)
+	}
 }

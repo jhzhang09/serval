@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -179,6 +180,14 @@ func FindTailscaleBinary() (string, error) {
 		const macBin = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 		if st, err := os.Stat(macBin); err == nil && !st.IsDir() {
 			return macBin, nil
+		}
+	}
+	if runtime.GOOS == "windows" {
+		if pf := os.Getenv("ProgramFiles"); pf != "" {
+			winBin := filepath.Join(pf, "Tailscale", "tailscale.exe")
+			if st, err := os.Stat(winBin); err == nil && !st.IsDir() {
+				return winBin, nil
+			}
 		}
 	}
 	return "", ErrTailscaleNotInstalled

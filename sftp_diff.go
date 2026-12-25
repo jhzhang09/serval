@@ -203,6 +203,9 @@ func (a *app) fileDiffDialog() {
 					chip(d.statsText, style.Palette.Accent, design.ColorAccentSoft)
 				})
 				ui.Spacer()
+				iconButton("x", locales.Done(), d.reset)
+			})
+			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 				configChoice(d.layoutIdx, locales.DiffLayoutSplit(), locales.DiffLayoutUnified()).Key("diffLayout").OnChange(func() {
 					if d.layoutIdx.Peek() == 1 {
 						d.diff.Layout = editor.DiffUnified
@@ -221,7 +224,7 @@ func (a *app) fileDiffDialog() {
 						return locales.DiffCollapseAll()
 					}
 					return locales.DiffExpandAll()
-				}).Key("diffToggleExpand").Style(style.Height(26), style.Padding(0, 8)).OnClick(func() {
+				}).Key("diffToggleExpand").Style(style.Height(26), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 					next := !d.expandedAll.Peek()
 					d.expandedAll.Set(next)
 					d.diff.ExpandUnchanged = next
@@ -232,6 +235,7 @@ func (a *app) fileDiffDialog() {
 					}
 					d.diff.Refresh()
 				})
+				ui.Spacer()
 				iconButton("arrow-up", locales.DiffPrevHunk(), func() {
 					hunks := d.diff.Hunks()
 					if len(hunks) == 0 {
@@ -253,7 +257,6 @@ func (a *app) fileDiffDialog() {
 					next := (cur + 1) % len(hunks)
 					d.diff.GoToHunk(next)
 				})
-				iconButton("x", locales.Done(), d.reset)
 			})
 			ui.Show(d.loading, func() {
 				ui.Text(locales.DiffLoading()).Style(style.TextColor(style.Palette.TextMuted), style.Padding(12))

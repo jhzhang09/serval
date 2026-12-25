@@ -16,6 +16,9 @@ func TestIsPasswordPromptLine(t *testing.T) {
 		"Enter OTP: ",
 		"API Token:",
 		"Current Password:",
+		"请输入密码：",
+		"动态验证码:",
+		"请输入口令:",
 	}
 	for _, line := range yes {
 		if !IsPasswordPromptLine(line) {
