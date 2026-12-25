@@ -1136,21 +1136,38 @@ func (a *app) aiProxyURLForProfile(prof aiProfile) string {
 	return u.String()
 }
 
-func (a *app) compiledAIRegexes() (allow, deny, redact []*regexp.Regexp) {
-	compileList := func(lines []string) []*regexp.Regexp {
-		var out []*regexp.Regexp
-		for _, ln := range lines {
-			ln = strings.TrimSpace(ln)
-			if ln == "" {
-				continue
-			}
-			if re, err := regexp.Compile(ln); err == nil {
-				out = append(out, re)
-			}
+func compileLinesOrError(fieldLabel string, lines []string) ([]*regexp.Regexp, error) {
+	var out []*regexp.Regexp
+	for i, ln := range lines {
+		ln = strings.TrimSpace(ln)
+		if ln == "" {
+			continue
 		}
-		return out
+		re, err := regexp.Compile(ln)
+		if err != nil {
+			return nil, fmt.Errorf("%s", locales.AiSetRuleInvalid(fieldLabel, i+1, err.Error()))
+		}
+		out = append(out, re)
 	}
-	return compileList(a.settings.AIAllowRules), compileList(a.settings.AIDenyRules), compileList(a.settings.AIRedactRules)
+	return out, nil
+}
+
+func compileLinesLenient(lines []string) []*regexp.Regexp {
+	var out []*regexp.Regexp
+	for _, ln := range lines {
+		ln = strings.TrimSpace(ln)
+		if ln == "" {
+			continue
+		}
+		if re, err := regexp.Compile(ln); err == nil {
+			out = append(out, re)
+		}
+	}
+	return out
+}
+
+func (a *app) compiledAIRegexes() (allow, deny, redact []*regexp.Regexp) {
+	return compileLinesLenient(a.settings.AIAllowRules), compileLinesLenient(a.settings.AIDenyRules), compileLinesLenient(a.settings.AIRedactRules)
 }
 
 func (a *app) effectiveAIContextWindow() int {
@@ -1250,18 +1267,155 @@ func (a *app) aiRulesFields() {
 			Key("setAIRedactRules").
 			Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
 	})
+	ui.Show(func() bool { return p.aiRulesErr.Get() != "" }, func() {
+		ui.Text(p.aiRulesErr).Key("setAIRulesErr").Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger)).Selectable()
+	})
 	ui.Row().Style(style.Justify(style.End)).Children(func() {
 		design.PrimaryButton(locales.AiSetSaveRules()).Key("saveAIRulesBtn").Style(style.Height(26), style.Padding(0, 12)).OnClick(func() {
+			allowLines := splitNonEmptyLines(p.aiAllowDraft.Peek())
+			denyLines := splitNonEmptyLines(p.aiDenyDraft.Peek())
+			redactLines := splitNonEmptyLines(p.aiRedactDraft.Peek())
+			if _, err := compileLinesOrError(locales.AiSetAllowlist(), allowLines); err != nil {
+				p.aiRulesErr.Set(err.Error())
+				return
+			}
+			if _, err := compileLinesOrError(locales.AiSetDenylist(), denyLines); err != nil {
+				p.aiRulesErr.Set(err.Error())
+				return
+			}
+			if _, err := compileLinesOrError(locales.AiSetCustomRedact(), redactLines); err != nil {
+				p.aiRulesErr.Set(err.Error())
+				return
+			}
+			p.aiRulesErr.Set("")
 			next := a.settings
 			next.AIRules = strings.TrimSpace(p.aiRulesDraft.Peek())
-			next.AIAllowRules = splitNonEmptyLines(p.aiAllowDraft.Peek())
-			next.AIDenyRules = splitNonEmptyLines(p.aiDenyDraft.Peek())
-			next.AIRedactRules = splitNonEmptyLines(p.aiRedactDraft.Peek())
+			next.AIAllowRules = allowLines
+			next.AIDenyRules = denyLines
+			next.AIRedactRules = redactLines
 			if err := a.saveSettings(next); err != nil {
 				p.err.Set(err.Error())
 				return
 			}
 			a.toast(ui.Toast{Title: locales.AiSetRulesSaved()})
+		})
+	})
+
+	ui.Divider()
+	ui.Column().Style(style.Gap(6)).Children(func() {
+		ui.Text(locales.AiSetRuleTestTitle()).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted))
+		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+			ui.TextInput(p.aiRuleTestInput).
+				Placeholder(locales.AiSetRuleTestPH()).
+				Key("setAIRuleTestInput").
+				Style(style.Grow(1), style.MinWidth(0), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
+			ui.Checkbox(p.aiRuleTestProd, locales.AiSetRuleTestProd()).Key("setAIRuleTestProd")
+		})
+		ui.Show(func() bool { return strings.TrimSpace(p.aiRuleTestInput.Get()) != "" }, func() {
+			type ruleTestKey struct {
+				cmd   string
+				prod  bool
+				allow string
+				deny  string
+				nGr   int
+			}
+			ui.DynamicOn(func() ruleTestKey {
+				return ruleTestKey{
+					cmd:   strings.TrimSpace(p.aiRuleTestInput.Get()),
+					prod:  p.aiRuleTestProd.Get(),
+					allow: p.aiAllowDraft.Get(),
+					deny:  p.aiDenyDraft.Get(),
+					nGr:   len(a.settingsSig.Get().AIPermissionGrants),
+				}
+			}, func(k ruleTestKey) {
+				allowRx := compileLinesLenient(splitNonEmptyLines(k.allow))
+				denyRx := compileLinesLenient(splitNonEmptyLines(k.deny))
+				risk := ai.AnalyzeExecCommand(k.cmd, ai.SafetyOptions{
+					Production: k.prod,
+					AllowRegex: allowRx,
+					DenyRegex:  denyRx,
+				})
+				badgeLabel := locales.AiSetRuleTestNormal()
+				badgeFg, badgeBg := style.Palette.Accent, style.Palette.Accent.Alpha(0.12)
+				switch risk.Level {
+				case ai.RiskReadOnly:
+					badgeLabel = locales.AiSetRuleTestReadOnly()
+					badgeFg, badgeBg = design.ColorLive, design.ColorLive.Alpha(0.12)
+				case ai.RiskDangerous:
+					badgeLabel = locales.AiSetRuleTestDanger()
+					badgeFg, badgeBg = design.ColorDanger, design.ColorDangerSoft
+				case ai.RiskBlocked:
+					badgeLabel = locales.AiSetRuleTestBlocked()
+					badgeFg, badgeBg = design.ColorDanger, design.ColorDangerSoft
+				}
+				ui.Column().Key("aiRuleTestResult").Style(style.Padding(8, 10), style.Gap(5), style.Radius(6), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
+					ui.Row().Style(style.Gap(6), style.Wrap(true), style.Align(style.Center)).Children(func() {
+						chip(badgeLabel, badgeFg, badgeBg)
+						if risk.AllowScope != "" {
+							ui.Text(locales.AiSetRuleTestScope(risk.AllowScope)).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted), style.Font(design.FontTerminal))
+						} else {
+							ui.Text(locales.AiSetRuleTestNoScope()).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(design.ColorTextFaint))
+						}
+					})
+					if !k.prod && risk.AllowScope != "" {
+						if gr, ok := matchAIPermissionGrantAnyHost(a.settingsSig.Peek().AIPermissionGrants, risk.AllowScope); ok {
+							ui.Text(locales.AiSetRuleTestMatchedGrant(gr.CommandRule)).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(design.ColorLive))
+						}
+					}
+					for _, rr := range risk.Reasons {
+						ui.Text("• "+rr).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(design.ColorDanger))
+					}
+					if risk.SoftGuardReason != "" {
+						ui.Text(locales.AiSetRuleTestSoftGuard(risk.SoftGuardReason)).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.Accent))
+					}
+				})
+			})
+		})
+	})
+
+	ui.Divider()
+	ui.Column().Style(style.Gap(6)).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
+			ui.Text(locales.AiSetGrantsTitle()).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted), style.Grow(1))
+			ui.Show(func() bool { return len(a.settingsSig.Get().AIPermissionGrants) > 0 }, func() {
+				design.Button(locales.AiSetGrantsClearAll()).Key("aiGrantClearAllBtn").Style(style.Height(22), style.Padding(0, 8)).OnClick(func() {
+					next := a.settings
+					next.AIPermissionGrants = nil
+					if err := a.saveSettings(next); err != nil {
+						p.err.Set(err.Error())
+						return
+					}
+					a.toast(ui.Toast{Title: locales.AiSetGrantsClearedToast()})
+				})
+			})
+		})
+		grantRows := ui.NewMemoFunc(func() []aiPermissionGrant {
+			return slices.Clone(a.settingsSig.Get().AIPermissionGrants)
+		}, slices.Equal)
+		ui.Show(func() bool { return len(grantRows.Get()) == 0 }, func() {
+			ui.Text(locales.AiSetGrantsEmpty()).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(design.ColorTextFaint))
+		})
+		ui.For(grantRows, func(g aiPermissionGrant) string { return g.ID }, func(g aiPermissionGrant) {
+			gr := g
+			hostText := gr.HostLabel
+			if hostText == "" {
+				if gr.HostScope == "" {
+					hostText = locales.AiSetGrantHostAll()
+				} else {
+					hostText = gr.HostScope
+				}
+			}
+			ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(4, 8), style.Radius(6), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
+				chip(hostText, style.Palette.Accent, style.Palette.Accent.Alpha(0.12))
+				ui.Text(gr.CommandRule).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
+				iconButton("trash-2", locales.AiSetGrantDelete(gr.CommandRule), func() {
+					next := a.settings
+					next.AIPermissionGrants = slices.DeleteFunc(slices.Clone(next.AIPermissionGrants), func(x aiPermissionGrant) bool { return x.ID == gr.ID })
+					if err := a.saveSettings(next); err != nil {
+						p.err.Set(err.Error())
+					}
+				}).Key("aiGrantDel:" + gr.ID)
+			})
 		})
 	})
 }

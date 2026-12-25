@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"runtime"
 	"strings"
 	"time"
 
 	"serval/core/ai"
+	"serval/core/hosts"
 	"serval/design"
 	"serval/locales"
 
@@ -131,9 +133,31 @@ func (a *app) runInlineAI() {
 	a.aiInline.dangerous.Set(false)
 
 	snap := a.captureAISessionSnapshot()
+	cfg := a.activeAIConfig()
+	if snap.hostAIPolicy == hosts.AIPolicyDisabled {
+		cancel()
+		a.aiInline.loading.Set(false)
+		a.aiInline.cancel = nil
+		a.aiInline.err.Set(locales.AiPolicyDisabledErr())
+		return
+	}
+	if snap.hostAIPolicy == hosts.AIPolicyLocalOnly && !isLoopbackAIBaseURL(cfg.BaseURL) {
+		cancel()
+		a.aiInline.loading.Set(false)
+		a.aiInline.cancel = nil
+		a.aiInline.err.Set(locales.AiPolicyLocalOnlyErr())
+		return
+	}
+
+	allowRx, denyRx, redactRx := a.compiledAIRegexes()
+	isWin := snap.isLocal && runtime.GOOS == "windows"
 	tail := a.captureActiveTerminalTail(25)
-	if !a.local.DisableAIRedact && tail != "" {
-		tail, _ = ai.RedactSecrets(tail)
+	outboundQuery := q
+	if !a.local.DisableAIRedact {
+		if tail != "" {
+			tail, _ = ai.RedactSecretsWithCustom(tail, redactRx)
+		}
+		outboundQuery, _ = ai.RedactSecretsWithCustom(outboundQuery, redactRx)
 	}
 	tail, _ = ai.StripANSIAndBidi(tail)
 
@@ -143,9 +167,9 @@ func (a *app) runInlineAI() {
 			"严禁输出多行命令、Markdown 代码块或额外解释。",
 		snap.distro, snap.protocol, snap.liveUser, snap.liveDir,
 	)
-	userMsg := q
+	userMsg := outboundQuery
 	if tail != "" {
-		userMsg = ai.WrapUntrustedOutput("terminal_tail", tail) + "\n\n需求：" + q
+		userMsg = ai.WrapUntrustedOutput("terminal_tail", tail) + "\n\n需求：" + outboundQuery
 	}
 
 	client := a.aiClient()
@@ -170,9 +194,19 @@ func (a *app) runInlineAI() {
 				a.aiInline.err.Set(locales.AiInlineGenFailed(shortcutText("I")))
 				return
 			}
+			risk := ai.AnalyzeExecCommand(cmd, ai.SafetyOptions{
+				IsWindows:  isWin,
+				Production: snap.production,
+				AllowRegex: allowRx,
+				DenyRegex:  denyRx,
+			})
+			if risk.Level == ai.RiskBlocked {
+				a.aiInline.err.Set(locales.AiInlineBlockedErr(strings.Join(risk.Reasons, "；")))
+				return
+			}
 			a.aiInline.command.Set(cmd)
 			a.aiInline.explanation.Set(exp)
-			a.aiInline.dangerous.Set(ai.IsDangerousCommand(cmd))
+			a.aiInline.dangerous.Set(risk.Level == ai.RiskDangerous || ai.IsDangerousCommand(cmd))
 		})
 	}()
 }

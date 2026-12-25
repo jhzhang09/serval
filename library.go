@@ -298,8 +298,10 @@ func (a *app) loadLocal() {
 	if d.AIWidth > 0 {
 		a.aiWidth.Set(min(max(d.AIWidth, 340), 1200))
 	}
-	if d.AIMode <= uint8(aiModeObserver) {
+	if (d.AIModeSet || d.AIMode != 0) && d.AIMode <= uint8(aiModeObserver) {
 		a.ai.mode.Set(aiPermissionMode(d.AIMode))
+	} else {
+		a.ai.mode.Set(aiModeConfirm)
 	}
 	a.migrateAIKey()
 }

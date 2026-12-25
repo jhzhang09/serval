@@ -103,20 +103,32 @@ type settings struct {
 	ProdReadOnlyOnConnect bool `json:"prodReadOnlyOnConnect,omitempty"`
 
 	// AI 助手设置（随加密保险库同步）
-	AIBaseURL        string               `json:"aiBaseURL,omitempty"`
-	AIModel          string               `json:"aiModel,omitempty"`
-	AIKey            string               `json:"aiKey,omitempty"`
-	AIProfiles       []aiProfile          `json:"aiProfiles,omitempty"`
-	ActiveAIProfile  string               `json:"activeAIProfile,omitempty"`
-	AIRules          string               `json:"aiRules,omitempty"`
-	AIAllowRules     []string             `json:"aiAllowRules,omitempty"`
-	AIDenyRules      []string             `json:"aiDenyRules,omitempty"`
-	AIRedactRules    []string             `json:"aiRedactRules,omitempty"`
-	AISlashPlaybooks []aiCustomSlash      `json:"aiSlashPlaybooks,omitempty"`
-	AIMCPServers     []aimcp.ServerConfig `json:"aiMCPServers,omitempty"`
+	AIBaseURL          string               `json:"aiBaseURL,omitempty"`
+	AIModel            string               `json:"aiModel,omitempty"`
+	AIKey              string               `json:"aiKey,omitempty"`
+	AIProfiles         []aiProfile          `json:"aiProfiles,omitempty"`
+	ActiveAIProfile    string               `json:"activeAIProfile,omitempty"`
+	AIRules            string               `json:"aiRules,omitempty"`
+	AIAllowRules       []string             `json:"aiAllowRules,omitempty"`
+	AIDenyRules        []string             `json:"aiDenyRules,omitempty"`
+	AIRedactRules      []string             `json:"aiRedactRules,omitempty"`
+	AIPermissionGrants []aiPermissionGrant  `json:"aiPermissionGrants,omitempty"`
+	AISlashPlaybooks   []aiCustomSlash      `json:"aiSlashPlaybooks,omitempty"`
+	AIMCPServers       []aimcp.ServerConfig `json:"aiMCPServers,omitempty"`
 
 	// 侧栏空自定义分组（随保险库同步）
 	CustomGroups []string `json:"customGroups,omitempty"`
+}
+
+// aiPermissionGrant 记录用户在非生产主机上明确选择「此主机记住」的持久化命令放行规则（随保险库加密同步）。
+// 仅存放经 ai.SessionAllowScope 校验过的安全作用域（不包含解释器、破坏性命令或生产环境）。
+type aiPermissionGrant struct {
+	ID          string `json:"id"`
+	HostScope   string `json:"hostScope,omitempty"` // "" 表示全部非生产主机，"local" 或 "host:<id>"
+	HostLabel   string `json:"hostLabel,omitempty"`
+	CommandRule string `json:"commandRule"`
+	Note        string `json:"note,omitempty"`
+	CreatedAt   string `json:"createdAt,omitempty"`
 }
 
 // aiCustomSlash 保存用户自定义的 / 快捷运维剧本（随保险库加密同步）。
@@ -169,6 +181,8 @@ type deviceSettings struct {
 	AIWidth float32 `json:"aiWidth,omitempty"`
 	// AIMode 是本机记住的 AI Agent 权限模式（0 自动执行、1 确认执行、2 只读观察）。
 	AIMode uint8 `json:"aiMode,omitempty"`
+	// AIModeSet 区分新用户未设置（默认确认执行）与显式选择了 0（自动执行）。
+	AIModeSet bool `json:"aiModeSet,omitempty"`
 	// DisableAIRedact 为真时关闭发送给 AI 前的私钥/Token/密码自动脱敏。默认开启脱敏。
 	DisableAIRedact bool `json:"disableAIRedact,omitempty"`
 	// AIMinimalContext 为真时默认只发送最小主机上下文（隐藏 IP、跳板链路与端口转发拓扑）。
@@ -357,6 +371,9 @@ type settingsPanel struct {
 	aiAllowDraft       *ui.Signal[string]
 	aiDenyDraft        *ui.Signal[string]
 	aiRedactDraft      *ui.Signal[string]
+	aiRulesErr         *ui.Signal[string]
+	aiRuleTestInput    *ui.Signal[string]
+	aiRuleTestProd     *ui.Signal[bool]
 	aiMCPNewName       *ui.Signal[string]
 	aiMCPNewURL        *ui.Signal[string]
 	aiMCPPortText      *ui.Signal[string]
@@ -490,6 +507,9 @@ func (p *settingsPanel) init() {
 	p.aiAllowDraft = ui.NewSignal("")
 	p.aiDenyDraft = ui.NewSignal("")
 	p.aiRedactDraft = ui.NewSignal("")
+	p.aiRulesErr = ui.NewSignal("")
+	p.aiRuleTestInput = ui.NewSignal("")
+	p.aiRuleTestProd = ui.NewSignal(false)
 	p.aiMCPNewName = ui.NewSignal("")
 	p.aiMCPNewURL = ui.NewSignal("")
 	p.aiMCPPortText = ui.NewSignal(strconv.Itoa(defaultAIMCPPort))
@@ -576,6 +596,9 @@ func (p *settingsPanel) reset() {
 	p.aiAllowDraft.Set("")
 	p.aiDenyDraft.Set("")
 	p.aiRedactDraft.Set("")
+	p.aiRulesErr.Set("")
+	p.aiRuleTestInput.Set("")
+	p.aiRuleTestProd.Set(false)
 	p.aiMCPNewName.Set("")
 	p.aiMCPNewURL.Set("")
 	p.aiMCPPortText.Set(strconv.Itoa(defaultAIMCPPort))

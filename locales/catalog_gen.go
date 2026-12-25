@@ -22102,13 +22102,13 @@ func (msgs Messages) AiModeObserverDesc() string {
 	return Catalog.Format(msgs.locale, "aiModeObserverDesc", nil)
 }
 
-// AiModeConfirmDesc says "执行每条命令前弹窗/卡片确认"
+// AiModeConfirmDesc says "只读探测自动放行，变更与高危命令执行前确认"
 // in the language the app shows.
 func AiModeConfirmDesc() string {
 	return Catalog.Say("aiModeConfirmDesc", nil)
 }
 
-// AiModeConfirmDesc says "执行每条命令前弹窗/卡片确认"
+// AiModeConfirmDesc says "只读探测自动放行，变更与高危命令执行前确认"
 // in the language of msgs.
 func (msgs Messages) AiModeConfirmDesc() string {
 	return Catalog.Format(msgs.locale, "aiModeConfirmDesc", nil)
@@ -28304,4 +28304,772 @@ func SetCmdHistoryDesc() string {
 // in the language of msgs.
 func (msgs Messages) SetCmdHistoryDesc() string {
 	return Catalog.Format(msgs.locale, "setCmdHistoryDesc", nil)
+}
+
+// AiInlineBlockedErr says "生成的命令命中安全禁止规则，已拦截：{reasons}"
+// in the language the app shows.
+func AiInlineBlockedErr(reasons string) string {
+	return Catalog.Say("aiInlineBlockedErr", map[string]any{"reasons": reasons})
+}
+
+// AiInlineBlockedErr says "生成的命令命中安全禁止规则，已拦截：{reasons}"
+// in the language of msgs.
+func (msgs Messages) AiInlineBlockedErr(reasons string) string {
+	return Catalog.Format(msgs.locale, "aiInlineBlockedErr", map[string]any{"reasons": reasons})
+}
+
+// AiSetRuleInvalid says "{field} 第 {line, number} 行正则无效：{err}"
+// in the language the app shows.
+func AiSetRuleInvalid(field string, line int, err string) string {
+	return Catalog.Say("aiSetRuleInvalid", map[string]any{"field": field, "line": line, "err": err})
+}
+
+// AiSetRuleInvalid says "{field} 第 {line, number} 行正则无效：{err}"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleInvalid(field string, line int, err string) string {
+	return Catalog.Format(msgs.locale, "aiSetRuleInvalid", map[string]any{"field": field, "line": line, "err": err})
+}
+
+// AiSetRuleTestTitle says "规则测试器"
+// in the language the app shows.
+func AiSetRuleTestTitle() string {
+	return Catalog.Say("aiSetRuleTestTitle", nil)
+}
+
+// AiSetRuleTestTitle says "规则测试器"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestTitle() string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestTitle", nil)
+}
+
+// AiSetRuleTestPH says "输入命令测试命中结果（如 rm -rf /tmp 或 kubectl get pods）"
+// in the language the app shows.
+func AiSetRuleTestPH() string {
+	return Catalog.Say("aiSetRuleTestPH", nil)
+}
+
+// AiSetRuleTestPH says "输入命令测试命中结果（如 rm -rf /tmp 或 kubectl get pods）"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestPH() string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestPH", nil)
+}
+
+// AiSetRuleTestProd says "模拟生产主机"
+// in the language the app shows.
+func AiSetRuleTestProd() string {
+	return Catalog.Say("aiSetRuleTestProd", nil)
+}
+
+// AiSetRuleTestProd says "模拟生产主机"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestProd() string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestProd", nil)
+}
+
+// AiSetRuleTestReadOnly says "纯只读探测（自动放行）"
+// in the language the app shows.
+func AiSetRuleTestReadOnly() string {
+	return Catalog.Say("aiSetRuleTestReadOnly", nil)
+}
+
+// AiSetRuleTestReadOnly says "纯只读探测（自动放行）"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestReadOnly() string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestReadOnly", nil)
+}
+
+// AiSetRuleTestNormal says "常规命令（自动模式放行 / 确认模式询问）"
+// in the language the app shows.
+func AiSetRuleTestNormal() string {
+	return Catalog.Say("aiSetRuleTestNormal", nil)
+}
+
+// AiSetRuleTestNormal says "常规命令（自动模式放行 / 确认模式询问）"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestNormal() string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestNormal", nil)
+}
+
+// AiSetRuleTestDanger says "高危命令（强制拦截确认）"
+// in the language the app shows.
+func AiSetRuleTestDanger() string {
+	return Catalog.Say("aiSetRuleTestDanger", nil)
+}
+
+// AiSetRuleTestDanger says "高危命令（强制拦截确认）"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestDanger() string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestDanger", nil)
+}
+
+// AiSetRuleTestBlocked says "命中禁止规则（强制阻断）"
+// in the language the app shows.
+func AiSetRuleTestBlocked() string {
+	return Catalog.Say("aiSetRuleTestBlocked", nil)
+}
+
+// AiSetRuleTestBlocked says "命中禁止规则（强制阻断）"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestBlocked() string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestBlocked", nil)
+}
+
+// AiSetRuleTestScope says "可记住授权范围：{scope}"
+// in the language the app shows.
+func AiSetRuleTestScope(scope string) string {
+	return Catalog.Say("aiSetRuleTestScope", map[string]any{"scope": scope})
+}
+
+// AiSetRuleTestScope says "可记住授权范围：{scope}"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestScope(scope string) string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestScope", map[string]any{"scope": scope})
+}
+
+// AiSetRuleTestNoScope says "不可批量记住（生产、高危或复杂命令）"
+// in the language the app shows.
+func AiSetRuleTestNoScope() string {
+	return Catalog.Say("aiSetRuleTestNoScope", nil)
+}
+
+// AiSetRuleTestNoScope says "不可批量记住（生产、高危或复杂命令）"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestNoScope() string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestNoScope", nil)
+}
+
+// AiSetRuleTestMatchedGrant says "已命中主机放行规则：{rule}"
+// in the language the app shows.
+func AiSetRuleTestMatchedGrant(rule string) string {
+	return Catalog.Say("aiSetRuleTestMatchedGrant", map[string]any{"rule": rule})
+}
+
+// AiSetRuleTestMatchedGrant says "已命中主机放行规则：{rule}"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestMatchedGrant(rule string) string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestMatchedGrant", map[string]any{"rule": rule})
+}
+
+// AiSetRuleTestSoftGuard says "触发资源软护栏：{reason}"
+// in the language the app shows.
+func AiSetRuleTestSoftGuard(reason string) string {
+	return Catalog.Say("aiSetRuleTestSoftGuard", map[string]any{"reason": reason})
+}
+
+// AiSetRuleTestSoftGuard says "触发资源软护栏：{reason}"
+// in the language of msgs.
+func (msgs Messages) AiSetRuleTestSoftGuard(reason string) string {
+	return Catalog.Format(msgs.locale, "aiSetRuleTestSoftGuard", map[string]any{"reason": reason})
+}
+
+// AiSetGrantsTitle says "已记住的放行规则"
+// in the language the app shows.
+func AiSetGrantsTitle() string {
+	return Catalog.Say("aiSetGrantsTitle", nil)
+}
+
+// AiSetGrantsTitle says "已记住的放行规则"
+// in the language of msgs.
+func (msgs Messages) AiSetGrantsTitle() string {
+	return Catalog.Format(msgs.locale, "aiSetGrantsTitle", nil)
+}
+
+// AiSetGrantsEmpty says "暂无已记住规则。非生产主机审批常规命令时可点「此主机记住」。"
+// in the language the app shows.
+func AiSetGrantsEmpty() string {
+	return Catalog.Say("aiSetGrantsEmpty", nil)
+}
+
+// AiSetGrantsEmpty says "暂无已记住规则。非生产主机审批常规命令时可点「此主机记住」。"
+// in the language of msgs.
+func (msgs Messages) AiSetGrantsEmpty() string {
+	return Catalog.Format(msgs.locale, "aiSetGrantsEmpty", nil)
+}
+
+// AiSetGrantsClearAll says "清空全部"
+// in the language the app shows.
+func AiSetGrantsClearAll() string {
+	return Catalog.Say("aiSetGrantsClearAll", nil)
+}
+
+// AiSetGrantsClearAll says "清空全部"
+// in the language of msgs.
+func (msgs Messages) AiSetGrantsClearAll() string {
+	return Catalog.Format(msgs.locale, "aiSetGrantsClearAll", nil)
+}
+
+// AiSetGrantDelete says "删除放行规则 {rule}"
+// in the language the app shows.
+func AiSetGrantDelete(rule string) string {
+	return Catalog.Say("aiSetGrantDelete", map[string]any{"rule": rule})
+}
+
+// AiSetGrantDelete says "删除放行规则 {rule}"
+// in the language of msgs.
+func (msgs Messages) AiSetGrantDelete(rule string) string {
+	return Catalog.Format(msgs.locale, "aiSetGrantDelete", map[string]any{"rule": rule})
+}
+
+// AiSetGrantHostAll says "全部非生产主机"
+// in the language the app shows.
+func AiSetGrantHostAll() string {
+	return Catalog.Say("aiSetGrantHostAll", nil)
+}
+
+// AiSetGrantHostAll says "全部非生产主机"
+// in the language of msgs.
+func (msgs Messages) AiSetGrantHostAll() string {
+	return Catalog.Format(msgs.locale, "aiSetGrantHostAll", nil)
+}
+
+// AiSetGrantSavedToast says "已记住规则：在 {host} 自动放行 {scope}"
+// in the language the app shows.
+func AiSetGrantSavedToast(host string, scope string) string {
+	return Catalog.Say("aiSetGrantSavedToast", map[string]any{"host": host, "scope": scope})
+}
+
+// AiSetGrantSavedToast says "已记住规则：在 {host} 自动放行 {scope}"
+// in the language of msgs.
+func (msgs Messages) AiSetGrantSavedToast(host string, scope string) string {
+	return Catalog.Format(msgs.locale, "aiSetGrantSavedToast", map[string]any{"host": host, "scope": scope})
+}
+
+// AiSetGrantsClearedToast says "已清空所有记住的放行规则"
+// in the language the app shows.
+func AiSetGrantsClearedToast() string {
+	return Catalog.Say("aiSetGrantsClearedToast", nil)
+}
+
+// AiSetGrantsClearedToast says "已清空所有记住的放行规则"
+// in the language of msgs.
+func (msgs Messages) AiSetGrantsClearedToast() string {
+	return Catalog.Format(msgs.locale, "aiSetGrantsClearedToast", nil)
+}
+
+// AiApprovalInsertTitle says "确认填入终端输入区"
+// in the language the app shows.
+func AiApprovalInsertTitle() string {
+	return Catalog.Say("aiApprovalInsertTitle", nil)
+}
+
+// AiApprovalInsertTitle says "确认填入终端输入区"
+// in the language of msgs.
+func (msgs Messages) AiApprovalInsertTitle() string {
+	return Catalog.Format(msgs.locale, "aiApprovalInsertTitle", nil)
+}
+
+// AiApprovalDangerInsertTitle says "高危命令填入确认"
+// in the language the app shows.
+func AiApprovalDangerInsertTitle() string {
+	return Catalog.Say("aiApprovalDangerInsertTitle", nil)
+}
+
+// AiApprovalDangerInsertTitle says "高危命令填入确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalDangerInsertTitle() string {
+	return Catalog.Format(msgs.locale, "aiApprovalDangerInsertTitle", nil)
+}
+
+// AiApprovalProdInsertTitle says "生产环境命令填入确认"
+// in the language the app shows.
+func AiApprovalProdInsertTitle() string {
+	return Catalog.Say("aiApprovalProdInsertTitle", nil)
+}
+
+// AiApprovalProdInsertTitle says "生产环境命令填入确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalProdInsertTitle() string {
+	return Catalog.Format(msgs.locale, "aiApprovalProdInsertTitle", nil)
+}
+
+// AiApproveInsert says "允许填入"
+// in the language the app shows.
+func AiApproveInsert() string {
+	return Catalog.Say("aiApproveInsert", nil)
+}
+
+// AiApproveInsert says "允许填入"
+// in the language of msgs.
+func (msgs Messages) AiApproveInsert() string {
+	return Catalog.Format(msgs.locale, "aiApproveInsert", nil)
+}
+
+// AiApprovalQueueBadge says "待审批 {cur, number}/{total, number}"
+// in the language the app shows.
+func AiApprovalQueueBadge(cur int, total int) string {
+	return Catalog.Say("aiApprovalQueueBadge", map[string]any{"cur": cur, "total": total})
+}
+
+// AiApprovalQueueBadge says "待审批 {cur, number}/{total, number}"
+// in the language of msgs.
+func (msgs Messages) AiApprovalQueueBadge(cur int, total int) string {
+	return Catalog.Format(msgs.locale, "aiApprovalQueueBadge", map[string]any{"cur": cur, "total": total})
+}
+
+// AiApprovalTimeoutToast says "审批已超时，已自动拒绝：{cmd}"
+// in the language the app shows.
+func AiApprovalTimeoutToast(cmd string) string {
+	return Catalog.Say("aiApprovalTimeoutToast", map[string]any{"cmd": cmd})
+}
+
+// AiApprovalTimeoutToast says "审批已超时，已自动拒绝：{cmd}"
+// in the language of msgs.
+func (msgs Messages) AiApprovalTimeoutToast(cmd string) string {
+	return Catalog.Format(msgs.locale, "aiApprovalTimeoutToast", map[string]any{"cmd": cmd})
+}
+
+// AiApprovalTimeoutErr says "等待人工审批超时（已自动拒绝），请重新发起或简化操作。"
+// in the language the app shows.
+func AiApprovalTimeoutErr() string {
+	return Catalog.Say("aiApprovalTimeoutErr", nil)
+}
+
+// AiApprovalTimeoutErr says "等待人工审批超时（已自动拒绝），请重新发起或简化操作。"
+// in the language of msgs.
+func (msgs Messages) AiApprovalTimeoutErr() string {
+	return Catalog.Format(msgs.locale, "aiApprovalTimeoutErr", nil)
+}
+
+// AiApprovalCwdLabel says "目录 {cwd}"
+// in the language the app shows.
+func AiApprovalCwdLabel(cwd string) string {
+	return Catalog.Say("aiApprovalCwdLabel", map[string]any{"cwd": cwd})
+}
+
+// AiApprovalCwdLabel says "目录 {cwd}"
+// in the language of msgs.
+func (msgs Messages) AiApprovalCwdLabel(cwd string) string {
+	return Catalog.Format(msgs.locale, "aiApprovalCwdLabel", map[string]any{"cwd": cwd})
+}
+
+// AiApprovalTimeoutSecLabel says "超时 {sec, number}s"
+// in the language the app shows.
+func AiApprovalTimeoutSecLabel(sec int) string {
+	return Catalog.Say("aiApprovalTimeoutSecLabel", map[string]any{"sec": sec})
+}
+
+// AiApprovalTimeoutSecLabel says "超时 {sec, number}s"
+// in the language of msgs.
+func (msgs Messages) AiApprovalTimeoutSecLabel(sec int) string {
+	return Catalog.Format(msgs.locale, "aiApprovalTimeoutSecLabel", map[string]any{"sec": sec})
+}
+
+// AiApprovalRiskInsertChip says "仅填入不执行"
+// in the language the app shows.
+func AiApprovalRiskInsertChip() string {
+	return Catalog.Say("aiApprovalRiskInsertChip", nil)
+}
+
+// AiApprovalRiskInsertChip says "仅填入不执行"
+// in the language of msgs.
+func (msgs Messages) AiApprovalRiskInsertChip() string {
+	return Catalog.Format(msgs.locale, "aiApprovalRiskInsertChip", nil)
+}
+
+// AiApprovalRiskNormalChip says "常规变更"
+// in the language the app shows.
+func AiApprovalRiskNormalChip() string {
+	return Catalog.Say("aiApprovalRiskNormalChip", nil)
+}
+
+// AiApprovalRiskNormalChip says "常规变更"
+// in the language of msgs.
+func (msgs Messages) AiApprovalRiskNormalChip() string {
+	return Catalog.Format(msgs.locale, "aiApprovalRiskNormalChip", nil)
+}
+
+// AiApprovalRiskDangerChip says "高危操作"
+// in the language the app shows.
+func AiApprovalRiskDangerChip() string {
+	return Catalog.Say("aiApprovalRiskDangerChip", nil)
+}
+
+// AiApprovalRiskDangerChip says "高危操作"
+// in the language of msgs.
+func (msgs Messages) AiApprovalRiskDangerChip() string {
+	return Catalog.Format(msgs.locale, "aiApprovalRiskDangerChip", nil)
+}
+
+// AiApprovalRiskProdChip says "生产环境"
+// in the language the app shows.
+func AiApprovalRiskProdChip() string {
+	return Catalog.Say("aiApprovalRiskProdChip", nil)
+}
+
+// AiApprovalRiskProdChip says "生产环境"
+// in the language of msgs.
+func (msgs Messages) AiApprovalRiskProdChip() string {
+	return Catalog.Format(msgs.locale, "aiApprovalRiskProdChip", nil)
+}
+
+// AiAllowHostBtn says "此主机记住"
+// in the language the app shows.
+func AiAllowHostBtn() string {
+	return Catalog.Say("aiAllowHostBtn", nil)
+}
+
+// AiAllowHostBtn says "此主机记住"
+// in the language of msgs.
+func (msgs Messages) AiAllowHostBtn() string {
+	return Catalog.Format(msgs.locale, "aiAllowHostBtn", nil)
+}
+
+// AiAllowHostTip says "在 {host} 上记住并自动放行同类命令（{scope}），可在设置 → AI 中管理或删除"
+// in the language the app shows.
+func AiAllowHostTip(host string, scope string) string {
+	return Catalog.Say("aiAllowHostTip", map[string]any{"host": host, "scope": scope})
+}
+
+// AiAllowHostTip says "在 {host} 上记住并自动放行同类命令（{scope}），可在设置 → AI 中管理或删除"
+// in the language of msgs.
+func (msgs Messages) AiAllowHostTip(host string, scope string) string {
+	return Catalog.Format(msgs.locale, "aiAllowHostTip", map[string]any{"host": host, "scope": scope})
+}
+
+// AiApprovalHintExec says "⌘↵ 允许 · E 编辑 · Esc 拒绝"
+// in the language the app shows.
+func AiApprovalHintExec() string {
+	return Catalog.Say("aiApprovalHintExec", nil)
+}
+
+// AiApprovalHintExec says "⌘↵ 允许 · E 编辑 · Esc 拒绝"
+// in the language of msgs.
+func (msgs Messages) AiApprovalHintExec() string {
+	return Catalog.Format(msgs.locale, "aiApprovalHintExec", nil)
+}
+
+// AiApprovalHintSimple says "⌘↵ 允许 · Esc 拒绝"
+// in the language the app shows.
+func AiApprovalHintSimple() string {
+	return Catalog.Say("aiApprovalHintSimple", nil)
+}
+
+// AiApprovalHintSimple says "⌘↵ 允许 · Esc 拒绝"
+// in the language of msgs.
+func (msgs Messages) AiApprovalHintSimple() string {
+	return Catalog.Format(msgs.locale, "aiApprovalHintSimple", nil)
+}
+
+// AiApprovalHintDanger says "高危/生产操作请核对后点击确认 · Esc 拒绝"
+// in the language the app shows.
+func AiApprovalHintDanger() string {
+	return Catalog.Say("aiApprovalHintDanger", nil)
+}
+
+// AiApprovalHintDanger says "高危/生产操作请核对后点击确认 · Esc 拒绝"
+// in the language of msgs.
+func (msgs Messages) AiApprovalHintDanger() string {
+	return Catalog.Format(msgs.locale, "aiApprovalHintDanger", nil)
+}
+
+// AiApprovalEditedInsertDanger says "编辑后的填入命令包含高危操作，请二次确认"
+// in the language the app shows.
+func AiApprovalEditedInsertDanger() string {
+	return Catalog.Say("aiApprovalEditedInsertDanger", nil)
+}
+
+// AiApprovalEditedInsertDanger says "编辑后的填入命令包含高危操作，请二次确认"
+// in the language of msgs.
+func (msgs Messages) AiApprovalEditedInsertDanger() string {
+	return Catalog.Format(msgs.locale, "aiApprovalEditedInsertDanger", nil)
+}
+
+// AiModeReadOnlyLockedShort says "只读 · 策略锁定"
+// in the language the app shows.
+func AiModeReadOnlyLockedShort() string {
+	return Catalog.Say("aiModeReadOnlyLockedShort", nil)
+}
+
+// AiModeReadOnlyLockedShort says "只读 · 策略锁定"
+// in the language of msgs.
+func (msgs Messages) AiModeReadOnlyLockedShort() string {
+	return Catalog.Format(msgs.locale, "aiModeReadOnlyLockedShort", nil)
+}
+
+// AiModeLockedHint says "当前主机 AI 策略已锁定为只读"
+// in the language the app shows.
+func AiModeLockedHint() string {
+	return Catalog.Say("aiModeLockedHint", nil)
+}
+
+// AiModeLockedHint says "当前主机 AI 策略已锁定为只读"
+// in the language of msgs.
+func (msgs Messages) AiModeLockedHint() string {
+	return Catalog.Format(msgs.locale, "aiModeLockedHint", nil)
+}
+
+// AiModeDisabledHint says "当前主机已禁用 AI 访问"
+// in the language the app shows.
+func AiModeDisabledHint() string {
+	return Catalog.Say("aiModeDisabledHint", nil)
+}
+
+// AiModeDisabledHint says "当前主机已禁用 AI 访问"
+// in the language of msgs.
+func (msgs Messages) AiModeDisabledHint() string {
+	return Catalog.Format(msgs.locale, "aiModeDisabledHint", nil)
+}
+
+// AiEditHostPolicyBtn says "修改主机 AI 策略…"
+// in the language the app shows.
+func AiEditHostPolicyBtn() string {
+	return Catalog.Say("aiEditHostPolicyBtn", nil)
+}
+
+// AiEditHostPolicyBtn says "修改主机 AI 策略…"
+// in the language of msgs.
+func (msgs Messages) AiEditHostPolicyBtn() string {
+	return Catalog.Format(msgs.locale, "aiEditHostPolicyBtn", nil)
+}
+
+// AiProdGuardBanner says "生产保护已开启：已隐藏跳板拓扑，变更与文件修改均需人工确认。"
+// in the language the app shows.
+func AiProdGuardBanner() string {
+	return Catalog.Say("aiProdGuardBanner", nil)
+}
+
+// AiProdGuardBanner says "生产保护已开启：已隐藏跳板拓扑，变更与文件修改均需人工确认。"
+// in the language of msgs.
+func (msgs Messages) AiProdGuardBanner() string {
+	return Catalog.Format(msgs.locale, "aiProdGuardBanner", nil)
+}
+
+// AiToolStatusSoftGuarded says "护栏改写"
+// in the language the app shows.
+func AiToolStatusSoftGuarded() string {
+	return Catalog.Say("aiToolStatusSoftGuarded", nil)
+}
+
+// AiToolStatusSoftGuarded says "护栏改写"
+// in the language of msgs.
+func (msgs Messages) AiToolStatusSoftGuarded() string {
+	return Catalog.Format(msgs.locale, "aiToolStatusSoftGuarded", nil)
+}
+
+// AiToolTagReadOnly says "只读自动"
+// in the language the app shows.
+func AiToolTagReadOnly() string {
+	return Catalog.Say("aiToolTagReadOnly", nil)
+}
+
+// AiToolTagReadOnly says "只读自动"
+// in the language of msgs.
+func (msgs Messages) AiToolTagReadOnly() string {
+	return Catalog.Format(msgs.locale, "aiToolTagReadOnly", nil)
+}
+
+// AiToolTagSession says "会话放行"
+// in the language the app shows.
+func AiToolTagSession() string {
+	return Catalog.Say("aiToolTagSession", nil)
+}
+
+// AiToolTagSession says "会话放行"
+// in the language of msgs.
+func (msgs Messages) AiToolTagSession() string {
+	return Catalog.Format(msgs.locale, "aiToolTagSession", nil)
+}
+
+// AiToolTagGrant says "规则放行"
+// in the language the app shows.
+func AiToolTagGrant() string {
+	return Catalog.Say("aiToolTagGrant", nil)
+}
+
+// AiToolTagGrant says "规则放行"
+// in the language of msgs.
+func (msgs Messages) AiToolTagGrant() string {
+	return Catalog.Format(msgs.locale, "aiToolTagGrant", nil)
+}
+
+// AiToolTagUser says "已批准"
+// in the language the app shows.
+func AiToolTagUser() string {
+	return Catalog.Say("aiToolTagUser", nil)
+}
+
+// AiToolTagUser says "已批准"
+// in the language of msgs.
+func (msgs Messages) AiToolTagUser() string {
+	return Catalog.Format(msgs.locale, "aiToolTagUser", nil)
+}
+
+// AiToolTagSoftGuard says "已引导改写"
+// in the language the app shows.
+func AiToolTagSoftGuard() string {
+	return Catalog.Say("aiToolTagSoftGuard", nil)
+}
+
+// AiToolTagSoftGuard says "已引导改写"
+// in the language of msgs.
+func (msgs Messages) AiToolTagSoftGuard() string {
+	return Catalog.Format(msgs.locale, "aiToolTagSoftGuard", nil)
+}
+
+// AiToolTagTimeout says "已超时"
+// in the language the app shows.
+func AiToolTagTimeout() string {
+	return Catalog.Say("aiToolTagTimeout", nil)
+}
+
+// AiToolTagTimeout says "已超时"
+// in the language of msgs.
+func (msgs Messages) AiToolTagTimeout() string {
+	return Catalog.Format(msgs.locale, "aiToolTagTimeout", nil)
+}
+
+// AiToolTagBlocked says "已阻断"
+// in the language the app shows.
+func AiToolTagBlocked() string {
+	return Catalog.Say("aiToolTagBlocked", nil)
+}
+
+// AiToolTagBlocked says "已阻断"
+// in the language of msgs.
+func (msgs Messages) AiToolTagBlocked() string {
+	return Catalog.Format(msgs.locale, "aiToolTagBlocked", nil)
+}
+
+// AiAuditSourceBuiltin says "内置"
+// in the language the app shows.
+func AiAuditSourceBuiltin() string {
+	return Catalog.Say("aiAuditSourceBuiltin", nil)
+}
+
+// AiAuditSourceBuiltin says "内置"
+// in the language of msgs.
+func (msgs Messages) AiAuditSourceBuiltin() string {
+	return Catalog.Format(msgs.locale, "aiAuditSourceBuiltin", nil)
+}
+
+// AiAuditSourceMCP says "MCP"
+// in the language the app shows.
+func AiAuditSourceMCP() string {
+	return Catalog.Say("aiAuditSourceMCP", nil)
+}
+
+// AiAuditSourceMCP says "MCP"
+// in the language of msgs.
+func (msgs Messages) AiAuditSourceMCP() string {
+	return Catalog.Format(msgs.locale, "aiAuditSourceMCP", nil)
+}
+
+// AiAuditFilterAll says "全部"
+// in the language the app shows.
+func AiAuditFilterAll() string {
+	return Catalog.Say("aiAuditFilterAll", nil)
+}
+
+// AiAuditFilterAll says "全部"
+// in the language of msgs.
+func (msgs Messages) AiAuditFilterAll() string {
+	return Catalog.Format(msgs.locale, "aiAuditFilterAll", nil)
+}
+
+// AiAuditFilterBlocked says "拦截与失败"
+// in the language the app shows.
+func AiAuditFilterBlocked() string {
+	return Catalog.Say("aiAuditFilterBlocked", nil)
+}
+
+// AiAuditFilterBlocked says "拦截与失败"
+// in the language of msgs.
+func (msgs Messages) AiAuditFilterBlocked() string {
+	return Catalog.Format(msgs.locale, "aiAuditFilterBlocked", nil)
+}
+
+// AiAuditApprovedTimeout says "超时"
+// in the language the app shows.
+func AiAuditApprovedTimeout() string {
+	return Catalog.Say("aiAuditApprovedTimeout", nil)
+}
+
+// AiAuditApprovedTimeout says "超时"
+// in the language of msgs.
+func (msgs Messages) AiAuditApprovedTimeout() string {
+	return Catalog.Format(msgs.locale, "aiAuditApprovedTimeout", nil)
+}
+
+// AiAuditApprovedSoftGuard says "护栏改写"
+// in the language the app shows.
+func AiAuditApprovedSoftGuard() string {
+	return Catalog.Say("aiAuditApprovedSoftGuard", nil)
+}
+
+// AiAuditApprovedSoftGuard says "护栏改写"
+// in the language of msgs.
+func (msgs Messages) AiAuditApprovedSoftGuard() string {
+	return Catalog.Format(msgs.locale, "aiAuditApprovedSoftGuard", nil)
+}
+
+// AiAuditApprovedGrant says "规则放行"
+// in the language the app shows.
+func AiAuditApprovedGrant() string {
+	return Catalog.Say("aiAuditApprovedGrant", nil)
+}
+
+// AiAuditApprovedGrant says "规则放行"
+// in the language of msgs.
+func (msgs Messages) AiAuditApprovedGrant() string {
+	return Catalog.Format(msgs.locale, "aiAuditApprovedGrant", nil)
+}
+
+// AiAuditApprovedReadOnly says "只读放行"
+// in the language the app shows.
+func AiAuditApprovedReadOnly() string {
+	return Catalog.Say("aiAuditApprovedReadOnly", nil)
+}
+
+// AiAuditApprovedReadOnly says "只读放行"
+// in the language of msgs.
+func (msgs Messages) AiAuditApprovedReadOnly() string {
+	return Catalog.Format(msgs.locale, "aiAuditApprovedReadOnly", nil)
+}
+
+// AiAuditApprovedBlocked says "已拦截"
+// in the language the app shows.
+func AiAuditApprovedBlocked() string {
+	return Catalog.Say("aiAuditApprovedBlocked", nil)
+}
+
+// AiAuditApprovedBlocked says "已拦截"
+// in the language of msgs.
+func (msgs Messages) AiAuditApprovedBlocked() string {
+	return Catalog.Format(msgs.locale, "aiAuditApprovedBlocked", nil)
+}
+
+// AiAuditApprovedDenied says "已拒绝"
+// in the language the app shows.
+func AiAuditApprovedDenied() string {
+	return Catalog.Say("aiAuditApprovedDenied", nil)
+}
+
+// AiAuditApprovedDenied says "已拒绝"
+// in the language of msgs.
+func (msgs Messages) AiAuditApprovedDenied() string {
+	return Catalog.Format(msgs.locale, "aiAuditApprovedDenied", nil)
+}
+
+// AiAuditApprovedUser says "人工批准"
+// in the language the app shows.
+func AiAuditApprovedUser() string {
+	return Catalog.Say("aiAuditApprovedUser", nil)
+}
+
+// AiAuditApprovedUser says "人工批准"
+// in the language of msgs.
+func (msgs Messages) AiAuditApprovedUser() string {
+	return Catalog.Format(msgs.locale, "aiAuditApprovedUser", nil)
+}
+
+// AiAuditApprovedAuto says "自动"
+// in the language the app shows.
+func AiAuditApprovedAuto() string {
+	return Catalog.Say("aiAuditApprovedAuto", nil)
+}
+
+// AiAuditApprovedAuto says "自动"
+// in the language of msgs.
+func (msgs Messages) AiAuditApprovedAuto() string {
+	return Catalog.Format(msgs.locale, "aiAuditApprovedAuto", nil)
 }
