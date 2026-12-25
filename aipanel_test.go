@@ -1513,6 +1513,7 @@ func TestAIProductionApprovalAndHistoryCompression(t *testing.T) {
 	_ = h.a.apply(hostChange(prodHost))
 	tab.host.Production = true
 	h.a.openAI()
+	h.a.ai.mode.Set(aiModeAuto)
 	h.tt.Frame()
 	snap := snapshotFromTab(tab)
 	if !snap.production || ai.IsReadOnlyProbeCommand("touch /tmp/serval_prod_test") {
