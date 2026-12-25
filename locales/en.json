@@ -2295,5 +2295,19 @@
   "forwardOpenBrowser": "Open browser",
   "forwardOpenBrowserFailed": "Could not open browser",
   "forwardOpenBrowserURL": "Open {url} in browser",
-  "forwardManageAll": "Manage port forwards…"
+  "forwardManageAll": "Manage port forwards…",
+  "tailscaleDiscoverMenu": "Discover from Tailscale…",
+  "tailscaleTitle": "Tailscale Nodes",
+  "tailscaleDesc": "Reads tailscale status --json locally to list tailnet devices for quick SSH connect or saving as a host.",
+  "tailscaleFilterPlaceholder": "Search hostname, MagicDNS, or IP…",
+  "tailscaleUserLabel": "SSH user",
+  "tailscaleOnlineOnly": "Online only",
+  "tailscaleLoading": "Loading Tailscale nodes…",
+  "tailscaleEmpty": "No matching nodes",
+  "tailscaleConnect": "Connect",
+  "tailscaleSaveHost": "Save host",
+  "tailscaleNotInstalled": "tailscale CLI was not found. Install Tailscale and ensure it is on PATH.",
+  "tailscaleNotRunning": "Tailscale is not running or not logged in. Start and sign in to Tailscale, then retry.",
+  "tailscaleBackendNotRunning": "Tailscale backend state is {state}; expected Running.",
+  "tailscaleLoadFailed": "Failed to load Tailscale nodes: {err}"
 }

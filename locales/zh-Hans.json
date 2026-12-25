@@ -2295,5 +2295,19 @@
   "forwardOpenBrowser": "打开浏览器",
   "forwardOpenBrowserFailed": "无法打开浏览器",
   "forwardOpenBrowserURL": "在浏览器打开 {url}",
-  "forwardManageAll": "管理端口转发…"
+  "forwardManageAll": "管理端口转发…",
+  "tailscaleDiscoverMenu": "从 Tailscale 发现…",
+  "tailscaleTitle": "Tailscale 节点发现",
+  "tailscaleDesc": "读取本机 tailscale status --json 列出 tailnet 设备，支持快速 SSH 连接或保存为主机。",
+  "tailscaleFilterPlaceholder": "搜索主机名、MagicDNS 或 IP…",
+  "tailscaleUserLabel": "SSH 用户",
+  "tailscaleOnlineOnly": "仅显示在线节点",
+  "tailscaleLoading": "正在读取 Tailscale 节点…",
+  "tailscaleEmpty": "没有匹配的节点",
+  "tailscaleConnect": "连接",
+  "tailscaleSaveHost": "保存为主机",
+  "tailscaleNotInstalled": "未找到 tailscale 命令。请先安装 Tailscale CLI 并确认已加入 PATH。",
+  "tailscaleNotRunning": "Tailscale 服务未运行或尚未登录，请先启动并登录 Tailscale 后重试。",
+  "tailscaleBackendNotRunning": "Tailscale 当前状态为 {state}，请确保客户端处于 Running 状态。",
+  "tailscaleLoadFailed": "读取 Tailscale 节点失败：{err}"
 }

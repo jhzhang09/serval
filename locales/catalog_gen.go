@@ -27585,3 +27585,171 @@ func ForwardManageAll() string {
 func (msgs Messages) ForwardManageAll() string {
 	return Catalog.Format(msgs.locale, "forwardManageAll", nil)
 }
+
+// TailscaleDiscoverMenu says "从 Tailscale 发现…"
+// in the language the app shows.
+func TailscaleDiscoverMenu() string {
+	return Catalog.Say("tailscaleDiscoverMenu", nil)
+}
+
+// TailscaleDiscoverMenu says "从 Tailscale 发现…"
+// in the language of msgs.
+func (msgs Messages) TailscaleDiscoverMenu() string {
+	return Catalog.Format(msgs.locale, "tailscaleDiscoverMenu", nil)
+}
+
+// TailscaleTitle says "Tailscale 节点发现"
+// in the language the app shows.
+func TailscaleTitle() string {
+	return Catalog.Say("tailscaleTitle", nil)
+}
+
+// TailscaleTitle says "Tailscale 节点发现"
+// in the language of msgs.
+func (msgs Messages) TailscaleTitle() string {
+	return Catalog.Format(msgs.locale, "tailscaleTitle", nil)
+}
+
+// TailscaleDesc says "读取本机 tailscale status --json 列出 tailnet 设备，支持快速 SSH 连接或保存为主机。"
+// in the language the app shows.
+func TailscaleDesc() string {
+	return Catalog.Say("tailscaleDesc", nil)
+}
+
+// TailscaleDesc says "读取本机 tailscale status --json 列出 tailnet 设备，支持快速 SSH 连接或保存为主机。"
+// in the language of msgs.
+func (msgs Messages) TailscaleDesc() string {
+	return Catalog.Format(msgs.locale, "tailscaleDesc", nil)
+}
+
+// TailscaleFilterPlaceholder says "搜索主机名、MagicDNS 或 IP…"
+// in the language the app shows.
+func TailscaleFilterPlaceholder() string {
+	return Catalog.Say("tailscaleFilterPlaceholder", nil)
+}
+
+// TailscaleFilterPlaceholder says "搜索主机名、MagicDNS 或 IP…"
+// in the language of msgs.
+func (msgs Messages) TailscaleFilterPlaceholder() string {
+	return Catalog.Format(msgs.locale, "tailscaleFilterPlaceholder", nil)
+}
+
+// TailscaleUserLabel says "SSH 用户"
+// in the language the app shows.
+func TailscaleUserLabel() string {
+	return Catalog.Say("tailscaleUserLabel", nil)
+}
+
+// TailscaleUserLabel says "SSH 用户"
+// in the language of msgs.
+func (msgs Messages) TailscaleUserLabel() string {
+	return Catalog.Format(msgs.locale, "tailscaleUserLabel", nil)
+}
+
+// TailscaleOnlineOnly says "仅显示在线节点"
+// in the language the app shows.
+func TailscaleOnlineOnly() string {
+	return Catalog.Say("tailscaleOnlineOnly", nil)
+}
+
+// TailscaleOnlineOnly says "仅显示在线节点"
+// in the language of msgs.
+func (msgs Messages) TailscaleOnlineOnly() string {
+	return Catalog.Format(msgs.locale, "tailscaleOnlineOnly", nil)
+}
+
+// TailscaleLoading says "正在读取 Tailscale 节点…"
+// in the language the app shows.
+func TailscaleLoading() string {
+	return Catalog.Say("tailscaleLoading", nil)
+}
+
+// TailscaleLoading says "正在读取 Tailscale 节点…"
+// in the language of msgs.
+func (msgs Messages) TailscaleLoading() string {
+	return Catalog.Format(msgs.locale, "tailscaleLoading", nil)
+}
+
+// TailscaleEmpty says "没有匹配的节点"
+// in the language the app shows.
+func TailscaleEmpty() string {
+	return Catalog.Say("tailscaleEmpty", nil)
+}
+
+// TailscaleEmpty says "没有匹配的节点"
+// in the language of msgs.
+func (msgs Messages) TailscaleEmpty() string {
+	return Catalog.Format(msgs.locale, "tailscaleEmpty", nil)
+}
+
+// TailscaleConnect says "连接"
+// in the language the app shows.
+func TailscaleConnect() string {
+	return Catalog.Say("tailscaleConnect", nil)
+}
+
+// TailscaleConnect says "连接"
+// in the language of msgs.
+func (msgs Messages) TailscaleConnect() string {
+	return Catalog.Format(msgs.locale, "tailscaleConnect", nil)
+}
+
+// TailscaleSaveHost says "保存为主机"
+// in the language the app shows.
+func TailscaleSaveHost() string {
+	return Catalog.Say("tailscaleSaveHost", nil)
+}
+
+// TailscaleSaveHost says "保存为主机"
+// in the language of msgs.
+func (msgs Messages) TailscaleSaveHost() string {
+	return Catalog.Format(msgs.locale, "tailscaleSaveHost", nil)
+}
+
+// TailscaleNotInstalled says "未找到 tailscale 命令。请先安装 Tailscale CLI 并确认已加入 PATH。"
+// in the language the app shows.
+func TailscaleNotInstalled() string {
+	return Catalog.Say("tailscaleNotInstalled", nil)
+}
+
+// TailscaleNotInstalled says "未找到 tailscale 命令。请先安装 Tailscale CLI 并确认已加入 PATH。"
+// in the language of msgs.
+func (msgs Messages) TailscaleNotInstalled() string {
+	return Catalog.Format(msgs.locale, "tailscaleNotInstalled", nil)
+}
+
+// TailscaleNotRunning says "Tailscale 服务未运行或尚未登录，请先启动并登录 Tailscale 后重试。"
+// in the language the app shows.
+func TailscaleNotRunning() string {
+	return Catalog.Say("tailscaleNotRunning", nil)
+}
+
+// TailscaleNotRunning says "Tailscale 服务未运行或尚未登录，请先启动并登录 Tailscale 后重试。"
+// in the language of msgs.
+func (msgs Messages) TailscaleNotRunning() string {
+	return Catalog.Format(msgs.locale, "tailscaleNotRunning", nil)
+}
+
+// TailscaleBackendNotRunning says "Tailscale 当前状态为 {state}，请确保客户端处于 Running 状态。"
+// in the language the app shows.
+func TailscaleBackendNotRunning(state string) string {
+	return Catalog.Say("tailscaleBackendNotRunning", map[string]any{"state": state})
+}
+
+// TailscaleBackendNotRunning says "Tailscale 当前状态为 {state}，请确保客户端处于 Running 状态。"
+// in the language of msgs.
+func (msgs Messages) TailscaleBackendNotRunning(state string) string {
+	return Catalog.Format(msgs.locale, "tailscaleBackendNotRunning", map[string]any{"state": state})
+}
+
+// TailscaleLoadFailed says "读取 Tailscale 节点失败：{err}"
+// in the language the app shows.
+func TailscaleLoadFailed(err string) string {
+	return Catalog.Say("tailscaleLoadFailed", map[string]any{"err": err})
+}
+
+// TailscaleLoadFailed says "读取 Tailscale 节点失败：{err}"
+// in the language of msgs.
+func (msgs Messages) TailscaleLoadFailed(err string) string {
+	return Catalog.Format(msgs.locale, "tailscaleLoadFailed", map[string]any{"err": err})
+}

@@ -215,6 +215,7 @@ type app struct {
 	workspacePanel workspacePanel
 	batchExec      batchExecPanel
 	monitorDetail  monitorDetailState
+	tailscale      tailscaleState
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
 	tunnels          map[string]*liveTunnel
 	forwardErr       map[string]string
@@ -359,6 +360,7 @@ type app struct {
 	hotkeys            hotkeyHost
 	activeHotkey       string
 	nowFn              func() time.Time
+	runTailscaleStatus func(context.Context) ([]byte, error)
 }
 
 // hostKeyPrompt 是等待用户回答的未知主机询问。
@@ -885,6 +887,7 @@ func (a *app) initPanels() {
 	a.fileDiff.init()
 	a.fileProps.init()
 	a.monitorDetail.init()
+	a.tailscale.init()
 	a.editor.init()
 	a.form.init()
 	a.keyPanel.init()
@@ -1187,6 +1190,7 @@ func (a *app) lockVault() {
 	a.fileDiff.reset()
 	a.fileProps.reset()
 	a.monitorDetail.reset()
+	a.tailscale.reset()
 	a.cancelBatchExec()
 	a.batchExec.reset()
 	a.forwardErr = map[string]string{}

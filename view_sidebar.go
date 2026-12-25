@@ -215,6 +215,7 @@ func (a *app) sidebar() {
 					PopoverMenuButton(func(m *ui.Menu) {
 						styleGlassMenu(m)
 						m.Item(locales.AddHost()).OnClick(a.openAdd)
+						m.Item(locales.TailscaleDiscoverMenu()).OnClick(a.openTailscale)
 						m.Item(locales.LocalTerminal()).OnClick(a.openLocalTerminal)
 						if len(a.local.LocalProfiles) > 0 {
 							m.Submenu(locales.LocalProfileSubmenu(), a.localProfileMenu)

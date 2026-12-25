@@ -357,6 +357,7 @@ func (a *app) paletteItems(query string) []paletteItem {
 		}
 	}
 	action("arrow-left-right", locales.PortForward(), a.openForwards)
+	action("radar", locales.TailscaleDiscoverMenu(), a.openTailscale)
 	actionWithShortcut("sparkles", locales.PaletteAIToggle(), shortcutText("I"), a.toggleAI)
 	if a.current() != nil {
 		_, shortcut := inlineAIShortcut(runtime.GOOS)
