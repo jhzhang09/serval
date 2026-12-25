@@ -105,7 +105,7 @@ flowchart TB
 | `update.go` | `mygo.Updater` 签名增量自更新（下载进度、取消重试、重启切换）与 GitHub Releases 最新版本检查、语义化版本比对、关于与更新设置区 |
 | `sessionlog.go` | 远程终端输出的纯文本会话日志；开关和目录在本机 `device.json`，默认关闭 |
 | `view.go`、`view_sidebar.go`、`view_workspace.go`、`view_files.go` | 根视图/快捷键/共用控件（`view.go`）、可拖拽侧栏与主机行（`view_sidebar.go`）、标签栏/窗格树/监控栏（`view_workspace.go`）以及文件抽屉与传输队列（`view_files.go`） |
-| `files.go`、`files_batch.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`dialogs.go` | 传输队列（含暂停/继续、断点续传与清理、重试、移除与清理已完成）、多选批量操作与跨主机 Server-to-Server 流式直传（`files_batch.go`）、文件夹上传下载、拖出到桌面、双栏本机/远程/左侧对端操作与系统文件/密钥导出保存对话框接线（`chooseKeySavePath`） |
+| `files.go`、`files_batch.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`dialogs.go` | 传输队列（含暂停/继续、断点续传与清理、重试、移除与清理已完成）、多选批量操作与跨主机 Server-to-Server 流式直传（`files_batch.go`）、文件夹上传下载、拖出到桌面（macOS/Windows 普通文件走 `mygo.StartFileDrag` + `transfer.FilePromise` 流式直出，目录与 Linux 保留两步回退）、双栏本机/远程/左侧对端操作与系统文件/密钥导出保存对话框接线（`chooseKeySavePath`） |
 | `editor.go` | 基于 `ui/editor` + `ui/syntax` 的本地/远端文本编辑：自动语法高亮与语言徽章、查找替换、撤销重做、冷调靛蓝配色、随窗口自适应尺寸、快捷键提示、读取上限、拒绝二进制、保存前核对大小和修改时间（`Snapshot`/`MarkSavedAt`） |
 | `sheets.go` | 玻璃浮层 `sheet`、带显隐切换的 `passwordInput` 控件、主机指纹确认、密码询问、设置主密码、锁定页面 |
 | `palette.go` | 命令面板（⌘K）、主机组合筛选、会话定位与操作快捷键 |
@@ -241,10 +241,10 @@ hostKeyDialog → authDialog → challengeDialog → sshAgentApprovalDialog → 
 
 | 依赖 | 用途 | 协议 |
 |---|---|---|
-| `github.com/egoist/mygo` v1.0.0-beta.15 | 保留式响应式原生 UI（`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`）、CSS Grid（`Columns`/`RepeatAutoFit`）、`ZStack`、声明式 `style`（含 `Size`/`Insets`/`BreakAll`）、原生菜单（`ItemStyle`/`SeparatorStyle`）、`ui/editor` + `ui/syntax`、`ui/markdown`、窗口、终端插件（libghostty-vt）、玻璃插件、系统安全存储（含 `SecretPresenceUser`）、自动化插件 | MIT |
+| `github.com/egoist/mygo` v1.0.0-beta.16 | 保留式响应式原生 UI（`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`）、CSS Grid（`Columns`/`RepeatAutoFit`）、`ZStack`、声明式 `style`（含 `Size`/`Insets`/`BreakAll`）、原生菜单（`ItemStyle`/`SeparatorStyle`）、`StartFileDrag` / `transfer.FilePromise`、`ui/editor` + `ui/syntax`、`ui/markdown`、窗口、终端插件（libghostty-vt）、玻璃插件、系统安全存储（含 `SecretPresenceUser`）、自动化插件 | MIT |
 | `golang.org/x/crypto` v0.62.0 | SSH（含 `mlkem768x25519-sha256`、`ssh-mldsa44-ed25519`、`ssh-mldsa-87`）、Argon2id、XChaCha20-Poly1305、knownhosts、agent | BSD-3 |
 | `golang.org/x/net/proxy` | SOCKS5 | BSD-3 |
 | `github.com/pkg/sftp` | SFTP 客户端，以及测试服务器的 SFTP 子系统 | BSD-2 |
 | `github.com/creack/pty` | 只给开发服务器用（真实 shell） | MIT |
 
-MyGo v1.0.0-beta.15 支持 macOS、Windows、Linux、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），其终端插件（`plugins/terminal` / `libghostty-vt`）也已加入 iOS / Android 的 `Options.Conn` 远程流支持；但预编译移动端 `libghostty-vt` 产物以及移动端触控滚动、选字、软键盘交互仍待补齐与适配。
+MyGo v1.0.0-beta.16 支持 macOS、Windows、Linux、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），其终端插件（`plugins/terminal` / `libghostty-vt`）已加入 iOS / Android 的 `Options.Conn` 远程流与触控滚动/长按选词复制支持；但预编译移动端 `libghostty-vt` 产物（`egoist/mygo#4349`）仍待官方补齐。

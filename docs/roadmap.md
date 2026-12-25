@@ -299,7 +299,7 @@
 - **范围**：从 Finder/资源管理器拖进文件抽屉上传；从抽屉拖到桌面下载（MyGo 的拖放 API）；抽屉里选择文件夹上传、下载文件夹。
 - **拖到终端（已在 main）**：用 SFTP 传到终端当前目录（shell 用 OSC 7 上报的目录，没有上报时传到主目录并提示）；同名文件逐个确认。文件夹：远端已有同名文件夹时合并进去，有同名文件时只问一次（全部替换 / 全部跳过 / 取消）；符号链接和特殊文件跳过并提示；远端同一位置类型不同（文件对文件夹）时说明原因并停止；传输队列里显示成一行，按文件数和字节汇总进度；取消时保留已传完的文件。终端控件自己接收拖放且在最里层，所以只在有文件悬停时铺一层接收层（`view.go` 的 `dropLayer`），平时不影响终端的鼠标操作。本地终端保持默认行为：粘贴路径。
 - **抽屉（本分支）**：拖进抽屉上传到抽屉当前列出的目录，不是终端工作目录。工具栏“上传文件夹”选择本地文件夹，规则与拖文件夹相同。目录行菜单“下载文件夹”递归下载，不跟随符号链接；本地已有同名文件或文件夹时不覆盖。取消时保留已下完的文件。
-- **拖到桌面**：MyGo v0.8.1 的 `transfer.FileData` 只接受已经存在的本地路径，不支持文件承诺（松手时再生成文件），提供数据的函数也不能在主线程上等待下载。因此第一次拖动开始把文件下到临时目录并提示，下载完成后再拖一次才交给访达或资源管理器。只声明复制，避免对方把临时文件移走。窗口关闭时删除临时目录。
+- **拖到桌面**：早期 MyGo `v0.8.1` 的 `transfer.FileData` 不支持文件承诺，只能先下载临时副本再拖一次。升级至 MyGo `v1.0.0-beta.16` 后，macOS 与 Windows 上的远程普通文件（含多选批量）改为在移出窗口边界时通过 `mygo.StartFileDrag` + `transfer.FilePromise` 流式直出（`Files.DownloadTo`），松手前不下载、不落本地临时目录，支持传输队列实时进度与取消（不支持暂停/重试）；文件夹及不支持 `FilePromise` 的平台（Linux 返回 `errors.ErrUnsupported`）保留既有两步回退（只声明复制，窗口关闭时删除临时目录）。
 - **依赖**：P1。
 
 ### P4 内置编辑器（L，已完成：`feat/P4-editor`）
@@ -321,8 +321,8 @@
 ### P5 双栏文件浏览（M，已完成：`feat/P5-dual-pane`）
 
 - **范围**：文件抽屉并排两栏。左侧是本机目录（默认主目录，测试里换成临时目录），右侧仍是当前会话的远程目录。把文件或文件夹从一侧拖到另一侧就传输：传到远端沿用上传的替换确认和文件夹合并；下到本机时本地已有同名文件或文件夹则不覆盖。拖到文件夹行上时，放进那个文件夹。同一栏里松开不传输。
-- **和拖到桌面的关系**：窗口内拖动用 MyGo 的 `Drag`/`Drop`。远程文件要拖出窗口时，松手在窗口外才开始下载临时副本，副本好了之后下一次拖动才交给访达（和 P3 一样，因为 `FileData` 不能承诺尚未存在的文件）。已经能拖出的文件，这次手势走系统拖放，不再交给另一栏。
-- **验收**：`TestDualPaneDragsBothWays`；拖到桌面仍由 `TestDragOutOffersFileAfterDownload` 覆盖。
+- **和拖到桌面的关系**：窗口内拖动用 MyGo 的 `Drag`/`Drop`。升级至 MyGo `v1.0.0-beta.16` 后，macOS 和 Windows 的远程普通文件（含左侧 `peer` 远程栏与多选文件）移出窗口瞬间自动移交 `mygo.StartFileDrag` + `transfer.FilePromise` 流式直出到 Finder / 资源管理器；文件夹与 Linux 回退为松手在窗口外后准备临时副本、下一次拖动再交给系统。
+- **验收**：`TestDualPaneDragsBothWays`；拖到桌面由 `TestDragOutOffersFileAfterDownload`、`TestDragOutSeparatesTabs`、`TestDragOutFilePromiseSingleAndMultiFile`、`TestDragOutFilePromiseCancelAndCloseTab`、`TestDragOutFilePromiseFallbackForDirAndUnsupported` 与 `TestDragOutPreservesInWindowDualPaneDrop` 覆盖。
 - **依赖**：P3。
 
 ---
@@ -421,8 +421,8 @@
 
 - **当前决策（2026-12-23）**：优先走 **MyGo 一体化原生移动端**（`ui/mobile` + `plugins/terminal` + `Options.Conn`），单仓按 build tags 复用 `core/`（12 个子包已验证 `GOOS=android/ios CGO_ENABLED=0` 全部可编译）、`design/`、`locales/` 与共享状态逻辑；暂不抢跑重度移动端 UI 开发，等待 MyGo 补齐关键底座后再启动（若真机 PoC 体验不达标，再回退至 `core/` 外包外观层 + `gomobile`/C-ABI + 原生 SwiftUI/Compose 路线）。
 - **开工前置条件（全部满足后启动 M1 PoC）**：
-  1. MyGo 正式发布包含 **Android / iOS 预编译 `libghostty-vt`** 的版本（`plugins/terminal/mygo-plugin.json` 含 `android-arm64`、`ios-arm64`、`ios-simulator-arm64`，`mygo build -platform android/ios` 开箱可用，无需本地 Zig 维护自编译产物）；
-  2. MyGo 达到 `v1.0.0` 正式版或移动端终端的触摸滚动、长按选字复制与软键盘 IME 输入已明确稳定；
+  1. MyGo 正式发布包含 **Android / iOS 预编译 `libghostty-vt`** 的版本（`plugins/terminal/mygo-plugin.json` 含 `android-arm64`、`ios-arm64`、`ios-simulator-arm64`，`mygo build -platform android/ios` 开箱可用，无需本地 Zig 维护自编译产物；截至 `v1.0.0-beta.16`，上游 `egoist/mygo#4349` 仍未合入/补传）；
+  2. MyGo 达到 `v1.0.0` 正式版或移动端终端的触摸滚动、长按选字复制与软键盘 IME 输入已明确稳定（`v1.0.0-beta.16` 已补齐触控滚动与长按选词复制 `#4351`/`#4379`，并修复多项移动端 IME/硬件键盘问题）；
   3. 明确首期发布节奏（优先 Android 免费 APK 验证，还是同步采购 Apple Developer 账号以推进 iOS TestFlight / App Store）。
 - **PoC 验证范围（启动后 1 周内）**：
   - 拆分启动与路径接线（移动端改用 `mygo.App.Path(mygo.PathUserData)`，不依赖 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`），验证解锁桌面端导出的 `vault.json` 与 WebDAV/S3 同步；
