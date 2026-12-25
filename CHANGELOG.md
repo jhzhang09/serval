@@ -2,6 +2,21 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.15.0] - 2026-12-25
+
+### Added · 新增
+
+- **AI Agent 安全与交互全面升级（P0 / P1 / P2） / AI Agent Safety, Approval & UX Upgrade (P0 / P1 / P2)**：新用户默认采用平衡确认模式（非生产只读自动放行，变更与高危操作逐条确认，`device.json` 新增 `aiModeSet`）；行内 AI 补齐主机 `AIPolicy`（只读/禁用/仅本地）、自定义脱敏与 Denylist 拦截；支持规则正则与 CIDR 保存前逐行校验、实时规则测试器（含模拟生产主机）与加密同步的持久化主机放行规则（`settings.aiPermissionGrants`，「此主机记住」）；单槽审批升级为 FIFO 审批队列与超时自动拒绝（内置 5 分钟 / MCP 120 秒）；抽离 `revalidateEditedExecCommand` 统一复检 `ssh_exec` / `exec_start` / `multi_host_exec` / `terminal_insert` 编辑后的命令；新增会话级私有 IP / 自定义 CIDR 可逆占位符（`[IP_N]`，私钥/Token 仍严格单向脱敏）、`/plan` 规划先行审核流（Plan Review）、对外 MCP 临时空闲自动关闭模式与 Claude Code / Codex / Cursor·JSON 一键配置复制；顶栏消除只读策略矛盾标签、新增生产保护横幅、独立软拦截状态（`toolSoftGuarded`）、工具决策来源标签与可筛选操作审计日志。Balanced Confirm default mode (`aiModeSet`), inline AI policy/redaction/denylist enforcement, regex & CIDR validation on save, live rule tester, synced per-host permission grants (`settings.aiPermissionGrants`), FIFO approval queue with timeouts, unified post-edit command revalidation, reversible session-scoped private IP/CIDR placeholders (`RedactSession`, secrets remain strictly one-way redacted), `/plan` review workflow, temporary idle-shutdown MCP mode with Claude Code/Codex/Cursor·JSON one-click config copy, unified read-only lock pill, production guard banner, dedicated `toolSoftGuarded` state, decision tags, and filterable audit log.
+- **跨主机脱敏命令历史与一键存为片段 / Redacted Cross-Host Command History**：新增保险库加密同步的 `cmdhistory` 记录（最多 300 条，去重计数置顶，自动脱敏并跳过空格开头与密码提示行），支持 `⌘R` 按全部/当前主机检索插入或一键存为代码片段。Added vault-encrypted `cmdhistory` with automatic redaction, leading-space and password-prompt filtering, `⌘R` search across all or current host, and one-click save as snippet.
+- **asciinema v2 会话录制与内置回放器 / asciinema v2 Session Recording & Built-in Player**：支持远程终端录制为 `.cast` 文件并在内置播放器中播放、暂停、重播与进度查看（后台读取防卡顿）。Added asciinema v2 `.cast` recording for remote sessions with a built-in playback dialog (background file loading, play/pause/restart).
+- **远程容器管理与 Tailscale 自动发现 / Remote Docker/Podman Containers & Tailscale Discovery**：支持列出远程宿主机 Docker / Podman 容器并快捷进入容器终端或查看日志；支持自动发现本机 Tailscale 在线节点并一键 SSH 连接（含 Windows 默认路径）。Added remote Docker/Podman container inspection, shell attach, and log viewing, plus Tailscale peer discovery with one-click SSH connection.
+- **桌面集成、SFTP 进阶与 MyGo beta.16 / Desktop Integration, SFTP Enhancements & MyGo beta.16**：新增系统通知与 OSC 133 命令完成提示、系统托盘与全局热键、终端只读锁定、SFTP 双栏目录对比/远程打包/属性查看、流式下载 `Files.DownloadTo` 与 `FilePromise` 远程普通文件一次拖出、监控下钻进程/端口、端口转发一键打开浏览器；升级 MyGo 至 `v1.0.0-beta.16`，中英文双语词条扩充至 `2,447` 条。Added desktop notifications & OSC 133 prompts, tray & global hotkey, read-only terminal lock, SFTP dir diff/archive/properties, `Files.DownloadTo` + `FilePromise` single-drag remote downloads, monitor process/port drill-down, open-in-browser for port forwards, MyGo `v1.0.0-beta.16`, and `2,447` bilingual catalog keys.
+
+### Fixed · 修复
+
+- **v0.15 整体审查修复 / Comprehensive v0.15 Review Fixes**：锁库清理系统通知残留与 AI 审批通知正文脱敏；`/tmp` 打包使用 `umask 077` 并在失败时清理半成品；只读窗格阻断文件拖放；`cmdhistory` 锁库前落盘与补充中文密码提示关键词；修复 macOS/BSD/Alpine `ps` 回退分组、托盘原生菜单实时刷新、双栏目录对比 `Memo` 共享性能与窄窗 Diff 弹窗布局。Hardened lock-time notification cleanup & approval body redaction, `umask 077` archiving with cleanup, read-only drop blocking, `cmdhistory` flush-on-lock and Chinese password prompt checks, BSD/macOS/Alpine `ps` fallback grouping, live tray refresh, memoized SFTP dir diff, and narrow-window Diff layout.
+- **macOS `FilePromise` 多选用例修饰键修复 / Fixed macOS Multi-Select Modifier in `FilePromise` Tests**：将 `drawertransfer_test.go` 两处 `ui.Ctrl` 改为 `chromeShortcut()`，修复 macOS 下 Cmd 多选测试失败。Replaced hardcoded `ui.Ctrl` with `chromeShortcut()` in two `drawertransfer_test.go` tests for macOS Cmd multi-select.
+
 ## [0.14.0] - 2026-12-24
 
 ### Added · 新增
