@@ -40,7 +40,8 @@ flowchart TB
 | `client.go` | 建立连接：逐跳握手、认证方式组装、超时、保活、ssh-agent 转发与协商算法查询（默认优先 `mlkem768x25519-sha256` 抗量子 KEX） | `Config`、`Client`、`Algorithms`、`IsPostQuantumKEX`、`HopError`、哨兵错误 `ErrAuthFailed` 等 |
 | `proxy.go` | SOCKS5、HTTP CONNECT 代理，只用于第一跳 | `Proxy`、`ParseProxy` |
 | `hostkey.go` | 主机密钥校验：只读的 `~/.ssh/known_hosts` 加应用提供的信任存储 | `HostKeyPolicy`、`TrustedKeys`、`HostKeyChangedError` |
-| `shell.go` | 带 PTY 的交互 shell，实现 `io.ReadWriteCloser` 交给终端插件 | `Shell` |
+| `shell.go` | 带 PTY 的交互 shell 与交互命令（`OpenShellContext`、`OpenCommandContext`），实现 `io.ReadWriteCloser` 交给终端插件 | `Shell` |
+| `dirdiff.go`、`archive.go`、`stat.go` | 双栏目录差异比对、安全转义的远端 `.tar.gz`/`.zip` 打包与防路径穿越解压、详细属性（权限/UID/GID/符号链接目标/`du -sh` 解析） | `DirDiffEntry`、`ArchiveFormat`、`DetailedStat` |
 | `sftp.go` | 目录列表、流式上传下载、递归下载目录、文本文件读写 | `Files`、`Entry` |
 | `forward.go` | 本地转发、远程转发、动态转发（SOCKS5 CONNECT） | `Tunnel`、`ErrForwardDenied`、`ErrForwardInUse` |
 | `copyid.go` | 将公钥幂等部署到目标主机 `~/.ssh/authorized_keys`（含输入校验） | `DeployPublicKey`、`DeployPublicKeyResult`、`ErrInvalidPublicKey` |
@@ -65,7 +66,7 @@ flowchart TB
 ### core/keys、core/hosts
 
 - `keys.Key`：名称、类型、PEM/PKCS#8 私钥、公钥、指纹、可选口令。`Parse` 导入时就校验口令（支持 OpenSSH 格式与标准 PKCS#8 `ML-DSA`）；`Generate` 支持 `Ed25519`、`ML-DSA-44 + Ed25519`（复合抗量子 OpenSSH）、`ML-DSA-87`（FIPS 204 Level 5 PKCS#8）与 `RSA 4096`；并提供 `SupportsPassphrase`、`IsPostQuantum` 与 `FormatLabel`。
-- `hosts.Host`：主机记录（包括密码、多标签、登录脚本、SFTP 书签与可选的 `identityId` 引用）。`ResolveRoute` 把 `ProxyJump` 展开成跳板机链路，处理名称引用、`[user@]host[:port]` 写法、环路和级数上限。
+- `hosts.Host`：主机记录（包括密码、多标签、登录脚本、SFTP 书签、连接时默认只读 `readOnlyOnConnect` 与可选的 `identityId` 引用）。`ResolveRoute` 把 `ProxyJump` 展开成跳板机链路，处理名称引用、`[user@]host[:port]` 写法、环路和级数上限。
 - `hosts.Identity`（`core/hosts/identity.go`）：可复用身份记录（名称、用户名、私钥 ID、密码、TOTP 密钥、备注），提供 `HasSecrets` 与 `ApplyIdentity`，便于多台主机共享凭据并统一写回。
 - `hosts.Forward`：端口转发规则。监听地址空着时只使用 127.0.0.1。
 
@@ -73,15 +74,19 @@ flowchart TB
 
 下载远端 `vault.json`，调用保险库的 `Merge`，再用 ETag（`If-Match` / `If-None-Match`）上传。空设备的新文件不能合并进另一份保险库，这时用 `Vault.Adopt` 整份换上。支持 WebDAV（GET、PUT 和 PROPFIND）与 S3 兼容对象存储（纯 Go AWS SigV4 签名，见 `s3.go`）。地址规范、冲突重试和断网错误都在这一层，应用层负责何时触发、把密码放进系统安全存储。
 
+### core/cast
+
+纯 Go 实现 asciinema v2（`.cast`）录制与解析（不依赖 UI）：`Recorder` 以 `0600` 权限线程安全写入头部与 `[elapsedSec, "o"|"r", data]` JSONL 事件流，`Close` 幂等；`LoadFile` 默认限制 20 MB（`ErrRecordingTooLarge`），并提供二分查找定位 `EventIndexAt` 与尺寸解析 `ParseResizeData`。
+
 ### 应用层（package main）
 
 | 文件 | 职责 |
 |---|---|
-| `main.go` | 桌面入口：字体注册、读取桌面 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`、调用 `bootstrapApp`、挂载系统对话框/更新器与窗口，并在 `WhenReady`/`OnClosed` 触发 `startAppLifecycle`/`shutdownApp` |
-| `bootstrap.go` | 跨端可复用的引导与生命周期：`appBootstrapOptions`、`bootstrapApp`（打开保险库、加载本机设置、自动解锁）、`startAppLifecycle`（挂 `post`/`idleTime`、自动锁定、同步与生物识别）、`shutdownApp` 与 `mygoDeviceStore` |
-| `app.go` | `app`、`tab`、`pane` 核心状态结构、保险库会话生命周期树（`vaultCtx`/`vaultCancel`）、通用 signal emit、标签关闭与清理、侧栏与抽屉调度、主机过滤与分组计算 |
+| `main.go` | 桌面入口：字体注册、读取桌面 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`、调用 `bootstrapApp`、挂载系统对话框/桌面集成/更新器与窗口，并在 `WhenReady`/`OnClosed` 触发 `startAppLifecycle`/`shutdownApp` |
+| `bootstrap.go` | 跨端可复用的引导与生命周期：`appBootstrapOptions`、`bootstrapApp`（打开保险库、加载本机设置、自动解锁）、`startAppLifecycle`（挂 `post`/`idleTime`、自动锁定、同步与生物识别）、`shutdownApp`（刷新 AI 会话与命令历史、停止录制/回放/托盘/热键）与 `mygoDeviceStore` |
+| `app.go` | `app`、`tab`、`pane` 核心状态结构、保险库会话生命周期树（`vaultCtx`/`vaultCancel`）、通用 signal emit、标签关闭与共享 `*sshconn.Client` 引用安全（`closeWithClient`、`seenClients`）、侧栏与抽屉调度、主机过滤与分组计算 |
 | `app_connect.go` | 连接与认证流程编排（`open`、`connect`、`connectWithLayout`、`hopConfig`、`fillSaved`、`rememberCredentials`、`connectFailed`、`askSecret`、`submitSecret`、`confirmHostKey`、`askChallenge`、`autoTOTP`、Telnet/串口建连） |
-| `app_terminal.go` | 终端实例创建、窗格树（拆分/替换/关闭/焦点步进）、保活探测、断线自动重连、会话布局保存与恢复、终端元信息与提示符同步 |
+| `app_terminal.go` | 终端实例创建、窗格树（拆分/替换/关闭/焦点步进）、保活探测、断线自动重连（含容器标签重连与布局排除）、会话布局保存与恢复、终端元信息/提示符/OSC 133/录制/命令输入行缓冲同步 |
 | `app_ai_state.go` | 敏感剪贴板限时自动清空（`copySecretToClipboard`）与 `app` 级 AI 配置、服务商切换、客户端构建与友好错误助手 |
 | `components.go` | 跨面板共享 UI 组件与通用状态更新辅助（`panelScroll`、`panelTitle`、`configChoice`、`configDisclosure`、`confirmDeleteDialog`、`secretClearField`、`listSheet`、`updateSettings`） |
 | `library.go` | 保险库与界面之间的数据层：`reload`、`apply`、`hostChange`/`identityChange`/`keyChange`/`settingsChange`、`effectiveHost`；本机设置（`device.json`）读写；设置主密码（`requireProtection`、`submitSetup`）；解锁、“在这台设备上记住”与 `presenceDeviceStore` 生物识别/用户验证解锁；探测系统安全存储是否受支持（`ErrUnsupported` 降级） |
@@ -93,9 +98,17 @@ flowchart TB
 | `hostroute.go` | 主机表单中的跳板机选择链（丰富地址展示与链路可视化预览）及代理按需展开/选择控件 |
 | `hostorder.go` | 主机排序、跨组移动、最近一次移动的撤销与标签页顺序移动 |
 | `proxypanel.go` | 代理独立管理面板（列表、添加、编辑、删除、密码管理） |
-| `forwardpanel.go` | 端口转发面板：规则的增删改、手动启停；绑定主机的规则随连接自动开启 |
+| `forwardpanel.go` | 端口转发面板：规则的增删改、手动启停、一键在浏览器打开活跃 `-L` 本地转发 URL；绑定主机的规则随连接自动开启 |
+| `notify.go` | 后台长命令完成/AI 审批/BEL/OSC 9·777 原生桌面通知、标签未读徽章、OSC 133 提示符上下跳转与上一条命令输出提取复制 |
+| `tray.go` | 系统托盘/菜单栏快速连接（锁库严格隐藏主机/会话/转发）、活跃 `-L` 转发打开浏览器子菜单、全局唤起热键（失败回滚恢复旧热键）与关窗常驻 |
+| `readonly.go` | 生产终端只读锁（`Cmd/Ctrl+Shift+L`、单主机/全局默认锁定），同步联动 `zmodemConn.readOnly` 并拦截按键、粘贴、片段、AI 填入、`cdTerminal` 与广播 |
+| `monitor_detail.go` | 服务器监控下钻弹窗（Top 进程与二次确认终止、监听端口一键避让冲突本地转发与打开浏览器、Systemd 服务与 `journalctl` 日志；关闭零轮询） |
+| `tailscale.go` | Tailscale 节点自动发现弹窗（调用本机 `tailscale status --json`，筛选、自定义用户名、快捷连接与预填保存主机） |
+| `containers.go` | 远程宿主机 Docker/Podman 容器列表、日志查看与共享 `*sshconn.Client` 的新标签/分屏交互进入 |
+| `castrec.go`、`castplay.go` | 远程终端 `.cast` v2 会话录制生命周期控制（顶栏红点停止按钮与多路径收尾）以及基于 `playbackConn` + `terminal.Feed` 的内置回放器 |
+| `cmdhistory.go` | 跨主机脱敏命令历史（`Cmd/Ctrl+Shift+R`）：行缓冲与三重防密码回显守卫、`Unlocked` 专属防抖加密落盘与同步、范围搜索、仅插入不执行、一键存为片段与二次确认清空 |
 | `keyspanel.go`、`keyspanel_view.go` | 密钥与 OpenSSH 证书（`-cert.pub`）状态、生成/导入/校验、主密码核验与安全导出逻辑（`keyspanel.go`），以及桌面列表、添加、详情与多主机批量部署视图（`keyspanel_view.go`） |
-| `settings.go` | 设置结构（随同步 `settings` 含空自定义分组，与本机 `deviceSettings` 含侧栏宽度、收起状态与 `biometricUnlock`）、设置面板主体弹窗（通用、安全、终端、同步、已知主机、关于）与最近使用主机记录 |
+| `settings.go` | 设置结构（随同步 `settings` 含空自定义分组与 `prodReadOnlyOnConnect`，与本机 `deviceSettings` 含侧栏宽度、收起状态、`biometricUnlock`、通知/托盘/热键/命令历史开关）、设置面板主体弹窗与最近使用主机记录 |
 | `settings_backup.go` | 加密保险库备份导出（`0600`）与恢复/跨库合并（`Adopt` / `Merge`） |
 | `settings_ai.go` | AI 提供商预设、规范化与去重、配置增删改查、拉取模型列表、代理/正则/Header 辅助及 AI 设置与安全规则/MCP 配置 UI |
 | `aipanel.go` | AI 面板状态模型、多标签会话切换、历史会话持久化/淘汰与分片同步 |
@@ -105,11 +118,11 @@ flowchart TB
 | `update.go` | `mygo.Updater` 签名增量自更新（下载进度、取消重试、重启切换）与 GitHub Releases 最新版本检查、语义化版本比对、关于与更新设置区 |
 | `sessionlog.go` | 远程终端输出的纯文本会话日志；开关和目录在本机 `device.json`，默认关闭 |
 | `view.go`、`view_sidebar.go`、`view_workspace.go`、`view_files.go` | 根视图/快捷键/共用控件（`view.go`）、可拖拽侧栏与主机行（`view_sidebar.go`）、标签栏/窗格树/监控栏（`view_workspace.go`）以及文件抽屉与传输队列（`view_files.go`） |
-| `files.go`、`files_batch.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`dialogs.go` | 传输队列（含暂停/继续、断点续传与清理、重试、移除与清理已完成）、多选批量操作与跨主机 Server-to-Server 流式直传（`files_batch.go`）、文件夹上传下载、拖出到桌面（macOS/Windows 普通文件走 `mygo.StartFileDrag` + `transfer.FilePromise` 流式直出，目录与 Linux 保留两步回退）、双栏本机/远程/左侧对端操作与系统文件/密钥导出保存对话框接线（`chooseKeySavePath`） |
+| `files.go`、`files_batch.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`sftp_compare.go`、`sftp_diff.go`、`sftp_archive.go`、`sftp_props.go`、`dialogs.go` | 传输队列（含暂停/继续、断点续传与清理、重试、移除与清理已完成）、多选批量操作与跨主机 Server-to-Server 流式直传（`files_batch.go`）、双栏目录差异比对与同步（`sftp_compare.go`）、`editor.DiffView` 文本对比弹窗（`sftp_diff.go`）、远端打包/解压（`sftp_archive.go`）、文件属性详情（`sftp_props.go`）、文件夹上传下载、拖出到桌面（`transfer.FilePromise` 流式直出）、双栏操作与系统文件/录制保存打开对话框接线 |
 | `editor.go` | 基于 `ui/editor` + `ui/syntax` 的本地/远端文本编辑：自动语法高亮与语言徽章、查找替换、撤销重做、冷调靛蓝配色、随窗口自适应尺寸、快捷键提示、读取上限、拒绝二进制、保存前核对大小和修改时间（`Snapshot`/`MarkSavedAt`） |
 | `sheets.go` | 玻璃浮层 `sheet`、带显隐切换的 `passwordInput` 控件、主机指纹确认、密码询问、设置主密码、锁定页面 |
 | `palette.go` | 命令面板（⌘K）、主机组合筛选、会话定位与操作快捷键 |
-| `snippet.go` | 代码片段：侧栏/面板入口、列表行直接执行与更多菜单、批量执行入口、变量替换、发送到当前窗格 |
+| `snippet.go` | 代码片段：侧栏/面板入口、列表行直接执行与更多菜单、批量执行入口、变量替换、发送到当前窗格、从命令历史预填新建（`openSnippetAddWithBody`） |
 | `localprofile.go` | 本机终端 Profile（仅存 `device.json`）：Shell 预设探测、引号/Windows 路径命令行与环境变量解析、`terminal.Options` 注入、CRUD 与设置终端页 UI/快捷菜单 |
 | `batch_exec.go`、`batch_exec_view.go` | 按分组/标签并发批量执行代码片段（最多 4 路 `ExecContext`，零 Token，优先复用已打开 SSH 会话，生产机强制二次确认，支持取消、重试、汇总报告与锁库清空）及桌面弹窗视图 |
 | `workspace.go`、`workspace_view.go` | 工作区模板（`core/hosts/workspace.go`）：采集当前窗口布局、手工编排与分屏预设、删除与替换确认、追加/替换一键启动与跨设备同步（`workspace.go`），以及桌面列表/编辑/确认弹窗视图（`workspace_view.go`） |
@@ -125,7 +138,7 @@ flowchart TB
 
 ### core/engine/ 与 core/ai/ 安全/流式核心
 
-- **`core/engine/`**：无 `mygo` 依赖的后台引擎层，包含远程监控指标解析（`monitor.go`）、缓冲节流会话日志（`sessionlog.go`）与基于保险库的主机信任存储（`trust.go`），便于未来移动端（gomobile）复用与独立竞态测试。
+- **`core/engine/`**：无 `mygo` 依赖的后台引擎层，包含远程监控指标与下钻解析（`monitor.go`、`monitor_detail.go`）、缓冲节流会话日志（`sessionlog.go`）、基于保险库的主机信任存储（`trust.go`）、Tailscale 节点发现解析（`tailscale.go`）、Docker/Podman 容器探测与安全命令构造（`containers.go`）以及脱敏命令历史校验与筛选（`cmdhistory.go`），便于未来移动端（gomobile）复用与独立竞态测试。
 - **`core/ai/`**：`safety.go` 基于 `mvdan.cc/sh/v3/syntax`（BSD-3）提供完整 Bash/POSIX AST 安全分析（支撑 `IsDangerousCommand` / `IsDangerousExecCommand` / `IsReadOnlyProbeCommand` 穿透函数、heredoc、`[[ ... ]]`、`if`/`for`/`while`/子 shell/重定向/ANSI-C 引号）；`markdown.go` 基于 `github.com/yuin/goldmark`（MIT）保留在纯 Go 核心层且不依赖 UI（应用层 `aipanel.go` 使用 MyGo 1.0 原生 `ui/markdown` 进行增量流式渲染与代码块复制交互）；`diff.go` 基于 `github.com/hexops/gotextdiff`（BSD-3）生成 Myers Unified Diff；`sse.go` 统一 OpenAI Chat/Responses 与 Anthropic SSE 流扫描与 30ms 节流。
 - **`core/serial/`**：基于 `go.bug.st/serial`（BSD-3，纯 Go 无 CGO）提供跨平台串口通信与端口枚举。
 - **质量护城河**：`core/ai`、`core/telnet`、`core/zmodem` 与 `core/vault` 均配有 Go Fuzzing 目标与 CRDT 三方收敛属性测试；`core/vault`、`core/zmodem`、`core/sshconn` 与根包配有吞吐与帧渲染基准测试（`go test -bench=... -benchmem`）。
