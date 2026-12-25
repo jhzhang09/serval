@@ -395,4 +395,3 @@ func TestFilesDownloadToRejectsDirAndCancel(t *testing.T) {
 		t.Fatalf("中途取消的 ctx 应返回 context.Canceled，得到 %v", err)
 	}
 }
-

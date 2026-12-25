@@ -634,6 +634,7 @@ func (a *app) localColumn(t *tab) {
 			a.acceptPaneDrop(t, t, true, a.localDir, item)
 		}).
 		OnDragOver(func(over paneDrag, inside bool) {
+			a.notePaneDragTarget(over, inside)
 			dragOver.Set(inside && !over.local)
 		})
 
@@ -884,6 +885,7 @@ func (a *app) localFileRow(t *tab, entry localEntry) {
 					a.acceptPaneDrop(t, t, true, entry.Path, item)
 				})
 				row.OnDragOver(func(over paneDrag, inside bool) {
+					a.notePaneDragTarget(over, inside)
 					dropOver.Set(inside && over.path != entry.Path)
 				})
 			}
@@ -1010,6 +1012,7 @@ func (a *app) remoteColumn(t *tab) {
 			a.acceptPaneDrop(t, t, false, t.dir, item)
 		}).
 		OnDragOver(func(over paneDrag, inside bool) {
+			a.notePaneDragTarget(over, inside)
 			dragOver.Set(inside && (over.local || (over.srcTab != nil && over.srcTab != t)))
 		}).
 		OnFileDrop(func(files []string) {
@@ -1331,6 +1334,7 @@ func (a *app) peerRemoteColumn(t, peer *tab) {
 			a.acceptPaneDrop(t, peer, false, peer.dir, item)
 		}).
 		OnDragOver(func(over paneDrag, inside bool) {
+			a.notePaneDragTarget(over, inside)
 			dragOver.Set(inside && !over.local && over.srcTab != nil && over.srcTab != peer)
 		})
 
@@ -1571,9 +1575,16 @@ func (a *app) peerFileRow(t, peer *tab, entry sshconn.Entry) {
 					a.acceptPaneDrop(t, peer, false, entry.Path, item)
 				})
 				row.OnDragOver(func(over paneDrag, inside bool) {
+					a.notePaneDragTarget(over, inside)
 					dropOver.Set(inside && !over.local && over.srcTab != nil && over.srcTab != peer && over.path != entry.Path)
 				})
 			}
+			row.OnDragMissed(func(at ui.Point) {
+				a.handleRemoteDragMissed(c, peer, entry, at)
+			})
+			row.OnDragging(func(active bool) {
+				a.setPaneDragging(c, active, paneDrag{local: false, srcTab: peer, path: entry.Path, name: entry.Name, dir: entry.IsDir})
+			})
 			row.OnPointer(func(ev ui.PointerEvent) {
 				if ev.Kind != ui.PointerPress || ev.Button != 0 {
 					return

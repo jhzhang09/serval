@@ -45,6 +45,7 @@ type fileTransfer struct {
 	paused      atomic.Bool
 	// folder 表示这一行是整个文件夹的上传、下载或直传，filesDone/filesTotal 是文件数进度。
 	folder      bool
+	promised    bool
 	filesDone   atomic.Int64
 	filesTotal  atomic.Int64
 	err         string

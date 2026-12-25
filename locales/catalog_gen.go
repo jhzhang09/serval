@@ -8674,6 +8674,54 @@ func (msgs Messages) DragReady(name string) string {
 	return Catalog.Format(msgs.locale, "dragReady", map[string]any{"name": name})
 }
 
+// DragStartFailed says "无法开始拖出到桌面"
+// in the language the app shows.
+func DragStartFailed() string {
+	return Catalog.Say("dragStartFailed", nil)
+}
+
+// DragStartFailed says "无法开始拖出到桌面"
+// in the language of msgs.
+func (msgs Messages) DragStartFailed() string {
+	return Catalog.Format(msgs.locale, "dragStartFailed", nil)
+}
+
+// DragMultiUnsupported says "暂不支持一次拖出多个项目"
+// in the language the app shows.
+func DragMultiUnsupported() string {
+	return Catalog.Say("dragMultiUnsupported", nil)
+}
+
+// DragMultiUnsupported says "暂不支持一次拖出多个项目"
+// in the language of msgs.
+func (msgs Messages) DragMultiUnsupported() string {
+	return Catalog.Format(msgs.locale, "dragMultiUnsupported", nil)
+}
+
+// DragMultiFolderHint says "多选包含文件夹时，请拖到左侧本地栏或点击批量下载。"
+// in the language the app shows.
+func DragMultiFolderHint() string {
+	return Catalog.Say("dragMultiFolderHint", nil)
+}
+
+// DragMultiFolderHint says "多选包含文件夹时，请拖到左侧本地栏或点击批量下载。"
+// in the language of msgs.
+func (msgs Messages) DragMultiFolderHint() string {
+	return Catalog.Format(msgs.locale, "dragMultiFolderHint", nil)
+}
+
+// DragMultiFallbackHint says "当前平台不支持一次拖出多个文件，请拖到左侧本地栏或点击批量下载。"
+// in the language the app shows.
+func DragMultiFallbackHint() string {
+	return Catalog.Say("dragMultiFallbackHint", nil)
+}
+
+// DragMultiFallbackHint says "当前平台不支持一次拖出多个文件，请拖到左侧本地栏或点击批量下载。"
+// in the language of msgs.
+func (msgs Messages) DragMultiFallbackHint() string {
+	return Catalog.Format(msgs.locale, "dragMultiFallbackHint", nil)
+}
+
 // DualHomeUnreadable says "读不到本机的主目录。"
 // in the language the app shows.
 func DualHomeUnreadable() string {

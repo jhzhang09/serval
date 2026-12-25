@@ -248,7 +248,7 @@ func (a *app) transferQueueView(t *tab) {
 								_ = t.transferRev.Get()
 								return !item.done.Load()
 							}, func() {
-								if !item.folder {
+								if !item.folder && !item.promised {
 									iconButton("pause", locales.TransferPauseNamed(item.fileName), func() { a.pauseTransfer(t, item) }).
 										Key(fmt.Sprintf("trPause:%d", item.id)).
 										Tooltip(locales.TransferPause())
@@ -266,7 +266,7 @@ func (a *app) transferQueueView(t *tab) {
 								}, func() {
 									ui.Show(func() bool {
 										_ = t.transferRev.Get()
-										return item.err != ""
+										return item.err != "" && !item.promised
 									}, func() {
 										hasCP := !item.folder && item.checkpoint != nil
 										btnText := locales.DualRetry()
@@ -459,17 +459,19 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry) {
 						a.acceptPaneDrop(t, t, false, entry.Path, item)
 					})
 					row.OnDragOver(func(v paneDrag, over bool) {
+						a.notePaneDragTarget(v, over)
 						dropOver.Set(over && v.path != entry.Path)
 					})
 				}
 				row.OnDragMissed(func(at ui.Point) {
-					sz := c.Size().Peek()
-					if at.X < 0 || at.Y < 0 || at.X > sz.Width || at.Y > sz.Height {
-						a.prepareDragOut(t, entry)
-					}
+					a.handleRemoteDragMissed(c, t, entry, at)
 				})
 				if dragPrepared {
 					a.bindDragOut(row, t, entry)
+				} else {
+					row.OnDragging(func(active bool) {
+						a.setPaneDragging(c, active, paneDrag{srcTab: t, path: entry.Path, name: entry.Name, dir: entry.IsDir})
+					})
 				}
 				row.OnPointer(func(ev ui.PointerEvent) {
 					if ev.Kind != ui.PointerPress || ev.Button != 0 {

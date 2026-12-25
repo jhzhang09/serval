@@ -1,8 +1,13 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -10,6 +15,8 @@ import (
 	"serval/internal/devsshd"
 	"serval/locales"
 
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -383,4 +390,404 @@ func TestDrawerDragFilesHoverOverlay(t *testing.T) {
 	if h.tt.HasText(locales.ViewReleaseToUpload()) {
 		t.Fatalf("拖离窗口后释放上传提示应消失: %q", h.tt.Texts())
 	}
+}
+
+type capturedFileDrag struct {
+	ctx   context.Context
+	files []transfer.FilePromise
+	opts  mygo.FileDragOptions
+}
+
+func dragRowOut(t *testing.T, h *harness, label string, outside *atomic.Bool) {
+	t.Helper()
+	box, ok := h.tt.Find(label)
+	if !ok {
+		t.Fatalf("找不到 %s: %q", label, h.tt.Texts())
+	}
+	x, y := box.X+box.W/2, box.Y+min(box.H/2, 8)
+	h.tt.Press(ui.Point{X: x, Y: y}, 0)
+	h.tt.MoveTo(ui.Point{X: x + 24, Y: y})
+	h.tt.Frame()
+	if outside != nil {
+		outside.Store(true)
+	}
+	h.tt.MoveTo(ui.Point{X: -20, Y: -20})
+	h.tt.Frame()
+	h.tt.Release(ui.Point{X: -20, Y: -20})
+	h.tt.Frame()
+	h.tt.Key(0, ui.KeyEscape)
+	h.tt.Frame()
+}
+
+type blockingPromiseWriter struct {
+	startedOnce sync.Once
+	started     chan struct{}
+	release     chan struct{}
+	ctx         context.Context
+}
+
+func (w *blockingPromiseWriter) Write(p []byte) (int, error) {
+	w.startedOnce.Do(func() { close(w.started) })
+	select {
+	case <-w.release:
+		return len(p), nil
+	case <-w.ctx.Done():
+		return 0, w.ctx.Err()
+	}
+}
+
+func TestDragOutFilePromiseSingleAndMultiFile(t *testing.T) {
+	dir2 := t.TempDir()
+	second, err := devsshd.Start(devsshd.Options{Password: testPassword, Dir: dir2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { second.Close() })
+	h := newHarness(t, hosts.Host{ID: "peer-host", Name: "peer-host", Address: "127.0.0.1", Port: second.Addr().Port, User: "tester"})
+
+	peerFile := filepath.Join(dir2, "peer-drag.txt")
+	if err := os.WriteFile(peerFile, []byte("from-peer-host"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	tb1 := h.connectDev()
+	h.click(locales.ViewFilesShortcut(shortcutText("J")))
+	h.pump("打开文件列表", func() bool { return tb1.dir != "" })
+
+	onePath := filepath.Join(tb1.dir, "promise-one.txt")
+	twoPath := filepath.Join(tb1.dir, "promise-two.txt")
+	oneBody := bytes.Repeat([]byte("alpha-stream-"), 1024)
+	twoBody := []byte("beta-stream-payload")
+	if err := os.WriteFile(onePath, oneBody, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(twoPath, twoBody, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		os.Remove(onePath)
+		os.Remove(twoPath)
+	})
+	h.click("刷新")
+	h.pump("列出测试文件", func() bool {
+		return h.tt.HasText("promise-one.txt") && h.tt.HasText("promise-two.txt")
+	})
+
+	var outside atomic.Bool
+	var drags []capturedFileDrag
+	h.a.pointerOutsideWindow = func() bool { return outside.Load() }
+	h.a.startFileDrag = func(ctx context.Context, files []transfer.FilePromise, opts mygo.FileDragOptions) error {
+		drags = append(drags, capturedFileDrag{ctx: ctx, files: files, opts: opts})
+		return nil
+	}
+
+	// 1. 单文件一次拖出，未触发 Write 前不下载、不建临时目录。
+	dragRowOut(t, h, "promise-one.txt", &outside)
+	if len(drags) != 1 || len(drags[0].files) != 1 {
+		t.Fatalf("应触发一次单文件 FilePromise，实际 drags=%d", len(drags))
+	}
+	gotPromise := drags[0].files[0]
+	if gotPromise.Name != "promise-one.txt" || gotPromise.Size != int64(len(oneBody)) {
+		t.Fatalf("FilePromise 元数据异常: %+v", gotPromise)
+	}
+	if len(h.a.dragCopies) != 0 || h.a.dragRoot != "" || len(tb1.transfers) != 0 {
+		t.Fatalf("松手前不应下载或创建临时目录: copies=%d root=%q transfers=%d", len(h.a.dragCopies), h.a.dragRoot, len(tb1.transfers))
+	}
+
+	var buf bytes.Buffer
+	writeErr := make(chan error, 1)
+	go func() {
+		writeErr <- gotPromise.Write(drags[0].ctx, &buf)
+	}()
+	h.pump("单文件写入完成", func() bool {
+		return len(tb1.transfers) == 1 && tb1.transfers[0].done.Load()
+	})
+	if err := <-writeErr; err != nil {
+		t.Fatalf("FilePromise Write 失败: %v", err)
+	}
+	if !bytes.Equal(buf.Bytes(), oneBody) {
+		t.Fatalf("流式写出内容不一致: got=%d want=%d", buf.Len(), len(oneBody))
+	}
+	if !tb1.transfers[0].promised {
+		t.Fatal("传输记录应标记为 promised")
+	}
+	h.tt.Frame()
+	if _, ok := h.tt.Find(locales.TransferPauseNamed("promise-one.txt")); ok {
+		t.Fatal("FilePromise 下载不应显示暂停按钮")
+	}
+	if _, ok := h.tt.Find(locales.ViewRetryNamed("promise-one.txt")); ok {
+		t.Fatal("FilePromise 下载不应显示重试按钮")
+	}
+	if !h.tt.HasText(locales.FileDownloadedNamed("promise-one.txt")) {
+		t.Fatalf("应提示下载完成: %q", h.tt.Texts())
+	}
+	drags[0].opts.OnRelease()
+	if len(h.a.activeFileDrags) != 0 {
+		t.Fatalf("OnRelease 后应清理活动批次，实际 %d", len(h.a.activeFileDrags))
+	}
+
+	// 2. Cmd/Ctrl 多选两个普通文件，一次提交 2 个 FilePromise 并并发写出。
+	outside.Store(false)
+	pressRowWithMods(t, h, "promise-one.txt", 0)
+	pressRowWithMods(t, h, "promise-two.txt", ui.Ctrl)
+	if tb1.remoteSelected.PeekLen() != 2 {
+		t.Fatalf("应选中 2 个文件，实际 %d", tb1.remoteSelected.PeekLen())
+	}
+	dragRowOut(t, h, "promise-one.txt", &outside)
+	if len(drags) != 2 || len(drags[1].files) != 2 {
+		t.Fatalf("应提交 2 个 FilePromise，实际 drags=%d files=%d", len(drags), len(drags[len(drags)-1].files))
+	}
+	results := make(map[string][]byte, 2)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	for _, p := range drags[1].files {
+		wg.Add(1)
+		go func(p transfer.FilePromise) {
+			defer wg.Done()
+			var b bytes.Buffer
+			if err := p.Write(drags[1].ctx, &b); err != nil {
+				errs <- err
+				return
+			}
+			mu.Lock()
+			results[p.Name] = b.Bytes()
+			mu.Unlock()
+		}(p)
+	}
+	h.pump("多文件并发写入完成", func() bool {
+		return len(tb1.transfers) == 3 && tb1.transfers[1].done.Load() && tb1.transfers[2].done.Load()
+	})
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatalf("多文件 Write 失败: %v", err)
+	}
+	if !bytes.Equal(results["promise-one.txt"], oneBody) || !bytes.Equal(results["promise-two.txt"], twoBody) {
+		t.Fatalf("多文件流式内容不匹配: one=%d two=%d", len(results["promise-one.txt"]), len(results["promise-two.txt"]))
+	}
+	drags[1].opts.OnRelease()
+
+	// 3. 左侧 peer 远程栏同样支持一次拖出。
+	tb2 := connectNamedHost(t, h, "peer-host")
+	h.a.setActiveTab(0)
+	h.tt.Frame()
+	if !tb1.filesOpen.Peek() {
+		h.click(locales.ViewFilesShortcut(shortcutText("J")))
+		h.tt.Frame()
+	}
+	h.click(locales.DualSwitchSource())
+	if err := h.chooseMenu("peer-host"); err != nil {
+		t.Fatalf("切换左侧来源到 peer-host 失败: %v，菜单=%q", err, h.menuItems())
+	}
+	h.pump("左侧加载 peer-host 文件", func() bool {
+		return tb2.dir != "" && h.tt.HasText(locales.DualPeerItemLabel("peer-drag.txt"))
+	})
+	outside.Store(false)
+	dragRowOut(t, h, locales.DualPeerItemLabel("peer-drag.txt"), &outside)
+	if len(drags) != 3 || len(drags[2].files) != 1 || drags[2].files[0].Name != "peer-drag.txt" {
+		t.Fatalf("左侧 peer 栏应提交 peer-drag.txt FilePromise，实际 %+v", drags)
+	}
+	var peerBuf bytes.Buffer
+	peerErr := make(chan error, 1)
+	go func() { peerErr <- drags[2].files[0].Write(drags[2].ctx, &peerBuf) }()
+	h.pump("peer 文件写出完成", func() bool {
+		return len(tb2.transfers) == 1 && tb2.transfers[0].done.Load()
+	})
+	if err := <-peerErr; err != nil || peerBuf.String() != "from-peer-host" {
+		t.Fatalf("peer 文件写出异常: err=%v got=%q", err, peerBuf.String())
+	}
+	drags[2].opts.OnRelease()
+}
+
+func TestDragOutFilePromiseCancelAndCloseTab(t *testing.T) {
+	h := newHarness(t)
+	tb := h.connectDev()
+	h.click(locales.ViewFilesShortcut(shortcutText("J")))
+	h.pump("打开文件列表", func() bool { return tb.dir != "" })
+
+	name := "cancel-promise.txt"
+	remote := filepath.Join(tb.dir, name)
+	if err := os.WriteFile(remote, bytes.Repeat([]byte("z"), 128<<10), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Remove(remote) })
+	h.click("刷新")
+	h.pump("列出文件", func() bool { return h.tt.HasText(name) })
+
+	var outside atomic.Bool
+	var drags []capturedFileDrag
+	h.a.pointerOutsideWindow = func() bool { return outside.Load() }
+	h.a.startFileDrag = func(ctx context.Context, files []transfer.FilePromise, opts mygo.FileDragOptions) error {
+		drags = append(drags, capturedFileDrag{ctx: ctx, files: files, opts: opts})
+		return nil
+	}
+
+	// 1. 未落盘取消：不启动任何下载，队列为空。
+	dragRowOut(t, h, name, &outside)
+	if len(drags) != 1 {
+		t.Fatalf("应触发 FilePromise，实际 %d", len(drags))
+	}
+	drags[0].opts.OnRelease()
+	if drags[0].ctx.Err() != context.Canceled || len(tb.transfers) != 0 || len(h.a.activeFileDrags) != 0 {
+		t.Fatalf("取消后状态异常: ctxErr=%v transfers=%d active=%d", drags[0].ctx.Err(), len(tb.transfers), len(h.a.activeFileDrags))
+	}
+
+	// 2. 写入中途通过传输队列取消按钮中止，且不显示重试按钮。
+	outside.Store(false)
+	dragRowOut(t, h, name, &outside)
+	bw := &blockingPromiseWriter{started: make(chan struct{}), release: make(chan struct{}), ctx: drags[1].ctx}
+	writeErr := make(chan error, 1)
+	go func() {
+		writeErr <- drags[1].files[0].Write(drags[1].ctx, bw)
+	}()
+	h.pump("等待进入队列", func() bool { return len(tb.transfers) == 1 })
+	select {
+	case <-bw.started:
+	case <-time.After(5 * time.Second):
+		close(bw.release)
+		t.Fatal("等待 FilePromise Write 启动超时")
+	}
+	h.tt.Frame()
+	h.click(locales.ViewCancelTransfer())
+	close(bw.release)
+	h.pump("等待取消完成", func() bool { return tb.transfers[0].done.Load() })
+	if tb.transfers[0].err == "" {
+		t.Fatal("取消后应记录取消原因")
+	}
+	h.tt.Frame()
+	if _, ok := h.tt.Find(locales.ViewRetryNamed(name)); ok {
+		t.Fatal("FilePromise 取消后不应显示重试按钮")
+	}
+	drags[1].opts.OnRelease()
+	if err := <-writeErr; !errors.Is(err, context.Canceled) {
+		t.Fatalf("队列取消应返回 context.Canceled，得到 %v", err)
+	}
+
+	// 3. 锁库/退出清理 clearDragOut 会取消进行中的 FilePromise 批次。
+	outside.Store(false)
+	dragRowOut(t, h, name, &outside)
+	h.a.clearDragOut()
+	if drags[2].ctx.Err() != context.Canceled || len(h.a.activeFileDrags) != 0 {
+		t.Fatalf("clearDragOut 应取消进行中的 FilePromise: ctxErr=%v active=%d", drags[2].ctx.Err(), len(h.a.activeFileDrags))
+	}
+
+	// 4. 关闭标签页 clearTabDragOut 会取消对应标签的 FilePromise 批次。
+	outside.Store(false)
+	dragRowOut(t, h, name, &outside)
+	h.a.closeTab(tb)
+	if drags[3].ctx.Err() != context.Canceled || len(h.a.activeFileDrags) != 0 {
+		t.Fatalf("closeTab 应取消对应标签的 FilePromise: ctxErr=%v active=%d", drags[3].ctx.Err(), len(h.a.activeFileDrags))
+	}
+}
+
+func TestDragOutFilePromiseFallbackForDirAndUnsupported(t *testing.T) {
+	h := newHarness(t)
+	tb := h.connectDev()
+	h.click(locales.ViewFilesShortcut(shortcutText("J")))
+	h.pump("打开文件列表", func() bool { return tb.dir != "" })
+
+	fileName := "fallback-file.txt"
+	dirName := "fallback-dir"
+	filePath := filepath.Join(tb.dir, fileName)
+	dirPath := filepath.Join(tb.dir, dirName)
+	if err := os.WriteFile(filePath, []byte("fallback"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dirPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dirPath, "inner.txt"), []byte("inside"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		os.Remove(filePath)
+		os.RemoveAll(dirPath)
+	})
+	h.click("刷新")
+	h.pump("列出文件和目录", func() bool { return h.tt.HasText(fileName) && h.tt.HasText(dirName) })
+
+	var outside atomic.Bool
+	var startCalls int
+	h.a.pointerOutsideWindow = func() bool { return outside.Load() }
+	h.a.startFileDrag = func(context.Context, []transfer.FilePromise, mygo.FileDragOptions) error {
+		startCalls++
+		return errors.ErrUnsupported
+	}
+
+	// 1. 平台返回 ErrUnsupported 时静默回退到两步 prepareDragOut。
+	dragRowOut(t, h, fileName, &outside)
+	if startCalls != 1 {
+		t.Fatalf("应先尝试 FilePromise，实际调用 %d 次", startCalls)
+	}
+	if h.tt.HasText(locales.DragStartFailed()) {
+		t.Fatal("ErrUnsupported 不应弹出错误提示")
+	}
+	h.pump("回退下载临时副本", func() bool {
+		for k, v := range h.a.dragCopies {
+			if k.tab == tb.id && filepath.Base(k.path) == fileName && v != nil && v.local != "" && !v.preparing {
+				return true
+			}
+		}
+		return false
+	})
+
+	// 2. 单个目录不走 FilePromise，沿用两步 prepareDragOut。
+	h.a.startFileDrag = func(context.Context, []transfer.FilePromise, mygo.FileDragOptions) error {
+		t.Fatal("单个文件夹不应走 FilePromise")
+		return nil
+	}
+	outside.Store(false)
+	dragRowOut(t, h, dirName, &outside)
+	h.pump("目录回退下载临时副本", func() bool {
+		for k, v := range h.a.dragCopies {
+			if k.tab == tb.id && filepath.Base(k.path) == dirName && v != nil && v.local != "" && !v.preparing {
+				return true
+			}
+		}
+		return false
+	})
+
+	// 3. 多选包含文件夹拖到窗外时提示用户改用左侧本地栏或批量下载。
+	// 先清空前两步准备的临时副本，确保拖动行处于初始未准备状态。
+	h.a.clearDragOut()
+	h.tt.Frame()
+	beforeCopies := len(h.a.dragCopies)
+	pressRowWithMods(t, h, fileName, 0)
+	pressRowWithMods(t, h, dirName, ui.Ctrl)
+	outside.Store(false)
+	dragRowOut(t, h, fileName, &outside)
+	if !h.tt.HasText(locales.DragMultiUnsupported()) || !h.tt.HasText(locales.DragMultiFolderHint()) {
+		t.Fatalf("多选含文件夹应弹出明确提示: %q", h.tt.Texts())
+	}
+	if len(h.a.dragCopies) != beforeCopies {
+		t.Fatalf("多选含文件夹不应触发 prepareDragOut: before=%d after=%d", beforeCopies, len(h.a.dragCopies))
+	}
+}
+
+func TestDragOutPreservesInWindowDualPaneDrop(t *testing.T) {
+	h := newHarness(t)
+	tb := h.connectDev()
+	h.click(locales.ViewFilesShortcut(shortcutText("J")))
+	h.pump("打开文件列表", func() bool { return tb.dir != "" })
+
+	name := "stay-in-window.txt"
+	remote := filepath.Join(tb.dir, name)
+	if err := os.WriteFile(remote, []byte("dual-pane-ok"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Remove(remote) })
+	h.click("刷新")
+	h.pump("列出远端文件", func() bool { return h.tt.HasText(name) })
+
+	h.a.pointerOutsideWindow = func() bool { return false }
+	h.a.startFileDrag = func(context.Context, []transfer.FilePromise, mygo.FileDragOptions) error {
+		t.Fatal("窗内双栏拖放不应触发 FilePromise")
+		return nil
+	}
+	dragOnto(t, h, name, "刷新本地")
+	h.pump("窗内拖到本机完成", func() bool {
+		got, err := os.ReadFile(filepath.Join(h.a.localDir, name))
+		return err == nil && string(got) == "dual-pane-ok"
+	})
 }

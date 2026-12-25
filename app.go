@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"io"
@@ -293,6 +295,12 @@ type app struct {
 	// 同一路径在不同主机上是不同的文件。只在主线程读写。
 	dragRoot   string
 	dragCopies map[dragKey]*dragCopy
+	// startFileDrag 与 pointerOutsideWindow 由 installWindowDragHooks 在正式运行时接线，
+	// 测试可替换以模拟 macOS / Windows 的 FilePromise 原生文件承诺拖放。
+	startFileDrag        func(ctx context.Context, files []transfer.FilePromise, opts mygo.FileDragOptions) error
+	pointerOutsideWindow func() bool
+	paneDrag             paneDragSession
+	activeFileDrags      map[int]activeFileDrag
 	// localDir 是文件抽屉左侧列出的本机目录。localGen 用来丢掉过期的列举结果。
 	localDir        string
 	localDirSig     *ui.Signal[string]

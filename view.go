@@ -73,17 +73,21 @@ func (a *app) view() {
 
 func (a *app) unlockedView() {
 	a.shortcuts()
-	ui.Row().Style(style.Size(style.Fill), style.Align(style.Stretch), ui.GradientFill(design.Glow)).Children(func() {
-		ui.Show(a.sidebarOpen, func() {
-			a.sidebar()
-			a.sidebarResizeHandle()
+	ui.Row().
+		Style(style.Size(style.Fill), style.Align(style.Stretch), ui.GradientFill(design.Glow)).
+		OnDrop(func(paneDrag, ui.Point) {}).
+		OnDragOver(func(v paneDrag, inside bool) { a.notePaneDragTarget(v, inside) }).
+		Children(func() {
+			ui.Show(a.sidebarOpen, func() {
+				a.sidebar()
+				a.sidebarResizeHandle()
+			})
+			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+				a.tabBar()
+				ui.Show(a.broadcastOn, a.broadcastBar)
+				a.workspace()
+			})
 		})
-		ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-			a.tabBar()
-			ui.Show(a.broadcastOn, a.broadcastBar)
-			a.workspace()
-		})
-	})
 	a.hostKeyDialog()
 	a.authDialog()
 	a.challengeDialog()
