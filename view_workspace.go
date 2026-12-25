@@ -1474,6 +1474,17 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 			})
 		})
 
+		ui.Show(func() bool { return p.recording != nil && p.recording.Get() }, func() {
+			ui.ButtonBase().Key(fmt.Sprintf("paneStopRecord:%d", p.id)).
+				Label(locales.CastStopMenu()).Tooltip(locales.CastStopTooltip()).
+				Style(style.Height(20), style.Padding(0, 7), style.Gap(5), style.Radius(design.RadiusChip), style.Align(style.Center), style.NoShrink(true), style.Background(design.ColorDangerSoft), design.Hover).
+				OnClick(func() { a.stopPaneRecording(p, true) }).
+				Children(func() {
+					ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(design.ColorDanger), style.NoShrink(true))
+					ui.Text(locales.CastRecordingBadge()).Style(style.FontSize(design.TextSmall-0.5), style.FontWeight(600), style.TextColor(design.ColorDanger), style.NoWrap(true))
+				})
+		})
+
 		roBtn := ui.ButtonBase().Key(fmt.Sprintf("paneReadOnly:%d", p.id)).
 			Label(func() string {
 				if p.readOnly != nil && p.readOnly.Get() {
@@ -1569,7 +1580,17 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 						m.Item(locales.MonitorDetailTitle()).OnClick(func() { a.openMonitorDetail(t) })
 						m.Item(locales.ContainerMenuTitle()).OnClick(func() { a.openContainers(t) })
 					}
+					if p.zconn != nil {
+						label := locales.CastStartMenu()
+						if p.castRec.Load() != nil {
+							label = locales.CastStopMenu()
+						}
+						m.Item(label).OnClick(func() { a.togglePaneRecording(t, p) })
+					}
+					m.Item(locales.CastOpenPlaybackMenu()).OnClick(a.openCastPlaybackPicker)
 					m.Item(locales.ViewReconnectSession()).OnClick(func() { a.reconnect(t) })
+				} else {
+					m.Item(locales.CastOpenPlaybackMenu()).OnClick(a.openCastPlaybackPicker)
 				}
 				m.Separator()
 				m.Item(locales.ViewClosePane()).Danger().OnClick(func() {

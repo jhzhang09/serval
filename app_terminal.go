@@ -400,6 +400,11 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		OnNotify: func(title, body string) {
 			a.post(func() { a.onPaneOSCNotify(t, p, title, body) })
 		},
+		OnResize: func(cols, rows int) {
+			if rec := p.castRec.Load(); rec != nil {
+				_ = rec.WriteResize(cols, rows)
+			}
+		},
 		OnExit: func(int) {
 			a.post(func() { a.paneEnded(t, p, shell) })
 		},
@@ -495,6 +500,9 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		z.onOutput = func(b []byte) {
 			if sendLogon != nil && len(b) > 0 {
 				sendLogon()
+			}
+			if rec := p.castRec.Load(); rec != nil {
+				_ = rec.WriteOutput(b)
 			}
 			if p.prompt != nil {
 				if u, d, changed := p.prompt.feed(b); changed {
@@ -896,6 +904,7 @@ func (a *app) closePane(t *tab, closing *pane) {
 	if closing.log != nil {
 		closing.log.close()
 	}
+	a.stopPaneRecording(closing, false)
 	term := closing.term
 	go term.Close()
 }
@@ -1308,6 +1317,7 @@ func (a *app) paneEnded(t *tab, p *pane, shell *sshconn.Shell) {
 		return
 	}
 	p.setEnded(true)
+	a.stopPaneRecording(p, true)
 	// 会话已经结束，再往里送命令没有意义。重连成功后不会自动加回广播。
 	a.removeBroadcast(p.id)
 	if t.reconnecting {

@@ -120,6 +120,7 @@ func (a *app) unlockedView() {
 	a.monitorDetailDialog()
 	a.tailscaleDialog()
 	a.containersDialog()
+	a.castPlayDialog()
 	a.editorDialog()
 	a.paletteDialog()
 	a.broadcastDialog()
@@ -184,6 +185,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 		readBool(a.monitorDetail.open) ||
 		readBool(a.tailscale.open) ||
 		readBool(a.containers.open) ||
+		readBool(a.castPlay.open) ||
 		readBool(a.update.sheetOpen) ||
 		readBool(a.askingLock) ||
 		readBool(a.syncOverwriteAskSig) ||

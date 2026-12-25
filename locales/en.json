@@ -2322,5 +2322,22 @@
   "containerSplitExec": "Split exec",
   "containerTabExec": "New tab exec",
   "containerOpenFailed": "Failed to open container shell",
-  "containerParentClosed": "Host SSH connection is closed. Reconnect the host first."
+  "containerParentClosed": "Host SSH connection is closed. Reconnect the host first.",
+  "dialogSaveCastTo": "Save terminal recording (.cast)",
+  "dialogOpenCastFile": "Open terminal recording (.cast)",
+  "castStartMenu": "Start recording session (.cast)…",
+  "castStopMenu": "Stop recording session",
+  "castOpenPlaybackMenu": "Play recording (.cast)…",
+  "castRecordingBadge": "REC",
+  "castStopTooltip": "Stop recording and save",
+  "castRemoteOnly": "Recording is currently supported for remote sessions only",
+  "castStartFailed": "Could not start recording",
+  "castStarted": "Recording: {file}",
+  "castStopped": "Recording saved: {file}",
+  "castPlayerTitle": "Session Playback",
+  "castPlay": "Play",
+  "castPause": "Pause",
+  "castRestart": "Restart",
+  "castFileTooLarge": "Recording exceeds the 20 MB built-in player limit.",
+  "castLoadFailed": "Could not load recording: {err}"
 }

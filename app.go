@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"path"
+	"serval/core/cast"
 	"serval/core/hosts"
 	"serval/core/keys"
 	"serval/core/serial"
@@ -217,6 +218,7 @@ type app struct {
 	monitorDetail  monitorDetailState
 	tailscale      tailscaleState
 	containers     containerPanelState
+	castPlay       castPlayState
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
 	tunnels          map[string]*liveTunnel
 	forwardErr       map[string]string
@@ -281,6 +283,8 @@ type app struct {
 	chooseUploadFolder   func() (string, error)
 	chooseDownloadFolder func() (string, error)
 	chooseSavePath       func(defaultName string) (string, error)
+	chooseCastSavePath   func(defaultName string) (string, error)
+	chooseCastOpenFile   func() (string, error)
 	chooseKeySavePath    func(defaultName string) (string, error)
 	// chooseLogDir 选会话日志存放的文件夹。和 sz 的选择框分开，标题不能混用。
 	chooseLogDir func() (string, error)
@@ -698,6 +702,10 @@ type pane struct {
 	readOnly          *ui.Signal[bool]
 	lastReadOnlyToast time.Time
 
+	castRec    atomic.Pointer[cast.Recorder]
+	recording  *ui.Signal[bool]
+	recordPath string
+
 	first, second *pane
 	vertical      bool
 	percent       *ui.Signal[float32]
@@ -724,6 +732,7 @@ func (p *pane) initSignals() {
 	p.promptUserSig = ui.NewSignal(p.promptUser)
 	p.promptDirSig = ui.NewSignal(p.promptDir)
 	p.readOnly = ui.NewSignal(false)
+	p.recording = ui.NewSignal(false)
 	p.percent = ui.NewSignal[float32](50)
 }
 
@@ -891,6 +900,7 @@ func (a *app) initPanels() {
 	a.monitorDetail.init()
 	a.tailscale.init()
 	a.containers.init()
+	a.castPlay.init()
 	a.editor.init()
 	a.form.init()
 	a.keyPanel.init()
@@ -1195,6 +1205,8 @@ func (a *app) lockVault() {
 	a.monitorDetail.reset()
 	a.tailscale.reset()
 	a.containers.reset()
+	a.stopAllRecordings()
+	a.castPlay.reset()
 	a.cancelBatchExec()
 	a.batchExec.reset()
 	a.forwardErr = map[string]string{}
@@ -1617,6 +1629,9 @@ func (t *tab) closeWithClient(closeClient bool) {
 	t.root.each(func(p *pane) {
 		if p.log != nil {
 			p.log.close()
+		}
+		if rec := p.castRec.Swap(nil); rec != nil {
+			_ = rec.Close()
 		}
 		p.term.Close()
 	})

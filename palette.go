@@ -361,6 +361,15 @@ func (a *app) paletteItems(query string) []paletteItem {
 	if cur := a.current(); cur != nil && !cur.local && cur.client != nil {
 		action("server", locales.ContainerMenuTitle(), func() { a.openContainers(cur) })
 	}
+	if cur := a.current(); cur != nil && !cur.local && cur.focus != nil && cur.focus.zconn != nil {
+		p := cur.focus
+		label := locales.CastStartMenu()
+		if p.castRec.Load() != nil {
+			label = locales.CastStopMenu()
+		}
+		action("radio", label, func() { a.togglePaneRecording(cur, p) })
+	}
+	action("play", locales.CastOpenPlaybackMenu(), a.openCastPlaybackPicker)
 	actionWithShortcut("sparkles", locales.PaletteAIToggle(), shortcutText("I"), a.toggleAI)
 	if a.current() != nil {
 		_, shortcut := inlineAIShortcut(runtime.GOOS)

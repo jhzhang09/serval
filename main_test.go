@@ -162,6 +162,8 @@ func newBareHarness(t *testing.T, extra ...hosts.Host) *harness {
 	h.a.chooseBackupFile = func() (string, error) { return "", errors.New("测试没有设置 chooseBackupFile") }
 	h.a.chooseUploadFolder = func() (string, error) { return "", errors.New("测试没有设置 chooseUploadFolder") }
 	h.a.chooseDownloadFolder = func() (string, error) { return "", errors.New("测试没有设置 chooseDownloadFolder") }
+	h.a.chooseCastSavePath = func(string) (string, error) { return "", errors.New("测试没有设置 chooseCastSavePath") }
+	h.a.chooseCastOpenFile = func() (string, error) { return "", errors.New("测试没有设置 chooseCastOpenFile") }
 	h.a.openURL = func(url string) error {
 		h.mu.Lock()
 		h.openedURLs = append(h.openedURLs, url)
@@ -1600,11 +1602,13 @@ func TestSystemDialogsAreWired(t *testing.T) {
 	installSystemDialogs(a)
 	if a.chooseKeyFile == nil || a.chooseCertFile == nil || a.chooseUploadFile == nil || a.chooseSavePath == nil ||
 		a.chooseKeySavePath == nil || a.chooseUploadFiles == nil || a.chooseFolder == nil || a.chooseLogDir == nil ||
-		a.chooseProfileDir == nil || a.chooseBackupFile == nil || a.chooseUploadFolder == nil || a.chooseDownloadFolder == nil || a.openURL == nil {
-		t.Fatalf("有系统对话框没有接上: key=%v cert=%v upload=%v save=%v keySave=%v uploadFiles=%v folder=%v log=%v profileDir=%v backup=%v uploadFolder=%v downloadFolder=%v openURL=%v",
+		a.chooseProfileDir == nil || a.chooseBackupFile == nil || a.chooseUploadFolder == nil || a.chooseDownloadFolder == nil ||
+		a.chooseCastSavePath == nil || a.chooseCastOpenFile == nil || a.openURL == nil {
+		t.Fatalf("有系统对话框没有接上: key=%v cert=%v upload=%v save=%v keySave=%v uploadFiles=%v folder=%v log=%v profileDir=%v backup=%v uploadFolder=%v downloadFolder=%v castSave=%v castOpen=%v openURL=%v",
 			a.chooseKeyFile != nil, a.chooseCertFile != nil, a.chooseUploadFile != nil, a.chooseSavePath != nil, a.chooseKeySavePath != nil,
 			a.chooseUploadFiles != nil, a.chooseFolder != nil, a.chooseLogDir != nil, a.chooseProfileDir != nil,
-			a.chooseBackupFile != nil, a.chooseUploadFolder != nil, a.chooseDownloadFolder != nil, a.openURL != nil)
+			a.chooseBackupFile != nil, a.chooseUploadFolder != nil, a.chooseDownloadFolder != nil,
+			a.chooseCastSavePath != nil, a.chooseCastOpenFile != nil, a.openURL != nil)
 	}
 }
 

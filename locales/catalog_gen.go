@@ -27909,3 +27909,207 @@ func ContainerParentClosed() string {
 func (msgs Messages) ContainerParentClosed() string {
 	return Catalog.Format(msgs.locale, "containerParentClosed", nil)
 }
+
+// DialogSaveCastTo says "保存终端录制文件（.cast）"
+// in the language the app shows.
+func DialogSaveCastTo() string {
+	return Catalog.Say("dialogSaveCastTo", nil)
+}
+
+// DialogSaveCastTo says "保存终端录制文件（.cast）"
+// in the language of msgs.
+func (msgs Messages) DialogSaveCastTo() string {
+	return Catalog.Format(msgs.locale, "dialogSaveCastTo", nil)
+}
+
+// DialogOpenCastFile says "选择终端录制文件（.cast）"
+// in the language the app shows.
+func DialogOpenCastFile() string {
+	return Catalog.Say("dialogOpenCastFile", nil)
+}
+
+// DialogOpenCastFile says "选择终端录制文件（.cast）"
+// in the language of msgs.
+func (msgs Messages) DialogOpenCastFile() string {
+	return Catalog.Format(msgs.locale, "dialogOpenCastFile", nil)
+}
+
+// CastStartMenu says "开始录制会话（.cast）…"
+// in the language the app shows.
+func CastStartMenu() string {
+	return Catalog.Say("castStartMenu", nil)
+}
+
+// CastStartMenu says "开始录制会话（.cast）…"
+// in the language of msgs.
+func (msgs Messages) CastStartMenu() string {
+	return Catalog.Format(msgs.locale, "castStartMenu", nil)
+}
+
+// CastStopMenu says "停止录制会话"
+// in the language the app shows.
+func CastStopMenu() string {
+	return Catalog.Say("castStopMenu", nil)
+}
+
+// CastStopMenu says "停止录制会话"
+// in the language of msgs.
+func (msgs Messages) CastStopMenu() string {
+	return Catalog.Format(msgs.locale, "castStopMenu", nil)
+}
+
+// CastOpenPlaybackMenu says "回放录屏文件（.cast）…"
+// in the language the app shows.
+func CastOpenPlaybackMenu() string {
+	return Catalog.Say("castOpenPlaybackMenu", nil)
+}
+
+// CastOpenPlaybackMenu says "回放录屏文件（.cast）…"
+// in the language of msgs.
+func (msgs Messages) CastOpenPlaybackMenu() string {
+	return Catalog.Format(msgs.locale, "castOpenPlaybackMenu", nil)
+}
+
+// CastRecordingBadge says "录制中"
+// in the language the app shows.
+func CastRecordingBadge() string {
+	return Catalog.Say("castRecordingBadge", nil)
+}
+
+// CastRecordingBadge says "录制中"
+// in the language of msgs.
+func (msgs Messages) CastRecordingBadge() string {
+	return Catalog.Format(msgs.locale, "castRecordingBadge", nil)
+}
+
+// CastStopTooltip says "停止录制并保存"
+// in the language the app shows.
+func CastStopTooltip() string {
+	return Catalog.Say("castStopTooltip", nil)
+}
+
+// CastStopTooltip says "停止录制并保存"
+// in the language of msgs.
+func (msgs Messages) CastStopTooltip() string {
+	return Catalog.Format(msgs.locale, "castStopTooltip", nil)
+}
+
+// CastRemoteOnly says "当前仅支持录制远程终端会话"
+// in the language the app shows.
+func CastRemoteOnly() string {
+	return Catalog.Say("castRemoteOnly", nil)
+}
+
+// CastRemoteOnly says "当前仅支持录制远程终端会话"
+// in the language of msgs.
+func (msgs Messages) CastRemoteOnly() string {
+	return Catalog.Format(msgs.locale, "castRemoteOnly", nil)
+}
+
+// CastStartFailed says "无法开始录制"
+// in the language the app shows.
+func CastStartFailed() string {
+	return Catalog.Say("castStartFailed", nil)
+}
+
+// CastStartFailed says "无法开始录制"
+// in the language of msgs.
+func (msgs Messages) CastStartFailed() string {
+	return Catalog.Format(msgs.locale, "castStartFailed", nil)
+}
+
+// CastStarted says "正在录制：{file}"
+// in the language the app shows.
+func CastStarted(file string) string {
+	return Catalog.Say("castStarted", map[string]any{"file": file})
+}
+
+// CastStarted says "正在录制：{file}"
+// in the language of msgs.
+func (msgs Messages) CastStarted(file string) string {
+	return Catalog.Format(msgs.locale, "castStarted", map[string]any{"file": file})
+}
+
+// CastStopped says "录制已保存：{file}"
+// in the language the app shows.
+func CastStopped(file string) string {
+	return Catalog.Say("castStopped", map[string]any{"file": file})
+}
+
+// CastStopped says "录制已保存：{file}"
+// in the language of msgs.
+func (msgs Messages) CastStopped(file string) string {
+	return Catalog.Format(msgs.locale, "castStopped", map[string]any{"file": file})
+}
+
+// CastPlayerTitle says "终端录屏回放"
+// in the language the app shows.
+func CastPlayerTitle() string {
+	return Catalog.Say("castPlayerTitle", nil)
+}
+
+// CastPlayerTitle says "终端录屏回放"
+// in the language of msgs.
+func (msgs Messages) CastPlayerTitle() string {
+	return Catalog.Format(msgs.locale, "castPlayerTitle", nil)
+}
+
+// CastPlay says "播放"
+// in the language the app shows.
+func CastPlay() string {
+	return Catalog.Say("castPlay", nil)
+}
+
+// CastPlay says "播放"
+// in the language of msgs.
+func (msgs Messages) CastPlay() string {
+	return Catalog.Format(msgs.locale, "castPlay", nil)
+}
+
+// CastPause says "暂停"
+// in the language the app shows.
+func CastPause() string {
+	return Catalog.Say("castPause", nil)
+}
+
+// CastPause says "暂停"
+// in the language of msgs.
+func (msgs Messages) CastPause() string {
+	return Catalog.Format(msgs.locale, "castPause", nil)
+}
+
+// CastRestart says "重播"
+// in the language the app shows.
+func CastRestart() string {
+	return Catalog.Say("castRestart", nil)
+}
+
+// CastRestart says "重播"
+// in the language of msgs.
+func (msgs Messages) CastRestart() string {
+	return Catalog.Format(msgs.locale, "castRestart", nil)
+}
+
+// CastFileTooLarge says "录制文件超过 20 MB 上限，无法在内置回放器中打开。"
+// in the language the app shows.
+func CastFileTooLarge() string {
+	return Catalog.Say("castFileTooLarge", nil)
+}
+
+// CastFileTooLarge says "录制文件超过 20 MB 上限，无法在内置回放器中打开。"
+// in the language of msgs.
+func (msgs Messages) CastFileTooLarge() string {
+	return Catalog.Format(msgs.locale, "castFileTooLarge", nil)
+}
+
+// CastLoadFailed says "无法加载录制文件：{err}"
+// in the language the app shows.
+func CastLoadFailed(err string) string {
+	return Catalog.Say("castLoadFailed", map[string]any{"err": err})
+}
+
+// CastLoadFailed says "无法加载录制文件：{err}"
+// in the language of msgs.
+func (msgs Messages) CastLoadFailed(err string) string {
+	return Catalog.Format(msgs.locale, "castLoadFailed", map[string]any{"err": err})
+}

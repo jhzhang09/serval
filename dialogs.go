@@ -104,6 +104,26 @@ func installSystemDialogs(a *app) {
 		}
 		return paths[0], nil
 	}
+	a.chooseCastSavePath = func(defaultName string) (string, error) {
+		dir := downloadsDir(home)
+		return mygo.Dialog.Save(mygo.SaveDialogOptions{
+			Title:             locales.DialogSaveCastTo(),
+			DefaultPath:       filepath.Join(dir, defaultName),
+			ButtonLabel:       locales.Save(),
+			CreateDirectories: true,
+		})
+	}
+	a.chooseCastOpenFile = func() (string, error) {
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+			Title:       locales.DialogOpenCastFile(),
+			DefaultPath: downloadsDir(home),
+			ButtonLabel: locales.DialogChoose(),
+		})
+		if err != nil || len(paths) == 0 {
+			return "", err
+		}
+		return paths[0], nil
+	}
 	a.openURL = func(url string) error {
 		return mygo.Shell.OpenExternal(url)
 	}
