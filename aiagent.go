@@ -17,7 +17,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // aiPermissionMode 控制 Agent 工具调用的执行权限。
@@ -63,6 +66,7 @@ type aiSessionSnapshot struct {
 	connected          bool
 	termAlive          bool
 	hostName           string
+	hostScope          string
 	hostAddr           string
 	hostPort           int
 	hostUser           string
@@ -247,6 +251,7 @@ func snapshotFromTabPane(t *tab, pinnedPaneID int) aiSessionSnapshot {
 		connected:    connected,
 		termAlive:    termAlive,
 		hostName:     tabLabel(t),
+		hostScope:    aiScopeKeyForTab(t),
 		hostAddr:     t.host.Address,
 		hostPort:     t.host.Port,
 		hostUser:     t.host.User,
@@ -296,6 +301,57 @@ type aiTurnExecState struct {
 	allowRegex     []*regexp.Regexp
 	denyRegex      []*regexp.Regexp
 	customRedact   []*regexp.Regexp
+	hostGrants     []aiPermissionGrant
+}
+
+func matchAIPermissionGrant(grants []aiPermissionGrant, hostScope, allowScope string) (aiPermissionGrant, bool) {
+	if allowScope == "" || len(grants) == 0 {
+		return aiPermissionGrant{}, false
+	}
+	for _, g := range grants {
+		if g.CommandRule != allowScope {
+			continue
+		}
+		if g.HostScope == "" || g.HostScope == hostScope {
+			return g, true
+		}
+	}
+	return aiPermissionGrant{}, false
+}
+
+func matchAIPermissionGrantAnyHost(grants []aiPermissionGrant, allowScope string) (aiPermissionGrant, bool) {
+	if allowScope == "" || len(grants) == 0 {
+		return aiPermissionGrant{}, false
+	}
+	for _, g := range grants {
+		if g.CommandRule == allowScope {
+			return g, true
+		}
+	}
+	return aiPermissionGrant{}, false
+}
+
+func (a *app) saveHostPermissionGrant(hostScope, hostLabel, allowScope string) bool {
+	if hostScope == "" || allowScope == "" || a.vault == nil {
+		return false
+	}
+	for _, g := range a.settings.AIPermissionGrants {
+		if g.HostScope == hostScope && g.CommandRule == allowScope {
+			return false
+		}
+	}
+	next := a.settings
+	next.AIPermissionGrants = append(slices.Clone(next.AIPermissionGrants), aiPermissionGrant{
+		ID:          fmt.Sprintf("grant-%d", time.Now().UnixNano()),
+		HostScope:   hostScope,
+		HostLabel:   hostLabel,
+		CommandRule: allowScope,
+		CreatedAt:   time.Now().Format("2006-01-02 15:04"),
+	})
+	if err := a.saveSettings(next); err != nil {
+		return false
+	}
+	return true
 }
 
 func (st *aiTurnExecState) recordSoftGuardHit(reason string) int {
@@ -449,12 +505,38 @@ func (a *app) targetTabForSnapshot(snap aiSessionSnapshot) *tab {
 	return a.current()
 }
 
+const (
+	defaultAIApprovalTimeout  = 5 * time.Minute
+	defaultMCPApprovalTimeout = 120 * time.Second
+)
+
+func (a *app) approvalTimeoutFor(isMCP bool) time.Duration {
+	if isMCP {
+		if a.mcpApprovalTimeoutOverride > 0 {
+			return a.mcpApprovalTimeoutOverride
+		}
+		return defaultMCPApprovalTimeout
+	}
+	if a.aiApprovalTimeoutOverride > 0 {
+		return a.aiApprovalTimeoutOverride
+	}
+	return defaultAIApprovalTimeout
+}
+
 func (a *app) requestAgentApproval(ctx context.Context, tabID int, convID string, seq uint64, tool *aiToolRecord, kind aiApprovalKind, cmd, reason, target, diff, filePath, baseProg string, dangerous, production bool, riskReasons ...string) (aiApprovalDecision, error) {
+	return a.requestAgentApprovalCtx(ctx, tabID, convID, seq, tool, kind, cmd, reason, target, diff, filePath, baseProg, "", "", "", 0, dangerous, production, riskReasons...)
+}
+
+func (a *app) requestAgentApprovalCtx(ctx context.Context, tabID int, convID string, seq uint64, tool *aiToolRecord, kind aiApprovalKind, cmd, reason, target, diff, filePath, baseProg, cwd, hostScope, hostLabel string, timeoutSec int, dangerous, production bool, riskReasons ...string) (aiApprovalDecision, error) {
 	ch := make(chan aiApprovalDecision, 1)
+	isMCP := convID == "" && seq == 0
+	timeout := a.approvalTimeoutFor(isMCP)
+	var ap *aiApproval
+	var queuedImmediatelyRejected bool
 	if err := a.runMainSync(ctx, func() {
 		sess := a.aiSessionForTab(tabID)
 		sess.init()
-		if convID == "" && seq == 0 {
+		if isMCP {
 			sess.open.Set(true)
 			if reason != "" && !strings.HasPrefix(reason, locales.AiApprovalMCPTag()) {
 				reason = locales.AiApprovalMCPTag() + " " + reason
@@ -462,17 +544,37 @@ func (a *app) requestAgentApproval(ctx context.Context, tabID int, convID string
 				reason = locales.AiApprovalMCPDefaultReason()
 			}
 		}
+		if hostScope == "" && tabID > 0 {
+			if t := a.tabByID(tabID); t != nil {
+				hostScope = aiScopeKeyForTab(t)
+				if hostLabel == "" {
+					hostLabel = tabLabel(t)
+				}
+				if cwd == "" && t.focus != nil {
+					_, cwd = paneUserAndDir(t, t.focus)
+				}
+			}
+		}
+		if hostLabel == "" {
+			hostLabel = target
+		}
 		_, hasSuspicious := ai.EscapeSuspiciousForDisplay(cmd)
-		ap := &aiApproval{
+		ap = &aiApproval{
 			seq:             seq,
 			tool:            tool,
 			kind:            kind,
 			command:         cmd,
 			reason:          reason,
 			target:          target,
+			cwd:             cwd,
+			hostScope:       hostScope,
+			hostLabel:       hostLabel,
 			diff:            diff,
 			filePath:        filePath,
 			baseProg:        baseProg,
+			timeoutSec:      timeoutSec,
+			deadline:        time.Now().Add(timeout),
+			isMCP:           isMCP,
 			dangerous:       dangerous,
 			production:      production,
 			riskReasons:     riskReasons,
@@ -482,6 +584,7 @@ func (a *app) requestAgentApproval(ctx context.Context, tabID int, convID string
 		ap.init()
 		if conv := sess.convByID(convID); conv != nil {
 			if seq != conv.ReqSeq {
+				queuedImmediatelyRejected = true
 				ch <- aiApprovalDecision{}
 				return
 			}
@@ -489,15 +592,16 @@ func (a *app) requestAgentApproval(ctx context.Context, tabID int, convID string
 				tool.Status = toolWaitingApproval
 				tool.syncUI()
 			}
-			conv.PendingApproval = ap
+			conv.enqueueApproval(ap)
 			if sess.convID == convID {
-				sess.setPendingApproval(ap)
+				sess.syncApprovalsFromConv(conv)
 			}
 			a.emitAIActivity()
 			a.notifyAIApproval(tabID, cmd)
 			return
 		}
-		if !(convID == "" && seq == 0) && seq != sess.reqSeq {
+		if !isMCP && seq != sess.reqSeq {
+			queuedImmediatelyRejected = true
 			ch <- aiApprovalDecision{}
 			return
 		}
@@ -505,31 +609,76 @@ func (a *app) requestAgentApproval(ctx context.Context, tabID int, convID string
 			tool.Status = toolWaitingApproval
 			tool.syncUI()
 		}
-		sess.setPendingApproval(ap)
+		sess.enqueueApproval(ap)
 		a.emitAIActivity()
 		a.notifyAIApproval(tabID, cmd)
 	}); err != nil {
 		return aiApprovalDecision{}, err
 	}
 
-	select {
-	case dec := <-ch:
-		return dec, nil
-	case <-ctx.Done():
+	cleanup := func(timedOut bool) {
 		a.post(func() {
+			if ap == nil {
+				return
+			}
 			if tool != nil && tool.Status == toolWaitingApproval {
 				tool.Status = toolDenied
+				if timedOut {
+					tool.DecisionTag = "timeout"
+				}
 				tool.syncUI()
 			}
 			sess := a.aiSessionForTab(tabID)
-			if conv := sess.convByID(convID); conv != nil && conv.PendingApproval != nil && conv.PendingApproval.answer == ch {
-				conv.PendingApproval = nil
-			}
-			if sess.pendingApproval != nil && sess.pendingApproval.answer == ch {
-				sess.setPendingApproval(nil)
+			if conv := sess.convByID(convID); conv != nil {
+				if conv.removeApproval(ap) && sess.convID == convID {
+					sess.syncApprovalsFromConv(conv)
+				}
+			} else {
+				sess.removeApproval(ap)
 			}
 			a.emitAIActivity()
 		})
+	}
+
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+
+	select {
+	case dec := <-ch:
+		if !queuedImmediatelyRejected {
+			// 兼容直接向 ap.answer 发送结果而未调用 resolveAgentApproval 的测试或调用方
+			cleanup(false)
+		}
+		return dec, nil
+	case <-timer.C:
+		cleanup(true)
+		source := "builtin"
+		if isMCP {
+			source = "mcp"
+		}
+		toolName := ""
+		if tool != nil {
+			toolName = tool.Name
+		}
+		a.recordAIAudit(aiAuditEntry{
+			Source:     source,
+			Host:       target,
+			TabID:      tabID,
+			Tool:       toolName,
+			ApprovedBy: "timeout",
+			Summary:    cmd,
+			Outcome:    "error",
+		})
+		a.post(func() {
+			shortCmd := cmd
+			if r := []rune(shortCmd); len(r) > 60 {
+				shortCmd = string(r[:60]) + "…"
+			}
+			a.toast(ui.Toast{Title: locales.AiApprovalTimeoutToast(shortCmd), Type: "error"})
+		})
+		return aiApprovalDecision{timedOut: true}, errors.New(locales.AiApprovalTimeoutErr())
+	case <-ctx.Done():
+		cleanup(false)
 		return aiApprovalDecision{}, ctx.Err()
 	}
 }

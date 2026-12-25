@@ -24,6 +24,7 @@ const (
 	toolError
 	toolDenied
 	toolUnknown
+	toolSoftGuarded
 )
 
 type aiFileRollback struct {
@@ -45,6 +46,7 @@ type aiToolRecord struct {
 	Status        aiToolStatus
 	Expanded      bool
 	RedactedCount int
+	DecisionTag   string // "", "readonly", "session", "grant", "user", "soft_guard", "timeout", "blocked"
 	StepNum       int
 	PaneLabel     string
 	Rollback      *aiFileRollback
@@ -213,6 +215,8 @@ type aiApprovalDecision struct {
 	approved     bool
 	editedCmd    string
 	allowSession bool
+	allowHost    bool
+	timedOut     bool
 	feedback     string
 }
 
@@ -223,9 +227,15 @@ type aiApproval struct {
 	command         string
 	reason          string
 	target          string
+	cwd             string
+	hostScope       string
+	hostLabel       string
 	diff            string
 	filePath        string
 	baseProg        string
+	timeoutSec      int
+	deadline        time.Time
+	isMCP           bool
 	editing         bool
 	dangerous       bool
 	production      bool
@@ -321,6 +331,7 @@ type aiConversation struct {
 	QueuedPrompts       []string
 	InputHistory        []string
 	PendingApproval     *aiApproval
+	PendingApprovals    []*aiApproval
 	OutputStore         *ai.ToolOutputStore
 	SessionAllowedProgs map[string]bool
 	ProviderID          string
@@ -421,8 +432,9 @@ type aiPanel struct {
 	renamingConvID  *ui.Signal[string]
 	renameConvDraft *ui.Signal[string]
 
-	// 等待人工审批的工具执行请求
-	pendingApproval *aiApproval
+	// 等待人工审批的工具执行请求（FIFO 队列；pendingApproval 始终指向队首以兼容现有代码）
+	pendingApproval  *aiApproval
+	pendingApprovals []*aiApproval
 
 	// 结构化执行计划（Plan / Todo）
 	plan         []aiPlanStep
@@ -441,6 +453,7 @@ type aiPanel struct {
 	rollbackTool       *aiToolRecord
 	rollbackOpen       *ui.Signal[bool]
 	auditOpen          *ui.Signal[bool]
+	auditFilter        *ui.Signal[string]
 	auditRev           *ui.Signal[int]
 	auditScroll        *ui.ScrollState
 	attachedImages     []ai.ImageAttachment
@@ -478,7 +491,7 @@ func (s *aiPanel) init() {
 		s.loadingSig = ui.NewSignal(s.loading)
 	}
 	if s.mode == nil {
-		s.mode = ui.NewSignal(aiModeAuto)
+		s.mode = ui.NewSignal(aiModeConfirm)
 	}
 	if s.showHistory == nil {
 		s.showHistory = ui.NewSignal(false)
@@ -539,6 +552,9 @@ func (s *aiPanel) init() {
 	}
 	if s.auditOpen == nil {
 		s.auditOpen = ui.NewSignal(false)
+	}
+	if s.auditFilter == nil {
+		s.auditFilter = ui.NewSignal("all")
 	}
 	if s.auditRev == nil {
 		s.auditRev = ui.NewSignal(0)
@@ -655,18 +671,194 @@ func (s *aiPanel) syncLastTurnStatus() {
 	s.turns[len(s.turns)-1].syncStatus()
 }
 
+func (c *aiConversation) enqueueApproval(ap *aiApproval) {
+	if c == nil || ap == nil {
+		return
+	}
+	ap.init()
+	if !slices.Contains(c.PendingApprovals, ap) {
+		c.PendingApprovals = append(c.PendingApprovals, ap)
+	}
+	c.PendingApproval = c.PendingApprovals[0]
+}
+
+func (c *aiConversation) removeApproval(ap *aiApproval) bool {
+	if c == nil || ap == nil {
+		return false
+	}
+	idx := slices.Index(c.PendingApprovals, ap)
+	if idx < 0 {
+		if c.PendingApproval == ap {
+			c.PendingApproval = nil
+			return true
+		}
+		return false
+	}
+	c.PendingApprovals = slices.Delete(c.PendingApprovals, idx, idx+1)
+	if len(c.PendingApprovals) > 0 {
+		c.PendingApproval = c.PendingApprovals[0]
+	} else {
+		c.PendingApproval = nil
+	}
+	return true
+}
+
+func (c *aiConversation) drainApprovals(dec aiApprovalDecision) {
+	if c == nil {
+		return
+	}
+	queue := c.PendingApprovals
+	if len(queue) == 0 && c.PendingApproval != nil {
+		queue = []*aiApproval{c.PendingApproval}
+	}
+	c.PendingApprovals = nil
+	c.PendingApproval = nil
+	for _, ap := range queue {
+		if ap == nil {
+			continue
+		}
+		if ap.tool != nil && ap.tool.Status == toolWaitingApproval {
+			ap.tool.Status = toolDenied
+			ap.tool.syncUI()
+		}
+		select {
+		case ap.answer <- dec:
+		default:
+		}
+	}
+}
+
 func (s *aiPanel) setPendingApproval(ap *aiApproval) {
 	if s == nil {
 		return
 	}
 	s.init()
-	if ap != nil {
-		ap.init()
-	}
-	if s.pendingApproval == ap {
+	if ap == nil {
+		changed := s.pendingApproval != nil || len(s.pendingApprovals) > 0
+		s.pendingApprovals = nil
+		s.pendingApproval = nil
+		if changed {
+			s.syncLastTurnStatus()
+			s.touchApproval()
+			s.touchHeader()
+		}
 		return
 	}
+	ap.init()
+	if len(s.pendingApprovals) == 1 && s.pendingApprovals[0] == ap && s.pendingApproval == ap {
+		return
+	}
+	s.pendingApprovals = []*aiApproval{ap}
 	s.pendingApproval = ap
+	s.syncLastTurnStatus()
+	s.touchApproval()
+	s.touchHeader()
+}
+
+func (s *aiPanel) enqueueApproval(ap *aiApproval) {
+	if s == nil || ap == nil {
+		return
+	}
+	s.init()
+	ap.init()
+	if !slices.Contains(s.pendingApprovals, ap) {
+		s.pendingApprovals = append(s.pendingApprovals, ap)
+	}
+	s.pendingApproval = s.pendingApprovals[0]
+	s.syncLastTurnStatus()
+	s.touchApproval()
+	s.touchHeader()
+}
+
+func (s *aiPanel) removeApproval(ap *aiApproval) bool {
+	if s == nil || ap == nil {
+		return false
+	}
+	s.init()
+	idx := slices.Index(s.pendingApprovals, ap)
+	if idx < 0 {
+		if s.pendingApproval == ap {
+			s.pendingApproval = nil
+			s.syncLastTurnStatus()
+			s.touchApproval()
+			s.touchHeader()
+			return true
+		}
+		return false
+	}
+	s.pendingApprovals = slices.Delete(s.pendingApprovals, idx, idx+1)
+	if len(s.pendingApprovals) > 0 {
+		s.pendingApproval = s.pendingApprovals[0]
+	} else {
+		s.pendingApproval = nil
+	}
+	s.syncLastTurnStatus()
+	s.touchApproval()
+	s.touchHeader()
+	return true
+}
+
+func (s *aiPanel) drainApprovals(dec aiApprovalDecision) {
+	if s == nil {
+		return
+	}
+	s.init()
+	queue := s.pendingApprovals
+	if len(queue) == 0 && s.pendingApproval != nil {
+		queue = []*aiApproval{s.pendingApproval}
+	}
+	s.pendingApprovals = nil
+	s.pendingApproval = nil
+	for _, ap := range queue {
+		if ap == nil {
+			continue
+		}
+		if ap.tool != nil && ap.tool.Status == toolWaitingApproval {
+			ap.tool.Status = toolDenied
+			ap.tool.syncUI()
+		}
+		select {
+		case ap.answer <- dec:
+		default:
+		}
+	}
+	s.syncLastTurnStatus()
+	s.touchApproval()
+	s.touchHeader()
+}
+
+func (s *aiPanel) syncApprovalsFromConv(c *aiConversation) {
+	if s == nil || c == nil {
+		return
+	}
+	s.init()
+	var queue []*aiApproval
+	if len(c.PendingApprovals) > 0 {
+		queue = slices.Clone(c.PendingApprovals)
+	} else if c.PendingApproval != nil {
+		queue = []*aiApproval{c.PendingApproval}
+	}
+	if len(queue) == 0 && len(s.pendingApprovals) == 0 && s.pendingApproval == nil {
+		return
+	}
+	same := len(queue) == len(s.pendingApprovals)
+	if same {
+		for i := range queue {
+			if queue[i] != s.pendingApprovals[i] {
+				same = false
+				break
+			}
+		}
+	}
+	if same && (len(queue) == 0 || s.pendingApproval == queue[0]) {
+		return
+	}
+	s.pendingApprovals = queue
+	if len(queue) > 0 {
+		s.pendingApproval = queue[0]
+	} else {
+		s.pendingApproval = nil
+	}
 	s.syncLastTurnStatus()
 	s.touchApproval()
 	s.touchHeader()
@@ -712,6 +904,7 @@ func snapshotAIPanel(src *aiPanel) *aiPanel {
 		prevConvSummary:    src.prevConvSummary,
 		providerSwitchFrom: src.providerSwitchFrom,
 		pendingApproval:    src.pendingApproval,
+		pendingApprovals:   slices.Clone(src.pendingApprovals),
 		plan:               src.plan,
 		expandedToolGroups: src.expandedToolGroups,
 		rollbackTool:       src.rollbackTool,
@@ -742,6 +935,7 @@ func snapshotAIPanel(src *aiPanel) *aiPanel {
 	cp.diffModalText.Set(src.diffModalText.Peek())
 	cp.rollbackOpen.Set(src.rollbackOpen.Peek())
 	cp.auditOpen.Set(src.auditOpen.Peek())
+	cp.auditFilter.Set(src.auditFilter.Peek())
 	cp.confirmDanger.Set(src.confirmDanger.Peek())
 	cp.pendingCmdSig.Set(src.pendingCmd)
 	return cp
@@ -787,6 +981,7 @@ func (dst *aiPanel) restoreFrom(src *aiPanel) {
 	dst.prevConvSummary = src.prevConvSummary
 	dst.providerSwitchFrom = src.providerSwitchFrom
 	dst.pendingApproval = src.pendingApproval
+	dst.pendingApprovals = slices.Clone(src.pendingApprovals)
 	dst.plan = src.plan
 	dst.expandedToolGroups = src.expandedToolGroups
 	dst.rollbackTool = src.rollbackTool
@@ -816,6 +1011,7 @@ func (dst *aiPanel) restoreFrom(src *aiPanel) {
 	dst.diffModalText.Set(src.diffModalText.Peek())
 	dst.rollbackOpen.Set(src.rollbackOpen.Peek())
 	dst.auditOpen.Set(src.auditOpen.Peek())
+	dst.auditFilter.Set(src.auditFilter.Peek())
 	dst.confirmDanger.Set(src.confirmDanger.Peek())
 	dst.pendingCmdSig.Set(src.pendingCmd)
 	dst.scroll.ScrollTo(0, src.savedScrollY)
@@ -1134,17 +1330,7 @@ func stopAIConversation(c *aiConversation) {
 		c.Cancel()
 		c.Cancel = nil
 	}
-	if c.PendingApproval != nil {
-		if c.PendingApproval.tool != nil && c.PendingApproval.tool.Status == toolWaitingApproval {
-			c.PendingApproval.tool.Status = toolDenied
-			c.PendingApproval.tool.syncUI()
-		}
-		select {
-		case c.PendingApproval.answer <- aiApprovalDecision{}:
-		default:
-		}
-		c.PendingApproval = nil
-	}
+	c.drainApprovals(aiApprovalDecision{})
 	c.Loading = false
 	markPendingToolsStopped(c.Turns)
 }
@@ -1159,17 +1345,7 @@ func stopActiveAIConversation(s *aiPanel) {
 		s.cancel()
 		s.cancel = nil
 	}
-	if s.pendingApproval != nil {
-		if s.pendingApproval.tool != nil && s.pendingApproval.tool.Status == toolWaitingApproval {
-			s.pendingApproval.tool.Status = toolDenied
-			s.pendingApproval.tool.syncUI()
-		}
-		select {
-		case s.pendingApproval.answer <- aiApprovalDecision{}:
-		default:
-		}
-		s.setPendingApproval(nil)
-	}
+	s.drainApprovals(aiApprovalDecision{})
 	s.setLoading(false)
 	markPendingToolsStopped(s.turns)
 }
@@ -1256,6 +1432,7 @@ func (c *aiConversation) syncFromPanel(s *aiPanel) {
 	c.QueuedPrompts = s.queuedPrompts
 	c.InputHistory = s.inputHistory
 	c.PendingApproval = s.pendingApproval
+	c.PendingApprovals = slices.Clone(s.pendingApprovals)
 	c.ProviderID = s.providerID
 	c.Takeover = s.takeover.Peek()
 	c.ScrollY = s.scroll.Y()
@@ -1279,9 +1456,7 @@ func (s *aiPanel) syncFromConv(c *aiConversation) {
 	s.attachedContexts = c.Attached
 	s.queuedPrompts = c.QueuedPrompts
 	s.inputHistory = c.InputHistory
-	if s.pendingApproval != c.PendingApproval {
-		s.setPendingApproval(c.PendingApproval)
-	}
+	s.syncApprovalsFromConv(c)
 	s.providerID = c.ProviderID
 	s.takeover.Set(c.Takeover)
 }

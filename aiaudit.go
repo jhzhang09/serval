@@ -57,6 +57,9 @@ func (a *app) recordAIAudit(entry aiAuditEntry) {
 	if entry.Time.IsZero() {
 		entry.Time = time.Now()
 	}
+	if strings.TrimSpace(entry.Source) == "" {
+		entry.Source = "builtin"
+	}
 	if !a.disableAIRedact.Load() {
 		entry.Summary, _ = ai.RedactSecrets(entry.Summary)
 	}
@@ -105,12 +108,69 @@ func (a *app) clearAIAudit() {
 	a.emitAIAudit()
 }
 
+func auditSourceLabel(src string) string {
+	if src == "mcp" {
+		return locales.AiAuditSourceMCP()
+	}
+	return locales.AiAuditSourceBuiltin()
+}
+
+func auditApprovedByLabel(v string) string {
+	switch v {
+	case "timeout":
+		return locales.AiAuditApprovedTimeout()
+	case "soft_guard":
+		return locales.AiAuditApprovedSoftGuard()
+	case "rule_grant":
+		return locales.AiAuditApprovedGrant()
+	case "rule_readonly":
+		return locales.AiAuditApprovedReadOnly()
+	case "blocked":
+		return locales.AiAuditApprovedBlocked()
+	case "denied":
+		return locales.AiAuditApprovedDenied()
+	case "user":
+		return locales.AiAuditApprovedUser()
+	case "auto":
+		return locales.AiAuditApprovedAuto()
+	default:
+		return v
+	}
+}
+
 func (a *app) aiAuditModal() {
 	c := ui.Current()
 	size := c.Size()
 	a.sheet(a.ai.auditOpen, 720, 16, nil, func() {
-		ui.DynamicOn(a.ai.auditRev.Get, func(_ int) {
-			entries := a.snapshotAIAudit()
+		type auditViewKey struct {
+			rev    int
+			filter string
+		}
+		ui.DynamicOn(func() auditViewKey {
+			return auditViewKey{
+				rev:    a.ai.auditRev.Get(),
+				filter: a.ai.auditFilter.Get(),
+			}
+		}, func(ak auditViewKey) {
+			allEntries := a.snapshotAIAudit()
+			entries := make([]aiAuditEntry, 0, len(allEntries))
+			for _, e := range allEntries {
+				switch ak.filter {
+				case "builtin":
+					if e.Source != "" && e.Source != "builtin" {
+						continue
+					}
+				case "mcp":
+					if e.Source != "mcp" {
+						continue
+					}
+				case "blocked":
+					if e.Outcome == "ok" && e.ApprovedBy != "blocked" && e.ApprovedBy != "denied" && e.ApprovedBy != "timeout" && e.ApprovedBy != "soft_guard" {
+						continue
+					}
+				}
+				entries = append(entries, e)
+			}
 			ui.Column().Style(s.Gap(10)).Children(func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
 					ui.Text(locales.AiAuditTitle(len(entries))).Style(s.FontSize(design.TextHeading), s.FontWeight(600), s.Grow(1))
@@ -129,11 +189,34 @@ func (a *app) aiAuditModal() {
 						a.ai.auditOpen.Set(false)
 					})
 				})
+				ui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
+					filters := []struct {
+						id    string
+						key   string
+						label string
+					}{
+						{"all", "aiAuditFilterAll", locales.AiAuditFilterAll()},
+						{"builtin", "aiAuditFilterBuiltin", locales.AiAuditSourceBuiltin()},
+						{"mcp", "aiAuditFilterMCP", locales.AiAuditSourceMCP()},
+						{"blocked", "aiAuditFilterBlocked", locales.AiAuditFilterBlocked()},
+					}
+					for _, f := range filters {
+						item := f
+						active := ak.filter == item.id
+						btn := design.Button(item.label).Key(item.key).Style(s.Height(24), s.Padding(0, 10))
+						if active {
+							btn.Style(s.Background(s.Palette.Accent.Alpha(0.14)), s.BorderColor(s.Palette.Accent.Alpha(0.45)))
+						}
+						btn.OnClick(func() {
+							a.ai.auditFilter.Set(item.id)
+						})
+					}
+				})
 				ui.Box().Style(s.Height(func() float32 {
 					if h := size.Get().Height; h > 0 {
-						return min(max(h-160, 160), 380)
+						return min(max(h-200, 160), 360)
 					}
-					return 380
+					return 360
 				}), s.Radius(8), s.Background(design.ColorCard), s.BorderWidth(1), s.BorderColor(design.ColorCardBorder), s.Overflow(s.Clip)).Children(func() {
 					ui.ScrollView().Key("aiAuditScroll").Style(s.Width(s.Fill), s.Height(s.Fill)).TrackScroll(a.ai.auditScroll).Children(func() {
 						ui.Column().Style(s.Padding(10, design.ScrollGutter, 10, 10), s.Gap(6)).Children(func() {
@@ -146,14 +229,16 @@ func (a *app) aiAuditModal() {
 								ui.Column().Style(s.Padding(7, 9), s.Gap(3), s.Radius(6), s.Background(design.ColorHover), s.BorderWidth(1), s.BorderColor(design.ColorHairline)).Children(func() {
 									ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 										ui.Text(e.Time.Format("15:04:05")).Style(s.FontSize(design.TextSmall-1), s.Font(design.FontTerminal), s.TextColor(design.ColorTextFaint))
-										chip(e.Source, s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+										chip(auditSourceLabel(e.Source), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
 										ui.Text(e.Tool).Style(s.FontSize(design.TextSmall), s.FontWeight(600))
 										ui.Text("· "+e.Host).Style(s.FontSize(design.TextSmall-0.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0))
 										outCol := design.ColorLive
-										if e.Outcome != "ok" {
+										if e.ApprovedBy == "soft_guard" {
+											outCol = s.Palette.Accent
+										} else if e.Outcome != "ok" {
 											outCol = design.ColorDanger
 										}
-										ui.Text(e.ApprovedBy+"/"+e.Outcome).Style(s.FontSize(design.TextSmall-1), s.TextColor(outCol))
+										ui.Text(auditApprovedByLabel(e.ApprovedBy)+"/"+e.Outcome).Style(s.FontSize(design.TextSmall-1), s.TextColor(outCol))
 									})
 									if e.Summary != "" {
 										ui.Text(e.Summary).Style(s.FontSize(design.TextSmall-0.5), s.Font(design.FontTerminal), s.TextColor(s.Palette.TextMuted), s.BreakAll(true)).Selectable()

@@ -71,17 +71,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 		a.ai.cancel()
 		a.ai.cancel = nil
 	}
-	if a.ai.pendingApproval != nil {
-		if a.ai.pendingApproval.tool != nil && a.ai.pendingApproval.tool.Status == toolWaitingApproval {
-			a.ai.pendingApproval.tool.Status = toolDenied
-			a.ai.pendingApproval.tool.syncUI()
-		}
-		select {
-		case a.ai.pendingApproval.answer <- aiApprovalDecision{}:
-		default:
-		}
-		a.ai.setPendingApproval(nil)
-	}
+	a.ai.drainApprovals(aiApprovalDecision{})
 
 	cfg := a.activeAIConfig()
 	if curConv := a.ai.convByID(a.ai.convID); curConv != nil && curConv.ProviderID != "" && cfg.ID != "" && curConv.ProviderID != cfg.ID && len(a.ai.chatHistory) > 0 {
@@ -130,6 +120,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 	}
 	redact := !a.local.DisableAIRedact
 	allowRx, denyRx, redactRx := a.compiledAIRegexes()
+	hostGrants := slices.Clone(a.settings.AIPermissionGrants)
 	tags, ctxBlock := a.buildAttachedContextBlock(snap, attached, extraErr)
 	if a.ai.contextSource != "" && extraErr != "" {
 		tags = append([]string{a.ai.contextSource}, tags...)
@@ -269,6 +260,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 			allowRegex:     allowRx,
 			denyRegex:      denyRx,
 			customRedact:   redactRx,
+			hostGrants:     hostGrants,
 		}
 		defer turnState.close()
 
@@ -438,7 +430,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 							}
 							prevStatus := rec.Status
 							rec.Output = out
-							if rec.Status != toolDenied && rec.Status != toolUnknown {
+							if rec.Status != toolDenied && rec.Status != toolUnknown && rec.Status != toolSoftGuarded {
 								if isErr {
 									rec.Status = toolError
 								} else {
@@ -510,6 +502,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 				c.Loading = false
 				c.Cancel = nil
 				c.PendingApproval = nil
+				c.PendingApprovals = nil
 				if turnIdx < len(c.Turns) {
 					c.Turns[turnIdx].running = false
 					for _, s := range c.Turns[turnIdx].steps {
@@ -643,17 +636,7 @@ func (a *app) stopAIRequest() {
 		a.ai.cancel()
 		a.ai.cancel = nil
 	}
-	if a.ai.pendingApproval != nil {
-		if a.ai.pendingApproval.tool != nil && a.ai.pendingApproval.tool.Status == toolWaitingApproval {
-			a.ai.pendingApproval.tool.Status = toolDenied
-			a.ai.pendingApproval.tool.syncUI()
-		}
-		select {
-		case a.ai.pendingApproval.answer <- aiApprovalDecision{}:
-		default:
-		}
-		a.ai.setPendingApproval(nil)
-	}
+	a.ai.drainApprovals(aiApprovalDecision{})
 	a.ai.setLoading(false)
 	markPendingToolsStopped(a.ai.turns)
 	a.emitAIActivity()
@@ -803,15 +786,24 @@ func (a *app) aiTabActivity(tabID int) (running, waiting bool) {
 
 func (a *app) aiGlobalPendingCount() (running, waiting, firstWaitingTabID int) {
 	checkPanel := func(tid int, s *aiPanel) {
-		r, w := false, false
+		r := false
+		wCount := 0
 		if s == nil {
 			return
 		}
 		if s.loading {
 			r = true
 		}
-		if s.pendingApproval != nil {
-			w = true
+		seenAp := map[*aiApproval]bool{}
+		for _, ap := range s.pendingApprovals {
+			if ap != nil && !seenAp[ap] {
+				seenAp[ap] = true
+				wCount++
+			}
+		}
+		if s.pendingApproval != nil && !seenAp[s.pendingApproval] {
+			seenAp[s.pendingApproval] = true
+			wCount++
 		}
 		for _, c := range s.convs {
 			if c == nil {
@@ -820,15 +812,22 @@ func (a *app) aiGlobalPendingCount() (running, waiting, firstWaitingTabID int) {
 			if c.Loading {
 				r = true
 			}
-			if c.PendingApproval != nil {
-				w = true
+			for _, ap := range c.PendingApprovals {
+				if ap != nil && !seenAp[ap] {
+					seenAp[ap] = true
+					wCount++
+				}
+			}
+			if c.PendingApproval != nil && !seenAp[c.PendingApproval] {
+				seenAp[c.PendingApproval] = true
+				wCount++
 			}
 		}
 		if r {
 			running++
 		}
-		if w {
-			waiting++
+		if wCount > 0 {
+			waiting += wCount
 			if firstWaitingTabID == 0 {
 				firstWaitingTabID = tid
 			}
@@ -916,11 +915,15 @@ func (a *app) toggleAITakeover() {
 		c.Takeover = next
 	}
 	if next {
-		if a.ai.pendingApproval != nil {
-			a.resolveAgentApproval(a.ai.pendingApproval, aiApprovalDecision{
+		if len(a.ai.pendingApprovals) > 0 || a.ai.pendingApproval != nil {
+			a.ai.drainApprovals(aiApprovalDecision{
 				approved: false,
 				feedback: locales.AiTakeoverFeedback(),
 			})
+			if c := a.ai.convByID(a.ai.convID); c != nil {
+				c.PendingApproval = nil
+				c.PendingApprovals = nil
+			}
 		}
 		if t := a.current(); t != nil && t.focus != nil {
 			t.focus.termEl.Focus()
@@ -1227,14 +1230,18 @@ func (a *app) executeAIRollback(tool *aiToolRecord) {
 }
 
 func (a *app) resolveAgentApproval(ap *aiApproval, dec aiApprovalDecision) {
-	if a.ai.pendingApproval != ap {
+	if ap == nil {
+		return
+	}
+	inQueue := a.ai.pendingApproval == ap || slices.Contains(a.ai.pendingApprovals, ap)
+	if !inQueue {
 		return
 	}
 	ap.command = ap.commandText()
 	ap.denyFeedback = ap.denyText()
-	a.ai.setPendingApproval(nil)
-	if c := a.ai.convByID(a.ai.convID); c != nil && c.PendingApproval == ap {
-		c.PendingApproval = nil
+	a.ai.removeApproval(ap)
+	if c := a.ai.convByID(a.ai.convID); c != nil {
+		c.removeApproval(ap)
 	}
 	a.ai.touchComposer()
 	a.emitAIActivity()

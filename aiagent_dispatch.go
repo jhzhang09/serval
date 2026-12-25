@@ -14,12 +14,69 @@ import (
 	"serval/core/hosts"
 	"serval/core/sshconn"
 	"serval/locales"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/egoist/mygo/ui"
 )
+
+func (a *app) revalidateEditedExecCommand(ctx context.Context, convID string, seq uint64, snap aiSessionSnapshot, mode aiPermissionMode, turnState *aiTurnExecState, toolRec *aiToolRecord, toolName, reason, target, origCmd, editedRaw string, wasDangerous bool, timeoutSec int) (finalCmd string, risk ai.CommandRisk, errMsg string, ok bool) {
+	edited := strings.TrimSpace(editedRaw)
+	if edited == "" || edited == origCmd {
+		return origCmd, ai.AnalyzeExecCommand(origCmd, ai.SafetyOptions{
+			IsWindows:  snap.isLocal && runtime.GOOS == "windows",
+			Production: snap.production,
+			AllowRegex: turnState.allowRegex,
+			DenyRegex:  turnState.denyRegex,
+		}), "", true
+	}
+	if localCmdTargetsServalVault(snap, edited) {
+		a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: toolName, ApprovedBy: "blocked", Summary: edited, Outcome: "error"})
+		if toolRec != nil {
+			_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.DecisionTag = "blocked"; toolRec.syncUI() })
+		}
+		return "", ai.CommandRisk{}, "编辑后的命令命中 Serval 配置/保险库保护规则，已拦截。", false
+	}
+	editedRisk := ai.AnalyzeExecCommand(edited, ai.SafetyOptions{
+		IsWindows:  snap.isLocal && runtime.GOOS == "windows",
+		Production: snap.production,
+		AllowRegex: turnState.allowRegex,
+		DenyRegex:  turnState.denyRegex,
+	})
+	if editedRisk.Level == ai.RiskBlocked {
+		a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: toolName, ApprovedBy: "blocked", Summary: edited, Outcome: "error"})
+		if toolRec != nil {
+			_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.DecisionTag = "blocked"; toolRec.syncUI() })
+		}
+		return "", editedRisk, "编辑后的命令命中安全禁止规则，已拦截：" + strings.Join(editedRisk.Reasons, "；"), false
+	}
+	if toolRec != nil {
+		_ = a.runMainSync(ctx, func() {
+			toolRec.Summary = "$ " + edited
+			if reason != "" {
+				toolRec.Args = reason + "\n$ " + edited
+			} else {
+				toolRec.Args = "$ " + edited
+			}
+			toolRec.syncUI()
+		})
+	}
+	if !wasDangerous && editedRisk.Level == ai.RiskDangerous {
+		dec2, err2 := a.requestAgentApprovalCtx(ctx, snap.tabID, convID, seq, toolRec, approvalExec, edited, locales.AiApprovalEditedDangerReason(), target, "", "", editedRisk.AllowScope, snap.liveDir, snap.hostScope, snap.hostName, timeoutSec, true, snap.production, editedRisk.Reasons...)
+		if err2 != nil || !dec2.approved {
+			a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: toolName, ApprovedBy: "denied", Summary: edited, Outcome: "error"})
+			if err2 != nil && strings.Contains(err2.Error(), locales.AiApprovalTimeoutErr()) {
+				return "", editedRisk, locales.AiApprovalTimeoutErr(), false
+			}
+			return "", editedRisk, "用户取消执行编辑后的高危命令。", false
+		}
+	}
+	return edited, editedRisk, "", true
+}
 
 func (a *app) executeAgentTool(ctx context.Context, convID string, seq uint64, snap aiSessionSnapshot, mode aiPermissionMode, toolRec *aiToolRecord, tc ai.ToolCall) (string, bool) {
 	return a.executeAgentToolStream(ctx, convID, seq, snap, mode, nil, toolRec, tc, nil)
@@ -28,12 +85,15 @@ func (a *app) executeAgentTool(ctx context.Context, convID string, seq uint64, s
 func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uint64, snap aiSessionSnapshot, mode aiPermissionMode, turnState *aiTurnExecState, toolRec *aiToolRecord, tc ai.ToolCall, onProgress func(string)) (string, bool) {
 	if turnState == nil {
 		var allowRx, denyRx, redactRx []*regexp.Regexp
+		var hostGrants []aiPermissionGrant
 		if a.hasPost() {
 			_ = a.runMainSync(ctx, func() {
 				allowRx, denyRx, redactRx = a.compiledAIRegexes()
+				hostGrants = slices.Clone(a.settings.AIPermissionGrants)
 			})
 		} else {
 			allowRx, denyRx, redactRx = a.compiledAIRegexes()
+			hostGrants = slices.Clone(a.settings.AIPermissionGrants)
 		}
 		turnState = &aiTurnExecState{
 			outputStore:  ai.NewToolOutputStore(),
@@ -41,6 +101,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			allowRegex:   allowRx,
 			denyRegex:    denyRx,
 			customRedact: redactRx,
+			hostGrants:   hostGrants,
 		}
 		defer turnState.close()
 	}
@@ -199,6 +260,9 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		})
 		if risk.Level == ai.RiskBlocked {
 			a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "ssh_exec", ApprovedBy: "blocked", Summary: cmd, Outcome: "error"})
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.DecisionTag = "blocked"; toolRec.syncUI() })
+			}
 			return "命令命中安全禁止规则，已拦截：" + strings.Join(risk.Reasons, "；"), true
 		}
 
@@ -208,6 +272,13 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			hits := turnState.recordSoftGuardHit(risk.SoftGuardReason)
 			if hits <= 1 {
 				a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "ssh_exec", ApprovedBy: "soft_guard", Summary: cmd, Outcome: "error"})
+				if toolRec != nil {
+					_ = a.runMainSync(ctx, func() {
+						toolRec.Status = toolSoftGuarded
+						toolRec.DecisionTag = "soft_guard"
+						toolRec.syncUI()
+					})
+				}
 				return fmt.Sprintf("安全资源护栏已软拦截（未执行）：%s\n建议改写：%s", risk.SoftGuardReason, risk.SoftGuardHint), true
 			}
 			softEscalate = true
@@ -227,20 +298,43 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			highLoadReasons = append(highLoadReasons, locales.AiApprovalHighDiskReason())
 		}
 
+		timeout := time.Duration(params.TimeoutSec) * time.Second
+		if timeout <= 0 {
+			timeout = 20 * time.Second
+		}
+		if timeout > 300*time.Second {
+			timeout = 300 * time.Second
+		}
+		timeoutSec := int(timeout.Seconds())
+
 		dangerous := risk.Level == ai.RiskDangerous
 		allowScope := risk.AllowScope
 		sessionGranted := allowScope != "" && !snap.production && !highLoadBrake && !softEscalate && turnState.isAllowedProg(allowScope) && (snap.liveSessionAllowed == nil || snap.liveSessionAllowed[allowScope])
+		_, hostGrantMatched := matchAIPermissionGrant(turnState.hostGrants, snap.hostScope, allowScope)
+		grantGranted := allowScope != "" && !snap.production && !dangerous && !highLoadBrake && !softEscalate && hostGrantMatched
 		// 纯只读探针在非生产主机上自动放行：风险引擎已按 AST 白名单证明无写操作、无替换
 		//（见 IsReadOnlyProbeCommand），确认模式下逐条弹窗纯属噪音；审计以 rule_readonly 留痕。
 		// 生产主机、危险命令、软拦截升级与高负载重型扫描维持强制确认不变。
 		readonlyAutoPass := risk.Level == ai.RiskReadOnly && !snap.production && !highLoadBrake && !softEscalate
-		needConfirm := dangerous || softEscalate || highLoadBrake || (!sessionGranted && !readonlyAutoPass && (mode == aiModeConfirm || (snap.production && risk.Level != ai.RiskReadOnly)))
+		needConfirm := dangerous || softEscalate || highLoadBrake || (!sessionGranted && !grantGranted && !readonlyAutoPass && (mode == aiModeConfirm || (snap.production && risk.Level != ai.RiskReadOnly)))
 		approvedBy := "auto"
-		if readonlyAutoPass && mode == aiModeConfirm {
+		decisionTag := ""
+		switch {
+		case sessionGranted:
+			approvedBy = "session"
+			decisionTag = "session"
+		case grantGranted:
+			approvedBy = "rule_grant"
+			decisionTag = "grant"
+		case readonlyAutoPass && mode == aiModeConfirm:
 			approvedBy = "rule_readonly"
+			decisionTag = "readonly"
+		case readonlyAutoPass:
+			decisionTag = "readonly"
 		}
 		if needConfirm {
 			approvedBy = "user"
+			decisionTag = "user"
 			reasons := append([]string(nil), risk.Reasons...)
 			if softEscalate {
 				reasons = append(reasons, risk.SoftGuardReason)
@@ -253,8 +347,11 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			if snap.liveUser != "" && snap.hostAddr != "" {
 				target = snap.liveUser + "@" + snap.hostAddr
 			}
-			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, params.Reason, target, "", "", allowScope, dangerous, snap.production, reasons...)
+			dec, err := a.requestAgentApprovalCtx(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, params.Reason, target, "", "", allowScope, snap.liveDir, snap.hostScope, snap.hostName, timeoutSec, dangerous, snap.production, reasons...)
 			if err != nil {
+				if dec.timedOut {
+					return locales.AiApprovalTimeoutErr(), true
+				}
 				return "等待确认已取消", true
 			}
 			if !dec.approved {
@@ -268,42 +365,13 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				return "用户拒绝执行该命令。", true
 			}
 			if edited := strings.TrimSpace(dec.editedCmd); edited != "" && edited != cmd {
-				if localCmdTargetsServalVault(snap, edited) {
-					a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "ssh_exec", ApprovedBy: "blocked", Summary: edited, Outcome: "error"})
-					return "编辑后的命令命中 Serval 配置/保险库保护规则，已拦截。", true
+				finalCmd, editedRisk, errMsg, ok := a.revalidateEditedExecCommand(ctx, convID, seq, snap, mode, turnState, toolRec, "ssh_exec", params.Reason, target, cmd, edited, dangerous, timeoutSec)
+				if !ok {
+					return errMsg, true
 				}
-				editedRisk := ai.AnalyzeExecCommand(edited, ai.SafetyOptions{
-					IsWindows:  snap.isLocal && runtime.GOOS == "windows",
-					Production: snap.production,
-					AllowRegex: turnState.allowRegex,
-					DenyRegex:  turnState.denyRegex,
-				})
-				if editedRisk.Level == ai.RiskBlocked {
-					a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "ssh_exec", ApprovedBy: "blocked", Summary: edited, Outcome: "error"})
-					return "编辑后的命令命中安全禁止规则，已拦截：" + strings.Join(editedRisk.Reasons, "；"), true
-				}
-				wasDangerous := dangerous
-				cmd = edited
+				cmd = finalCmd
 				allowScope = editedRisk.AllowScope
 				dangerous = editedRisk.Level == ai.RiskDangerous
-				if toolRec != nil {
-					_ = a.runMainSync(ctx, func() {
-						toolRec.Summary = "$ " + cmd
-						if params.Reason != "" {
-							toolRec.Args = params.Reason + "\n$ " + cmd
-						} else {
-							toolRec.Args = "$ " + cmd
-						}
-						toolRec.syncUI()
-					})
-				}
-				if !wasDangerous && dangerous {
-					dec2, err2 := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, locales.AiApprovalEditedDangerReason(), target, "", "", allowScope, true, snap.production, editedRisk.Reasons...)
-					if err2 != nil || !dec2.approved {
-						a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "ssh_exec", ApprovedBy: "denied", Summary: cmd, Outcome: "error"})
-						return "用户取消执行编辑后的高危命令。", true
-					}
-				}
 			}
 			if dec.allowSession && !dangerous && allowScope != "" && !snap.production {
 				turnState.allowProg(allowScope)
@@ -317,18 +385,28 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 					}
 				})
 			}
-			if toolRec != nil {
-				_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
+			if dec.allowHost && !dangerous && allowScope != "" && !snap.production && snap.hostScope != "" {
+				turnState.allowProg(allowScope)
+				scopeToSave := allowScope
+				hostScope := snap.hostScope
+				hostLabel := snap.hostName
+				_ = a.runMainSync(ctx, func() {
+					if a.saveHostPermissionGrant(hostScope, hostLabel, scopeToSave) {
+						turnState.mu.Lock()
+						turnState.hostGrants = append(turnState.hostGrants, aiPermissionGrant{HostScope: hostScope, HostLabel: hostLabel, CommandRule: scopeToSave})
+						turnState.mu.Unlock()
+						a.toast(ui.Toast{Title: locales.AiSetGrantSavedToast(hostLabel, scopeToSave)})
+					}
+				})
 			}
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.DecisionTag = decisionTag; toolRec.syncUI() })
+			}
+		} else if toolRec != nil && decisionTag != "" {
+			tag := decisionTag
+			_ = a.runMainSync(ctx, func() { toolRec.DecisionTag = tag; toolRec.syncUI() })
 		}
 
-		timeout := time.Duration(params.TimeoutSec) * time.Second
-		if timeout <= 0 {
-			timeout = 20 * time.Second
-		}
-		if timeout > 300*time.Second {
-			timeout = 300 * time.Second
-		}
 		execCtx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
 
@@ -891,9 +969,37 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if mode == aiModeConfirm || dangerous {
 			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalInsert, cmd, locales.AiApprovalInsertReason(), snap.hostName, "", "", "", dangerous, snap.production)
 			if err != nil || !dec.approved {
+				if dec.timedOut {
+					return locales.AiApprovalTimeoutErr(), true
+				}
 				return "已取消填入终端。", true
 			}
-			if edited := strings.TrimSpace(dec.editedCmd); edited != "" {
+			if edited := strings.TrimSpace(dec.editedCmd); edited != "" && edited != cmd {
+				if strings.ContainsAny(edited, "\r\n") {
+					return "编辑后的命令包含换行符，不支持直接填入终端缓冲区。", true
+				}
+				if localCmdTargetsServalVault(snap, edited) {
+					a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "terminal_insert", ApprovedBy: "blocked", Summary: edited, Outcome: "error"})
+					return "编辑后的命令命中 Serval 配置/保险库保护规则，已拦截。", true
+				}
+				editedRisk := ai.AnalyzeExecCommand(edited, ai.SafetyOptions{
+					IsWindows:  snap.isLocal && runtime.GOOS == "windows",
+					Production: snap.production,
+					AllowRegex: turnState.allowRegex,
+					DenyRegex:  turnState.denyRegex,
+				})
+				if editedRisk.Level == ai.RiskBlocked {
+					a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "terminal_insert", ApprovedBy: "blocked", Summary: edited, Outcome: "error"})
+					return "编辑后的命令命中安全禁止规则，已拦截：" + strings.Join(editedRisk.Reasons, "；"), true
+				}
+				editedDangerous := editedRisk.Level == ai.RiskDangerous || ai.IsDangerousCommand(edited)
+				if !dangerous && editedDangerous {
+					dec2, err2 := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalInsert, edited, locales.AiApprovalEditedInsertDanger(), snap.hostName, "", "", "", true, snap.production, editedRisk.Reasons...)
+					if err2 != nil || !dec2.approved {
+						a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "terminal_insert", ApprovedBy: "denied", Summary: edited, Outcome: "error"})
+						return "用户取消填入编辑后的高危命令。", true
+					}
+				}
 				cmd = edited
 			}
 		}
@@ -971,18 +1077,25 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		dangerous := risk.Level == ai.RiskDangerous
 		needConfirm := dangerous || mode == aiModeConfirm || (snap.production && risk.Level != ai.RiskReadOnly)
 		approvedBy := "auto"
+		timeout := time.Duration(params.TimeoutSec) * time.Second
 		if needConfirm {
 			approvedBy = "user"
-			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, params.Reason, snap.hostName, "", "", "", dangerous, snap.production, risk.Reasons...)
+			dec, err := a.requestAgentApprovalCtx(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, params.Reason, snap.hostName, "", "", "", snap.liveDir, snap.hostScope, snap.hostName, int(timeout.Seconds()), dangerous, snap.production, risk.Reasons...)
 			if err != nil || !dec.approved {
+				if dec.timedOut {
+					return locales.AiApprovalTimeoutErr(), true
+				}
 				a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "exec_start", ApprovedBy: "denied", Summary: cmd, Outcome: "error"})
 				return "已取消启动后台任务。", true
 			}
-			if edited := strings.TrimSpace(dec.editedCmd); edited != "" {
-				cmd = edited
+			if edited := strings.TrimSpace(dec.editedCmd); edited != "" && edited != cmd {
+				finalCmd, _, errMsg, ok := a.revalidateEditedExecCommand(ctx, convID, seq, snap, mode, turnState, toolRec, "exec_start", params.Reason, snap.hostName, cmd, edited, dangerous, int(timeout.Seconds()))
+				if !ok {
+					return errMsg, true
+				}
+				cmd = finalCmd
 			}
 		}
-		timeout := time.Duration(params.TimeoutSec) * time.Second
 		jobID, err := a.startBackgroundJob(snap, cmd, timeout)
 		if err != nil {
 			a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "exec_start", ApprovedBy: approvedBy, Summary: cmd, Outcome: "error"})

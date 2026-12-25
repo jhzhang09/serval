@@ -377,29 +377,42 @@ func (a *app) aiDrawerHeader() {
 		})
 
 		type aiHeaderModeKey struct {
-			mode   aiPermissionMode
-			isProd bool
+			mode     aiPermissionMode
+			isProd   bool
+			aiPolicy string
 		}
 		ui.DynamicOn(func() aiHeaderModeKey {
 			_ = a.activeSig.Get()
 			_ = a.tabsSig.Get()
 			isProd := false
+			pol := ""
 			if cur := a.current(); cur != nil {
-				isProd = cur.hostSig.Get().Production
+				h := cur.hostSig.Get()
+				isProd = h.Production
+				pol = h.AIPolicy
 			}
-			return aiHeaderModeKey{mode: a.ai.mode.Get(), isProd: isProd}
+			return aiHeaderModeKey{mode: a.ai.mode.Get(), isProd: isProd, aiPolicy: pol}
 		}, func(k aiHeaderModeKey) {
+			if k.aiPolicy == hosts.AIPolicyDisabled {
+				chip(locales.AiPolicyDisabledChip(), design.ColorDanger, design.ColorDangerSoft)
+				return
+			}
 			modeShort := locales.AiModeAutoShort()
 			modeBg, modeFg := design.ColorChip, style.Palette.TextMuted
-			switch k.mode {
-			case aiModeObserver:
-				modeShort = locales.AiModeObserverShort()
+			if k.aiPolicy == hosts.AIPolicyReadOnly {
+				modeShort = locales.AiModeReadOnlyLockedShort()
 				modeBg, modeFg = style.Palette.Accent.Alpha(0.12), style.Palette.Accent
-			case aiModeConfirm:
-				modeShort = locales.AiModeConfirmShort()
-			default:
-				if k.isProd {
-					modeBg, modeFg = design.ColorDangerSoft, design.ColorDanger
+			} else {
+				switch k.mode {
+				case aiModeObserver:
+					modeShort = locales.AiModeObserverShort()
+					modeBg, modeFg = style.Palette.Accent.Alpha(0.12), style.Palette.Accent
+				case aiModeConfirm:
+					modeShort = locales.AiModeConfirmShort()
+				default:
+					if k.isProd {
+						modeBg, modeFg = design.ColorDangerSoft, design.ColorDanger
+					}
 				}
 			}
 			ui.Box().Key("aiHeaderModePill").Style(style.Padding(2, 6), style.Radius(design.RadiusChip), style.Background(modeBg), style.NoShrink(true)).Children(func() {
@@ -415,22 +428,8 @@ func (a *app) aiDrawerHeader() {
 			}
 			return ""
 		}, func(pol string) {
-			if pol == "" {
-				return
-			}
-			polLabel := ""
-			polBg, polFg := design.ColorChip, style.Palette.TextMuted
-			switch pol {
-			case hosts.AIPolicyDisabled:
-				polLabel = locales.AiPolicyDisabledChip()
-				polBg, polFg = design.ColorDangerSoft, design.ColorDanger
-			case hosts.AIPolicyReadOnly:
-				polLabel = locales.AiPolicyReadonlyChip()
-			case hosts.AIPolicyLocalOnly:
-				polLabel = locales.AiPolicyLocalChip()
-			}
-			if polLabel != "" {
-				chip(polLabel, polFg, polBg)
+			if pol == hosts.AIPolicyLocalOnly {
+				chip(locales.AiPolicyLocalChip(), style.Palette.TextMuted, design.ColorChip)
 			}
 		})
 
@@ -722,6 +721,22 @@ func (a *app) aiMessageStream() {
 		// 让布局引擎在内容增长或视口缩小时跟随末尾，向上回看时保留阅读位置。
 		ui.ScrollView().Key("aiScroll").Style(style.Size(style.Fill)).FollowEnd().TrackScroll(p.scroll).Children(func() {
 			ui.Column().Style(style.Padding(12, design.ScrollGutter, 12, 12), style.Gap(14)).Children(func() {
+				ui.Show(func() bool {
+					_ = a.activeSig.Get()
+					_ = a.tabsSig.Get()
+					cur := a.current()
+					if cur == nil {
+						return false
+					}
+					h := cur.hostSig.Get()
+					return h.Production && h.AIPolicy != hosts.AIPolicyDisabled
+				}, func() {
+					ui.Row().Key("aiProdGuardBanner").Style(style.Padding(7, 10), style.Gap(6), style.Align(style.Center), style.Radius(design.RadiusRow), style.Background(design.ColorDangerSoft), style.BorderWidth(1), style.BorderColor(design.ColorDanger.Alpha(0.32))).Children(func() {
+						ui.Icon(design.Icon("shield-check")).Style(style.FontSize(13), style.TextColor(design.ColorDanger), style.NoShrink(true))
+						ui.Text(locales.AiProdGuardBanner()).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(design.ColorDanger), style.Grow(1), style.MinWidth(0))
+					})
+				})
+
 				ui.Show(func() bool {
 					_ = p.streamRev.Get()
 					return len(p.turns) == 0 && p.contextError == ""
@@ -1472,6 +1487,8 @@ func (a *app) renderToolCard(turnIdx, sIdx, tIdx int, tool *aiToolRecord) {
 						switch st {
 						case toolDone:
 							dotColor = design.ColorLive
+						case toolSoftGuarded:
+							dotColor = style.Palette.Accent
 						case toolError, toolDenied, toolUnknown:
 							dotColor = design.ColorDanger
 						}
@@ -1485,6 +1502,27 @@ func (a *app) renderToolCard(turnIdx, sIdx, tIdx int, tool *aiToolRecord) {
 					_ = tool.revSig.Get()
 					return tool.Summary
 				}).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
+				ui.DynamicOn(func() string {
+					_ = tool.revSig.Get()
+					return tool.DecisionTag
+				}, func(tag string) {
+					switch tag {
+					case "readonly":
+						chip(locales.AiToolTagReadOnly(), style.Palette.TextMuted, design.ColorChip)
+					case "session":
+						chip(locales.AiToolTagSession(), style.Palette.Accent, style.Palette.Accent.Alpha(0.12))
+					case "grant":
+						chip(locales.AiToolTagGrant(), style.Palette.Accent, style.Palette.Accent.Alpha(0.12))
+					case "user":
+						chip(locales.AiToolTagUser(), design.ColorLive, design.ColorLive.Alpha(0.12))
+					case "soft_guard":
+						chip(locales.AiToolTagSoftGuard(), style.Palette.Accent, style.Palette.Accent.Alpha(0.12))
+					case "timeout":
+						chip(locales.AiToolTagTimeout(), design.ColorDanger, design.ColorDangerSoft)
+					case "blocked":
+						chip(locales.AiToolTagBlocked(), design.ColorDanger, design.ColorDangerSoft)
+					}
+				})
 				ui.Text(func() string {
 					_ = tool.revSig.Get()
 					if tool.Status == toolRunning {
@@ -1495,6 +1533,8 @@ func (a *app) renderToolCard(turnIdx, sIdx, tIdx int, tool *aiToolRecord) {
 						return locales.AiToolStatusPending()
 					case toolDone:
 						return locales.AiToolStatusDone()
+					case toolSoftGuarded:
+						return locales.AiToolStatusSoftGuarded()
 					case toolError:
 						return locales.AiToolStatusError()
 					case toolDenied:
@@ -1750,27 +1790,41 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 	border := style.Palette.Accent.Alpha(0.45)
 	title := locales.AiApprovalExecTitle()
 	approveLabel := locales.AiApproveExec()
-	if ap.kind == approvalFileWrite {
+	switch ap.kind {
+	case approvalFileWrite:
 		title = locales.AiApprovalWriteTitle()
 		approveLabel = locales.AiApprovalWriteAllow()
+	case approvalInsert:
+		title = locales.AiApprovalInsertTitle()
+		approveLabel = locales.AiApproveInsert()
 	}
 	titleColor := style.Palette.Accent
 	if ap.dangerous || ap.production {
 		bg = design.ColorDangerSoft
 		border = design.ColorDanger.Alpha(0.55)
 		titleColor = design.ColorDanger
-		if ap.kind == approvalFileWrite {
+		switch ap.kind {
+		case approvalFileWrite:
 			if ap.dangerous {
 				title = locales.AiApprovalDangerWriteTitle()
 			} else {
 				title = locales.AiApprovalProdWriteTitle()
 			}
-		} else if ap.dangerous {
-			title = locales.AiApprovalDangerExecTitle()
-		} else {
-			title = locales.AiApprovalProdExecTitle()
+		case approvalInsert:
+			if ap.dangerous {
+				title = locales.AiApprovalDangerInsertTitle()
+			} else {
+				title = locales.AiApprovalProdInsertTitle()
+			}
+		default:
+			if ap.dangerous {
+				title = locales.AiApprovalDangerExecTitle()
+			} else {
+				title = locales.AiApprovalProdExecTitle()
+			}
 		}
 	}
+	queueTotal := max(1, len(a.ai.pendingApprovals))
 	winSize := c.Size()
 	cmdMaxH := func() float32 { return aiApprovalCmdMaxHeight(winSize.Get().Height) }
 	card := ui.Column().Style(style.Margin(0, 10, 6, 10), style.Padding(10), style.Gap(8), style.Radius(design.RadiusRow), style.Background(bg), style.BorderWidth(1), style.BorderColor(border), style.NoShrink(true))
@@ -1803,6 +1857,11 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 	card.Children(func() {
 		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 			ui.Text(title).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(titleColor), style.Grow(1), style.MinWidth(0))
+			if queueTotal > 1 {
+				ui.Box().Key("aiApprovalQueueBadge").Style(style.Padding(1, 6), style.Radius(design.RadiusChip), style.Background(style.Palette.Accent.Alpha(0.14)), style.NoShrink(true)).Children(func() {
+					ui.Text(locales.AiApprovalQueueBadge(1, queueTotal)).Style(style.FontSize(design.TextSmall-1.5), style.FontWeight(600), style.TextColor(style.Palette.Accent), style.FontFeatures("tnum"))
+				})
+			}
 			if ap.target != "" {
 				ui.Text(ap.target).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
 			}
@@ -1841,6 +1900,26 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 		})
 		if ap.reason != "" {
 			ui.Text(ap.reason).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+		}
+		if ap.cwd != "" || ap.timeoutSec > 0 || ap.kind == approvalInsert || ap.dangerous || ap.production {
+			ui.Row().Style(style.Gap(4), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				switch {
+				case ap.dangerous:
+					chip(locales.AiApprovalRiskDangerChip(), design.ColorDanger, design.ColorDangerSoft)
+				case ap.production:
+					chip(locales.AiApprovalRiskProdChip(), design.ColorDanger, design.ColorDangerSoft)
+				case ap.kind == approvalInsert:
+					chip(locales.AiApprovalRiskInsertChip(), style.Palette.Accent, style.Palette.Accent.Alpha(0.12))
+				default:
+					chip(locales.AiApprovalRiskNormalChip(), style.Palette.TextMuted, design.ColorChip)
+				}
+				if ap.cwd != "" {
+					chip(locales.AiApprovalCwdLabel(ap.cwd), style.Palette.TextMuted, design.ColorChip)
+				}
+				if ap.timeoutSec > 0 {
+					chip(locales.AiApprovalTimeoutSecLabel(ap.timeoutSec), style.Palette.TextMuted, design.ColorChip)
+				}
+			})
 		}
 		if len(ap.riskReasons) > 0 || ap.suspiciousChars {
 			ui.Row().Style(style.Gap(4), style.Wrap(true)).Children(func() {
@@ -1914,7 +1993,7 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 				ap.showDenyInput = next
 				ap.showDenyInputSig.Set(next)
 			})
-			if !ap.dangerous && ap.kind == approvalExec && ap.baseProg != "" {
+			if !ap.dangerous && !ap.production && ap.kind == approvalExec && ap.baseProg != "" {
 				design.Button(locales.AiAllowSessionProg(ap.baseProg)).Key("aiAllowSessionBtn").Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
 					a.resolveAgentApproval(ap, aiApprovalDecision{
 						approved:     true,
@@ -1922,6 +2001,21 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 						allowSession: true,
 					})
 				})
+				if ap.hostScope != "" {
+					hostTip := ap.hostLabel
+					if hostTip == "" {
+						hostTip = ap.target
+					}
+					design.Button(locales.AiAllowHostBtn()).Key("aiAllowHostBtn").
+						Tooltip(locales.AiAllowHostTip(hostTip, ap.baseProg)).
+						Style(style.Height(26), style.Padding(0, 10)).OnClick(func() {
+						a.resolveAgentApproval(ap, aiApprovalDecision{
+							approved:  true,
+							editedCmd: ap.commandText(),
+							allowHost: true,
+						})
+					})
+				}
 			}
 			if ap.dangerous || ap.production {
 				btn := design.Button("").Key("aiApproveBtn").Label(approveLabel).Style(style.Height(26), style.Padding(0, 12), style.Background(design.ColorDangerSoft), style.BorderWidth(1), style.BorderColor(design.ColorDanger.Alpha(0.55))).
@@ -1942,6 +2036,16 @@ func (a *app) aiApprovalCard(ap *aiApproval) {
 					})
 				})
 			}
+		})
+		hintText := locales.AiApprovalHintSimple()
+		switch {
+		case ap.dangerous || ap.production:
+			hintText = locales.AiApprovalHintDanger()
+		case ap.kind == approvalExec:
+			hintText = locales.AiApprovalHintExec()
+		}
+		ui.Row().Style(style.Justify(style.End)).Children(func() {
+			ui.Text(hintText).Style(style.FontSize(design.TextSmall-1.5), style.TextColor(design.ColorTextFaint))
 		})
 	})
 }
@@ -2298,6 +2402,19 @@ func (a *app) aiComposer() {
 						p.popupIdx.Set(0)
 						return true
 					}
+					if ap := p.pendingApproval; ap != nil && strings.TrimSpace(cur) == "" && !ap.editingSig.Peek() && !ap.showDenyInputSig.Peek() {
+						if k.Key == ui.KeyEscape && k.Mods == 0 {
+							a.resolveAgentApproval(ap, aiApprovalDecision{})
+							return true
+						}
+						if k.Key == ui.KeyEnter && k.Mods == chromeShortcut() && !ap.dangerous && !ap.production {
+							a.resolveAgentApproval(ap, aiApprovalDecision{
+								approved:  true,
+								editedCmd: ap.commandText(),
+							})
+							return true
+						}
+					}
 					if slashOpen {
 						items := a.matchingSlashCommands(cur)
 						if len(items) > 0 {
@@ -2484,21 +2601,58 @@ func (a *app) aiComposer() {
 
 				ui.Box().Style(style.Grow(1))
 
-				design.Button(func() string { return p.mode.Get().label() }).
+				design.Button(func() string {
+					_ = a.activeSig.Get()
+					_ = a.tabsSig.Get()
+					if cur := a.current(); cur != nil {
+						switch cur.hostSig.Get().AIPolicy {
+						case hosts.AIPolicyDisabled:
+							return locales.AiPolicyDisabledChip()
+						case hosts.AIPolicyReadOnly:
+							return locales.AiModeReadOnlyLockedShort()
+						}
+					}
+					return p.mode.Get().label()
+				}).
 					Key("aiModeSwitchBtn").
 					PopoverMenuButton(func(m *ui.Menu) {
 						styleGlassMenu(m)
+						cur := a.current()
+						pol := ""
+						if cur != nil {
+							pol = cur.host.AIPolicy
+						}
+						if pol == hosts.AIPolicyReadOnly || pol == hosts.AIPolicyDisabled {
+							hint := locales.AiModeLockedHint()
+							if pol == hosts.AIPolicyDisabled {
+								hint = locales.AiModeDisabledHint()
+							}
+							m.Item(hint).Disabled(true)
+							if cur != nil && !cur.local {
+								targetHost := cur.host
+								m.Item(locales.AiEditHostPolicyBtn()).ID("editHostAIPolicy").OnClick(func() {
+									a.openEdit(targetHost)
+								})
+							}
+							m.Separator()
+						}
 						curMode := p.mode.Peek()
 						for _, md := range []aiPermissionMode{aiModeObserver, aiModeConfirm, aiModeAuto} {
 							modeVal := md
-							m.Item(modeVal.label() + " — " + modeVal.description()).Radio(curMode == modeVal).OnClick(func() {
-								p.mode.Set(modeVal)
-								if a.devicePath != "" {
-									next := a.local
-									next.AIMode = uint8(modeVal)
-									_ = a.saveLocal(next)
-								}
-							})
+							item := m.Item(modeVal.label() + " — " + modeVal.description()).Radio(curMode == modeVal)
+							if pol == hosts.AIPolicyReadOnly || pol == hosts.AIPolicyDisabled {
+								item.Disabled(true)
+							} else {
+								item.OnClick(func() {
+									p.mode.Set(modeVal)
+									if a.devicePath != "" {
+										next := a.local
+										next.AIMode = uint8(modeVal)
+										next.AIModeSet = true
+										_ = a.saveLocal(next)
+									}
+								})
+							}
 						}
 						if conv := p.convByID(p.convID); conv != nil && len(conv.SessionAllowedProgs) > 0 {
 							m.Separator()

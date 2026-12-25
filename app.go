@@ -77,15 +77,18 @@ type app struct {
 	vaultUnlocked   atomic.Bool
 	disableAIRedact atomic.Bool
 	aiAuditFile     atomic.Bool
-	hosts           []hosts.Host
-	keys            []keys.Key
-	proxies         []hosts.Proxy
-	identities      []hosts.Identity
-	snippets        []snippet
-	forwards        []hosts.Forward
-	workspaces      []hosts.Workspace
-	settings        settings
-	hostsError      *ui.Signal[string]
+	// aiApprovalTimeoutOverride / mcpApprovalTimeoutOverride 仅在测试中覆盖审批超时时间。
+	aiApprovalTimeoutOverride  time.Duration
+	mcpApprovalTimeoutOverride time.Duration
+	hosts                      []hosts.Host
+	keys                       []keys.Key
+	proxies                    []hosts.Proxy
+	identities                 []hosts.Identity
+	snippets                   []snippet
+	forwards                   []hosts.Forward
+	workspaces                 []hosts.Workspace
+	settings                   settings
+	hostsError                 *ui.Signal[string]
 	// local 是只属于本机的设置（device.json），不进保险库、不参与同步。
 	local      deviceSettings
 	devicePath string

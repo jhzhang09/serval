@@ -524,13 +524,40 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 	dangerous := risk.Level == ai.RiskDangerous
 	needConfirm := dangerous || mode == aiModeConfirm || risk.Level != ai.RiskReadOnly || canary.production
 	if needConfirm {
-		dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, locales.AiApprovalCanaryReason(canary.hostName, params.Reason), canary.hostName, "", "", "", dangerous, canary.production, risk.Reasons...)
+		dec, err := a.requestAgentApprovalCtx(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, locales.AiApprovalCanaryReason(canary.hostName, params.Reason), canary.hostName, "", "", "", canary.liveDir, canary.hostScope, canary.hostName, int(timeout.Seconds()), dangerous, canary.production, risk.Reasons...)
 		if err != nil || !dec.approved {
+			if dec.timedOut {
+				return locales.AiApprovalTimeoutErr(), true
+			}
 			a.recordAIAudit(aiAuditEntry{Host: canary.hostName, Mode: mode.label(), Tool: "multi_host_exec", ApprovedBy: "denied", Summary: cmd, Outcome: "error"})
 			return "用户拒绝在金丝雀主机上执行批量命令。", true
 		}
-		if edited := strings.TrimSpace(dec.editedCmd); edited != "" {
-			cmd = edited
+		if edited := strings.TrimSpace(dec.editedCmd); edited != "" && edited != cmd {
+			finalCmd, editedRisk, errMsg, ok := a.revalidateEditedExecCommand(ctx, convID, seq, canary, mode, turnState, toolRec, "multi_host_exec", params.Reason, canary.hostName, cmd, edited, dangerous, int(timeout.Seconds()))
+			if !ok {
+				return errMsg, true
+			}
+			cmd = finalCmd
+			risk = editedRisk
+			dangerous = editedRisk.Level == ai.RiskDangerous
+			// 重新对所有目标节点校验编辑后的命令（保护保险库路径与强制只读主机）
+			filtered := targets[:0]
+			for _, node := range targets {
+				if localCmdTargetsServalVault(node.snap, cmd) {
+					skipped = append(skipped, fmt.Sprintf("%s: 编辑后命中本地保险库保护", node.snap.hostName))
+					continue
+				}
+				if node.snap.hostAIPolicy == hosts.AIPolicyReadOnly && risk.Level != ai.RiskReadOnly {
+					skipped = append(skipped, fmt.Sprintf("%s: 已配置强制只读策略", node.snap.hostName))
+					continue
+				}
+				filtered = append(filtered, node)
+			}
+			targets = filtered
+			if len(targets) == 0 {
+				return "编辑后的命令在目标节点上均不可执行。\n跳过原因：\n- " + strings.Join(skipped, "\n- "), true
+			}
+			canary = targets[0].snap
 		}
 	}
 
