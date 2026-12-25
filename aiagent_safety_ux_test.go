@@ -438,3 +438,214 @@ func TestAIHeaderPolicyLockProdBannerSoftGuardAndAuditFilters(t *testing.T) {
 		t.Fatalf("MCP 筛选器应仅显示 MCP 条目: %v", h.tt.Texts())
 	}
 }
+
+func TestAIRedactSessionIPRestoreAndCIDRValidation(t *testing.T) {
+	var seenPrompt atomic.Value
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		raw, _ := json.Marshal(req)
+		seenPrompt.Store(string(raw))
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{{"message": map[string]any{"content": "ok"}}},
+		})
+	}))
+	defer ts.Close()
+
+	h := newHarness(t)
+	h.a.settings.AIBaseURL = ts.URL
+	h.a.settings.AIModel = "gpt-4o"
+	h.a.settings.AIRedactPrivateIPs = true
+	h.a.settings.AIRedactCIDRs = []string{"203.0.113.0/24"}
+	h.a.setAIKey("test-sk")
+	h.a.openLocalTerminal()
+	h.pump("等待本地终端就绪", func() bool {
+		return len(h.a.tabs) > 0 && h.a.tabs[0].focus != nil
+	})
+	h.a.openAI()
+	h.tt.Frame()
+
+	// 发送包含内网 IP 和自定义 CIDR 的提问，云端只应看到 [IP_1] / [IP_2]
+	h.a.ai.query.Set("检查 10.20.30.40 和 203.0.113.9")
+	h.a.runAIGenerate()
+	h.pump("等待请求完成", func() bool { return !h.a.ai.loading })
+	body, _ := seenPrompt.Load().(string)
+	if strings.Contains(body, "10.20.30.40") || strings.Contains(body, "203.0.113.9") || !strings.Contains(body, "[IP_1]") {
+		t.Fatalf("私有 IP 与自定义 CIDR 应脱敏为 [IP_N]: %s", body)
+	}
+
+	// 工具执行前自动还原 [IP_1]
+	turnState := &aiTurnExecState{
+		outputStore: ai.NewToolOutputStore(),
+		redact:      true,
+		redactor:    h.a.ai.redactor,
+	}
+	snap := h.a.captureAISessionSnapshot()
+	var execOut string
+	var execErr, execDone atomic.Bool
+	go func() {
+		o, e := h.a.executeAgentToolStream(context.Background(), h.a.ai.convID, h.a.ai.reqSeq, snap, aiModeAuto, turnState, &aiToolRecord{Name: "ssh_exec"}, ai.ToolCall{
+			ID:       "ip_restore_1",
+			Type:     "function",
+			Function: ai.ToolCallFunction{Name: "ssh_exec", Arguments: `{"command":"printf [IP_1]"}`},
+		}, nil)
+		execOut = o
+		execErr.Store(e)
+		execDone.Store(true)
+	}()
+	h.pump("等待还原 IP 执行完成", func() bool { return execDone.Load() })
+	if execErr.Load() || !strings.Contains(execOut, "[IP_1]") {
+		t.Fatalf("命令应成功执行并再次将输出脱敏为 [IP_1]，err=%v out=%s", execErr.Load(), execOut)
+	}
+
+	// 验证设置页非法 CIDR 阻断保存
+	h.a.openSettingsAt(settingsTabAI, false)
+	h.a.settingsPanel.aiShowRules.Set(true)
+	h.tt.Frame()
+	h.a.settingsPanel.aiRedactCIDRsDraft.Set("not-a-cidr")
+	h.tt.Frame()
+	for i := 0; i < 6; i++ {
+		if err := h.tt.Click(locales.AiSetSaveRules()); err == nil {
+			break
+		}
+		for _, n := range h.tt.AccessAll() {
+			if n.Role == ui.RoleScroll && n.Bounds.W > 300 {
+				h.tt.Scroll(n.Bounds.Center(), 0, 260)
+			}
+		}
+		h.tt.Frame()
+	}
+	h.tt.Frame()
+	if !strings.Contains(h.a.settingsPanel.aiRulesErr.Peek(), "CIDR") {
+		t.Fatalf("非法 CIDR 应报错并阻止保存，实际 err=%q", h.a.settingsPanel.aiRulesErr.Peek())
+	}
+}
+
+func TestAIPlanReviewWorkflow(t *testing.T) {
+	h := newHarness(t)
+	h.a.openLocalTerminal()
+	h.pump("等待本地终端就绪", func() bool {
+		return len(h.a.tabs) > 0 && h.a.tabs[0].focus != nil
+	})
+	h.a.openAI()
+	h.a.ai.mode.Set(aiModeConfirm)
+	h.tt.Frame()
+
+	// 启用规划先行模式
+	h.click(locales.AiPlanModeBtn())
+	h.tt.Frame()
+	if !h.a.ai.planMode.Peek() {
+		t.Fatal("点击规划按钮应开启 planMode")
+	}
+
+	// 1. 规划阶段阻止变更命令
+	snap := h.a.captureAISessionSnapshot()
+	turnState := &aiTurnExecState{outputStore: ai.NewToolOutputStore()}
+	var blockedOut string
+	var blockedErr, blockedDone atomic.Bool
+	go func() {
+		o, e := h.a.executeAgentToolStream(context.Background(), h.a.ai.convID, h.a.ai.reqSeq, snap, aiModeConfirm, turnState, &aiToolRecord{Name: "ssh_exec"}, ai.ToolCall{
+			ID:       "plan_block",
+			Type:     "function",
+			Function: ai.ToolCallFunction{Name: "ssh_exec", Arguments: `{"command":"mkdir -p /tmp/should-block-plan"}`},
+		}, nil)
+		blockedOut = o
+		blockedErr.Store(e)
+		blockedDone.Store(true)
+	}()
+	h.pump("等待规划阶段阻断返回", func() bool { return blockedDone.Load() })
+	if !blockedErr.Load() || !strings.Contains(blockedOut, "规划先行") {
+		t.Fatalf("规划阶段应阻止变更命令，err=%v out=%s", blockedErr.Load(), blockedOut)
+	}
+
+	// 2. 提交 update_plan 后显示审核条
+	var planDone atomic.Bool
+	go func() {
+		_, _ = h.a.executeAgentToolStream(context.Background(), h.a.ai.convID, h.a.ai.reqSeq, snap, aiModeConfirm, turnState, &aiToolRecord{Name: "update_plan"}, ai.ToolCall{
+			ID:       "plan_submit",
+			Type:     "function",
+			Function: ai.ToolCallFunction{Name: "update_plan", Arguments: `{"steps":[{"title":"创建目录","status":"pending"}],"await_approval":true}`},
+		}, nil)
+		planDone.Store(true)
+	}()
+	h.pump("等待方案待审核条渲染", func() bool {
+		return planDone.Load() && h.a.ai.planAwaitingReview && h.tt.HasText(locales.AiPlanApproveRun())
+	})
+
+	// 3. 模拟批准后，非生产常规命令自动放行且标记 plan
+	h.a.ai.planMode.Set(false)
+	h.a.ai.planAwaitingReview = false
+	h.a.ai.planApproved = true
+	h.a.ai.touchPlan()
+	h.tt.Frame()
+	if !h.tt.HasText(locales.AiPlanApprovedChip()) {
+		t.Fatalf("批准后应显示方案已批准芯片: %v", h.tt.Texts())
+	}
+	tmpDir := t.TempDir()
+	approvedSnap := h.a.captureAISessionSnapshot()
+	tl := &aiToolRecord{Name: "ssh_exec"}
+	var okErr, okDone atomic.Bool
+	go func() {
+		_, e := h.a.executeAgentToolStream(context.Background(), h.a.ai.convID, h.a.ai.reqSeq, approvedSnap, aiModeConfirm, turnState, tl, ai.ToolCall{
+			ID:       "plan_exec",
+			Type:     "function",
+			Function: ai.ToolCallFunction{Name: "ssh_exec", Arguments: `{"command":"mkdir -p ` + tmpDir + `/p1"}`},
+		}, nil)
+		okErr.Store(e)
+		okDone.Store(true)
+	}()
+	h.pump("等待批准后常规命令自动执行", func() bool { return okDone.Load() })
+	if okErr.Load() || tl.DecisionTag != "plan" {
+		t.Fatalf("批准后非生产常规命令应自动放行并标记 plan，err=%v tag=%q", okErr.Load(), tl.DecisionTag)
+	}
+
+	// 4. 撤回批准后恢复确认门控
+	h.click(locales.AiPlanRevokeBtn())
+	h.tt.Frame()
+	if h.a.ai.planApproved {
+		t.Fatal("点击撤回批准应清除 planApproved")
+	}
+}
+
+func TestAIMCPTempModeIdleShutdownAndClientConfigs(t *testing.T) {
+	h := newHarness(t)
+	h.a.aiMCPIdleTimeoutOverride = 80 * time.Millisecond
+	defer func() { h.a.aiMCPIdleTimeoutOverride = 0 }()
+
+	// 冷启动加载临时模式应自动关闭 AIMCPServerOn
+	_ = h.a.saveLocal(deviceSettings{AIMCPServerOn: true, AIMCPTempMode: true, AIMCPIdleMinutes: 15})
+	h.a.loadLocal()
+	if h.a.local.AIMCPServerOn {
+		t.Fatal("临时模式下重启加载应复位 AIMCPServerOn=false")
+	}
+	if h.a.local.AIMCPIdleMinutes != 15 {
+		t.Fatalf("期望保留 AIMCPIdleMinutes=15，实际=%d", h.a.local.AIMCPIdleMinutes)
+	}
+
+	// 启动后空闲到期自动关闭
+	h.a.local.AIMCPServerOn = true
+	h.a.local.AIMCPTempMode = true
+	h.a.local.AIMCPPort = 0
+	h.a.syncAIMCPServer()
+	defer h.a.stopAIMCPServer()
+	addr := h.a.aiMCPServerAddr()
+	if addr == "" {
+		t.Fatal("MCP Server 应启动成功")
+	}
+
+	// 校验主流客户端一键配置输出格式
+	if !strings.Contains(h.a.aiMCPClientConfigFor("claude"), "claude mcp add --transport http serval") {
+		t.Fatalf("Claude 配置格式异常: %s", h.a.aiMCPClientConfigFor("claude"))
+	}
+	if !strings.Contains(h.a.aiMCPClientConfigFor("codex"), "[mcp_servers.serval]") {
+		t.Fatalf("Codex 配置格式异常: %s", h.a.aiMCPClientConfigFor("codex"))
+	}
+	if !strings.Contains(h.a.aiMCPClientConfigFor("json"), `"mcpServers"`) {
+		t.Fatalf("JSON 配置格式异常: %s", h.a.aiMCPClientConfigFor("json"))
+	}
+
+	h.pump("等待 MCP 临时模式空闲自动关闭", func() bool {
+		return !h.a.local.AIMCPServerOn && h.a.aiMCPServerAddr() == ""
+	})
+}
