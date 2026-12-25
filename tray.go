@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"runtime"
 	"serval/core/vault"
 	"serval/locales"
 	"strings"
@@ -29,6 +30,7 @@ type trayHost interface {
 	SetEnabled(enabled bool) error
 	SetMenuBuilder(fn func() []trayMenuItem)
 	Refresh()
+	Active() bool
 	Destroy()
 }
 
@@ -110,8 +112,19 @@ func globalHotkeyLabels() []string {
 	}
 }
 
+func (a *app) trayEnabled() bool {
+	return !a.local.DisableTray
+}
+
 func (a *app) shouldHideOnClose() bool {
-	return a.local.TrayEnabled && a.local.CloseToTray
+	if a.local.DisableTray || a.local.DisableCloseToTray {
+		return false
+	}
+	// macOS 可通过点击 Dock 图标（OnActivate）唤回；Linux/Windows 仅在托盘图标实际可用时才隐藏窗口，避免窗口隐藏后无法唤回。
+	if a.tray != nil && !a.tray.Active() && runtime.GOOS != "darwin" {
+		return false
+	}
+	return true
 }
 
 func (a *app) showAndFocusWindow() {
@@ -134,7 +147,7 @@ func (a *app) handleGlobalHotkey() {
 }
 
 func (a *app) refreshTrayMenu() {
-	if a.tray != nil && a.local.TrayEnabled {
+	if a.tray != nil && a.trayEnabled() {
 		a.tray.Refresh()
 	}
 }
@@ -142,7 +155,7 @@ func (a *app) refreshTrayMenu() {
 func (a *app) syncDesktopIntegration() error {
 	if a.tray != nil {
 		a.tray.SetMenuBuilder(a.buildTrayMenu)
-		if err := a.tray.SetEnabled(a.local.TrayEnabled); err != nil {
+		if err := a.tray.SetEnabled(a.trayEnabled()); err != nil {
 			return err
 		}
 	}
@@ -352,6 +365,10 @@ func (h *mygoTrayHost) Refresh() {
 	}
 }
 
+func (h *mygoTrayHost) Active() bool {
+	return h.tray != nil && h.enabled
+}
+
 func (h *mygoTrayHost) SetEnabled(enabled bool) error {
 	h.enabled = enabled
 	if !enabled {
@@ -446,6 +463,7 @@ func (mygoHotkeyHost) UnregisterAll() {
 func installDesktopIntegration(a *app, win *mygo.Window) func() {
 	stopNotify := a.installNotifications(win)
 	a.tray = &mygoTrayHost{}
+	a.tray.SetMenuBuilder(a.buildTrayMenu)
 	a.hotkeys = mygoHotkeyHost{}
 	a.hideWindow = func() {
 		if win != nil {
@@ -469,7 +487,9 @@ func installDesktopIntegration(a *app, win *mygo.Window) func() {
 			a.showAndFocusWindow()
 		}
 	})
-	_ = a.syncDesktopIntegration()
+	if win != nil {
+		_ = a.syncDesktopIntegration()
+	}
 	return func() {
 		if offClose != nil {
 			offClose()

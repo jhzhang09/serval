@@ -4,10 +4,14 @@ import (
 	"bytes"
 	"errors"
 	"image/png"
+	"runtime"
 	"slices"
 	"testing"
 
 	"serval/core/hosts"
+	"serval/locales"
+
+	"github.com/egoist/mygo/ui"
 )
 
 type fakeTrayHost struct {
@@ -38,7 +42,12 @@ func (f *fakeTrayHost) Refresh() {
 	}
 }
 
+func (f *fakeTrayHost) Active() bool {
+	return f.enabled
+}
+
 func (f *fakeTrayHost) Destroy() {
+	f.enabled = false
 	f.destroy++
 }
 
@@ -85,10 +94,8 @@ func TestTrayMenuPrivacyAndActions(t *testing.T) {
 	h := newHarness(t)
 	tr := &fakeTrayHost{}
 	h.a.tray = tr
-	next := h.a.local
-	next.TrayEnabled = true
-	if err := h.a.saveLocal(next); err != nil {
-		t.Fatal(err)
+	if !h.a.trayEnabled() {
+		t.Fatal("默认应开启系统托盘")
 	}
 	if err := h.a.syncDesktopIntegration(); err != nil {
 		t.Fatal(err)
@@ -170,12 +177,101 @@ func TestTrayEnableCloseToTrayAndHotkey(t *testing.T) {
 	h.a.windowActive = func() bool { return false }
 	h.a.focusWindow = func() { focused = true }
 
-	if h.a.shouldHideOnClose() {
-		t.Fatal("默认不应关窗常驻托盘")
+	// 默认开启系统托盘与关窗常驻后台；非 macOS 下若托盘尚未可用则不隐藏窗口防止无法唤回。
+	if !h.a.trayEnabled() {
+		t.Fatal("默认应开启系统托盘")
 	}
+	if runtime.GOOS != "darwin" && h.a.shouldHideOnClose() {
+		t.Fatal("非 macOS 下托盘未激活时不应隐藏窗口")
+	}
+	if err := h.a.syncDesktopIntegration(); err != nil {
+		t.Fatal(err)
+	}
+	if !tr.enabled || !h.a.shouldHideOnClose() {
+		t.Fatalf("默认同步后应启用托盘与关窗常驻: enabled=%v hide=%v", tr.enabled, h.a.shouldHideOnClose())
+	}
+
+	// 仅关闭常驻后台时保留托盘图标。
 	next := h.a.local
-	next.TrayEnabled = true
-	next.CloseToTray = true
+	next.DisableCloseToTray = true
+	if err := h.a.saveLocal(next); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.a.syncDesktopIntegration(); err != nil {
+		t.Fatal(err)
+	}
+	if !tr.enabled || h.a.shouldHideOnClose() {
+		t.Fatalf("仅关闭关窗常驻时应保留托盘: enabled=%v hide=%v", tr.enabled, h.a.shouldHideOnClose())
+	}
+
+	// 关闭系统托盘时同步停止关窗常驻。
+	next.DisableTray = true
+	if err := h.a.saveLocal(next); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.a.syncDesktopIntegration(); err != nil {
+		t.Fatal(err)
+	}
+	if tr.enabled || h.a.shouldHideOnClose() {
+		t.Fatalf("关闭系统托盘后应禁用托盘和关窗常驻: enabled=%v hide=%v", tr.enabled, h.a.shouldHideOnClose())
+	}
+
+	// 验证非 macOS 下托盘创建失败且 !Active() 时不隐藏窗口。
+	next.DisableTray = false
+	next.DisableCloseToTray = false
+	if err := h.a.saveLocal(next); err != nil {
+		t.Fatal(err)
+	}
+	tr.fail = errors.New("tray unavailable")
+	if err := h.a.syncDesktopIntegration(); err == nil {
+		t.Fatal("托盘创建失败应返回错误")
+	}
+	if runtime.GOOS != "darwin" && h.a.shouldHideOnClose() {
+		t.Fatal("非 macOS 下托盘创建失败且不可用时不应隐藏窗口")
+	}
+	tr.fail = nil
+
+	// 恢复默认开启并测试设置页复选框联动。
+	h.a.openSettings()
+	h.tt.Frame()
+	if err := h.a.syncDesktopIntegration(); err != nil {
+		t.Fatal(err)
+	}
+	if !tr.enabled || !h.a.shouldHideOnClose() {
+		t.Fatalf("恢复默认后应启用托盘与关窗常驻: enabled=%v hide=%v", tr.enabled, h.a.shouldHideOnClose())
+	}
+	scrollClick := func(label string) {
+		for range 8 {
+			if err := h.tt.Click(label); err == nil {
+				return
+			}
+			for _, n := range h.tt.AccessAll() {
+				if n.Role == ui.RoleScroll && n.Bounds.W > 300 {
+					h.tt.Scroll(n.Bounds.Center(), 0, 260)
+				}
+			}
+			h.tt.Frame()
+		}
+		h.click(label)
+	}
+	// 关闭托盘复选框应同步关闭关窗常驻；重新勾选关窗常驻应同步开启托盘。
+	scrollClick(locales.SetTrayToggle())
+	h.tt.Frame()
+	if !h.a.local.DisableTray || !h.a.local.DisableCloseToTray || tr.enabled {
+		t.Fatalf("关闭系统托盘应联动关闭常驻后台: disableTray=%v disableClose=%v enabled=%v",
+			h.a.local.DisableTray, h.a.local.DisableCloseToTray, tr.enabled)
+	}
+	scrollClick(locales.SetCloseToTrayToggle())
+	h.tt.Frame()
+	if h.a.local.DisableTray || h.a.local.DisableCloseToTray || !tr.enabled {
+		t.Fatalf("开启关窗常驻应联动开启系统托盘: disableTray=%v disableClose=%v enabled=%v",
+			h.a.local.DisableTray, h.a.local.DisableCloseToTray, tr.enabled)
+	}
+	h.a.settingsPanel.reset()
+	h.tt.Frame()
+
+	// 配置全局热键。
+	next = h.a.local
 	next.GlobalHotkey = "Alt+Shift+Space"
 	if err := h.a.saveLocal(next); err != nil {
 		t.Fatal(err)

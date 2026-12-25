@@ -216,10 +216,10 @@ type deviceSettings struct {
 	DisableNotifications bool `json:"disableNotifications,omitempty"`
 	// NotifyMinSeconds 指定后台命令触发完成通知的最短耗时（秒），0 表示默认 10 秒。
 	NotifyMinSeconds int `json:"notifyMinSeconds,omitempty"`
-	// TrayEnabled 控制是否显示系统托盘 / 菜单栏快速连接图标（仅本机设置）。
-	TrayEnabled bool `json:"trayEnabled,omitempty"`
-	// CloseToTray 为真时点击窗口关闭按钮最小化常驻托盘，不断开会话与转发。
-	CloseToTray bool `json:"closeToTray,omitempty"`
+	// DisableTray 为真时关闭系统托盘 / 菜单栏快速连接图标（仅本机设置，默认开启）。
+	DisableTray bool `json:"disableTray,omitempty"`
+	// DisableCloseToTray 为真时点击窗口关闭按钮直接退出；默认关闭该项（即默认关窗最小化常驻后台，不断开会话与转发）。
+	DisableCloseToTray bool `json:"disableCloseToTray,omitempty"`
 	// GlobalHotkey 指定全局唤起 Serval 的系统热键（如 Alt+Shift+Space），为空表示关闭。
 	GlobalHotkey string `json:"globalHotkey,omitempty"`
 	// DisableCmdHistory 为真时，不记录跨主机脱敏命令历史。
@@ -1196,7 +1196,7 @@ func (a *app) settingsGeneralSection() {
 			}).Description(locales.SetCmdHistoryDesc())
 		})
 		ui.Column().Style(design.ConfigGroup).Children(func() {
-			trayOn := syncedSignal(func() bool { return a.localSig.Get().TrayEnabled })
+			trayOn := syncedSignal(func() bool { return !a.localSig.Get().DisableTray })
 			ui.Field(locales.SetTrayField(), func() {
 				ui.Checkbox(trayOn, locales.SetTrayToggle()).
 					Key("settingsTrayEnabled").
@@ -1204,9 +1204,9 @@ func (a *app) settingsGeneralSection() {
 						p.err.Set("")
 						prev := a.local
 						next := prev
-						next.TrayEnabled = trayOn.Peek()
-						if !next.TrayEnabled {
-							next.CloseToTray = false
+						next.DisableTray = !trayOn.Peek()
+						if next.DisableTray {
+							next.DisableCloseToTray = true
 						}
 						if err := a.saveLocal(next); err != nil {
 							p.err.Set(err.Error())
@@ -1219,7 +1219,7 @@ func (a *app) settingsGeneralSection() {
 					})
 			}).Description(locales.SetTrayDesc())
 
-			closeToTray := syncedSignal(func() bool { return a.localSig.Get().CloseToTray })
+			closeToTray := syncedSignal(func() bool { return !a.localSig.Get().DisableTray && !a.localSig.Get().DisableCloseToTray })
 			ui.Field(locales.SetCloseToTrayField(), func() {
 				ui.Checkbox(closeToTray, locales.SetCloseToTrayToggle()).
 					Key("settingsCloseToTray").
@@ -1227,9 +1227,10 @@ func (a *app) settingsGeneralSection() {
 						p.err.Set("")
 						prev := a.local
 						next := prev
-						next.CloseToTray = closeToTray.Peek()
-						if next.CloseToTray {
-							next.TrayEnabled = true
+						wantCloseToTray := closeToTray.Peek()
+						next.DisableCloseToTray = !wantCloseToTray
+						if wantCloseToTray {
+							next.DisableTray = false
 						}
 						if err := a.saveLocal(next); err != nil {
 							p.err.Set(err.Error())
