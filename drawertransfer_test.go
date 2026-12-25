@@ -529,7 +529,7 @@ func TestDragOutFilePromiseSingleAndMultiFile(t *testing.T) {
 	// 2. Cmd/Ctrl 多选两个普通文件，一次提交 2 个 FilePromise 并并发写出。
 	outside.Store(false)
 	pressRowWithMods(t, h, "promise-one.txt", 0)
-	pressRowWithMods(t, h, "promise-two.txt", ui.Ctrl)
+	pressRowWithMods(t, h, "promise-two.txt", chromeShortcut())
 	if tb1.remoteSelected.PeekLen() != 2 {
 		t.Fatalf("应选中 2 个文件，实际 %d", tb1.remoteSelected.PeekLen())
 	}
@@ -754,7 +754,7 @@ func TestDragOutFilePromiseFallbackForDirAndUnsupported(t *testing.T) {
 	h.tt.Frame()
 	beforeCopies := len(h.a.dragCopies)
 	pressRowWithMods(t, h, fileName, 0)
-	pressRowWithMods(t, h, dirName, ui.Ctrl)
+	pressRowWithMods(t, h, dirName, chromeShortcut())
 	outside.Store(false)
 	dragRowOut(t, h, fileName, &outside)
 	if !h.tt.HasText(locales.DragMultiUnsupported()) || !h.tt.HasText(locales.DragMultiFolderHint()) {
