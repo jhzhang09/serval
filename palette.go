@@ -358,6 +358,9 @@ func (a *app) paletteItems(query string) []paletteItem {
 	}
 	action("arrow-left-right", locales.PortForward(), a.openForwards)
 	action("radar", locales.TailscaleDiscoverMenu(), a.openTailscale)
+	if cur := a.current(); cur != nil && !cur.local && cur.client != nil {
+		action("server", locales.ContainerMenuTitle(), func() { a.openContainers(cur) })
+	}
 	actionWithShortcut("sparkles", locales.PaletteAIToggle(), shortcutText("I"), a.toggleAI)
 	if a.current() != nil {
 		_, shortcut := inlineAIShortcut(runtime.GOOS)

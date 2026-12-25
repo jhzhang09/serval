@@ -119,6 +119,7 @@ func (a *app) unlockedView() {
 	a.filePropsDialog()
 	a.monitorDetailDialog()
 	a.tailscaleDialog()
+	a.containersDialog()
 	a.editorDialog()
 	a.paletteDialog()
 	a.broadcastDialog()
@@ -182,6 +183,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 		readBool(a.fileProps.open) ||
 		readBool(a.monitorDetail.open) ||
 		readBool(a.tailscale.open) ||
+		readBool(a.containers.open) ||
 		readBool(a.update.sheetOpen) ||
 		readBool(a.askingLock) ||
 		readBool(a.syncOverwriteAskSig) ||

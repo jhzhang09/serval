@@ -2309,5 +2309,18 @@
   "tailscaleNotInstalled": "tailscale CLI was not found. Install Tailscale and ensure it is on PATH.",
   "tailscaleNotRunning": "Tailscale is not running or not logged in. Start and sign in to Tailscale, then retry.",
   "tailscaleBackendNotRunning": "Tailscale backend state is {state}; expected Running.",
-  "tailscaleLoadFailed": "Failed to load Tailscale nodes: {err}"
+  "tailscaleLoadFailed": "Failed to load Tailscale nodes: {err}",
+  "containerMenuTitle": "Containers (Docker / Podman)…",
+  "containerTitle": "Containers",
+  "containerTitleNamed": "{host} · Containers",
+  "containerFilterPlaceholder": "Search name, image, or ID…",
+  "containerOnlyRunning": "Running only",
+  "containerEmpty": "No matching containers",
+  "containerNoRuntime": "Neither Docker nor Podman was detected on this host.",
+  "containerLogsBtn": "Logs",
+  "containerNoLogs": "No log output",
+  "containerSplitExec": "Split exec",
+  "containerTabExec": "New tab exec",
+  "containerOpenFailed": "Failed to open container shell",
+  "containerParentClosed": "Host SSH connection is closed. Reconnect the host first."
 }

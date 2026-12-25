@@ -27753,3 +27753,159 @@ func TailscaleLoadFailed(err string) string {
 func (msgs Messages) TailscaleLoadFailed(err string) string {
 	return Catalog.Format(msgs.locale, "tailscaleLoadFailed", map[string]any{"err": err})
 }
+
+// ContainerMenuTitle says "容器列表（Docker / Podman）…"
+// in the language the app shows.
+func ContainerMenuTitle() string {
+	return Catalog.Say("containerMenuTitle", nil)
+}
+
+// ContainerMenuTitle says "容器列表（Docker / Podman）…"
+// in the language of msgs.
+func (msgs Messages) ContainerMenuTitle() string {
+	return Catalog.Format(msgs.locale, "containerMenuTitle", nil)
+}
+
+// ContainerTitle says "远程容器"
+// in the language the app shows.
+func ContainerTitle() string {
+	return Catalog.Say("containerTitle", nil)
+}
+
+// ContainerTitle says "远程容器"
+// in the language of msgs.
+func (msgs Messages) ContainerTitle() string {
+	return Catalog.Format(msgs.locale, "containerTitle", nil)
+}
+
+// ContainerTitleNamed says "{host} · 容器"
+// in the language the app shows.
+func ContainerTitleNamed(host string) string {
+	return Catalog.Say("containerTitleNamed", map[string]any{"host": host})
+}
+
+// ContainerTitleNamed says "{host} · 容器"
+// in the language of msgs.
+func (msgs Messages) ContainerTitleNamed(host string) string {
+	return Catalog.Format(msgs.locale, "containerTitleNamed", map[string]any{"host": host})
+}
+
+// ContainerFilterPlaceholder says "搜索容器名称、镜像或 ID…"
+// in the language the app shows.
+func ContainerFilterPlaceholder() string {
+	return Catalog.Say("containerFilterPlaceholder", nil)
+}
+
+// ContainerFilterPlaceholder says "搜索容器名称、镜像或 ID…"
+// in the language of msgs.
+func (msgs Messages) ContainerFilterPlaceholder() string {
+	return Catalog.Format(msgs.locale, "containerFilterPlaceholder", nil)
+}
+
+// ContainerOnlyRunning says "仅显示运行中"
+// in the language the app shows.
+func ContainerOnlyRunning() string {
+	return Catalog.Say("containerOnlyRunning", nil)
+}
+
+// ContainerOnlyRunning says "仅显示运行中"
+// in the language of msgs.
+func (msgs Messages) ContainerOnlyRunning() string {
+	return Catalog.Format(msgs.locale, "containerOnlyRunning", nil)
+}
+
+// ContainerEmpty says "没有匹配的容器"
+// in the language the app shows.
+func ContainerEmpty() string {
+	return Catalog.Say("containerEmpty", nil)
+}
+
+// ContainerEmpty says "没有匹配的容器"
+// in the language of msgs.
+func (msgs Messages) ContainerEmpty() string {
+	return Catalog.Format(msgs.locale, "containerEmpty", nil)
+}
+
+// ContainerNoRuntime says "远端主机未检测到 Docker 或 Podman。"
+// in the language the app shows.
+func ContainerNoRuntime() string {
+	return Catalog.Say("containerNoRuntime", nil)
+}
+
+// ContainerNoRuntime says "远端主机未检测到 Docker 或 Podman。"
+// in the language of msgs.
+func (msgs Messages) ContainerNoRuntime() string {
+	return Catalog.Format(msgs.locale, "containerNoRuntime", nil)
+}
+
+// ContainerLogsBtn says "日志"
+// in the language the app shows.
+func ContainerLogsBtn() string {
+	return Catalog.Say("containerLogsBtn", nil)
+}
+
+// ContainerLogsBtn says "日志"
+// in the language of msgs.
+func (msgs Messages) ContainerLogsBtn() string {
+	return Catalog.Format(msgs.locale, "containerLogsBtn", nil)
+}
+
+// ContainerNoLogs says "暂无日志输出"
+// in the language the app shows.
+func ContainerNoLogs() string {
+	return Catalog.Say("containerNoLogs", nil)
+}
+
+// ContainerNoLogs says "暂无日志输出"
+// in the language of msgs.
+func (msgs Messages) ContainerNoLogs() string {
+	return Catalog.Format(msgs.locale, "containerNoLogs", nil)
+}
+
+// ContainerSplitExec says "分屏进入"
+// in the language the app shows.
+func ContainerSplitExec() string {
+	return Catalog.Say("containerSplitExec", nil)
+}
+
+// ContainerSplitExec says "分屏进入"
+// in the language of msgs.
+func (msgs Messages) ContainerSplitExec() string {
+	return Catalog.Format(msgs.locale, "containerSplitExec", nil)
+}
+
+// ContainerTabExec says "新标签进入"
+// in the language the app shows.
+func ContainerTabExec() string {
+	return Catalog.Say("containerTabExec", nil)
+}
+
+// ContainerTabExec says "新标签进入"
+// in the language of msgs.
+func (msgs Messages) ContainerTabExec() string {
+	return Catalog.Format(msgs.locale, "containerTabExec", nil)
+}
+
+// ContainerOpenFailed says "进入容器失败"
+// in the language the app shows.
+func ContainerOpenFailed() string {
+	return Catalog.Say("containerOpenFailed", nil)
+}
+
+// ContainerOpenFailed says "进入容器失败"
+// in the language of msgs.
+func (msgs Messages) ContainerOpenFailed() string {
+	return Catalog.Format(msgs.locale, "containerOpenFailed", nil)
+}
+
+// ContainerParentClosed says "宿主机 SSH 连接已关闭，请重新连接宿主机后再打开容器。"
+// in the language the app shows.
+func ContainerParentClosed() string {
+	return Catalog.Say("containerParentClosed", nil)
+}
+
+// ContainerParentClosed says "宿主机 SSH 连接已关闭，请重新连接宿主机后再打开容器。"
+// in the language of msgs.
+func (msgs Messages) ContainerParentClosed() string {
+	return Catalog.Format(msgs.locale, "containerParentClosed", nil)
+}

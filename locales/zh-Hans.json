@@ -2309,5 +2309,18 @@
   "tailscaleNotInstalled": "未找到 tailscale 命令。请先安装 Tailscale CLI 并确认已加入 PATH。",
   "tailscaleNotRunning": "Tailscale 服务未运行或尚未登录，请先启动并登录 Tailscale 后重试。",
   "tailscaleBackendNotRunning": "Tailscale 当前状态为 {state}，请确保客户端处于 Running 状态。",
-  "tailscaleLoadFailed": "读取 Tailscale 节点失败：{err}"
+  "tailscaleLoadFailed": "读取 Tailscale 节点失败：{err}",
+  "containerMenuTitle": "容器列表（Docker / Podman）…",
+  "containerTitle": "远程容器",
+  "containerTitleNamed": "{host} · 容器",
+  "containerFilterPlaceholder": "搜索容器名称、镜像或 ID…",
+  "containerOnlyRunning": "仅显示运行中",
+  "containerEmpty": "没有匹配的容器",
+  "containerNoRuntime": "远端主机未检测到 Docker 或 Podman。",
+  "containerLogsBtn": "日志",
+  "containerNoLogs": "暂无日志输出",
+  "containerSplitExec": "分屏进入",
+  "containerTabExec": "新标签进入",
+  "containerOpenFailed": "进入容器失败",
+  "containerParentClosed": "宿主机 SSH 连接已关闭，请重新连接宿主机后再打开容器。"
 }

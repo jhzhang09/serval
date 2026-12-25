@@ -216,6 +216,7 @@ type app struct {
 	batchExec      batchExecPanel
 	monitorDetail  monitorDetailState
 	tailscale      tailscaleState
+	containers     containerPanelState
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
 	tunnels          map[string]*liveTunnel
 	forwardErr       map[string]string
@@ -487,7 +488,8 @@ type tab struct {
 	localProfile *localProfile
 
 	// restoreSlot 是恢复会话时这个标签在上次会话里的位置（从 1 开始），普通标签为 0。
-	restoreSlot int
+	restoreSlot   int
+	containerExec string
 
 	filesOpen  *ui.Signal[bool]
 	lastDrawer string
@@ -888,6 +890,7 @@ func (a *app) initPanels() {
 	a.fileProps.init()
 	a.monitorDetail.init()
 	a.tailscale.init()
+	a.containers.init()
 	a.editor.init()
 	a.form.init()
 	a.keyPanel.init()
@@ -1191,6 +1194,7 @@ func (a *app) lockVault() {
 	a.fileProps.reset()
 	a.monitorDetail.reset()
 	a.tailscale.reset()
+	a.containers.reset()
 	a.cancelBatchExec()
 	a.batchExec.reset()
 	a.forwardErr = map[string]string{}
@@ -1581,9 +1585,12 @@ func (a *app) closeTab(t *tab) {
 	a.saveSessionLayout()
 	// 先关掉这条连接上的转发，再关连接本身；还有同主机会话时，等端口释放后再改挂过去。
 	a.stopTunnelsForTab(t.id, func() {
+		clientShared := t.client != nil && slices.ContainsFunc(a.tabs, func(other *tab) bool {
+			return other != t && other.client == t.client
+		})
 		go func() {
 			cleanupPausedSnapshots(files, localParts, remoteParts, peerCleanups)
-			t.close()
+			t.closeWithClient(!clientShared)
 		}()
 		if hostID != "" {
 			a.syncHostForwards(hostID)
@@ -1592,6 +1599,10 @@ func (a *app) closeTab(t *tab) {
 }
 
 func (t *tab) close() {
+	t.closeWithClient(true)
+}
+
+func (t *tab) closeWithClient(closeClient bool) {
 	for _, tr := range t.transfers {
 		if tr.cancel != nil {
 			tr.cancel()
@@ -1612,7 +1623,7 @@ func (t *tab) close() {
 	if t.files != nil {
 		t.files.Close()
 	}
-	if t.client != nil {
+	if closeClient && t.client != nil {
 		t.client.Close()
 	}
 	if t.conn != nil {
@@ -1657,15 +1668,20 @@ func (a *app) closeAll() {
 	for _, cancel := range a.connecting {
 		cancel()
 	}
+	seenClients := map[*sshconn.Client]bool{}
 	for _, t := range a.tabs {
 		a.stopTabMonitor(t)
 		lives := byTab[t.id]
 		localParts, remoteParts, peerCleanups := collectPausedCleanups(t)
 		files := t.files
+		closeClient := t.client != nil && !seenClients[t.client]
+		if t.client != nil {
+			seenClients[t.client] = true
+		}
 		go func() {
 			cleanupPausedSnapshots(files, localParts, remoteParts, peerCleanups)
 			closeLiveTunnels(lives)
-			t.close()
+			t.closeWithClient(closeClient)
 		}()
 	}
 	a.setTabs(nil, 0)

@@ -264,6 +264,9 @@ func (a *app) tabMenu(t *tab) func(m *ui.Menu) {
 			m.Item(locales.ViewMoveTabRight()).Disabled(idx < 0 || idx >= len(a.tabs)-1).OnClick(func() { a.moveTabItem(t, 1) })
 		}
 		m.Item(locales.WorkspaceSaveCurrent()).OnClick(a.openSaveCurrentWorkspace)
+		if !t.local && t.client != nil {
+			m.Item(locales.ContainerMenuTitle()).OnClick(func() { a.openContainers(t) })
+		}
 		m.Separator()
 		m.Item(locales.ViewCloseTab(tabLabel(t))).OnClick(func() { a.closeTab(t) })
 		if len(a.tabs) > 1 {
@@ -1564,6 +1567,7 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 				if !t.local {
 					if t.client != nil {
 						m.Item(locales.MonitorDetailTitle()).OnClick(func() { a.openMonitorDetail(t) })
+						m.Item(locales.ContainerMenuTitle()).OnClick(func() { a.openContainers(t) })
 					}
 					m.Item(locales.ViewReconnectSession()).OnClick(func() { a.reconnect(t) })
 				}

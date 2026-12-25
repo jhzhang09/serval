@@ -932,6 +932,28 @@ func (a *app) reconnect(t *tab) {
 		a.openLocalTerminalWithProfile(prof)
 		return
 	}
+	if t.containerExec != "" {
+		cmd := t.containerExec
+		client := t.client
+		hostCopy := t.host
+		a.closeTab(t)
+		if slices.Contains(a.tabs, t) {
+			return
+		}
+		if client == nil || !slices.ContainsFunc(a.tabs, func(other *tab) bool { return other.client == client }) {
+			a.notice.Set(locales.ContainerParentClosed())
+			return
+		}
+		parent := &tab{host: hostCopy, client: client}
+		for _, other := range a.tabs {
+			if other.client == client {
+				parent = other
+				break
+			}
+		}
+		a.spawnContainerTab(parent, hostCopy.Name, cmd)
+		return
+	}
 	h := t.host
 	a.closeTab(t)
 	if slices.Contains(a.tabs, t) {
@@ -1225,6 +1247,9 @@ func (a *app) saveSessionLayout() {
 	}
 	tabs := make([]savedTab, 0, len(a.tabs))
 	for _, t := range a.tabs {
+		if t.containerExec != "" {
+			continue
+		}
 		tabs = append(tabs, savedTab{
 			HostID: t.host.ID,
 			Root:   savePane(t.root),

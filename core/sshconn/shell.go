@@ -38,6 +38,16 @@ type openShellResult struct {
 // OpenShellContext 申请 PTY 并启动登录 shell，支持通过 ctx 取消或超时。
 // 取消或超时时会在后台关闭尚未返回的会话，调用方立即收到 ctx.Err()，不会阻塞在死连接上。
 func (c *Client) OpenShellContext(ctx context.Context, cols, rows int) (*Shell, error) {
+	return c.openInteractiveContext(ctx, "", cols, rows)
+}
+
+// OpenCommandContext 申请 PTY 并启动指定交互命令（例如 docker exec -it ...），
+// 支持通过 ctx 取消或超时。cmd 为空时等价于启动登录 shell。
+func (c *Client) OpenCommandContext(ctx context.Context, cmd string, cols, rows int) (*Shell, error) {
+	return c.openInteractiveContext(ctx, cmd, cols, rows)
+}
+
+func (c *Client) openInteractiveContext(ctx context.Context, cmd string, cols, rows int) (*Shell, error) {
 	if c == nil || c.conn == nil {
 		return nil, errors.New("sshconn: 客户端未连接")
 	}
@@ -55,7 +65,7 @@ func (c *Client) OpenShellContext(ctx context.Context, cols, rows int) (*Shell, 
 	done := make(chan openShellResult, 1)
 
 	go func() {
-		sh, err := c.openShellSteps(cols, rows, func(s *ssh.Session) bool {
+		sh, err := c.openShellSteps(cmd, cols, rows, func(s *ssh.Session) bool {
 			mu.Lock()
 			defer mu.Unlock()
 			if canceled {
@@ -100,7 +110,7 @@ func (c *Client) OpenShellContext(ctx context.Context, cols, rows int) (*Shell, 
 	}
 }
 
-func (c *Client) openShellSteps(cols, rows int, onSession func(*ssh.Session) bool) (*Shell, error) {
+func (c *Client) openShellSteps(cmd string, cols, rows int, onSession func(*ssh.Session) bool) (*Shell, error) {
 	session, err := c.conn.NewSession()
 	if err != nil {
 		return nil, fmt.Errorf("打开会话失败: %w", err)
@@ -128,16 +138,23 @@ func (c *Client) openShellSteps(cols, rows int, onSession func(*ssh.Session) boo
 		session.Close()
 		return nil, fmt.Errorf("申请 PTY 失败: %w", err)
 	}
-	// 在启动 shell 之前申请：服务器要靠这次请求给 shell 设置 SSH_AUTH_SOCK。
+	// 在启动 shell 或命令之前申请：服务器要靠这次请求给会话设置 SSH_AUTH_SOCK。
 	if c.forwardAgent {
 		if err := agent.RequestAgentForwarding(session); err != nil {
 			session.Close()
 			return nil, ErrAgentForwardDenied
 		}
 	}
-	if err := session.Shell(); err != nil {
-		session.Close()
-		return nil, fmt.Errorf("启动 shell 失败: %w", err)
+	if cmd != "" {
+		if err := session.Start(cmd); err != nil {
+			session.Close()
+			return nil, fmt.Errorf("启动命令失败: %w", err)
+		}
+	} else {
+		if err := session.Shell(); err != nil {
+			session.Close()
+			return nil, fmt.Errorf("启动 shell 失败: %w", err)
+		}
 	}
 	sh := &Shell{session: session, stdin: stdin, stdout: stdout, done: make(chan struct{})}
 	go func() {

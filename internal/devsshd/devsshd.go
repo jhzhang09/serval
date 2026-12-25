@@ -512,6 +512,16 @@ func (s *Server) session(conn *ssh.ServerConn, channel ssh.Channel, requests <-c
 					req.Reply(false, nil)
 					return
 				}
+				if size != nil {
+					f, cmd, err := s.startExecPTY(channel, payload.Command, term, size, agentSock, done)
+					if err != nil {
+						req.Reply(false, nil)
+						return
+					}
+					ptmx, shellCmd = f, cmd
+					req.Reply(true, nil)
+					continue
+				}
 				cmd, err := s.startExec(channel, payload.Command, agentSock, done)
 				if err != nil {
 					req.Reply(false, nil)
@@ -549,6 +559,19 @@ func (s *Server) session(conn *ssh.ServerConn, channel ssh.Channel, requests <-c
 
 func (s *Server) startShell(channel ssh.Channel, term string, size *pty.Winsize, agentSock string, done chan struct{}) (*os.File, *exec.Cmd, error) {
 	cmd := exec.Command(s.opts.Shell[0], s.opts.Shell[1:]...)
+	return s.startPTYCommand(channel, cmd, term, size, agentSock, done)
+}
+
+func (s *Server) startExecPTY(channel ssh.Channel, command, term string, size *pty.Winsize, agentSock string, done chan struct{}) (*os.File, *exec.Cmd, error) {
+	shell := "/bin/sh"
+	if len(s.opts.Shell) > 0 {
+		shell = s.opts.Shell[0]
+	}
+	cmd := exec.Command(shell, "-c", command)
+	return s.startPTYCommand(channel, cmd, term, size, agentSock, done)
+}
+
+func (s *Server) startPTYCommand(channel ssh.Channel, cmd *exec.Cmd, term string, size *pty.Winsize, agentSock string, done chan struct{}) (*os.File, *exec.Cmd, error) {
 	cmd.Dir = s.opts.Dir
 	// 去掉进程自带的 SSH_AUTH_SOCK：开发服务器和测试跑在同一台机器上，
 	// 留下它的话，shell 会直接连到测试进程的 agent，转发测出来的结果是假的。
