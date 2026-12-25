@@ -29073,3 +29073,327 @@ func AiAuditApprovedAuto() string {
 func (msgs Messages) AiAuditApprovedAuto() string {
 	return Catalog.Format(msgs.locale, "aiAuditApprovedAuto", nil)
 }
+
+// AiSetRedactPrivateIPs says "隐藏私有 IP 并启用会话内可逆占位符（[IP_1]）"
+// in the language the app shows.
+func AiSetRedactPrivateIPs() string {
+	return Catalog.Say("aiSetRedactPrivateIPs", nil)
+}
+
+// AiSetRedactPrivateIPs says "隐藏私有 IP 并启用会话内可逆占位符（[IP_1]）"
+// in the language of msgs.
+func (msgs Messages) AiSetRedactPrivateIPs() string {
+	return Catalog.Format(msgs.locale, "aiSetRedactPrivateIPs", nil)
+}
+
+// AiSetRedactPrivateIPsDesc says "向模型隐藏 RFC 1918 / fc00::/7 / 链路本地 / 100.64.0.0/10 等内网地址（默认保留 127.0.0.1…"
+// in the language the app shows.
+func AiSetRedactPrivateIPsDesc() string {
+	return Catalog.Say("aiSetRedactPrivateIPsDesc", nil)
+}
+
+// AiSetRedactPrivateIPsDesc says "向模型隐藏 RFC 1918 / fc00::/7 / 链路本地 / 100.64.0.0/10 等内网地址（默认保留 127.0.0.1…"
+// in the language of msgs.
+func (msgs Messages) AiSetRedactPrivateIPsDesc() string {
+	return Catalog.Format(msgs.locale, "aiSetRedactPrivateIPsDesc", nil)
+}
+
+// AiSetRedactCIDRs says "附加脱敏 IP 网段（CIDR，每行一条）"
+// in the language the app shows.
+func AiSetRedactCIDRs() string {
+	return Catalog.Say("aiSetRedactCIDRs", nil)
+}
+
+// AiSetRedactCIDRs says "附加脱敏 IP 网段（CIDR，每行一条）"
+// in the language of msgs.
+func (msgs Messages) AiSetRedactCIDRs() string {
+	return Catalog.Format(msgs.locale, "aiSetRedactCIDRs", nil)
+}
+
+// AiSetRedactCIDRInvalid says "附加脱敏 IP 网段第 {line, number} 行 CIDR 无效：{err}"
+// in the language the app shows.
+func AiSetRedactCIDRInvalid(line int, err string) string {
+	return Catalog.Say("aiSetRedactCIDRInvalid", map[string]any{"line": line, "err": err})
+}
+
+// AiSetRedactCIDRInvalid says "附加脱敏 IP 网段第 {line, number} 行 CIDR 无效：{err}"
+// in the language of msgs.
+func (msgs Messages) AiSetRedactCIDRInvalid(line int, err string) string {
+	return Catalog.Format(msgs.locale, "aiSetRedactCIDRInvalid", map[string]any{"line": line, "err": err})
+}
+
+// AiSlashPlanTitle says "规划先行（先审方案）"
+// in the language the app shows.
+func AiSlashPlanTitle() string {
+	return Catalog.Say("aiSlashPlanTitle", nil)
+}
+
+// AiSlashPlanTitle says "规划先行（先审方案）"
+// in the language of msgs.
+func (msgs Messages) AiSlashPlanTitle() string {
+	return Catalog.Format(msgs.locale, "aiSlashPlanTitle", nil)
+}
+
+// AiSlashPlanDesc says "仅只读调研并输出完整方案，批准后再实施变更"
+// in the language the app shows.
+func AiSlashPlanDesc() string {
+	return Catalog.Say("aiSlashPlanDesc", nil)
+}
+
+// AiSlashPlanDesc says "仅只读调研并输出完整方案，批准后再实施变更"
+// in the language of msgs.
+func (msgs Messages) AiSlashPlanDesc() string {
+	return Catalog.Format(msgs.locale, "aiSlashPlanDesc", nil)
+}
+
+// AiPlanModeBtn says "规划"
+// in the language the app shows.
+func AiPlanModeBtn() string {
+	return Catalog.Say("aiPlanModeBtn", nil)
+}
+
+// AiPlanModeBtn says "规划"
+// in the language of msgs.
+func (msgs Messages) AiPlanModeBtn() string {
+	return Catalog.Format(msgs.locale, "aiPlanModeBtn", nil)
+}
+
+// AiPlanModeBtnTip says "切换规划优先模式：AI 先只读调研并提交方案，批准后再实施"
+// in the language the app shows.
+func AiPlanModeBtnTip() string {
+	return Catalog.Say("aiPlanModeBtnTip", nil)
+}
+
+// AiPlanModeBtnTip says "切换规划优先模式：AI 先只读调研并提交方案，批准后再实施"
+// in the language of msgs.
+func (msgs Messages) AiPlanModeBtnTip() string {
+	return Catalog.Format(msgs.locale, "aiPlanModeBtnTip", nil)
+}
+
+// AiPlanReviewLabel says "方案待审核"
+// in the language the app shows.
+func AiPlanReviewLabel() string {
+	return Catalog.Say("aiPlanReviewLabel", nil)
+}
+
+// AiPlanReviewLabel says "方案待审核"
+// in the language of msgs.
+func (msgs Messages) AiPlanReviewLabel() string {
+	return Catalog.Format(msgs.locale, "aiPlanReviewLabel", nil)
+}
+
+// AiPlanKeepPlanning says "继续规划"
+// in the language the app shows.
+func AiPlanKeepPlanning() string {
+	return Catalog.Say("aiPlanKeepPlanning", nil)
+}
+
+// AiPlanKeepPlanning says "继续规划"
+// in the language of msgs.
+func (msgs Messages) AiPlanKeepPlanning() string {
+	return Catalog.Format(msgs.locale, "aiPlanKeepPlanning", nil)
+}
+
+// AiPlanApproveRun says "批准并实施"
+// in the language the app shows.
+func AiPlanApproveRun() string {
+	return Catalog.Say("aiPlanApproveRun", nil)
+}
+
+// AiPlanApproveRun says "批准并实施"
+// in the language of msgs.
+func (msgs Messages) AiPlanApproveRun() string {
+	return Catalog.Format(msgs.locale, "aiPlanApproveRun", nil)
+}
+
+// AiPlanApprovedChip says "方案已批准"
+// in the language the app shows.
+func AiPlanApprovedChip() string {
+	return Catalog.Say("aiPlanApprovedChip", nil)
+}
+
+// AiPlanApprovedChip says "方案已批准"
+// in the language of msgs.
+func (msgs Messages) AiPlanApprovedChip() string {
+	return Catalog.Format(msgs.locale, "aiPlanApprovedChip", nil)
+}
+
+// AiPlanRevokeBtn says "撤回批准"
+// in the language the app shows.
+func AiPlanRevokeBtn() string {
+	return Catalog.Say("aiPlanRevokeBtn", nil)
+}
+
+// AiPlanRevokeBtn says "撤回批准"
+// in the language of msgs.
+func (msgs Messages) AiPlanRevokeBtn() string {
+	return Catalog.Format(msgs.locale, "aiPlanRevokeBtn", nil)
+}
+
+// AiPlanApprovePrompt says "…"
+// in the language the app shows.
+func AiPlanApprovePrompt() string {
+	return Catalog.Say("aiPlanApprovePrompt", nil)
+}
+
+// AiPlanApprovePrompt says "…"
+// in the language of msgs.
+func (msgs Messages) AiPlanApprovePrompt() string {
+	return Catalog.Format(msgs.locale, "aiPlanApprovePrompt", nil)
+}
+
+// AiToolTagPlan says "方案已批准"
+// in the language the app shows.
+func AiToolTagPlan() string {
+	return Catalog.Say("aiToolTagPlan", nil)
+}
+
+// AiToolTagPlan says "方案已批准"
+// in the language of msgs.
+func (msgs Messages) AiToolTagPlan() string {
+	return Catalog.Format(msgs.locale, "aiToolTagPlan", nil)
+}
+
+// AiAuditApprovedPlan says "方案放行"
+// in the language the app shows.
+func AiAuditApprovedPlan() string {
+	return Catalog.Say("aiAuditApprovedPlan", nil)
+}
+
+// AiAuditApprovedPlan says "方案放行"
+// in the language of msgs.
+func (msgs Messages) AiAuditApprovedPlan() string {
+	return Catalog.Format(msgs.locale, "aiAuditApprovedPlan", nil)
+}
+
+// AiMCPTempModeToggle says "临时模式（空闲后自动关闭，重启不自启）"
+// in the language the app shows.
+func AiMCPTempModeToggle() string {
+	return Catalog.Say("aiMCPTempModeToggle", nil)
+}
+
+// AiMCPTempModeToggle says "临时模式（空闲后自动关闭，重启不自启）"
+// in the language of msgs.
+func (msgs Messages) AiMCPTempModeToggle() string {
+	return Catalog.Format(msgs.locale, "aiMCPTempModeToggle", nil)
+}
+
+// AiMCPIdleField says "空闲自动关闭（分钟）"
+// in the language the app shows.
+func AiMCPIdleField() string {
+	return Catalog.Say("aiMCPIdleField", nil)
+}
+
+// AiMCPIdleField says "空闲自动关闭（分钟）"
+// in the language of msgs.
+func (msgs Messages) AiMCPIdleField() string {
+	return Catalog.Format(msgs.locale, "aiMCPIdleField", nil)
+}
+
+// AiMCPIdleApply says "应用"
+// in the language the app shows.
+func AiMCPIdleApply() string {
+	return Catalog.Say("aiMCPIdleApply", nil)
+}
+
+// AiMCPIdleApply says "应用"
+// in the language of msgs.
+func (msgs Messages) AiMCPIdleApply() string {
+	return Catalog.Format(msgs.locale, "aiMCPIdleApply", nil)
+}
+
+// AiMCPIdleInvalid says "请输入 5 到 240 之间的整数分钟数"
+// in the language the app shows.
+func AiMCPIdleInvalid() string {
+	return Catalog.Say("aiMCPIdleInvalid", nil)
+}
+
+// AiMCPIdleInvalid says "请输入 5 到 240 之间的整数分钟数"
+// in the language of msgs.
+func (msgs Messages) AiMCPIdleInvalid() string {
+	return Catalog.Format(msgs.locale, "aiMCPIdleInvalid", nil)
+}
+
+// AiMCPIdleUpdated says "MCP 空闲超时已设为 {mins, number} 分钟"
+// in the language the app shows.
+func AiMCPIdleUpdated(mins int) string {
+	return Catalog.Say("aiMCPIdleUpdated", map[string]any{"mins": mins})
+}
+
+// AiMCPIdleUpdated says "MCP 空闲超时已设为 {mins, number} 分钟"
+// in the language of msgs.
+func (msgs Messages) AiMCPIdleUpdated(mins int) string {
+	return Catalog.Format(msgs.locale, "aiMCPIdleUpdated", map[string]any{"mins": mins})
+}
+
+// AiMCPIdleStoppedToast says "对外 MCP 空闲超过 {mins, number} 分钟，已自动关闭"
+// in the language the app shows.
+func AiMCPIdleStoppedToast(mins int) string {
+	return Catalog.Say("aiMCPIdleStoppedToast", map[string]any{"mins": mins})
+}
+
+// AiMCPIdleStoppedToast says "对外 MCP 空闲超过 {mins, number} 分钟，已自动关闭"
+// in the language of msgs.
+func (msgs Messages) AiMCPIdleStoppedToast(mins int) string {
+	return Catalog.Format(msgs.locale, "aiMCPIdleStoppedToast", map[string]any{"mins": mins})
+}
+
+// AiMCPClientClaude says "Claude Code"
+// in the language the app shows.
+func AiMCPClientClaude() string {
+	return Catalog.Say("aiMCPClientClaude", nil)
+}
+
+// AiMCPClientClaude says "Claude Code"
+// in the language of msgs.
+func (msgs Messages) AiMCPClientClaude() string {
+	return Catalog.Format(msgs.locale, "aiMCPClientClaude", nil)
+}
+
+// AiMCPClientCodex says "Codex"
+// in the language the app shows.
+func AiMCPClientCodex() string {
+	return Catalog.Say("aiMCPClientCodex", nil)
+}
+
+// AiMCPClientCodex says "Codex"
+// in the language of msgs.
+func (msgs Messages) AiMCPClientCodex() string {
+	return Catalog.Format(msgs.locale, "aiMCPClientCodex", nil)
+}
+
+// AiMCPClientJSON says "Cursor / JSON"
+// in the language the app shows.
+func AiMCPClientJSON() string {
+	return Catalog.Say("aiMCPClientJSON", nil)
+}
+
+// AiMCPClientJSON says "Cursor / JSON"
+// in the language of msgs.
+func (msgs Messages) AiMCPClientJSON() string {
+	return Catalog.Format(msgs.locale, "aiMCPClientJSON", nil)
+}
+
+// AiMCPCopyClientCfg says "复制 {client} 配置"
+// in the language the app shows.
+func AiMCPCopyClientCfg(client string) string {
+	return Catalog.Say("aiMCPCopyClientCfg", map[string]any{"client": client})
+}
+
+// AiMCPCopyClientCfg says "复制 {client} 配置"
+// in the language of msgs.
+func (msgs Messages) AiMCPCopyClientCfg(client string) string {
+	return Catalog.Format(msgs.locale, "aiMCPCopyClientCfg", map[string]any{"client": client})
+}
+
+// AiMCPCopyClientCfgDone says "已复制 {client} 接入配置"
+// in the language the app shows.
+func AiMCPCopyClientCfgDone(client string) string {
+	return Catalog.Say("aiMCPCopyClientCfgDone", map[string]any{"client": client})
+}
+
+// AiMCPCopyClientCfgDone says "已复制 {client} 接入配置"
+// in the language of msgs.
+func (msgs Messages) AiMCPCopyClientCfgDone(client string) string {
+	return Catalog.Format(msgs.locale, "aiMCPCopyClientCfgDone", map[string]any{"client": client})
+}

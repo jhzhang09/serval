@@ -1267,6 +1267,16 @@ func (a *app) aiRulesFields() {
 			Key("setAIRedactRules").
 			Style(style.Height(48), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
 	})
+	ui.Checkbox(p.aiRedactPrivateIPs, locales.AiSetRedactPrivateIPs()).
+		Key("setAIRedactPrivateIPs")
+	ui.Text(locales.AiSetRedactPrivateIPsDesc()).
+		Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted))
+	ui.Field(locales.AiSetRedactCIDRs(), func() {
+		ui.TextArea(p.aiRedactCIDRsDraft).
+			Placeholder("100.64.0.0/10").
+			Key("setAIRedactCIDRs").
+			Style(style.Height(42), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
+	})
 	ui.Show(func() bool { return p.aiRulesErr.Get() != "" }, func() {
 		ui.Text(p.aiRulesErr).Key("setAIRulesErr").Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger)).Selectable()
 	})
@@ -1275,6 +1285,7 @@ func (a *app) aiRulesFields() {
 			allowLines := splitNonEmptyLines(p.aiAllowDraft.Peek())
 			denyLines := splitNonEmptyLines(p.aiDenyDraft.Peek())
 			redactLines := splitNonEmptyLines(p.aiRedactDraft.Peek())
+			cidrLines := splitNonEmptyLines(p.aiRedactCIDRsDraft.Peek())
 			if _, err := compileLinesOrError(locales.AiSetAllowlist(), allowLines); err != nil {
 				p.aiRulesErr.Set(err.Error())
 				return
@@ -1287,15 +1298,32 @@ func (a *app) aiRulesFields() {
 				p.aiRulesErr.Set(err.Error())
 				return
 			}
+			if _, line, _, err := ai.ParseCIDRLines(cidrLines); err != nil {
+				p.aiRulesErr.Set(locales.AiSetRedactCIDRInvalid(line, err.Error()))
+				return
+			}
 			p.aiRulesErr.Set("")
 			next := a.settings
 			next.AIRules = strings.TrimSpace(p.aiRulesDraft.Peek())
 			next.AIAllowRules = allowLines
 			next.AIDenyRules = denyLines
 			next.AIRedactRules = redactLines
+			next.AIRedactPrivateIPs = p.aiRedactPrivateIPs.Peek()
+			next.AIRedactCIDRs = cidrLines
 			if err := a.saveSettings(next); err != nil {
 				p.err.Set(err.Error())
 				return
+			}
+			// 隐私策略变化后重置现有会话映射，避免旧占位符混用
+			if a.ai.redactor != nil {
+				a.ai.redactor.Reset()
+				a.ai.redactor = nil
+			}
+			for _, s := range a.aiSessions {
+				if s != nil && s.redactor != nil {
+					s.redactor.Reset()
+					s.redactor = nil
+				}
 			}
 			a.toast(ui.Toast{Title: locales.AiSetRulesSaved()})
 		})
@@ -1452,6 +1480,41 @@ func (a *app) aiMCPFields() {
 			_ = a.saveLocal(next)
 			a.syncAIMCPServer()
 		})
+	mcpTemp := syncedSignal(func() bool { return a.localSig.Get().AIMCPTempMode })
+	ui.Checkbox(mcpTemp, locales.AiMCPTempModeToggle()).
+		Key("aiMCPTempModeSwitch").
+		OnChange(func() {
+			next := a.local
+			next.AIMCPTempMode = mcpTemp.Peek()
+			next.AIMCPIdleMinutes = effectiveAIMCPIdleMinutes(next.AIMCPIdleMinutes)
+			_ = a.saveLocal(next)
+			a.syncAIMCPServer()
+		})
+	ui.Show(func() bool { return a.localSig.Get().AIMCPTempMode }, func() {
+		applyIdle := func() {
+			mins, err := parseAIMCPIdleMinutes(p.aiMCPIdleText.Peek())
+			if err != nil {
+				a.toast(ui.Toast{Title: err.Error(), Type: "error"})
+				p.aiMCPIdleText.Set(strconv.Itoa(effectiveAIMCPIdleMinutes(a.local.AIMCPIdleMinutes)))
+				return
+			}
+			next := a.local
+			next.AIMCPIdleMinutes = mins
+			_ = a.saveLocal(next)
+			p.aiMCPIdleText.Set(strconv.Itoa(mins))
+			a.touchAIMCPActivity()
+			a.toast(ui.Toast{Title: locales.AiMCPIdleUpdated(mins)})
+		}
+		ui.Field(locales.AiMCPIdleField(), func() {
+			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+				ui.TextInput(p.aiMCPIdleText).Keyboard(ui.KeyboardNumber).InputMethod(false).Placeholder(strconv.Itoa(defaultAIMCPIdleMinutes)).
+					OnSubmit(applyIdle).
+					Key("aiMCPIdleInput").
+					Style(style.Width(90))
+				design.Button(locales.AiMCPIdleApply()).Key("aiMCPIdleApplyBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(applyIdle)
+			})
+		})
+	})
 	tierOpts := []string{mcpTierReadOnly, mcpTierStandard, mcpTierFull}
 	curTier := syncedSignal(func() string {
 		return normalizeMCPCapabilityTier(a.localSig.Get().AIMCPCapability)
@@ -1503,18 +1566,48 @@ func (a *app) aiMCPFields() {
 	ui.Show(func() bool {
 		return a.localSig.Get().AIMCPServerOn && a.aiMCPServerAddr() != ""
 	}, func() {
-		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-			ui.Text(func() string {
-				_ = a.localSig.Get()
-				return locales.AiSetMCPAddr(a.aiMCPServerAddr())
-			}).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(design.ColorLive), style.Grow(1), style.MinWidth(0))
-			design.Button(locales.AiSetMCPCopyConfig()).Key("aiMCPCopyCfgBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
-				c.WriteClipboard(a.aiMCPClientConfigJSON())
-				a.toast(ui.Toast{Title: locales.AiSetMCPCopyConfigDone()})
+		ui.Column().Style(style.Gap(6)).Children(func() {
+			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+				ui.Text(func() string {
+					_ = a.localSig.Get()
+					return locales.AiSetMCPAddr(a.aiMCPServerAddr())
+				}).Style(style.FontSize(design.TextSmall), style.Font(design.FontTerminal), style.TextColor(design.ColorLive), style.Grow(1), style.MinWidth(0))
+				design.Button(locales.AiSetMCPResetToken()).Key("aiMCPResetTokenBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
+					a.resetAIMCPToken()
+					a.toast(ui.Toast{Title: locales.AiSetMCPResetTokenDone()})
+				})
 			})
-			design.Button(locales.AiSetMCPResetToken()).Key("aiMCPResetTokenBtn").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
-				a.resetAIMCPToken()
-				a.toast(ui.Toast{Title: locales.AiSetMCPResetTokenDone()})
+			clientLabel := func(kind string) string {
+				switch kind {
+				case "claude":
+					return locales.AiMCPClientClaude()
+				case "codex":
+					return locales.AiMCPClientCodex()
+				default:
+					return locales.AiMCPClientJSON()
+				}
+			}
+			ui.DynamicOn(p.aiMCPClientKind.Get, func(sel string) {
+				ui.Row().Style(style.Gap(6), style.Wrap(true), style.Align(style.Center)).Children(func() {
+					presets := []struct{ id, key string }{
+						{"claude", "aiMCPClientClaude"},
+						{"codex", "aiMCPClientCodex"},
+						{"json", "aiMCPClientJSON"},
+					}
+					for _, pr := range presets {
+						item := pr
+						btn := design.Button(clientLabel(item.id)).Key(item.key).Style(style.Height(22), style.Padding(0, 8))
+						if sel == item.id {
+							btn.Style(style.Background(style.Palette.Accent.Alpha(0.14)), style.BorderColor(style.Palette.Accent.Alpha(0.45)))
+						}
+						btn.OnClick(func() { p.aiMCPClientKind.Set(item.id) })
+					}
+					lbl := clientLabel(sel)
+					design.PrimaryButton(locales.AiMCPCopyClientCfg(lbl)).Key("aiMCPCopyCfgBtn").Style(style.Height(22), style.Padding(0, 10)).OnClick(func() {
+						c.WriteClipboard(a.aiMCPClientConfigFor(sel))
+						a.toast(ui.Toast{Title: locales.AiMCPCopyClientCfgDone(lbl)})
+					})
+				})
 			})
 		})
 	})

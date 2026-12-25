@@ -321,11 +321,11 @@ func (a *app) saveLocal(d deviceSettings) error {
 
 func loadDeviceSettings(path string) (deviceSettings, error) {
 	if path == "" {
-		return deviceSettings{AIMCPPort: defaultAIMCPPort}, nil
+		return deviceSettings{AIMCPPort: defaultAIMCPPort, AIMCPIdleMinutes: defaultAIMCPIdleMinutes}, nil
 	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return deviceSettings{AIMCPPort: defaultAIMCPPort}, nil
+		return deviceSettings{AIMCPPort: defaultAIMCPPort, AIMCPIdleMinutes: defaultAIMCPIdleMinutes}, nil
 	}
 	if err != nil {
 		return deviceSettings{}, fmt.Errorf("%s%w", locales.LibReadDeviceSettingsFailed(), err)
@@ -336,6 +336,10 @@ func loadDeviceSettings(path string) (deviceSettings, error) {
 	}
 	// 存量配置没有端口（0）或被手改出界时规范化为默认固定端口，下次保存即落盘。
 	d.AIMCPPort = effectiveAIMCPPort(d.AIMCPPort)
+	d.AIMCPIdleMinutes = effectiveAIMCPIdleMinutes(d.AIMCPIdleMinutes)
+	if d.AIMCPTempMode && d.AIMCPServerOn {
+		d.AIMCPServerOn = false
+	}
 	return d, nil
 }
 

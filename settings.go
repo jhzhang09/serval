@@ -112,6 +112,8 @@ type settings struct {
 	AIAllowRules       []string             `json:"aiAllowRules,omitempty"`
 	AIDenyRules        []string             `json:"aiDenyRules,omitempty"`
 	AIRedactRules      []string             `json:"aiRedactRules,omitempty"`
+	AIRedactPrivateIPs bool                 `json:"aiRedactPrivateIPs,omitempty"`
+	AIRedactCIDRs      []string             `json:"aiRedactCIDRs,omitempty"`
 	AIPermissionGrants []aiPermissionGrant  `json:"aiPermissionGrants,omitempty"`
 	AISlashPlaybooks   []aiCustomSlash      `json:"aiSlashPlaybooks,omitempty"`
 	AIMCPServers       []aimcp.ServerConfig `json:"aiMCPServers,omitempty"`
@@ -191,6 +193,10 @@ type deviceSettings struct {
 	AIAuditFile bool `json:"aiAuditFile,omitempty"`
 	// AIMCPServerOn 为真时在本机 127.0.0.1 开启 Serval 内置 MCP Server。
 	AIMCPServerOn bool `json:"aiMCPServerOn,omitempty"`
+	// AIMCPTempMode 为真时启用临时模式：空闲超过 AIMCPIdleMinutes 分钟自动关闭，重启不自启。
+	AIMCPTempMode bool `json:"aiMCPTempMode,omitempty"`
+	// AIMCPIdleMinutes 指定临时模式空闲自动关闭时间（分钟，默认 30，范围 5–240）。
+	AIMCPIdleMinutes int `json:"aiMCPIdleMinutes,omitempty"`
 	// AIMCPPort 指定内置 MCP Server 监听端口，保存在本机设置里，重启应用仍生效。
 	// 0 表示未设置，加载时规范化为默认固定端口（见 defaultAIMCPPort）；端口可在
 	// 设置页 MCP 集成区修改，修改后即时重启监听。
@@ -371,12 +377,16 @@ type settingsPanel struct {
 	aiAllowDraft       *ui.Signal[string]
 	aiDenyDraft        *ui.Signal[string]
 	aiRedactDraft      *ui.Signal[string]
+	aiRedactPrivateIPs *ui.Signal[bool]
+	aiRedactCIDRsDraft *ui.Signal[string]
 	aiRulesErr         *ui.Signal[string]
 	aiRuleTestInput    *ui.Signal[string]
 	aiRuleTestProd     *ui.Signal[bool]
 	aiMCPNewName       *ui.Signal[string]
 	aiMCPNewURL        *ui.Signal[string]
 	aiMCPPortText      *ui.Signal[string]
+	aiMCPIdleText      *ui.Signal[string]
+	aiMCPClientKind    *ui.Signal[string]
 	aiMCPStatusMsg     *ui.Signal[string]
 	showAIKey          *ui.Signal[bool]
 	aiModels           *ui.Signal[[]string]
@@ -507,12 +517,16 @@ func (p *settingsPanel) init() {
 	p.aiAllowDraft = ui.NewSignal("")
 	p.aiDenyDraft = ui.NewSignal("")
 	p.aiRedactDraft = ui.NewSignal("")
+	p.aiRedactPrivateIPs = ui.NewSignal(false)
+	p.aiRedactCIDRsDraft = ui.NewSignal("")
 	p.aiRulesErr = ui.NewSignal("")
 	p.aiRuleTestInput = ui.NewSignal("")
 	p.aiRuleTestProd = ui.NewSignal(false)
 	p.aiMCPNewName = ui.NewSignal("")
 	p.aiMCPNewURL = ui.NewSignal("")
 	p.aiMCPPortText = ui.NewSignal(strconv.Itoa(defaultAIMCPPort))
+	p.aiMCPIdleText = ui.NewSignal(strconv.Itoa(defaultAIMCPIdleMinutes))
+	p.aiMCPClientKind = ui.NewSignal("claude")
 	p.aiMCPStatusMsg = ui.NewSignal("")
 	p.showAIKey = ui.NewSignal(false)
 	p.aiModels = ui.NewSignalFunc[[]string](nil, slices.Equal)
@@ -596,12 +610,16 @@ func (p *settingsPanel) reset() {
 	p.aiAllowDraft.Set("")
 	p.aiDenyDraft.Set("")
 	p.aiRedactDraft.Set("")
+	p.aiRedactPrivateIPs.Set(false)
+	p.aiRedactCIDRsDraft.Set("")
 	p.aiRulesErr.Set("")
 	p.aiRuleTestInput.Set("")
 	p.aiRuleTestProd.Set(false)
 	p.aiMCPNewName.Set("")
 	p.aiMCPNewURL.Set("")
 	p.aiMCPPortText.Set(strconv.Itoa(defaultAIMCPPort))
+	p.aiMCPIdleText.Set(strconv.Itoa(defaultAIMCPIdleMinutes))
+	p.aiMCPClientKind.Set("claude")
 	p.aiMCPStatusMsg.Set("")
 	p.showAIKey.Set(false)
 	p.aiModels.Set(nil)
@@ -773,7 +791,10 @@ func (a *app) openSettingsAt(tab settingsTab, revealKnown bool) {
 	p.aiAllowDraft.Set(strings.Join(a.settings.AIAllowRules, "\n"))
 	p.aiDenyDraft.Set(strings.Join(a.settings.AIDenyRules, "\n"))
 	p.aiRedactDraft.Set(strings.Join(a.settings.AIRedactRules, "\n"))
+	p.aiRedactPrivateIPs.Set(a.settings.AIRedactPrivateIPs)
+	p.aiRedactCIDRsDraft.Set(strings.Join(a.settings.AIRedactCIDRs, "\n"))
 	p.aiMCPPortText.Set(strconv.Itoa(effectiveAIMCPPort(a.local.AIMCPPort)))
+	p.aiMCPIdleText.Set(strconv.Itoa(effectiveAIMCPIdleMinutes(a.local.AIMCPIdleMinutes)))
 	p.tab.Set(tab)
 	p.revealKnown = revealKnown
 	p.active = true

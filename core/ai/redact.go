@@ -1,8 +1,11 @@
 package ai
 
 import (
+	"fmt"
+	"net/netip"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 var (
@@ -199,5 +202,217 @@ func RedactMessagesWithFunc(msgs []Message, fn func(string) (string, int)) ([]Me
 func RedactMessages(msgs []Message, customPatterns []*regexp.Regexp) ([]Message, int) {
 	return RedactMessagesWithFunc(msgs, func(s string) (string, int) {
 		return RedactSecretsWithCustom(s, customPatterns)
+	})
+}
+
+var (
+	cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
+	reIPv4Cand  = regexp.MustCompile(`(?:\d{1,3}\.){3}\d{1,3}`)
+	reIPv6Cand  = regexp.MustCompile(`[0-9A-Fa-f:]{2,39}`)
+	reIPAlias   = regexp.MustCompile(`\[IP_(\d+)\]`)
+)
+
+// RedactSessionOptions 控制会话级脱敏器行为：私钥/Token/密码始终单向脱敏不可还原；
+// 仅私有 IP 与自定义 CIDR 使用会话内稳定可逆占位符（[IP_1]、[IP_2]...）。
+type RedactSessionOptions struct {
+	CustomPatterns   []*regexp.Regexp
+	RedactPrivateIPs bool
+	ExtraCIDRs       []netip.Prefix
+	MaxAliases       int // 默认 512
+}
+
+// RedactSession 在单个对话或 MCP 连接内维持稳定的 IP 占位符映射（线程安全）。
+type RedactSession struct {
+	mu      sync.Mutex
+	opts    RedactSessionOptions
+	ipToTag map[string]string
+	tagToIP map[string]string
+	nextIdx int
+}
+
+// NewRedactSession 创建一个新的会话级可逆 IP 脱敏器。
+func NewRedactSession(opts RedactSessionOptions) *RedactSession {
+	if opts.MaxAliases <= 0 {
+		opts.MaxAliases = 512
+	}
+	return &RedactSession{
+		opts:    opts,
+		ipToTag: make(map[string]string),
+		tagToIP: make(map[string]string),
+	}
+}
+
+// Reset 清空会话内所有 IP 占位符映射（锁库/关闭连接时调用）。
+func (rs *RedactSession) Reset() {
+	if rs == nil {
+		return
+	}
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	clear(rs.ipToTag)
+	clear(rs.tagToIP)
+	rs.nextIdx = 0
+}
+
+// ParseCIDRLines 逐行解析并校验 CIDR 网段列表，遇到无效行返回 1-based 行号与原文。
+func ParseCIDRLines(lines []string) ([]netip.Prefix, int, string, error) {
+	var out []netip.Prefix
+	for i, raw := range lines {
+		s := strings.TrimSpace(raw)
+		if s == "" {
+			continue
+		}
+		pfx, err := netip.ParsePrefix(s)
+		if err != nil {
+			return nil, i + 1, s, err
+		}
+		out = append(out, pfx.Masked())
+	}
+	return out, 0, "", nil
+}
+
+func (rs *RedactSession) shouldMaskAddr(addr netip.Addr) bool {
+	if !addr.IsValid() {
+		return false
+	}
+	// 先匹配用户显式指定的 ExtraCIDRs（允许用户主动掩码回环或特定公网段）
+	for _, pfx := range rs.opts.ExtraCIDRs {
+		if pfx.Contains(addr) {
+			return true
+		}
+	}
+	if !rs.opts.RedactPrivateIPs {
+		return false
+	}
+	// 默认保留回环地址（127.0.0.1 / ::1），避免破坏本机调试或端口转发语义。
+	if addr.IsLoopback() {
+		return false
+	}
+	return addr.IsPrivate() || addr.IsLinkLocalUnicast() || cgnatPrefix.Contains(addr)
+}
+
+func (rs *RedactSession) aliasLocked(canonical string) string {
+	if tag, ok := rs.ipToTag[canonical]; ok {
+		return tag
+	}
+	if rs.nextIdx >= rs.opts.MaxAliases {
+		return "[已脱敏:IP]"
+	}
+	rs.nextIdx++
+	tag := fmt.Sprintf("[IP_%d]", rs.nextIdx)
+	rs.ipToTag[canonical] = tag
+	rs.tagToIP[tag] = canonical
+	return tag
+}
+
+func isIPv4BoundaryByte(b byte) bool {
+	return (b >= '0' && b <= '9') || b == '.'
+}
+
+func isIPv6BoundaryByte(b byte) bool {
+	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F') || b == ':'
+}
+
+// Redact 执行单向秘密脱敏 + 可选私有 IP / CIDR 会话级占位符替换。
+func (rs *RedactSession) Redact(s string) (string, int) {
+	if s == "" {
+		return "", 0
+	}
+	if rs == nil {
+		return RedactSecrets(s)
+	}
+	out, count := RedactSecretsWithCustom(s, rs.opts.CustomPatterns)
+	if !rs.opts.RedactPrivateIPs && len(rs.opts.ExtraCIDRs) == 0 {
+		return out, count
+	}
+
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+
+	replaceIPv4 := func(src string) string {
+		idxs := reIPv4Cand.FindAllStringIndex(src, -1)
+		if len(idxs) == 0 {
+			return src
+		}
+		var b strings.Builder
+		last := 0
+		for _, pair := range idxs {
+			start, end := pair[0], pair[1]
+			if (start > 0 && isIPv4BoundaryByte(src[start-1])) || (end < len(src) && isIPv4BoundaryByte(src[end])) {
+				continue
+			}
+			cand := src[start:end]
+			addr, err := netip.ParseAddr(cand)
+			if err != nil || !addr.Is4() || !rs.shouldMaskAddr(addr) {
+				continue
+			}
+			b.WriteString(src[last:start])
+			b.WriteString(rs.aliasLocked(addr.String()))
+			count++
+			last = end
+		}
+		if last == 0 {
+			return src
+		}
+		b.WriteString(src[last:])
+		return b.String()
+	}
+
+	replaceIPv6 := func(src string) string {
+		if !strings.ContainsRune(src, ':') {
+			return src
+		}
+		idxs := reIPv6Cand.FindAllStringIndex(src, -1)
+		if len(idxs) == 0 {
+			return src
+		}
+		var b strings.Builder
+		last := 0
+		for _, pair := range idxs {
+			start, end := pair[0], pair[1]
+			if (start > 0 && isIPv6BoundaryByte(src[start-1])) || (end < len(src) && isIPv6BoundaryByte(src[end])) {
+				continue
+			}
+			cand := src[start:end]
+			if !strings.ContainsRune(cand, ':') || strings.Count(cand, ":") < 2 {
+				continue
+			}
+			// 避免把纯时间格式如 12:34:56 误判为 IPv6；必须通过 ParseAddr 校验。
+			addr, err := netip.ParseAddr(cand)
+			if err != nil || !addr.Is6() || !rs.shouldMaskAddr(addr) {
+				continue
+			}
+			b.WriteString(src[last:start])
+			b.WriteString(rs.aliasLocked(addr.String()))
+			count++
+			last = end
+		}
+		if last == 0 {
+			return src
+		}
+		b.WriteString(src[last:])
+		return b.String()
+	}
+
+	out = replaceIPv4(out)
+	out = replaceIPv6(out)
+	return out, count
+}
+
+// Restore 仅将本会话生成的 [IP_N] 占位符还原为对应真实 IP；私钥/Token/密码等单向脱敏永不还原。
+func (rs *RedactSession) Restore(s string) string {
+	if rs == nil || s == "" || !strings.Contains(s, "[IP_") {
+		return s
+	}
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	if len(rs.tagToIP) == 0 {
+		return s
+	}
+	return reIPAlias.ReplaceAllStringFunc(s, func(tag string) string {
+		if ip, ok := rs.tagToIP[tag]; ok {
+			return ip
+		}
+		return tag
 	})
 }

@@ -319,6 +319,9 @@ type aiConversation struct {
 	ChatHistory         []ai.Message
 	Plan                []aiPlanStep
 	PlanExpanded        bool
+	PlanMode            bool
+	PlanAwaitingReview  bool
+	PlanApproved        bool
 	Explanation         string
 	Command             string
 	Commands            []string
@@ -333,6 +336,7 @@ type aiConversation struct {
 	PendingApproval     *aiApproval
 	PendingApprovals    []*aiApproval
 	OutputStore         *ai.ToolOutputStore
+	Redactor            *ai.RedactSession
 	SessionAllowedProgs map[string]bool
 	ProviderID          string
 	Takeover            bool
@@ -436,9 +440,13 @@ type aiPanel struct {
 	pendingApproval  *aiApproval
 	pendingApprovals []*aiApproval
 
-	// 结构化执行计划（Plan / Todo）
-	plan         []aiPlanStep
-	planExpanded *ui.Signal[bool]
+	// 结构化执行计划（Plan / Todo）与 Plan Review 审核状态
+	plan               []aiPlanStep
+	planExpanded       *ui.Signal[bool]
+	planMode           *ui.Signal[bool]
+	planAwaitingReview bool
+	planApproved       bool
+	redactor           *ai.RedactSession
 
 	// 工具组折叠、完整输出弹窗、Diff 放大弹窗、审计日志与回滚确认
 	expandedToolGroups map[string]bool
@@ -522,6 +530,9 @@ func (s *aiPanel) init() {
 	}
 	if s.planExpanded == nil {
 		s.planExpanded = ui.NewSignal(false)
+	}
+	if s.planMode == nil {
+		s.planMode = ui.NewSignal(false)
 	}
 	if s.fullOutputOpen == nil {
 		s.fullOutputOpen = ui.NewSignal(false)
@@ -906,6 +917,9 @@ func snapshotAIPanel(src *aiPanel) *aiPanel {
 		pendingApproval:    src.pendingApproval,
 		pendingApprovals:   slices.Clone(src.pendingApprovals),
 		plan:               src.plan,
+		planAwaitingReview: src.planAwaitingReview,
+		planApproved:       src.planApproved,
+		redactor:           src.redactor,
 		expandedToolGroups: src.expandedToolGroups,
 		rollbackTool:       src.rollbackTool,
 		attachedImages:     src.attachedImages,
@@ -927,6 +941,7 @@ func snapshotAIPanel(src *aiPanel) *aiPanel {
 	cp.renamingConvID.Set(src.renamingConvID.Peek())
 	cp.renameConvDraft.Set(src.renameConvDraft.Peek())
 	cp.planExpanded.Set(src.planExpanded.Peek())
+	cp.planMode.Set(src.planMode.Peek())
 	cp.fullOutputOpen.Set(src.fullOutputOpen.Peek())
 	cp.fullOutputTitle.Set(src.fullOutputTitle.Peek())
 	cp.fullOutputText.Set(src.fullOutputText.Peek())
@@ -983,6 +998,9 @@ func (dst *aiPanel) restoreFrom(src *aiPanel) {
 	dst.pendingApproval = src.pendingApproval
 	dst.pendingApprovals = slices.Clone(src.pendingApprovals)
 	dst.plan = src.plan
+	dst.planAwaitingReview = src.planAwaitingReview
+	dst.planApproved = src.planApproved
+	dst.redactor = src.redactor
 	dst.expandedToolGroups = src.expandedToolGroups
 	dst.rollbackTool = src.rollbackTool
 	dst.attachedImages = src.attachedImages
@@ -1003,6 +1021,7 @@ func (dst *aiPanel) restoreFrom(src *aiPanel) {
 	dst.renamingConvID.Set(src.renamingConvID.Peek())
 	dst.renameConvDraft.Set(src.renameConvDraft.Peek())
 	dst.planExpanded.Set(src.planExpanded.Peek())
+	dst.planMode.Set(src.planMode.Peek())
 	dst.fullOutputOpen.Set(src.fullOutputOpen.Peek())
 	dst.fullOutputTitle.Set(src.fullOutputTitle.Peek())
 	dst.fullOutputText.Set(src.fullOutputText.Peek())
@@ -1039,6 +1058,7 @@ type aiSlashCommand struct {
 	IsClear   bool
 	IsNew     bool
 	IsCompact bool
+	IsPlan    bool
 }
 
 var aiSlashCommands = []aiSlashCommand{
@@ -1083,6 +1103,12 @@ var aiSlashCommands = []aiSlashCommand{
 		IsCompact: true,
 	},
 	{
+		Cmd:    "/plan",
+		Title:  "规划先行（先审方案）",
+		Desc:   "仅只读调研并输出完整方案，批准后再实施变更",
+		IsPlan: true,
+	},
+	{
 		Cmd:   "/new",
 		Title: "新开会话",
 		Desc:  "保存当前对话到历史并开启新会话",
@@ -1125,6 +1151,8 @@ func (sc aiSlashCommand) displayTitle() string {
 		return locales.AiSlashDiffHostsTitle()
 	case "/compact":
 		return locales.AiSlashCompactTitle()
+	case "/plan":
+		return locales.AiSlashPlanTitle()
 	case "/new":
 		return locales.AiSlashNewTitle()
 	case "/clear":
@@ -1148,6 +1176,8 @@ func (sc aiSlashCommand) displayDesc() string {
 		return locales.AiSlashDiffHostsDesc()
 	case "/compact":
 		return locales.AiSlashCompactDesc()
+	case "/plan":
+		return locales.AiSlashPlanDesc()
 	case "/new":
 		return locales.AiSlashNewDesc()
 	case "/clear":
@@ -1331,6 +1361,9 @@ func stopAIConversation(c *aiConversation) {
 		c.Cancel = nil
 	}
 	c.drainApprovals(aiApprovalDecision{})
+	if c.Redactor != nil {
+		c.Redactor.Reset()
+	}
 	c.Loading = false
 	markPendingToolsStopped(c.Turns)
 }
@@ -1346,6 +1379,9 @@ func stopActiveAIConversation(s *aiPanel) {
 		s.cancel = nil
 	}
 	s.drainApprovals(aiApprovalDecision{})
+	if s.redactor != nil {
+		s.redactor.Reset()
+	}
 	s.setLoading(false)
 	markPendingToolsStopped(s.turns)
 }
@@ -1420,6 +1456,9 @@ func (c *aiConversation) syncFromPanel(s *aiPanel) {
 	c.ChatHistory = s.chatHistory
 	c.Plan = s.plan
 	c.PlanExpanded = s.planExpanded.Peek()
+	c.PlanMode = s.planMode.Peek()
+	c.PlanAwaitingReview = s.planAwaitingReview
+	c.PlanApproved = s.planApproved
 	c.Explanation = s.explanation
 	c.Command = s.command
 	c.Commands = s.commands
@@ -1445,6 +1484,12 @@ func (s *aiPanel) syncFromConv(c *aiConversation) {
 	s.chatHistory = c.ChatHistory
 	s.plan = c.Plan
 	s.planExpanded.Set(c.PlanExpanded)
+	s.planMode.Set(c.PlanMode)
+	s.planAwaitingReview = c.PlanAwaitingReview
+	s.planApproved = c.PlanApproved
+	if c.Redactor != nil {
+		s.redactor = c.Redactor
+	}
 	s.explanation = c.Explanation
 	s.command = c.Command
 	s.commands = c.Commands

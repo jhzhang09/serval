@@ -123,6 +123,8 @@ func auditApprovedByLabel(v string) string {
 		return locales.AiAuditApprovedSoftGuard()
 	case "rule_grant":
 		return locales.AiAuditApprovedGrant()
+	case "plan_approved":
+		return locales.AiAuditApprovedPlan()
 	case "rule_readonly":
 		return locales.AiAuditApprovedReadOnly()
 	case "blocked":

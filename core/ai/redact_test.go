@@ -2,6 +2,7 @@ package ai
 
 import (
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -107,5 +108,70 @@ func TestRedactMessagesCoversAllRolesAndToolArgs(t *testing.T) {
 	// 原切片不应被原地篡改
 	if !strings.Contains(msgs[1].Content, sec) {
 		t.Fatalf("input slice should not be mutated in place")
+	}
+}
+
+func TestRedactSessionPrivateIPsCIDRsAndRestore(t *testing.T) {
+	cidrs, badLine, badVal, err := ParseCIDRLines([]string{"203.0.113.0/24", ""})
+	if err != nil {
+		t.Fatalf("valid CIDR failed: line=%d val=%q err=%v", badLine, badVal, err)
+	}
+	if _, line, _, err := ParseCIDRLines([]string{"10.0.0.0/8", "bad-cidr"}); err == nil || line != 2 {
+		t.Fatalf("expected invalid CIDR at line 2, got line=%d err=%v", line, err)
+	}
+
+	rs := NewRedactSession(RedactSessionOptions{
+		RedactPrivateIPs: true,
+		ExtraCIDRs:       cidrs,
+		MaxAliases:       4,
+	})
+	input := "ping 10.0.1.5 and 192.168.10.20, repeat 10.0.1.5, cgnat 100.64.0.9, v6 fc00::1, custom 203.0.113.7, keep 127.0.0.1, ver 1.10.0.1.5, time 12:34:56, key=sk-proj-1234567890abcdef1234567890"
+	out, n := rs.Redact(input)
+	if n < 6 {
+		t.Fatalf("expected >=6 redactions, got %d: %s", n, out)
+	}
+	for _, leaked := range []string{"10.0.1.5 ", "192.168.10.20", "100.64.0.9", "fc00::1", "203.0.113.7", "sk-proj-1234567890abcdef1234567890"} {
+		if strings.Contains(out, leaked) {
+			t.Fatalf("expected %q masked in %s", leaked, out)
+		}
+	}
+	if !strings.Contains(out, "127.0.0.1") || !strings.Contains(out, "1.10.0.1.5") || !strings.Contains(out, "12:34:56") {
+		t.Fatalf("expected loopback/version/time preserved in %s", out)
+	}
+	// 同一 IP 复用同一占位符
+	if strings.Count(out, "[IP_1]") != 2 {
+		t.Fatalf("expected [IP_1] reused twice, got: %s", out)
+	}
+
+	restored := rs.Restore("curl http://[IP_1]:8080/health && ping [已脱敏:API_KEY]")
+	if !strings.Contains(restored, "10.0.1.5:8080") {
+		t.Fatalf("expected [IP_1] restored, got: %s", restored)
+	}
+	if strings.Contains(restored, "sk-proj-") {
+		t.Fatalf("secret must never be restored: %s", restored)
+	}
+
+	// 超出 MaxAliases 回退为单向占位符
+	overflow, _ := rs.Redact("172.16.0.1 172.16.0.2")
+	if !strings.Contains(overflow, "[已脱敏:IP]") {
+		t.Fatalf("expected overflow fallback [已脱敏:IP], got: %s", overflow)
+	}
+
+	// 并发安全
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r, _ := rs.Redact("10.0.1.5")
+			_ = rs.Restore(r)
+		}()
+	}
+	wg.Wait()
+
+	// Reset 后不再还原旧占位符
+	rs.Reset()
+	if got := rs.Restore("[IP_1]"); got != "[IP_1]" {
+		t.Fatalf("after Reset, [IP_1] should not restore, got: %s", got)
 	}
 }

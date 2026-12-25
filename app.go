@@ -77,9 +77,10 @@ type app struct {
 	vaultUnlocked   atomic.Bool
 	disableAIRedact atomic.Bool
 	aiAuditFile     atomic.Bool
-	// aiApprovalTimeoutOverride / mcpApprovalTimeoutOverride 仅在测试中覆盖审批超时时间。
+	// aiApprovalTimeoutOverride / mcpApprovalTimeoutOverride / aiMCPIdleTimeoutOverride 仅在测试中覆盖超时时间。
 	aiApprovalTimeoutOverride  time.Duration
 	mcpApprovalTimeoutOverride time.Duration
+	aiMCPIdleTimeoutOverride   time.Duration
 	hosts                      []hosts.Host
 	keys                       []keys.Key
 	proxies                    []hosts.Proxy

@@ -87,6 +87,8 @@ type aiSessionSnapshot struct {
 	minimalTopology    bool
 	liveMode           aiPermissionMode
 	takeover           bool
+	planMode           bool
+	planApproved       bool
 	liveSessionAllowed map[string]bool
 	client             *sshconn.Client
 	pinnedClient       *sshconn.Client
@@ -167,6 +169,8 @@ func (a *app) captureAISessionSnapshot() aiSessionSnapshot {
 			sess.init()
 			snap.liveMode = sess.mode.Peek()
 			snap.takeover = sess.takeover.Peek()
+			snap.planMode = sess.planMode.Peek()
+			snap.planApproved = sess.planApproved
 			if conv := sess.convByID(sess.convID); conv != nil && len(conv.SessionAllowedProgs) > 0 {
 				snap.liveSessionAllowed = maps.Clone(conv.SessionAllowedProgs)
 			}
@@ -301,6 +305,7 @@ type aiTurnExecState struct {
 	allowRegex     []*regexp.Regexp
 	denyRegex      []*regexp.Regexp
 	customRedact   []*regexp.Regexp
+	redactor       *ai.RedactSession
 	hostGrants     []aiPermissionGrant
 }
 
@@ -430,7 +435,17 @@ func (st *aiTurnExecState) maybeRedactCount(s string) (string, int) {
 	if !st.redact || s == "" {
 		return s, 0
 	}
+	if st.redactor != nil {
+		return st.redactor.Redact(s)
+	}
 	return ai.RedactSecretsWithCustom(s, st.customRedact)
+}
+
+func (st *aiTurnExecState) restoreIPs(s string) string {
+	if st == nil || st.redactor == nil || s == "" {
+		return s
+	}
+	return st.redactor.Restore(s)
 }
 
 func (st *aiTurnExecState) maybeRedact(s string) string {
@@ -702,6 +717,8 @@ func (a *app) refreshAISnapshot(ctx context.Context, snap aiSessionSnapshot) aiS
 			sess.init()
 			updated.liveMode = sess.mode.Peek()
 			updated.takeover = sess.takeover.Peek()
+			updated.planMode = sess.planMode.Peek()
+			updated.planApproved = sess.planApproved
 			if conv := sess.convByID(sess.convID); conv != nil && len(conv.SessionAllowedProgs) > 0 {
 				updated.liveSessionAllowed = maps.Clone(conv.SessionAllowedProgs)
 			}

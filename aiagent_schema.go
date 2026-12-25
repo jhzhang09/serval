@@ -86,6 +86,11 @@ func agentSystemPrompt(snap aiSessionSnapshot, mode aiPermissionMode) string {
 	if snap.hostAIPolicy == hosts.AIPolicyReadOnly {
 		b.WriteString("- 主机 AI 策略：强制只读观察模式（仅允许只读探测，禁止执行变更命令或写入文件）\n")
 	}
+	if snap.planMode && !snap.planApproved {
+		b.WriteString("- 当前处于【规划先行模式（Plan Review）】：严禁执行任何变更命令或文件写入/编辑操作。请先仅使用只读工具调研现状，然后调用 `update_plan`（设置 `await_approval: true`）提交完整实施方案并等待用户审核批准。\n")
+	} else if snap.planApproved {
+		b.WriteString("- 用户已审核并批准实施方案，请按计划有序实施（高危命令、生产环境与文件修改仍会按安全规则单独确认）。\n")
+	}
 	if snap.globalAIRules != "" {
 		b.WriteString("\n全局用户规则（必须遵守）：\n")
 		b.WriteString(snap.globalAIRules)
@@ -229,7 +234,8 @@ func agentToolDefinitions() []ai.ToolDefinition {
 								},
 								"required":["title","status"]
 							}
-						}
+						},
+						"await_approval":{"type":"boolean","description":"规划先行模式下提交方案等待用户审核时设为 true"}
 					},
 					"required":["steps"]
 				}`),

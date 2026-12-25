@@ -74,11 +74,25 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 	a.ai.drainApprovals(aiApprovalDecision{})
 
 	cfg := a.activeAIConfig()
-	if curConv := a.ai.convByID(a.ai.convID); curConv != nil && curConv.ProviderID != "" && cfg.ID != "" && curConv.ProviderID != cfg.ID && len(a.ai.chatHistory) > 0 {
+	curConv := a.ai.convByID(a.ai.convID)
+	if curConv != nil && curConv.ProviderID != "" && cfg.ID != "" && curConv.ProviderID != cfg.ID && len(a.ai.chatHistory) > 0 {
 		a.isolateConversationOnProviderChange(curConv.ProviderID, cfg.ID)
+		curConv = a.ai.convByID(a.ai.convID)
 	}
 
-	client := a.aiClient()
+	if a.ai.redactor == nil {
+		a.ai.redactor = a.newAIRedactSession()
+	}
+	redactor := a.ai.redactor
+	if curConv != nil {
+		if curConv.Redactor == nil {
+			curConv.Redactor = redactor
+		} else {
+			redactor = curConv.Redactor
+			a.ai.redactor = redactor
+		}
+	}
+	client := a.aiClientWithRedactor(redactor)
 	parentCtx := a.vaultCtx
 	if parentCtx == nil {
 		parentCtx = context.Background()
@@ -136,12 +150,12 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 		userContent = ctxBlock + "\n\n用户请求：" + promptText
 	}
 	if redact {
-		redactedUser, nRedacted := ai.RedactSecretsWithCustom(userContent, redactRx)
+		redactedUser, nRedacted := redactor.Redact(userContent)
 		userContent = redactedUser
 		if nRedacted > 0 {
 			tags = append(tags, locales.AiRedactedTag(nRedacted))
 		}
-		displayQuery, _ = ai.RedactSecretsWithCustom(displayQuery, redactRx)
+		displayQuery, _ = redactor.Redact(displayQuery)
 	}
 	a.ai.providerID = cfg.ID
 	a.ai.prevConvSummary = ""
@@ -187,7 +201,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 	a.emitAIActivity()
 
 	targetConvID := a.ai.convID
-	curConv := a.ai.convByID(targetConvID)
+	curConv = a.ai.convByID(targetConvID)
 	if curConv != nil && curConv.OutputStore == nil {
 		curConv.OutputStore = ai.NewToolOutputStore()
 	}
@@ -260,6 +274,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 			allowRegex:     allowRx,
 			denyRegex:      denyRx,
 			customRedact:   redactRx,
+			redactor:       redactor,
 			hostGrants:     hostGrants,
 		}
 		defer turnState.close()
@@ -741,6 +756,19 @@ func (a *app) runSlashCommand(sc aiSlashCommand) {
 	}
 	if sc.IsCompact {
 		a.compactCurrentAIConversation()
+		return
+	}
+	if sc.IsPlan {
+		a.ai.planMode.Set(true)
+		a.ai.planApproved = false
+		a.ai.planAwaitingReview = false
+		if c := a.ai.convByID(a.ai.convID); c != nil {
+			c.PlanMode = true
+			c.PlanApproved = false
+			c.PlanAwaitingReview = false
+		}
+		a.ai.touchPlan()
+		a.ai.touchComposer()
 		return
 	}
 	for _, att := range sc.Attach {

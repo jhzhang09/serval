@@ -226,7 +226,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if err := json.Unmarshal([]byte(tc.Function.Arguments), &params); err != nil {
 			return "参数解析失败：" + err.Error(), true
 		}
-		cmd := strings.TrimSpace(params.Command)
+		cmd := strings.TrimSpace(turnState.restoreIPs(params.Command))
 		if cmd == "" {
 			return "command 不能为空", true
 		}
@@ -258,6 +258,9 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			AllowRegex: turnState.allowRegex,
 			DenyRegex:  turnState.denyRegex,
 		})
+		if snap.planMode && !snap.planApproved && risk.Level != ai.RiskReadOnly {
+			return "当前处于「规划先行模式（Plan Review）」，已阻止执行变更命令。请先仅使用只读工具完成调研，再调用 `update_plan`（设置 `await_approval: true`）提交方案等待用户批准。", true
+		}
 		if risk.Level == ai.RiskBlocked {
 			a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "ssh_exec", ApprovedBy: "blocked", Summary: cmd, Outcome: "error"})
 			if toolRec != nil {
@@ -312,11 +315,12 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		sessionGranted := allowScope != "" && !snap.production && !highLoadBrake && !softEscalate && turnState.isAllowedProg(allowScope) && (snap.liveSessionAllowed == nil || snap.liveSessionAllowed[allowScope])
 		_, hostGrantMatched := matchAIPermissionGrant(turnState.hostGrants, snap.hostScope, allowScope)
 		grantGranted := allowScope != "" && !snap.production && !dangerous && !highLoadBrake && !softEscalate && hostGrantMatched
+		planGranted := snap.planApproved && risk.Level == ai.RiskNormal && !snap.production && !dangerous && !highLoadBrake && !softEscalate
 		// 纯只读探针在非生产主机上自动放行：风险引擎已按 AST 白名单证明无写操作、无替换
 		//（见 IsReadOnlyProbeCommand），确认模式下逐条弹窗纯属噪音；审计以 rule_readonly 留痕。
 		// 生产主机、危险命令、软拦截升级与高负载重型扫描维持强制确认不变。
 		readonlyAutoPass := risk.Level == ai.RiskReadOnly && !snap.production && !highLoadBrake && !softEscalate
-		needConfirm := dangerous || softEscalate || highLoadBrake || (!sessionGranted && !grantGranted && !readonlyAutoPass && (mode == aiModeConfirm || (snap.production && risk.Level != ai.RiskReadOnly)))
+		needConfirm := dangerous || softEscalate || highLoadBrake || (!sessionGranted && !grantGranted && !planGranted && !readonlyAutoPass && (mode == aiModeConfirm || (snap.production && risk.Level != ai.RiskReadOnly)))
 		approvedBy := "auto"
 		decisionTag := ""
 		switch {
@@ -326,6 +330,9 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		case grantGranted:
 			approvedBy = "rule_grant"
 			decisionTag = "grant"
+		case planGranted:
+			approvedBy = "plan_approved"
+			decisionTag = "plan"
 		case readonlyAutoPass && mode == aiModeConfirm:
 			approvedBy = "rule_readonly"
 			decisionTag = "readonly"
@@ -503,7 +510,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if err != nil {
 			return err.Error(), true
 		}
-		targetPath := afs.ResolvePath(strings.TrimSpace(params.Path), snap.liveDir)
+		targetPath := afs.ResolvePath(strings.TrimSpace(turnState.restoreIPs(params.Path)), snap.liveDir)
 		if isBlockedLocalServalPath(snap, targetPath) {
 			return "出于安全策略，禁止 AI 访问 Serval 配置与加密保险库目录。", true
 		}
@@ -538,7 +545,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			Tail     bool   `json:"tail"`
 		}
 		_ = json.Unmarshal([]byte(tc.Function.Arguments), &params)
-		p := strings.TrimSpace(params.Path)
+		p := strings.TrimSpace(turnState.restoreIPs(params.Path))
 		if p == "" {
 			return "path 不能为空", true
 		}
@@ -630,6 +637,9 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if mode == aiModeObserver {
 			return "当前权限模式为「只读观察」，已阻止写入文件。", true
 		}
+		if snap.planMode && !snap.planApproved {
+			return "当前处于「规划先行模式（Plan Review）」，已阻止写入文件。请先调用 `update_plan`（设置 `await_approval: true`）提交方案等待用户批准。", true
+		}
 		var params struct {
 			Path    string `json:"path"`
 			Content string `json:"content"`
@@ -639,7 +649,8 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if err := json.Unmarshal([]byte(tc.Function.Arguments), &params); err != nil {
 			return "参数解析失败：" + err.Error(), true
 		}
-		p := strings.TrimSpace(params.Path)
+		p := strings.TrimSpace(turnState.restoreIPs(params.Path))
+		params.Content = turnState.restoreIPs(params.Content)
 		if p == "" {
 			return "path 不能为空", true
 		}
@@ -750,6 +761,9 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if mode == aiModeObserver {
 			return "当前权限模式为「只读观察」，已阻止编辑文件。", true
 		}
+		if snap.planMode && !snap.planApproved {
+			return "当前处于「规划先行模式（Plan Review）」，已阻止编辑文件。请先调用 `update_plan`（设置 `await_approval: true`）提交方案等待用户批准。", true
+		}
 		var params struct {
 			Path       string `json:"path"`
 			OldText    string `json:"old_text"`
@@ -760,7 +774,9 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if err := json.Unmarshal([]byte(tc.Function.Arguments), &params); err != nil {
 			return "参数解析失败：" + err.Error(), true
 		}
-		p := strings.TrimSpace(params.Path)
+		p := strings.TrimSpace(turnState.restoreIPs(params.Path))
+		params.OldText = turnState.restoreIPs(params.OldText)
+		params.NewText = turnState.restoreIPs(params.NewText)
 		if p == "" || params.OldText == "" {
 			return "path 与 old_text 不能为空", true
 		}
@@ -889,7 +905,8 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 
 	case "update_plan":
 		var params struct {
-			Steps []aiPlanStep `json:"steps"`
+			Steps         []aiPlanStep `json:"steps"`
+			AwaitApproval bool         `json:"await_approval"`
 		}
 		if err := json.Unmarshal([]byte(tc.Function.Arguments), &params); err != nil {
 			return "参数解析失败：" + err.Error(), true
@@ -919,6 +936,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				break
 			}
 		}
+		awaitReview := len(clean) > 0 && (params.AwaitApproval || (snap.planMode && !snap.planApproved))
 		if err := a.runMainSync(ctx, func() {
 			sess := a.aiSessionForTab(snap.tabID)
 			sess.init()
@@ -927,12 +945,17 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				conv.Plan = clean
 				if len(clean) == 0 {
 					conv.PlanExpanded = false
-				} else if wasEmpty {
+					conv.PlanAwaitingReview = false
+				} else if wasEmpty || awaitReview {
 					conv.PlanExpanded = true
+				}
+				if awaitReview {
+					conv.PlanAwaitingReview = true
 				}
 				if sess.convID == convID {
 					sess.plan = conv.Plan
 					sess.planExpanded.Set(conv.PlanExpanded)
+					sess.planAwaitingReview = conv.PlanAwaitingReview
 					sess.touchPlan()
 				}
 			} else if sess.convID == "" || sess.convID == convID {
@@ -940,13 +963,20 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				sess.plan = clean
 				if len(clean) == 0 {
 					sess.planExpanded.Set(false)
-				} else if wasEmpty {
+					sess.planAwaitingReview = false
+				} else if wasEmpty || awaitReview {
 					sess.planExpanded.Set(true)
+				}
+				if awaitReview {
+					sess.planAwaitingReview = true
 				}
 				sess.touchPlan()
 			}
 		}); err != nil {
 			return "更新执行计划失败：" + err.Error(), true
+		}
+		if awaitReview {
+			return fmt.Sprintf("已提交执行方案（共 %d 步）等待用户审核。请向用户简明概括关键步骤与风险点，等待点击「批准并实施」。", len(clean)), false
 		}
 		return fmt.Sprintf("已更新执行计划（共 %d 步，已完成 %d 步）。", len(clean), done), false
 
@@ -955,7 +985,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			Command string `json:"command"`
 		}
 		_ = json.Unmarshal([]byte(tc.Function.Arguments), &params)
-		cmd := strings.TrimSpace(strings.TrimRight(params.Command, "\r\n"))
+		cmd := strings.TrimSpace(strings.TrimRight(turnState.restoreIPs(params.Command), "\r\n"))
 		if cmd == "" {
 			return "command 不能为空", true
 		}
@@ -1045,7 +1075,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if err := json.Unmarshal([]byte(tc.Function.Arguments), &params); err != nil {
 			return "参数解析失败：" + err.Error(), true
 		}
-		cmd := strings.TrimSpace(params.Command)
+		cmd := strings.TrimSpace(turnState.restoreIPs(params.Command))
 		if cmd == "" {
 			return "command 不能为空", true
 		}
@@ -1060,6 +1090,9 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		}
 		if mode == aiModeObserver {
 			return "当前权限模式为「只读观察」，已阻止启动后台任务。", true
+		}
+		if snap.planMode && !snap.planApproved {
+			return "当前处于「规划先行模式（Plan Review）」，已阻止启动后台任务。请先提交方案等待用户批准。", true
 		}
 		if localCmdTargetsServalVault(snap, cmd) {
 			return "出于安全策略，禁止 AI 访问 Serval 配置与加密保险库目录。", true

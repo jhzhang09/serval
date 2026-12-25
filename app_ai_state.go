@@ -310,13 +310,31 @@ func (a *app) migrateAIKey() {
 	}
 }
 
+func (a *app) newAIRedactSession() *ai.RedactSession {
+	_, _, redactRx := a.compiledAIRegexes()
+	cidrs, _, _, _ := ai.ParseCIDRLines(a.settings.AIRedactCIDRs)
+	return ai.NewRedactSession(ai.RedactSessionOptions{
+		CustomPatterns:   redactRx,
+		RedactPrivateIPs: a.settings.AIRedactPrivateIPs,
+		ExtraCIDRs:       cidrs,
+	})
+}
+
 func (a *app) aiClient() *ai.Client {
+	return a.aiClientWithRedactor(nil)
+}
+
+func (a *app) aiClientWithRedactor(redactor *ai.RedactSession) *ai.Client {
 	cfg := a.activeAIConfig()
 	var redactFn func(string) (string, int)
 	if !a.disableAIRedact.Load() {
-		_, _, redactRx := a.compiledAIRegexes()
-		redactFn = func(s string) (string, int) {
-			return ai.RedactSecretsWithCustom(s, redactRx)
+		if redactor != nil {
+			redactFn = redactor.Redact
+		} else {
+			_, _, redactRx := a.compiledAIRegexes()
+			redactFn = func(s string) (string, int) {
+				return ai.RedactSecretsWithCustom(s, redactRx)
+			}
 		}
 	}
 	return ai.NewClient(ai.Config{

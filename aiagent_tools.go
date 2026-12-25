@@ -71,7 +71,7 @@ func (a *app) execAgentSFTPGrep(ctx context.Context, convID string, seq uint64, 
 	if err != nil {
 		return err.Error(), true
 	}
-	root := afs.ResolvePath(rawPath, snap.liveDir)
+	root := afs.ResolvePath(turnState.restoreIPs(rawPath), snap.liveDir)
 	if isBlockedLocalServalPath(snap, root) {
 		return "出于安全策略，禁止 AI 访问 Serval 配置与加密保险库目录。", true
 	}
@@ -274,6 +274,9 @@ func (a *app) execAgentForwardCreate(ctx context.Context, convID string, seq uin
 	if mode == aiModeObserver {
 		return "当前权限模式为「只读观察」，已阻止创建端口转发。", true
 	}
+	if snap.planMode && !snap.planApproved {
+		return "当前处于「规划先行模式（Plan Review）」，已阻止创建端口转发。请先提交方案等待用户批准。", true
+	}
 	if !snap.hasTab || snap.isLocal || !snap.connected {
 		return "创建端口转发需要先连接到一台远程 SSH 主机。", true
 	}
@@ -449,7 +452,7 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 	if err := json.Unmarshal([]byte(rawArgs), &params); err != nil {
 		return "参数解析失败：" + err.Error(), true
 	}
-	cmd := strings.TrimSpace(params.Command)
+	cmd := strings.TrimSpace(turnState.restoreIPs(params.Command))
 	if cmd == "" || len(params.TabIDs) == 0 {
 		return "tab_ids 与 command 不能为空", true
 	}
@@ -460,6 +463,9 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 		AllowRegex: turnState.allowRegex,
 		DenyRegex:  turnState.denyRegex,
 	})
+	if snap.planMode && !snap.planApproved && risk.Level != ai.RiskReadOnly {
+		return "当前处于「规划先行模式（Plan Review）」，已阻止批量执行变更命令。请先提交方案等待用户批准。", true
+	}
 	if risk.Level == ai.RiskBlocked {
 		a.recordAIAudit(aiAuditEntry{Host: "multi_host", Mode: mode.label(), Tool: "multi_host_exec", ApprovedBy: "blocked", Summary: cmd, Outcome: "error"})
 		return "命令命中安全禁止规则，已拦截：" + strings.Join(risk.Reasons, "；"), true

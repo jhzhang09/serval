@@ -276,9 +276,13 @@ func (a *app) aiPlanBar() {
 			iconButton("x", locales.AiPlanClear(), func() {
 				p.plan = nil
 				p.planExpanded.Set(false)
+				p.planAwaitingReview = false
+				p.planApproved = false
 				if conv := p.convByID(p.convID); conv != nil {
 					conv.Plan = nil
 					conv.PlanExpanded = false
+					conv.PlanAwaitingReview = false
+					conv.PlanApproved = false
 					a.persistAIConversation(a.currentAITabID(), conv)
 				}
 				p.touchPlan()
@@ -330,6 +334,51 @@ func (a *app) aiPlanBar() {
 							}
 						})
 					}
+				})
+			})
+		})
+
+		ui.Show(func() bool {
+			_ = p.planRev.Get()
+			return p.planAwaitingReview && !p.loadingSig.Get()
+		}, func() {
+			ui.Row().Key("aiPlanReviewBar").Style(style.Gap(6), style.Align(style.Center), style.Padding(6, 0, 0, 0)).Children(func() {
+				chip(locales.AiPlanReviewLabel(), style.Palette.Accent, style.Palette.Accent.Alpha(0.14))
+				ui.Spacer()
+				design.Button(locales.AiPlanKeepPlanning()).Key("aiPlanKeepPlanningBtn").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+					p.planAwaitingReview = false
+					if conv := p.convByID(p.convID); conv != nil {
+						conv.PlanAwaitingReview = false
+					}
+					p.touchPlan()
+				})
+				design.PrimaryButton(locales.AiPlanApproveRun()).Key("aiPlanApproveRunBtn").Style(style.Height(24), style.Padding(0, 10)).OnClick(func() {
+					p.planMode.Set(false)
+					p.planAwaitingReview = false
+					p.planApproved = true
+					if conv := p.convByID(p.convID); conv != nil {
+						conv.PlanMode = false
+						conv.PlanAwaitingReview = false
+						conv.PlanApproved = true
+					}
+					p.touchPlan()
+					a.startAgentRun(locales.AiPlanApproveRun(), locales.AiPlanApprovePrompt(), nil, "")
+				})
+			})
+		})
+		ui.Show(func() bool {
+			_ = p.planRev.Get()
+			return !p.planAwaitingReview && p.planApproved
+		}, func() {
+			ui.Row().Key("aiPlanApprovedBar").Style(style.Gap(6), style.Align(style.Center), style.Padding(4, 0, 0, 0)).Children(func() {
+				chip(locales.AiPlanApprovedChip(), design.ColorLive, design.ColorLive.Alpha(0.12))
+				ui.Spacer()
+				design.Button(locales.AiPlanRevokeBtn()).Key("aiPlanRevokeBtn").Style(style.Height(22), style.Padding(0, 8)).OnClick(func() {
+					p.planApproved = false
+					if conv := p.convByID(p.convID); conv != nil {
+						conv.PlanApproved = false
+					}
+					p.touchPlan()
 				})
 			})
 		})
@@ -1513,6 +1562,8 @@ func (a *app) renderToolCard(turnIdx, sIdx, tIdx int, tool *aiToolRecord) {
 						chip(locales.AiToolTagSession(), style.Palette.Accent, style.Palette.Accent.Alpha(0.12))
 					case "grant":
 						chip(locales.AiToolTagGrant(), style.Palette.Accent, style.Palette.Accent.Alpha(0.12))
+					case "plan":
+						chip(locales.AiToolTagPlan(), design.ColorLive, design.ColorLive.Alpha(0.12))
 					case "user":
 						chip(locales.AiToolTagUser(), design.ColorLive, design.ColorLive.Alpha(0.12))
 					case "soft_guard":
@@ -2359,13 +2410,13 @@ func (a *app) aiComposer() {
 					_ = p.composerRev.Get()
 					_ = a.settingsSig.Get()
 					loc := a.localSig.Get()
-					_, _, redactRx := a.compiledAIRegexes()
 					previewSrc := p.query.Get()
 					if p.contextError != "" {
 						previewSrc = locales.AiPreviewTerminalCtx() + p.contextError + "\n" + previewSrc
 					}
 					if !loc.DisableAIRedact {
-						previewSrc, _ = ai.RedactSecretsWithCustom(previewSrc, redactRx)
+						red := a.newAIRedactSession()
+						previewSrc, _ = red.Redact(previewSrc)
 					}
 					if len([]rune(previewSrc)) > 360 {
 						previewSrc = string([]rune(previewSrc)[:360]) + "…"
@@ -2509,6 +2560,28 @@ func (a *app) aiComposer() {
 					p.showSlash.Set(!p.showSlash.Peek())
 					p.showMentions.Set(false)
 					p.popupIdx.Set(0)
+				})
+				design.Button(locales.AiPlanModeBtn()).Key("aiPlanModeBtn").Tooltip(locales.AiPlanModeBtnTip()).
+					Style(style.Height(24), style.Padding(0, 7), style.Dynamic(func() style.Attr {
+						if p.planMode.Get() {
+							return style.Of(style.Background(style.Palette.Accent.Alpha(0.14)), style.BorderColor(style.Palette.Accent.Alpha(0.45)))
+						}
+						return style.Of()
+					})).OnClick(func() {
+					next := !p.planMode.Peek()
+					p.planMode.Set(next)
+					if next {
+						p.planApproved = false
+						p.planAwaitingReview = false
+					}
+					if conv := p.convByID(p.convID); conv != nil {
+						conv.PlanMode = next
+						if next {
+							conv.PlanApproved = false
+							conv.PlanAwaitingReview = false
+						}
+					}
+					p.touchPlan()
 				})
 				iconButton("file-plus", locales.AiAttachImgTip(), a.pickAIImageAttachment).Style(style.Width(24), style.Height(24))
 

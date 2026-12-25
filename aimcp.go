@@ -16,6 +16,8 @@ import (
 	"serval/core/ai"
 	"serval/core/aimcp"
 	"serval/core/hosts"
+
+	"github.com/egoist/mygo/ui"
 )
 
 const aiMCPTokenSecretKey = "ai-mcp-token"
@@ -24,6 +26,31 @@ const aiMCPTokenSecretKey = "ai-mcp-token"
 // 配置（URL + Bearer 令牌）重启应用后无需重抄；服务仍只监听回环并校验令牌，
 // 端口可预测不降低安全性。0 仅表示未设置，加载本机设置时规范化为此端口。
 const defaultAIMCPPort = 18765
+
+const (
+	defaultAIMCPIdleMinutes = 30
+	minAIMCPIdleMinutes     = 5
+	maxAIMCPIdleMinutes     = 240
+)
+
+func effectiveAIMCPIdleMinutes(mins int) int {
+	if mins >= minAIMCPIdleMinutes && mins <= maxAIMCPIdleMinutes {
+		return mins
+	}
+	return defaultAIMCPIdleMinutes
+}
+
+func parseAIMCPIdleMinutes(text string) (int, error) {
+	t := strings.TrimSpace(text)
+	if t == "" {
+		return defaultAIMCPIdleMinutes, nil
+	}
+	n, err := strconv.Atoi(t)
+	if err != nil || n < minAIMCPIdleMinutes || n > maxAIMCPIdleMinutes {
+		return 0, fmt.Errorf("%s", locales.AiMCPIdleInvalid())
+	}
+	return n, nil
+}
 
 // effectiveAIMCPPort 把端口规范化为可用值：合法端口原样返回，0 或越界值回退默认端口。
 func effectiveAIMCPPort(port int) int {
@@ -82,6 +109,8 @@ type aiMCPState struct {
 	token       string
 	extTools    []aiMCPExternalTool
 	outputStore *ai.ToolOutputStore
+	redactor    *ai.RedactSession
+	idleTimer   *time.Timer
 	tabLocks    map[int]*sync.Mutex
 	openedTabs  map[int]mcpOpenedTab
 	lastErr     string
@@ -173,6 +202,78 @@ func (a *app) aiMCPClientConfigJSON() string {
 	return string(b)
 }
 
+func (a *app) aiMCPClaudeCommand() string {
+	addr := a.aiMCPServerAddr()
+	tok := a.aiMCPToken()
+	return fmt.Sprintf(`claude mcp add --transport http serval http://%s/mcp --header "Authorization: Bearer %s"`, addr, tok)
+}
+
+func (a *app) aiMCPCodexConfigTOML() string {
+	addr := a.aiMCPServerAddr()
+	tok := a.aiMCPToken()
+	return fmt.Sprintf("[mcp_servers.serval]\nurl = \"http://%s/mcp\"\nhttp_headers = { Authorization = \"Bearer %s\" }", addr, tok)
+}
+
+func (a *app) aiMCPClientConfigFor(kind string) string {
+	switch kind {
+	case "claude":
+		return a.aiMCPClaudeCommand()
+	case "codex":
+		return a.aiMCPCodexConfigTOML()
+	default:
+		return a.aiMCPClientConfigJSON()
+	}
+}
+
+func (a *app) mcpIdleTimeout() time.Duration {
+	if a.aiMCPIdleTimeoutOverride > 0 {
+		return a.aiMCPIdleTimeoutOverride
+	}
+	return time.Duration(effectiveAIMCPIdleMinutes(a.local.AIMCPIdleMinutes)) * time.Minute
+}
+
+func (a *app) resetAIMCPIdleTimerLocked(st *aiMCPState) {
+	if st.idleTimer != nil {
+		st.idleTimer.Stop()
+		st.idleTimer = nil
+	}
+	if !a.local.AIMCPTempMode || st.server == nil {
+		return
+	}
+	timeout := a.mcpIdleTimeout()
+	mins := effectiveAIMCPIdleMinutes(a.local.AIMCPIdleMinutes)
+	srv := st.server
+	st.idleTimer = time.AfterFunc(timeout, func() {
+		a.post(func() {
+			if !a.local.AIMCPServerOn || !a.local.AIMCPTempMode {
+				return
+			}
+			cur := a.ensureAIMCPState()
+			cur.mu.Lock()
+			stillSame := cur.server == srv
+			cur.mu.Unlock()
+			if !stillSame {
+				return
+			}
+			next := a.local
+			next.AIMCPServerOn = false
+			_ = a.saveLocal(next)
+			a.stopAIMCPServer()
+			a.toast(ui.Toast{Title: locales.AiMCPIdleStoppedToast(mins)})
+		})
+	})
+}
+
+func (a *app) touchAIMCPActivity() {
+	if a.aiMCP == nil || !a.local.AIMCPTempMode {
+		return
+	}
+	st := a.ensureAIMCPState()
+	st.mu.Lock()
+	a.resetAIMCPIdleTimerLocked(st)
+	st.mu.Unlock()
+}
+
 func (a *app) aiMCPLastErr() string {
 	st := a.ensureAIMCPState()
 	st.mu.Lock()
@@ -262,6 +363,8 @@ func (a *app) syncAIMCPServer() {
 	st := a.ensureAIMCPState()
 	st.mu.Lock()
 	st.server = srv
+	st.redactor = a.newAIRedactSession()
+	a.resetAIMCPIdleTimerLocked(st)
 	st.mu.Unlock()
 }
 
@@ -272,6 +375,14 @@ func (a *app) stopAIMCPServer() {
 	a.aiMCP.mu.Lock()
 	srv := a.aiMCP.server
 	a.aiMCP.server = nil
+	if a.aiMCP.idleTimer != nil {
+		a.aiMCP.idleTimer.Stop()
+		a.aiMCP.idleTimer = nil
+	}
+	if a.aiMCP.redactor != nil {
+		a.aiMCP.redactor.Reset()
+		a.aiMCP.redactor = nil
+	}
 	a.aiMCP.mu.Unlock()
 	if srv != nil {
 		_ = srv.Close()
@@ -318,6 +429,7 @@ func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args js
 	if !a.vaultOpen() {
 		return "vault_locked: Serval 保险库已锁定，无法访问会话", true
 	}
+	a.touchAIMCPActivity()
 	// 档位存于本机设置（主线程写），须在主线程内读取，后台 goroutine 直读会与写侧竞态。
 	var tier string
 	if err := a.runMainSync(ctx, func() {
@@ -387,10 +499,15 @@ func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args js
 	defer unlock()
 
 	_, denyRe, customRedactRe := a.compiledAIRegexes()
+	st := a.ensureAIMCPState()
+	st.mu.Lock()
+	mcpRedactor := st.redactor
+	st.mu.Unlock()
 	turnState := &aiTurnExecState{
 		outputStore:  a.mcpSharedOutputStore(),
 		redact:       redact,
 		customRedact: customRedactRe,
+		redactor:     mcpRedactor,
 		denyRegex:    denyRe,
 	}
 	defer turnState.close()
