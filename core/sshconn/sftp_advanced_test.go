@@ -315,3 +315,84 @@ func TestServerToServerCopyTreeAndSkipsSymlinks(t *testing.T) {
 		t.Fatal("符号链接不应被直传")
 	}
 }
+
+func TestFilesDownloadToStreamingAndProgress(t *testing.T) {
+	remoteDir := t.TempDir()
+	remoteFile := filepath.Join(remoteDir, "stream.bin")
+	want := makeRandomFile(t, remoteFile, 1<<20+137)
+
+	srv := startServer(t, devsshd.Options{})
+	client := mustDial(t, dialConfig(srv, acceptAll(t)))
+	files, err := client.OpenFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer files.Close()
+
+	var buf bytes.Buffer
+	var lastTransferred, lastTotal int64
+	var calls int
+	err = files.DownloadTo(context.Background(), filepath.ToSlash(remoteFile), &buf, func(transferred, total int64) {
+		calls++
+		if transferred < lastTransferred {
+			t.Fatalf("进度未单调递增: prev=%d cur=%d", lastTransferred, transferred)
+		}
+		lastTransferred, lastTotal = transferred, total
+	})
+	if err != nil {
+		t.Fatalf("DownloadTo 失败: %v", err)
+	}
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("流式下载内容不一致: got=%d want=%d", buf.Len(), len(want))
+	}
+	if calls == 0 || lastTransferred != int64(len(want)) || lastTotal != int64(len(want)) {
+		t.Fatalf("进度统计异常: calls=%d transferred=%d total=%d want=%d", calls, lastTransferred, lastTotal, len(want))
+	}
+}
+
+type cancelAfterWriter struct {
+	limit  int
+	n      int
+	cancel context.CancelFunc
+}
+
+func (w *cancelAfterWriter) Write(p []byte) (int, error) {
+	w.n += len(p)
+	if w.n >= w.limit {
+		w.cancel()
+	}
+	return len(p), nil
+}
+
+func TestFilesDownloadToRejectsDirAndCancel(t *testing.T) {
+	remoteDir := t.TempDir()
+	remoteFile := filepath.Join(remoteDir, "cancel-stream.bin")
+	makeRandomFile(t, remoteFile, 2<<20)
+
+	srv := startServer(t, devsshd.Options{})
+	client := mustDial(t, dialConfig(srv, acceptAll(t)))
+	files, err := client.OpenFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer files.Close()
+
+	var buf bytes.Buffer
+	if err := files.DownloadTo(context.Background(), filepath.ToSlash(remoteDir), &buf, nil); err == nil || !strings.Contains(err.Error(), "目录") {
+		t.Fatalf("传入目录应拒绝下载，得到 %v", err)
+	}
+
+	preCanceled, cancelPre := context.WithCancel(context.Background())
+	cancelPre()
+	if err := files.DownloadTo(preCanceled, filepath.ToSlash(remoteFile), &buf, nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("预先取消的 ctx 应返回 context.Canceled，得到 %v", err)
+	}
+
+	midCtx, cancelMid := context.WithCancel(context.Background())
+	defer cancelMid()
+	w := &cancelAfterWriter{limit: 64 << 10, cancel: cancelMid}
+	if err := files.DownloadTo(midCtx, filepath.ToSlash(remoteFile), w, nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("中途取消的 ctx 应返回 context.Canceled，得到 %v", err)
+	}
+}
+

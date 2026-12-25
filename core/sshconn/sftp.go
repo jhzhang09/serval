@@ -207,6 +207,27 @@ func (f *Files) DownloadIfAbsent(ctx context.Context, remotePath, localPath stri
 	return f.download(ctx, remotePath, localPath, progress, true)
 }
 
+// DownloadTo 将远程普通文件流式写入 w，不创建本地临时文件（供文件承诺拖放等流式目标使用）。
+// ctx 取消时会关闭远端文件句柄以立即中断阻塞读取，并返回 ctx.Err()。
+func (f *Files) DownloadTo(ctx context.Context, remotePath string, w io.Writer, progress func(transferred, total int64)) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	src, err := f.client.Open(remotePath)
+	if err != nil {
+		return fmt.Errorf("打开远程文件失败: %w", err)
+	}
+	defer src.Close()
+	stat, err := src.Stat()
+	if err != nil {
+		return fmt.Errorf("获取远程文件信息失败: %w", err)
+	}
+	if stat.IsDir() {
+		return fmt.Errorf("远程路径是目录，不能按文件流式下载: %s", remotePath)
+	}
+	return copyWithProgress(ctx, w, src, src, stat.Size(), progress, "远程文件", "目标文件")
+}
+
 func (f *Files) download(ctx context.Context, remotePath, localPath string, progress func(transferred, total int64), guard bool) (err error) {
 	src, err := f.client.Open(remotePath)
 	if err != nil {
