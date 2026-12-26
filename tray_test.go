@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"image/png"
+	"os"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"testing"
@@ -321,5 +323,59 @@ func TestTrayEnableCloseToTrayAndHotkey(t *testing.T) {
 	h.a.teardownDesktopIntegration()
 	if tr.destroy != 1 || hk.clear != 1 {
 		t.Fatalf("销毁清理次数异常: destroy=%d clear=%d", tr.destroy, hk.clear)
+	}
+}
+
+func TestTrayFailureDoesNotBlockHotkey(t *testing.T) {
+	tr := &fakeTrayHost{fail: errors.New("托盘不可用")}
+	hk := &fakeHotkeyHost{}
+	a := &app{tray: tr, hotkeys: hk}
+	a.local.GlobalHotkey = "Alt+Shift+Space"
+	if err := a.syncDesktopIntegration(); !errors.Is(err, tr.fail) {
+		t.Fatalf("未返回托盘错误: %v", err)
+	}
+	if hk.reg[a.local.GlobalHotkey] == nil {
+		t.Fatal("托盘失败时仍应注册全局热键")
+	}
+}
+
+func TestTrayLegacySettings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "device.json")
+	for _, tc := range []struct {
+		data          string
+		disable, exit bool
+	}{
+		{`{}`, false, false},
+		{`{"disableTray":true,"disableCloseToTray":true}`, true, true},
+		{`{"disableCloseToTray":true}`, false, true},
+		{`{"trayEnabled":true}`, false, true},
+		{`{"trayEnabled":true,"closeToTray":true}`, false, false},
+		{`{"trayEnabled":false}`, true, true},
+		{`{"trayEnabled":true,"disableCloseToTray":false}`, false, false},
+	} {
+		if err := os.WriteFile(path, []byte(tc.data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		d, err := loadDeviceSettings(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d.DisableTray != tc.disable || d.DisableCloseToTray != tc.exit {
+			t.Errorf("%s: 禁用托盘=%v，关闭退出=%v", tc.data, d.DisableTray, d.DisableCloseToTray)
+		}
+	}
+}
+
+func TestTrayBackgroundWindow(t *testing.T) {
+	for _, platform := range []string{"linux", "darwin", "windows"} {
+		var actions []string
+		backgroundWindow(platform, func() { actions = append(actions, "hide") }, func() { actions = append(actions, "minimize") })
+		want := "hide"
+		if platform == "linux" {
+			want = "minimize"
+		}
+		if !slices.Equal(actions, []string{want}) {
+			t.Errorf("%s 关窗动作 %v，预期 %s", platform, actions, want)
+		}
 	}
 }

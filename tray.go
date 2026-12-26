@@ -2,9 +2,11 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
+	"log"
 	"runtime"
 	"serval/core/vault"
 	"serval/locales"
@@ -120,8 +122,8 @@ func (a *app) shouldHideOnClose() bool {
 	if a.local.DisableTray || a.local.DisableCloseToTray {
 		return false
 	}
-	// macOS 可通过点击 Dock 图标（OnActivate）唤回；Linux/Windows 仅在托盘图标实际可用时才隐藏窗口，避免窗口隐藏后无法唤回。
-	if a.tray != nil && !a.tray.Active() && runtime.GOOS != "darwin" {
+	// macOS 可通过点击 Dock 图标（OnActivate）唤回；其他平台在托盘创建失败时保留正常关窗行为。
+	if runtime.GOOS != "darwin" && (a.tray == nil || !a.tray.Active()) {
 		return false
 	}
 	return true
@@ -153,12 +155,18 @@ func (a *app) refreshTrayMenu() {
 }
 
 func (a *app) syncDesktopIntegration() error {
-	if a.tray != nil {
-		a.tray.SetMenuBuilder(a.buildTrayMenu)
-		if err := a.tray.SetEnabled(a.trayEnabled()); err != nil {
-			return err
-		}
+	return errors.Join(a.syncTray(), a.syncHotkey())
+}
+
+func (a *app) syncTray() error {
+	if a.tray == nil {
+		return nil
 	}
+	a.tray.SetMenuBuilder(a.buildTrayMenu)
+	return a.tray.SetEnabled(a.trayEnabled())
+}
+
+func (a *app) syncHotkey() error {
 	if a.hotkeys != nil {
 		want := strings.TrimSpace(a.local.GlobalHotkey)
 		if want != a.activeHotkey {
@@ -459,6 +467,15 @@ func (mygoHotkeyHost) UnregisterAll() {
 	mygo.GlobalShortcut.UnregisterAll()
 }
 
+// Linux 上即使没有托盘面板，MyGo 也能创建图标对象。最小化可保留窗口列表入口。
+func backgroundWindow(platform string, hide, minimize func()) {
+	if platform == "linux" {
+		minimize()
+		return
+	}
+	hide()
+}
+
 // installDesktopIntegration 把原生通知、系统托盘、全局热键与关窗常驻逻辑统一接到 app 上。
 func installDesktopIntegration(a *app, win *mygo.Window) func() {
 	stopNotify := a.installNotifications(win)
@@ -467,7 +484,7 @@ func installDesktopIntegration(a *app, win *mygo.Window) func() {
 	a.hotkeys = mygoHotkeyHost{}
 	a.hideWindow = func() {
 		if win != nil {
-			win.Hide()
+			backgroundWindow(runtime.GOOS, win.Hide, win.Minimize)
 		}
 	}
 	a.quitApp = func() {
@@ -478,7 +495,7 @@ func installDesktopIntegration(a *app, win *mygo.Window) func() {
 		offClose = win.OnClose(func(e *mygo.CloseEvent) {
 			if !e.Quitting && a.shouldHideOnClose() {
 				e.PreventDefault()
-				win.Hide()
+				a.hideWindow()
 			}
 		})
 	}
@@ -488,7 +505,14 @@ func installDesktopIntegration(a *app, win *mygo.Window) func() {
 		}
 	})
 	if win != nil {
-		_ = a.syncDesktopIntegration()
+		if err := a.syncDesktopIntegration(); err != nil {
+			if a.trayEnabled() && !a.tray.Active() {
+				log.Print("系统托盘启动失败，请检查桌面环境是否支持托盘")
+			}
+			if want := strings.TrimSpace(a.local.GlobalHotkey); want != "" && want != a.activeHotkey {
+				log.Print("全局热键注册失败，请检查快捷键是否被占用")
+			}
+		}
 	}
 	return func() {
 		if offClose != nil {

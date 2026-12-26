@@ -330,9 +330,24 @@ func loadDeviceSettings(path string) (deviceSettings, error) {
 	if err != nil {
 		return deviceSettings{}, fmt.Errorf("%s%w", locales.LibReadDeviceSettingsFailed(), err)
 	}
-	var d deviceSettings
-	if err := json.Unmarshal(data, &d); err != nil {
+	var cfg struct {
+		deviceSettings
+		TrayEnabled        *bool `json:"trayEnabled"`
+		CloseToTray        bool  `json:"closeToTray"`
+		DisableTray        *bool `json:"disableTray"`
+		DisableCloseToTray *bool `json:"disableCloseToTray"`
+	}
+	if err := json.Unmarshal(data, &cfg); err != nil {
 		return deviceSettings{}, fmt.Errorf("%s%w", locales.LibDeviceSettingsCorrupt(path), err)
+	}
+	d := cfg.deviceSettings
+	// 旧版只开启托盘时会省略 closeToTray。两项均缺失无法区分旧默认值和新配置。
+	if cfg.DisableTray != nil || cfg.DisableCloseToTray != nil {
+		d.DisableTray = cfg.DisableTray != nil && *cfg.DisableTray
+		d.DisableCloseToTray = cfg.DisableCloseToTray != nil && *cfg.DisableCloseToTray
+	} else if cfg.TrayEnabled != nil {
+		d.DisableTray = !*cfg.TrayEnabled
+		d.DisableCloseToTray = d.DisableTray || !cfg.CloseToTray
 	}
 	// 存量配置没有端口（0）或被手改出界时规范化为默认固定端口，下次保存即落盘。
 	d.AIMCPPort = effectiveAIMCPPort(d.AIMCPPort)

@@ -1212,7 +1212,7 @@ func (a *app) settingsGeneralSection() {
 							p.err.Set(err.Error())
 							return
 						}
-						if err := a.syncDesktopIntegration(); err != nil {
+						if err := a.syncTray(); err != nil {
 							_ = a.saveLocal(prev)
 							p.err.Set(locales.SetTrayError(err.Error()))
 						}
@@ -1236,7 +1236,7 @@ func (a *app) settingsGeneralSection() {
 							p.err.Set(err.Error())
 							return
 						}
-						if err := a.syncDesktopIntegration(); err != nil {
+						if err := a.syncTray(); err != nil {
 							_ = a.saveLocal(prev)
 							p.err.Set(locales.SetTrayError(err.Error()))
 						}
@@ -1258,9 +1258,9 @@ func (a *app) settingsGeneralSection() {
 							p.err.Set(err.Error())
 							return
 						}
-						if err := a.syncDesktopIntegration(); err != nil {
+						if err := a.syncHotkey(); err != nil {
 							_ = a.saveLocal(prev)
-							_ = a.syncDesktopIntegration()
+							_ = a.syncHotkey()
 							p.err.Set(locales.SetHotkeyError(next.GlobalHotkey))
 						}
 					})

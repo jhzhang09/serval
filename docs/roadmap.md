@@ -569,7 +569,7 @@
 按三大方向实现 10 项功能（无新增外部依赖，全部纯 Go + MyGo `v1.0.0-beta.16` 原生能力）：
 
 - **T9 后台命令通知、OSC 133 提示符跳转与复制最后命令输出**：长命令完成（默认 ≥10s）、AI 审批等待、BEL 及 OSC 9/777 原生通知（点击直达标签与窗格）、标签未读徽章、`Cmd/Ctrl+Shift+Up/Down` 提示符跳转与复制上一条命令输出（`notify.go`、`notify_test.go`）。
-- **F10 系统托盘、全局热键与关窗常驻**：菜单栏/托盘快速连接与活跃 `-L` 转发操作（锁库严格隐藏主机/会话/转发信息）、可配置全局唤起热键（失败回滚恢复旧热键）、关窗常驻后台保留会话与转发（默认开启，可在设置关闭；`tray.go`、`tray_test.go`）。
+- **F10 系统托盘、全局热键与关窗常驻**：菜单栏/托盘快速连接与活跃 `-L` 转发操作（锁库严格隐藏主机/会话/转发信息）、可配置全局唤起热键（失败回滚恢复旧热键）、关窗常驻后台保留会话与转发（默认开启，可在设置关闭。Linux 最小化以保留窗口列表入口，Windows 和 Linux 托盘创建失败时正常关窗。托盘和热键独立初始化；`tray.go`、`tray_test.go`）。
 - **T10 生产终端只读锁**：窗格顶栏徽章开关、`Cmd/Ctrl+Shift+L`、单主机 `ReadOnlyOnConnect` 与全局 `ProdReadOnlyOnConnect`；在 `OnKey`、`OnPaste`、`zmodemConn.Write`（放行终端 DSR 等查询应答）、代码片段/AI 填入、`cdTerminal` 与广播处统一拦截（`readonly.go`、`readonly_test.go`）。
 - **P8 双栏 SFTP 对比、DiffView、打包解压与属性**：双栏目录差异徽章/仅看差异/单向同步、基于 `ui/editor.DiffView` 的文本对比浮层、远程 `.tar.gz`/`.zip` 打包（支持多选）与打包下载、安全解压、文件/目录属性详情（含八进制/符号权限、属主 UID/GID、符号链接目标与远端 `du -sh`）（`core/sshconn/{dirdiff,archive,stat}.go`、`sftp_{compare,diff,archive,props}.go`）。
 - **T11 服务器监控下钻**：按需打开的玻璃弹窗展示 Top 进程（带二次确认与生产警告的 `TERM`/`KILL`）、监听 TCP 端口（一键 `-L` 转发避让特权/冲突端口与打开浏览器）、Systemd 服务与最近 `journalctl` 日志；关闭时零轮询（`core/engine/monitor_detail.go`、`monitor_detail.go`）。
