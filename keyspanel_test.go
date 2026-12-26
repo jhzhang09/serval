@@ -503,7 +503,10 @@ func TestPrivateKeyViewCopyAndExport(t *testing.T) {
 	// 5. 导出私钥（0600）与公钥（0644）
 	h.click("导出私钥…")
 	privPath := filepath.Join(exportDir, "sec-key")
-	h.pump("写入导出私钥文件", func() bool { _, err := os.Stat(privPath); return err == nil })
+	h.pump("写入导出私钥文件", func() bool {
+		_, err := os.Stat(privPath)
+		return err == nil && !h.a.keyPanel.exportBusy.Peek()
+	})
 	privRaw, err := os.ReadFile(privPath)
 	if err != nil {
 		t.Fatal(err)

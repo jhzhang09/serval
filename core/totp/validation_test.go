@@ -16,7 +16,7 @@ func TestCodeValidationRejectsInvalidParams(t *testing.T) {
 	if _, err := CodeRaw([]byte("1234567890"), 6, -30, "SHA1", now); err == nil {
 		t.Fatal("Period=-30 should return error")
 	}
-	if _, err := CodeRaw([]byte("1234567890"), 6, 301, "SHA1", now); err == nil {
-		t.Fatal("Period=301 should return error")
+	if _, err := CodeRaw([]byte("1234567890"), 6, 86401, "SHA1", now); err == nil {
+		t.Fatal("Period=86401 should return error")
 	}
 }

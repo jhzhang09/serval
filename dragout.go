@@ -424,7 +424,6 @@ func (a *app) prepareDragOut(t *tab, entry sshconn.Entry) {
 	files := t.files
 	remote, name, isDir := entry.Path, entry.Name, entry.IsDir
 	go func() {
-		defer cancel()
 		var skipped int
 		var err error
 		if isDir {
@@ -436,6 +435,7 @@ func (a *app) prepareDragOut(t *tab, entry sshconn.Entry) {
 			_ = os.RemoveAll(destDir)
 		}
 		posted := a.post(func() {
+			defer cancel()
 			cur := a.dragCopies[key]
 			if cur != copy {
 				os.RemoveAll(destDir)
@@ -461,6 +461,7 @@ func (a *app) prepareDragOut(t *tab, entry sshconn.Entry) {
 			a.toast(ui.Toast{Title: locales.DragReady(name), Description: desc})
 		})
 		if !posted {
+			cancel()
 			_ = os.RemoveAll(destDir)
 		}
 	}()
