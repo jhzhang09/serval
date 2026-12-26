@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"net"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -407,19 +408,24 @@ func TestServerSignersIntegration(t *testing.T) {
 }
 
 func TestDefaultEndpointPrivateTempDirAndCloseCancelsUpstream(t *testing.T) {
-	// 1. 超过长度阈值的配置目录应回退到带用户 UID 的独立子目录。
+	// 1. 超过长度阈值的配置目录在 Unix 下应回退到带用户 UID 的独立子目录；Windows 使用命名管道。
 	longDir := "/" + strings.Repeat("deep-config-dir/", 8)
 	ep := DefaultEndpoint(longDir)
-	if !strings.Contains(ep, "sa-") || !strings.HasSuffix(ep, "/a.sock") {
+	if runtime.GOOS == "windows" {
+		if !strings.HasPrefix(ep, `\\.\pipe\serval-ssh-agent`) {
+			t.Fatalf("unexpected windows endpoint: %q", ep)
+		}
+	} else if !strings.Contains(ep, "sa-") || !strings.HasSuffix(ep, "/a.sock") {
 		t.Fatalf("unexpected fallback endpoint: %q", ep)
 	}
 
 	// 2. 上游 agent 挂起时，Server.Close() 应在 1s 内返回而不阻塞 60s。
 	upSock := testEndpoint(t)
-	ln, err := net.Listen("unix", upSock)
+	ln, cleanup, err := listenEndpoint(upSock)
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer cleanup()
 	defer ln.Close()
 	release := make(chan struct{})
 	defer close(release)
