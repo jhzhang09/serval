@@ -547,6 +547,9 @@ type tab struct {
 	transferHideGen   int
 
 	monitorOpen        *ui.Signal[bool]
+	containerBadge     *ui.Signal[string]
+	containerNext      time.Time
+	containerSeq       uint64
 	monitorPopoverOpen *ui.Signal[bool]
 	monitorStop        chan struct{}
 	stats              ServerStats
@@ -591,6 +594,7 @@ func (t *tab) initSignals() {
 	t.leftPeerTabID = ui.NewSignal(0)
 	t.floatingQueue = ui.NewSignal(false)
 	t.monitorOpen = ui.NewSignal(false)
+	t.containerBadge = ui.NewSignal("")
 	t.monitorPopoverOpen = ui.NewSignal(false)
 	t.unreadBadge = ui.NewSignal("")
 	t.compareMode = ui.NewSignal(false)
@@ -1591,6 +1595,7 @@ func (a *app) closeTab(t *tab) {
 		a.editor.closeAfterDiscard = t
 		return
 	}
+	a.closeInspectionPanels(t)
 	a.dropTabBroadcast(t)
 	a.stopTabMonitor(t)
 	a.closeAISessionForTab(t.id)

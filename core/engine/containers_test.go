@@ -65,3 +65,18 @@ func TestContainerCommandsAndValidation(t *testing.T) {
 		t.Fatal("unsupported runtime should fail")
 	}
 }
+
+func TestContainerActionCommand(t *testing.T) {
+	for _, rt := range []string{"docker", "podman"} {
+		for _, op := range []string{"start", "stop", "restart"} {
+			if got, err := BuildContainerActionCommand(rt, "abc123", op); err != nil || got != rt+" "+op+" abc123" {
+				t.Fatal("命令构造错误", got, err)
+			}
+		}
+	}
+	for _, args := range [][3]string{{"other", "abc", "start"}, {"docker", "-a", "start"}, {"podman", "bad id", "stop"}, {"docker", "ok", "remove"}} {
+		if _, err := BuildContainerActionCommand(args[0], args[1], args[2]); err == nil {
+			t.Fatal("未拒绝无效操作")
+		}
+	}
+}

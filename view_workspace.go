@@ -1410,6 +1410,7 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 				a.paneMonitorMetrics(t, p)
 			})
 
+			a.containerShortcut(t, p, tiny)
 			monitorLabel := func() string {
 				if t.monitorOpen.Get() {
 					return locales.MonitorToggleClose()
@@ -1870,6 +1871,13 @@ func (a *app) paneMonitorMetrics(t *tab, p *pane) {
 					})
 					ui.Show(func() bool { return stats().LastErr != "" }, func() {
 						ui.Text(locales.ViewMonitorRetryWaiting()).Style(style.FontSize(design.TextSmall-1), style.TextColor(design.ColorDanger))
+					})
+					ui.Show(func() bool { return t.containerBadge.Get() != "" }, func() {
+						design.Button(func() string { return locales.TableContainer() + " · " + t.containerBadge.Get() }).Key(fmt.Sprintf("monitorContainers:%d", p.id)).Style(style.Height(26), style.Width(style.Fill)).OnClick(func() {
+							p.monitorPopoverOpen.Set(false)
+							t.setFocus(p)
+							a.openContainers(t)
+						})
 					})
 					design.Button(locales.MonitorDetailOpenBtn()).Key(fmt.Sprintf("monitorDetailOpen:%d", p.id)).
 						Style(style.Height(26), style.Width(style.Fill)).

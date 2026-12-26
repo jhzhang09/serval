@@ -3,17 +3,23 @@ package engine
 import (
 	"errors"
 	"os/exec"
-	"strings"
 	"testing"
 )
 
 func TestProcessProbeCommandFallback(t *testing.T) {
-	if !strings.HasPrefix(ProcessProbeCommand, "(") || !strings.Contains(ProcessProbeCommand, ") | head -n 60") {
-		t.Fatalf("ProcessProbeCommand must group fallback before pipe: %s", ProcessProbeCommand)
-	}
-	out, err := exec.Command("sh", "-c", `(false || printf 'fallback-ok\n') | head -n 60`).Output()
-	if err != nil || strings.TrimSpace(string(out)) != "fallback-ok" {
-		t.Fatalf("grouped fallback failed: out=%q err=%v", out, err)
+	// 首选命令失败时，回退路径也必须保留第 60 行之后的低 CPU 进程。
+	stub := `ps() {
+ if [ "$1" = "-eo" ]; then return 1; fi
+ i=1
+ while [ "$i" -le 80 ]; do
+ printf '%s test 0.0 %s.0 worker\n' "$i" "$i"
+ i=$((i+1))
+ done
+ }
+ `
+	out, err := exec.Command("sh", "-c", stub+ProcessProbeCommand).Output()
+	if err != nil || len(ParseProcessList(string(out))) != 80 {
+		t.Fatalf("回退采集丢失记录: %v", err)
 	}
 }
 
@@ -80,5 +86,17 @@ bad.service     loaded failed failed Broken unit
 	}
 	if _, err := BuildJournalCommand("-evil.service", 50); !errors.Is(err, ErrInvalidSystemdUnit) {
 		t.Fatalf("expected ErrInvalidSystemdUnit for leading dash, got %v", err)
+	}
+}
+
+func TestListenAddressDisplayPreservesBindings(t *testing.T) {
+	ports := ParseListenPorts("LISTEN 0 128 0.0.0.0:80 *:*\nLISTEN 0 128 [::]:80 *:*\nLISTEN 0 128 127.0.0.1:80 *:*")
+	if len(ports) != 3 || ports[0].DisplayAddress() != "0.0.0.0" || ports[2].DisplayAddress() != "[::]" {
+		t.Fatalf("不同绑定被合并: %+v", ports)
+	}
+	for _, p := range ports {
+		if p.LocalAddr != "127.0.0.1" {
+			t.Fatal("转发目标兼容性回归")
+		}
 	}
 }

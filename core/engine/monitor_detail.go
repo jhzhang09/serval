@@ -11,8 +11,8 @@ import (
 	"strings"
 )
 
-// ProcessProbeCommand 采样 CPU 占用最高的进程列表（兼容 Linux procps 与 BSD/macOS ps）。
-const ProcessProbeCommand = `(ps -eo pid,user,pcpu,pmem,args --sort=-pcpu 2>/dev/null || ps -axo pid,user,pcpu,pmem,command 2>/dev/null) | head -n 60`
+// ProcessProbeCommand 采样进程列表，由调用方限制输出字节数并按需排序（兼容 Linux procps 与 BSD/macOS ps）。
+const ProcessProbeCommand = `(ps -eo pid,user,pcpu,pmem,args --sort=-pcpu 2>/dev/null || ps -axo pid,user,pcpu,pmem,command 2>/dev/null)`
 
 // ListenPortsProbeCommand 探测本机 TCP 监听端口（优先 ss，回退 netstat）。
 const ListenPortsProbeCommand = `ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null`
@@ -31,10 +31,11 @@ type ProcessInfo struct {
 
 // ListenPort 描述一条远程 TCP 监听端口。
 type ListenPort struct {
-	LocalAddr string
-	Port      int
-	Process   string
-	PID       int
+	ListenAddr string // 原始监听地址，用于展示和区分相同端口的不同绑定。
+	LocalAddr  string // 保留原有的转发目标地址。
+	Port       int
+	Process    string
+	PID        int
 }
 
 // ServiceUnit 描述一条远程 Systemd 服务单元。
@@ -59,6 +60,7 @@ var (
 func ParseProcessList(raw string) []ProcessInfo {
 	var out []ProcessInfo
 	sc := bufio.NewScanner(strings.NewReader(raw))
+	sc.Buffer(nil, 512<<10)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
 		if line == "" || strings.HasPrefix(line, "PID ") || strings.HasPrefix(line, "pid ") {
@@ -107,6 +109,14 @@ func extractRemainingField(line string, skip int) string {
 	return strings.TrimSpace(line[idx:])
 }
 
+// DisplayAddress 兼容只有转发目标的旧调用方。
+func (p ListenPort) DisplayAddress() string {
+	if p.ListenAddr != "" {
+		return p.ListenAddr
+	}
+	return p.LocalAddr
+}
+
 // ParseListenPorts 解析 `ss -tlnp` 或 `netstat -tlnp` 输出，按端口号升序去重。
 func ParseListenPorts(raw string) []ListenPort {
 	seen := map[string]bool{}
@@ -139,12 +149,13 @@ func ParseListenPorts(raw string) []ListenPort {
 		if !ok {
 			continue
 		}
-		key := fmt.Sprintf("%s:%d", addr, port)
+		listen := localCol[:strings.LastIndexByte(localCol, ':')]
+		key := fmt.Sprintf("%s:%d", listen, port)
 		if seen[key] {
 			continue
 		}
 		seen[key] = true
-		lp := ListenPort{LocalAddr: addr, Port: port}
+		lp := ListenPort{ListenAddr: listen, LocalAddr: addr, Port: port}
 		if procCol != "" {
 			if m := reSSProcess.FindStringSubmatch(procCol); len(m) == 2 {
 				lp.Process = m[1]
@@ -165,7 +176,7 @@ func ParseListenPorts(raw string) []ListenPort {
 		if c := cmp.Compare(a.Port, b.Port); c != 0 {
 			return c
 		}
-		return cmp.Compare(a.LocalAddr, b.LocalAddr)
+		return cmp.Compare(a.ListenAddr, b.ListenAddr)
 	})
 	return out
 }

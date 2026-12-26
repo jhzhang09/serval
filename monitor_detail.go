@@ -43,6 +43,8 @@ type monitorDetailState struct {
 	logUnit   *ui.Signal[string]
 	logText   *ui.Signal[string]
 	killAsk   *ui.Signal[*killProcRequest]
+	orders    [3]*ui.Signal[tableSort]
+	limited   *ui.Signal[bool]
 	targetTab *tab
 	gen       int
 }
@@ -51,6 +53,8 @@ func (m *monitorDetailState) init() {
 	if m.open != nil {
 		return
 	}
+	m.limited = ui.NewSignal(false)
+	m.orders = [3]*ui.Signal[tableSort]{ui.NewSignal(tableSort{2, true}), ui.NewSignal(tableSort{0, false}), ui.NewSignal(tableSort{column: -1})}
 	m.open = ui.NewSignal(false)
 	m.tab = ui.NewSignal(monitorTabProcs)
 	m.filter = ui.NewSignal("")
@@ -86,6 +90,7 @@ func (a *app) openMonitorDetail(t *tab) {
 	}
 	m := &a.monitorDetail
 	m.init()
+	m.reset()
 	m.targetTab = t
 	m.tab.Set(monitorTabProcs)
 	m.filter.Set("")
@@ -106,6 +111,7 @@ func (a *app) refreshMonitorDetail() {
 	m.gen++
 	gen := m.gen
 	curTab := m.tab.Peek()
+	m.limited.Set(false)
 	m.loading.Set(true)
 	m.err.Set("")
 	client := t.client
@@ -120,20 +126,28 @@ func (a *app) refreshMonitorDetail() {
 	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		res, err := client.ExecContext(ctx, cmd, 128<<10)
+		res, err := client.ExecContext(ctx, cmd, 512<<10)
 		cancel()
 		a.post(func() {
-			if gen != m.gen || !m.open.Peek() || !slices.Contains(a.tabs, t) {
+			if gen != m.gen || t.client != client || !m.open.Peek() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			m.loading.Set(false)
-			if err != nil {
+			m.limited.Set(res.Truncated)
+			if res.Truncated {
+				res.Stdout = res.Stdout[:strings.LastIndexByte(res.Stdout, '\n')+1]
+			}
+			if err != nil || res.ExitCode != 0 {
 				if curTab == monitorTabServices && strings.TrimSpace(res.Stdout) == "" {
 					m.services.Set(nil)
 					m.err.Set(locales.MonitorDetailNoSystemd())
 					return
 				}
-				m.err.Set(friendlySSHConnectReason(err))
+				if err != nil {
+					m.err.Set(friendlySSHConnectReason(err))
+				} else {
+					m.err.Set(locales.MonitorProbeFailed())
+				}
 				return
 			}
 			switch curTab {
@@ -155,7 +169,11 @@ func (a *app) refreshMonitorDetail() {
 func (a *app) killRemoteProcess(req killProcRequest) {
 	m := &a.monitorDetail
 	t := m.targetTab
-	if t == nil || t.client == nil || req.pid <= 1 {
+	if t == nil || t.client == nil || req.pid <= 1 || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isPaneReadOnly(t.focus) {
+		a.notifyReadOnlyBlocked(t.focus)
 		return
 	}
 	sig := "TERM"
@@ -172,9 +190,9 @@ func (a *app) killRemoteProcess(req killProcRequest) {
 			if !slices.Contains(a.tabs, t) {
 				return
 			}
-			if err != nil {
+			if err != nil || res.ExitCode != 0 {
 				desc := strings.TrimSpace(res.Stderr)
-				if desc == "" {
+				if desc == "" && err != nil {
 					desc = friendlySSHConnectReason(err)
 				}
 				a.toast(ui.Toast{Title: locales.MonitorDetailKillFailed(), Description: desc, Type: "error"})
@@ -203,6 +221,7 @@ func (a *app) openServiceJournal(unit string) {
 	gen := m.gen
 	m.logUnit.Set(unit)
 	m.logText.Set("")
+	m.limited.Set(false)
 	m.loading.Set(true)
 	m.err.Set("")
 	client := t.client
@@ -211,12 +230,17 @@ func (a *app) openServiceJournal(unit string) {
 		res, err := client.ExecContext(ctx, cmd, 128<<10)
 		cancel()
 		a.post(func() {
-			if gen != m.gen || !m.open.Peek() || !slices.Contains(a.tabs, t) {
+			if gen != m.gen || t.client != client || !m.open.Peek() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			m.loading.Set(false)
-			if err != nil && strings.TrimSpace(res.Stdout) == "" {
-				m.err.Set(friendlySSHConnectReason(err))
+			m.limited.Set(res.Truncated)
+			if err != nil || res.ExitCode != 0 {
+				if err != nil {
+					m.err.Set(friendlySSHConnectReason(err))
+				} else {
+					m.err.Set(locales.MonitorProbeFailed())
+				}
 				return
 			}
 			text := strings.TrimSpace(res.Stdout)
@@ -232,23 +256,21 @@ func (a *app) createQuickLocalForward(t *tab, lp engine.ListenPort) {
 	if t == nil || t.local || t.client == nil || lp.Port < 1 || lp.Port > 65535 {
 		return
 	}
-	// 已有相同主机与目标端口的本地转发则直接启动或提示打开浏览器。
+	targetAddr := forwardTarget(lp)
+	// 同一主机的不同地址可能监听同一端口，不能复用其他地址或其他会话的转发。
+	if _, _, active := a.findActiveLocalForward(t, lp); active {
+		return
+	}
 	for _, f := range a.forwards {
-		if f.Kind == hosts.ForwardLocal && f.TargetPort == lp.Port && (f.HostID == t.host.ID || f.HostID == "") {
-			if _, running := a.tunnels[f.ID]; !running {
-				a.startOn(f, t)
-				if errMsg := a.forwardErr[f.ID]; errMsg != "" {
-					a.toast(ui.Toast{Title: locales.ForwardStartFailed(), Description: errMsg, Type: "error"})
-					return
-				}
+		if f.Kind == hosts.ForwardLocal && f.TargetPort == lp.Port && f.TargetHost == targetAddr && (f.HostID == t.host.ID || f.HostID == "") && a.tunnels[f.ID] == nil {
+			a.startOn(f, t)
+			if errMsg := a.forwardErr[f.ID]; errMsg != "" {
+				a.toast(ui.Toast{Title: locales.ForwardStartFailed(), Description: errMsg, Type: "error"})
+				return
 			}
 			a.toast(ui.Toast{Title: locales.MonitorDetailForwardReady(f.BindPort)})
 			return
 		}
-	}
-	targetAddr := lp.LocalAddr
-	if targetAddr == "" || targetAddr == "0.0.0.0" || targetAddr == "::" || targetAddr == "*" {
-		targetAddr = "127.0.0.1"
 	}
 	name := fmt.Sprintf("%s:%d", tabLabel(t), lp.Port)
 	if lp.Process != "" {
@@ -303,10 +325,18 @@ func pickQuickBindPort(remotePort int, existing []hosts.Forward) int {
 	return candidate
 }
 
-func (a *app) findActiveLocalForward(t *tab, port int) (hosts.Forward, *liveTunnel, bool) {
+func forwardTarget(lp engine.ListenPort) string {
+	switch lp.LocalAddr {
+	case "", "0.0.0.0", "::", "*":
+		return "127.0.0.1"
+	}
+	return lp.LocalAddr
+}
+
+func (a *app) findActiveLocalForward(t *tab, lp engine.ListenPort) (hosts.Forward, *liveTunnel, bool) {
 	for _, f := range a.forwards {
-		if f.Kind == hosts.ForwardLocal && f.TargetPort == port && (f.HostID == "" || (t != nil && f.HostID == t.host.ID)) {
-			if live := a.tunnels[f.ID]; live != nil {
+		if f.Kind == hosts.ForwardLocal && t != nil && f.TargetPort == lp.Port && f.TargetHost == forwardTarget(lp) && (f.HostID == "" || f.HostID == t.host.ID) {
+			if live := a.tunnels[f.ID]; live != nil && live.tabID == t.id {
 				return f, live, true
 			}
 		}
@@ -319,8 +349,8 @@ func (a *app) monitorDetailDialog() {
 	m := &a.monitorDetail
 	m.init()
 	winSize := c.Size()
-	a.sheet(m.open, 740, 20, m.reset, func() {
-		ui.Column().Style(style.Gap(12), style.MaxHeight(func() float32 {
+	a.sheet(m.open, 820, 20, m.reset, func() {
+		ui.Column().Style(style.Gap(12), style.Height(func() float32 {
 			return max(min(winSize.Get().Height-100, 560), 260)
 		})).Children(func() {
 			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
@@ -331,6 +361,11 @@ func (a *app) monitorDetailDialog() {
 					}
 					return locales.MonitorDetailTitle()
 				}).Style(style.FontWeight(600), style.FontSize(design.TextHeading), style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
+				if t := m.targetTab; t != nil {
+					ui.Show(func() bool { return t.containerBadge.Get() != "" }, func() {
+						design.Button(t.containerBadge).Key("monitorDetailContainers").Tooltip(locales.ContainerCountHint()).Style(style.Height(24), style.Padding(0, 9), style.NoShrink(true)).OnClick(func() { m.reset(); a.openContainers(t) })
+					})
+				}
 				iconButton("refresh-cw", locales.ViewRefresh(), func() {
 					if u := m.logUnit.Peek(); u != "" && m.tab.Peek() == monitorTabServices {
 						a.openServiceJournal(u)
@@ -357,17 +392,18 @@ func (a *app) monitorDetailDialog() {
 			ui.Show(func() bool { return m.err.Get() != "" }, func() {
 				ui.Text(m.err).Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall))
 			})
-			ui.ScrollView().Key("monitorDetailScroll").Style(style.Grow(1), style.MinHeight(160)).Children(func() {
-				ui.DynamicOn(m.tab.Get, func(tabIdx int) {
-					switch tabIdx {
-					case monitorTabPorts:
-						a.monitorPortsList()
-					case monitorTabServices:
-						a.monitorServicesList(c)
-					default:
-						a.monitorProcsList()
-					}
-				})
+			ui.Show(m.limited, func() {
+				ui.Text(locales.TableLimit()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+			})
+			ui.DynamicOn(m.tab.Get, func(tabIdx int) {
+				switch tabIdx {
+				case monitorTabPorts:
+					a.monitorPortsList()
+				case monitorTabServices:
+					a.monitorServicesList(c)
+				default:
+					a.monitorProcsList()
+				}
 			})
 		})
 	})
@@ -412,83 +448,80 @@ func (a *app) monitorDetailDialog() {
 
 func (a *app) monitorProcsList() {
 	m := &a.monitorDetail
-	filtered := ui.NewMemoFunc(func() []engine.ProcessInfo {
-		q := strings.ToLower(strings.TrimSpace(m.filter.Get()))
-		var out []engine.ProcessInfo
-		for _, pr := range m.procs.Get() {
-			if q != "" && !strings.Contains(strings.ToLower(pr.Command), q) &&
-				!strings.Contains(strings.ToLower(pr.User), q) &&
-				!strings.Contains(strconv.Itoa(pr.PID), q) {
-				continue
-			}
-			out = append(out, pr)
-		}
-		return out
-	}, nil)
-	ui.For(filtered, func(p engine.ProcessInfo) int { return p.PID }, func(proc engine.ProcessInfo) {
+	snapshotTable("monitorDetail", m.orders[monitorTabProcs], []snapshotColumn[engine.ProcessInfo]{
+		{"PID", 66, byValue(func(v engine.ProcessInfo) int { return v.PID })},
+		{locales.TableUser(), 86, byText(func(v engine.ProcessInfo) string { return v.User })},
+		{"CPU", 62, byValue(func(v engine.ProcessInfo) float32 { return v.CPUPct })},
+		{locales.TableMemory(), 62, byValue(func(v engine.ProcessInfo) float32 { return v.MemPct })},
+		{locales.TableCommand(), 0, byText(func(v engine.ProcessInfo) string { return v.Command })},
+	}, 112, 36, m.procs, m.filter, func(q string, v engine.ProcessInfo) bool {
+		return snapshotMatches(q, v.User, v.Command, strconv.Itoa(v.PID))
+	}, m.loading, m.err, func(proc engine.ProcessInfo) {
 		ui.Row().Key(fmt.Sprintf("proc:%d", proc.PID)).
 			Style(style.Padding(6, 8), style.Gap(8), style.Align(style.Center), style.Radius(design.RadiusRow-2), design.Hover, hoverBgAttr).
 			Children(func() {
-				ui.Textf("%d", proc.PID).Style(style.Width(54), style.NoShrink(true), style.FontFeatures("tnum"), style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-				ui.Text(proc.User).Style(style.Width(72), style.NoShrink(true), style.SingleLine(true), style.Ellipsis("…"), style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-				ui.Textf("%.1f%%", proc.CPUPct).Style(style.Width(50), style.NoShrink(true), style.FontFeatures("tnum"), style.FontSize(design.TextSmall))
-				ui.Textf("%.1f%%", proc.MemPct).Style(style.Width(50), style.NoShrink(true), style.FontFeatures("tnum"), style.FontSize(design.TextSmall))
-				ui.Text(proc.Command).Tooltip(proc.Command).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"), style.Font(design.FontTerminal), style.FontSize(design.TextSmall-0.5))
-				if proc.PID > 1 {
-					design.Button(locales.MonitorDetailTermBtn()).Key(fmt.Sprintf("procTerm:%d", proc.PID)).Style(style.Height(22), style.Padding(0, 6), style.NoShrink(true)).OnClick(func() {
-						req := killProcRequest{pid: proc.PID, cmd: proc.Command, signal: "TERM"}
-						m.killAsk.Set(&req)
-					})
-					design.Button(locales.MonitorDetailKillBtn()).Key(fmt.Sprintf("procKill:%d", proc.PID)).Style(style.Height(22), style.Padding(0, 6), style.NoShrink(true)).OnClick(func() {
-						req := killProcRequest{pid: proc.PID, cmd: proc.Command, signal: "KILL"}
-						m.killAsk.Set(&req)
-					})
-				}
+				ui.Textf("%d", proc.PID).Style(cellWidth(66), style.NoShrink(true), style.FontFeatures("tnum"), style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+				ui.Text(proc.User).Tooltip(proc.User).Style(cellWidth(86), style.NoShrink(true), style.SingleLine(true), style.Ellipsis("…"), style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+				ui.Textf("%.1f%%", proc.CPUPct).Style(cellWidth(62), style.NoShrink(true), style.FontFeatures("tnum"), style.FontSize(design.TextSmall))
+				ui.Textf("%.1f%%", proc.MemPct).Style(cellWidth(62), style.NoShrink(true), style.FontFeatures("tnum"), style.FontSize(design.TextSmall))
+				ui.Text(proc.Command).Tooltip(proc.Command).Style(cellWidth(0), style.SingleLine(true), style.Ellipsis("…"), style.Font(design.FontTerminal), style.FontSize(design.TextSmall-0.5))
+				ui.Row().Style(cellWidth(112), style.Gap(6), style.Justify(style.End)).Children(func() {
+					if proc.PID > 1 {
+						design.Button(locales.MonitorDetailTermBtn()).Key(fmt.Sprintf("procTerm:%d", proc.PID)).Style(style.Height(22), style.Padding(0, 6), style.NoShrink(true)).OnClick(func() {
+							req := killProcRequest{pid: proc.PID, cmd: proc.Command, signal: "TERM"}
+							m.killAsk.Set(&req)
+						})
+						design.Button(locales.MonitorDetailKillBtn()).Key(fmt.Sprintf("procKill:%d", proc.PID)).Style(style.Height(22), style.Padding(0, 6), style.NoShrink(true)).OnClick(func() {
+							req := killProcRequest{pid: proc.PID, cmd: proc.Command, signal: "KILL"}
+							m.killAsk.Set(&req)
+						})
+					}
+				})
 			})
 	})
 }
 
 func (a *app) monitorPortsList() {
 	m := &a.monitorDetail
-	filtered := ui.NewMemoFunc(func() []engine.ListenPort {
-		q := strings.ToLower(strings.TrimSpace(m.filter.Get()))
-		var out []engine.ListenPort
-		for _, lp := range m.ports.Get() {
-			if q != "" && !strings.Contains(strconv.Itoa(lp.Port), q) &&
-				!strings.Contains(strings.ToLower(lp.Process), q) &&
-				!strings.Contains(strings.ToLower(lp.LocalAddr), q) {
-				continue
-			}
-			out = append(out, lp)
-		}
-		return out
-	}, nil)
-	ui.For(filtered, func(lp engine.ListenPort) string { return fmt.Sprintf("%s:%d", lp.LocalAddr, lp.Port) }, func(lp engine.ListenPort) {
-		ui.Row().Key(fmt.Sprintf("port:%s:%d", lp.LocalAddr, lp.Port)).
-			Style(style.Padding(6, 8), style.Gap(10), style.Align(style.Center), style.Radius(design.RadiusRow-2), design.Hover, hoverBgAttr).
+	snapshotTable("monitorDetail", m.orders[monitorTabPorts], []snapshotColumn[engine.ListenPort]{
+		{locales.TablePort(), 76, byValue(func(v engine.ListenPort) int { return v.Port })},
+		{locales.TableAddress(), 174, byText(func(v engine.ListenPort) string { return v.DisplayAddress() })},
+		{locales.TableProcess(), 0, byText(func(v engine.ListenPort) string { return v.Process })},
+		{"PID", 82, byValue(func(v engine.ListenPort) int { return v.PID })},
+	}, 138, 36, m.ports, m.filter, func(q string, v engine.ListenPort) bool {
+		return snapshotMatches(q, v.Process, v.DisplayAddress(), strconv.Itoa(v.Port), strconv.Itoa(v.PID))
+	}, m.loading, m.err, func(lp engine.ListenPort) {
+		ui.Row().Key(fmt.Sprintf("port:%s:%d", lp.DisplayAddress(), lp.Port)).
+			Style(style.Padding(6, 8), style.Gap(8), style.Align(style.Center), style.Radius(design.RadiusRow-2), design.Hover, hoverBgAttr).
 			Children(func() {
-				chip(fmt.Sprintf(":%d", lp.Port), style.Palette.Accent, design.ColorAccentSoft)
-				ui.Text(lp.LocalAddr).Style(style.Width(110), style.NoShrink(true), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
+				ui.Row().Style(cellWidth(76)).Children(func() { chip(fmt.Sprintf(":%d", lp.Port), style.Palette.Accent, design.ColorAccentSoft) })
+				ui.Text(lp.DisplayAddress()).Tooltip(lp.DisplayAddress()).Style(cellWidth(174), style.SingleLine(true), style.Ellipsis("…"), style.NoShrink(true), style.Font(design.FontTerminal), style.FontSize(design.TextSmall))
 				procLabel := lp.Process
 				if procLabel == "" {
 					procLabel = "—"
-				} else if lp.PID > 0 {
-					procLabel = fmt.Sprintf("%s (PID %d)", lp.Process, lp.PID)
+
 				}
-				ui.Text(procLabel).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"), style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
-				ui.Show(func() bool {
-					_ = a.forwardRev.Get()
-					_, _, ok := a.findActiveLocalForward(m.targetTab, lp.Port)
-					return ok
-				}, func() {
-					design.Button(locales.ForwardOpenBrowser()).Key(fmt.Sprintf("portOpen:%s:%d", lp.LocalAddr, lp.Port)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
-						if f, _, ok := a.findActiveLocalForward(m.targetTab, lp.Port); ok {
-							a.openForwardInBrowser(f)
-						}
-					})
-				}, func() {
-					design.Button(locales.MonitorDetailForwardBtn()).Key(fmt.Sprintf("portForward:%s:%d", lp.LocalAddr, lp.Port)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
-						a.createQuickLocalForward(m.targetTab, lp)
+				ui.Text(procLabel).Tooltip(procLabel).Style(cellWidth(0), style.SingleLine(true), style.Ellipsis("…"), style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
+				pid := "—"
+				if lp.PID > 0 {
+					pid = strconv.Itoa(lp.PID)
+				}
+				ui.Text(pid).Style(cellWidth(82), style.FontSize(design.TextSmall), style.FontFeatures("tnum"))
+				ui.Row().Style(cellWidth(138), style.Justify(style.End)).Children(func() {
+					ui.Show(func() bool {
+						_ = a.forwardRev.Get()
+						_, _, ok := a.findActiveLocalForward(m.targetTab, lp)
+						return ok
+					}, func() {
+						design.Button(locales.ForwardOpenBrowser()).Key(fmt.Sprintf("portOpen:%s:%d", lp.DisplayAddress(), lp.Port)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+							if f, _, ok := a.findActiveLocalForward(m.targetTab, lp); ok {
+								a.openForwardInBrowser(f)
+							}
+						})
+					}, func() {
+						design.Button(locales.MonitorDetailForwardBtn()).Key(fmt.Sprintf("portForward:%s:%d", lp.DisplayAddress(), lp.Port)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+							a.createQuickLocalForward(m.targetTab, lp)
+						})
 					})
 				})
 			})
@@ -498,33 +531,34 @@ func (a *app) monitorPortsList() {
 func (a *app) monitorServicesList(c *ui.Context) {
 	m := &a.monitorDetail
 	ui.Show(func() bool { return m.logUnit.Get() != "" }, func() {
-		ui.Column().Style(style.Gap(8)).Children(func() {
-			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-				design.Button(locales.Back()).Key("svcLogBack").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
-					m.logUnit.Set("")
-					m.logText.Set("")
+		ui.ScrollView().Key("monitorDetailScroll").Style(style.Grow(1), style.MinHeight(120)).Children(func() {
+			ui.Column().Style(style.Gap(8)).Children(func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+					design.Button(locales.Back()).Key("svcLogBack").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
+						m.gen++
+						m.limited.Set(false)
+						m.loading.Set(false)
+						m.err.Set("")
+						m.logUnit.Set("")
+						m.logText.Set("")
+					})
+					ui.Text(m.logUnit).Style(style.FontWeight(600), style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
+					design.Button(locales.AiCopyShort()).Key("svcLogCopy").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
+						c.WriteClipboard(m.logText.Peek())
+						a.toast(ui.Toast{Title: locales.AppCopied()})
+					})
 				})
-				ui.Text(m.logUnit).Style(style.FontWeight(600), style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
-				design.Button(locales.AiCopyShort()).Key("svcLogCopy").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
-					c.WriteClipboard(m.logText.Peek())
-					a.toast(ui.Toast{Title: locales.AppCopied()})
-				})
+				ui.Text(m.logText).Key("svcLogBody").Style(style.Font(design.FontTerminal), style.FontSize(design.TextSmall-0.5), style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorChip)).Selectable()
 			})
-			ui.Text(m.logText).Key("svcLogBody").Style(style.Font(design.FontTerminal), style.FontSize(design.TextSmall-0.5), style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorChip)).Selectable()
 		})
 	}, func() {
-		filtered := ui.NewMemoFunc(func() []engine.ServiceUnit {
-			q := strings.ToLower(strings.TrimSpace(m.filter.Get()))
-			var out []engine.ServiceUnit
-			for _, u := range m.services.Get() {
-				if q != "" && !strings.Contains(strings.ToLower(u.Name), q) && !strings.Contains(strings.ToLower(u.Description), q) {
-					continue
-				}
-				out = append(out, u)
-			}
-			return out
-		}, nil)
-		ui.For(filtered, func(u engine.ServiceUnit) string { return u.Name }, func(u engine.ServiceUnit) {
+		snapshotTable("monitorDetail", m.orders[monitorTabServices], []snapshotColumn[engine.ServiceUnit]{
+			{locales.TableService(), 215, byText(func(v engine.ServiceUnit) string { return v.Name })},
+			{locales.TableStatus(), 108, byText(func(v engine.ServiceUnit) string { return v.Sub })},
+			{locales.TableDescription(), 0, byText(func(v engine.ServiceUnit) string { return v.Description })},
+		}, 110, 36, m.services, m.filter, func(q string, v engine.ServiceUnit) bool {
+			return snapshotMatches(q, v.Name, v.Description, v.Active, v.Sub, v.Load)
+		}, m.loading, m.err, func(u engine.ServiceUnit) {
 			dotColor := design.ColorTextFaint
 			switch u.Active {
 			case "active":
@@ -536,13 +570,25 @@ func (a *app) monitorServicesList(c *ui.Context) {
 				Style(style.Padding(6, 8), style.Gap(8), style.Align(style.Center), style.Radius(design.RadiusRow-2), design.Hover, hoverBgAttr).
 				Children(func() {
 					ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dotColor), style.NoShrink(true))
-					ui.Text(u.Name).Style(style.Width(190), style.NoShrink(true), style.SingleLine(true), style.Ellipsis("…"), style.FontWeight(500), style.FontSize(design.TextSmall))
-					ui.Text(u.Sub).Style(style.Width(64), style.NoShrink(true), style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted))
-					ui.Text(u.Description).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"), style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted))
-					design.Button(locales.MonitorDetailLogsBtn()).Key("svcLog:"+u.Name).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
-						a.openServiceJournal(u.Name)
+					ui.Text(u.Name).Tooltip(u.Name).Style(cellWidth(201), style.NoShrink(true), style.SingleLine(true), style.Ellipsis("…"), style.FontWeight(500), style.FontSize(design.TextSmall))
+					ui.Text(u.Sub).Tooltip(u.Active+" · "+u.Sub).Style(cellWidth(108), style.SingleLine(true), style.Ellipsis("…"), style.NoShrink(true), style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted))
+					ui.Text(u.Description).Tooltip(u.Description).Style(cellWidth(0), style.SingleLine(true), style.Ellipsis("…"), style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted))
+					ui.Row().Style(cellWidth(110), style.Justify(style.End)).Children(func() {
+						design.Button(locales.MonitorDetailLogsBtn()).Key("svcLog:"+u.Name).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+							a.openServiceJournal(u.Name)
+						})
 					})
 				})
 		})
 	})
+}
+
+// 断开或替换连接时，不让旧快照上的操作落到新会话。
+func (a *app) closeInspectionPanels(t *tab) {
+	if a.monitorDetail.targetTab == t {
+		a.monitorDetail.reset()
+	}
+	if a.containers.targetTab == t {
+		a.containers.reset()
+	}
 }

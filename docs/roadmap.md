@@ -572,10 +572,10 @@
 - **F10 系统托盘、全局热键与关窗常驻**：菜单栏/托盘快速连接与活跃 `-L` 转发操作（锁库严格隐藏主机/会话/转发信息）、可配置全局唤起热键（失败回滚恢复旧热键）、关窗常驻后台保留会话与转发（默认开启，可在设置关闭。Linux 最小化以保留窗口列表入口，Windows 和 Linux 托盘创建失败时正常关窗。托盘和热键独立初始化；`tray.go`、`tray_test.go`）。
 - **T10 生产终端只读锁**：窗格顶栏徽章开关、`Cmd/Ctrl+Shift+L`、单主机 `ReadOnlyOnConnect` 与全局 `ProdReadOnlyOnConnect`；在 `OnKey`、`OnPaste`、`zmodemConn.Write`（放行终端 DSR 等查询应答）、代码片段/AI 填入、`cdTerminal` 与广播处统一拦截（`readonly.go`、`readonly_test.go`）。
 - **P8 双栏 SFTP 对比、DiffView、打包解压与属性**：双栏目录差异徽章/仅看差异/单向同步、基于 `ui/editor.DiffView` 的文本对比浮层、远程 `.tar.gz`/`.zip` 打包（支持多选）与打包下载、安全解压、文件/目录属性详情（含八进制/符号权限、属主 UID/GID、符号链接目标与远端 `du -sh`）（`core/sshconn/{dirdiff,archive,stat}.go`、`sftp_{compare,diff,archive,props}.go`）。
-- **T11 服务器监控下钻**：按需打开的玻璃弹窗展示 Top 进程（带二次确认与生产警告的 `TERM`/`KILL`）、监听 TCP 端口（一键 `-L` 转发避让特权/冲突端口与打开浏览器）、Systemd 服务与最近 `journalctl` 日志；关闭时零轮询（`core/engine/monitor_detail.go`、`monitor_detail.go`）。
+- **T11 服务器监控下钻**：按需打开的玻璃弹窗提供固定表头、分栏排序、筛选计数和虚拟滚动。进程快照最多 512 KiB，截断时提示。展示进程（带二次确认与生产警告的 `TERM`/`KILL`）、监听 TCP 端口（一键 `-L` 转发避让特权/冲突端口与打开浏览器）、Systemd 服务与最近 `journalctl` 日志；关闭时零轮询（`core/engine/monitor_detail.go`、`monitor_detail.go`）。
 - **N3 一键在浏览器打开本地端口转发**：`forwardpanel.go` 活跃 `-L` 行按钮、窗格 `paneTunnels` 徽章右键菜单与托盘活跃转发子菜单直达 `http(s)://127.0.0.1:<port>`。
 - **C9 Tailscale 节点自动发现**：调用本机 `tailscale status --json`（macOS 回退应用包路径），支持仅在线/关键词筛选、自定义 SSH 用户名、一键 SSH 连接与预填 `Tailscale` 分组保存为主机（`core/engine/tailscale.go`、`tailscale.go`）。
-- **C10 远程容器快捷进入（Docker / Podman）**：基于 `sshconn.Client.OpenCommandContext`（PTY+命令）与共享 `*sshconn.Client` 引用安全（任一顺序关闭父/子标签均不误关仍在使用的连接），支持自动探测、筛选、新标签进入、分屏进入与查看最近 100 行日志（`core/engine/containers.go`、`containers.go`）。
+- **C10 远程容器快捷进入（Docker / Podman）**：基于 `sshconn.Client.OpenCommandContext`（PTY+命令）与共享 `*sshconn.Client` 引用安全（任一顺序关闭父/子标签均不误关仍在使用的连接），SSH 建连后探测一次，监控开启时最多每分钟探测一次。检测到容器后，在窗格顶栏和监控内显示运行数与总数。支持按名称、镜像和状态排序，筛选、复制 ID、新标签进入、分屏进入与刷新最近 100 行日志。启动、停止、重启需确认，生产环境额外提示，只读窗格禁止启停与重启（`core/engine/containers.go`、`containers.go`）。
 - **T12 终端会话录制与内置回放（`.cast` v2）**：新增纯 Go `core/cast`（`0600` 权限、20 MB 上限），支持远程会话录制（顶栏红点停止按钮、全路径收尾清理）与内置回放器（`playbackConn` + `term.Feed`，播放/暂停、1x/2x/4x、-5s/+5s/重播与进度条）（`core/cast/`、`castrec.go`、`castplay.go`）。
 - **T13 跨主机脱敏命令历史与一键存为片段**：`Cmd/Ctrl+Shift+R` 检索（支持全部/当前主机、`↑↓` 选择、`Enter` 仅插入不执行且尊重只读锁）、一键存为代码片段、单条删除与二次确认清空；内置三重防密码回显守卫（备用屏跳过、提示行检查、非空闲无回显跳过）+ 空格开头跳过 + `ai.RedactSecretsWithCustom` 脱敏，仅在保险库 `Unlocked` 时防抖加密落盘并同步（`core/engine/cmdhistory.go`、`cmdhistory.go`）。
 

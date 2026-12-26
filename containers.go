@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"serval/core/engine"
+	"serval/core/sshconn"
 	"serval/design"
 	"serval/locales"
 
@@ -17,6 +18,10 @@ import (
 )
 
 type containerPanelState struct {
+	order     *ui.Signal[tableSort]
+	ask       *ui.Signal[*containerAction]
+	client    *sshconn.Client
+	logItem   engine.ContainerInfo
 	open      *ui.Signal[bool]
 	loading   *ui.Signal[bool]
 	err       *ui.Signal[string]
@@ -35,6 +40,8 @@ func (s *containerPanelState) init() {
 		return
 	}
 	s.open = ui.NewSignal(false)
+	s.order = ui.NewSignal(tableSort{column: -1})
+	s.ask = ui.NewSignal[*containerAction](nil)
 	s.loading = ui.NewSignal(false)
 	s.err = ui.NewSignal("")
 	s.runtime = ui.NewSignal("")
@@ -57,6 +64,9 @@ func (s *containerPanelState) reset() {
 	s.logName.Set("")
 	s.logText.Set("")
 	s.targetTab = nil
+	s.client = nil
+	s.ask.Set(nil)
+	s.logItem = engine.ContainerInfo{}
 }
 
 func (a *app) openContainers(t *tab) {
@@ -64,12 +74,8 @@ func (a *app) openContainers(t *tab) {
 		return
 	}
 	s := &a.containers
-	s.init()
+	s.reset()
 	s.targetTab = t
-	s.filter.Set("")
-	s.logName.Set("")
-	s.logText.Set("")
-	s.err.Set("")
 	s.open.Set(true)
 	a.refreshContainers()
 }
@@ -77,6 +83,13 @@ func (a *app) openContainers(t *tab) {
 func (a *app) refreshContainers() {
 	s := &a.containers
 	t := s.targetTab
+	if s.loading.Peek() {
+		return
+	}
+	if s.logName.Peek() != "" {
+		a.openContainerLogs(s.logItem)
+		return
+	}
 	if t == nil || t.local || t.client == nil || !slices.Contains(a.tabs, t) {
 		return
 	}
@@ -85,27 +98,32 @@ func (a *app) refreshContainers() {
 	s.loading.Set(true)
 	s.err.Set("")
 	client := t.client
+	s.client = client
+	t.containerSeq++
+	t.containerNext = a.now().Add(time.Minute)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		res, err := client.ExecContext(ctx, engine.ContainerProbeCommand, 128<<10)
 		cancel()
 		a.post(func() {
-			if gen != s.gen || !s.open.Peek() || !slices.Contains(a.tabs, t) {
+			if gen != s.gen || t.client != client || !s.open.Peek() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			s.loading.Set(false)
-			if err != nil {
+			if err != nil || res.ExitCode != 0 || res.Truncated {
 				s.items.Set(nil)
 				s.runtime.Set("")
-				desc := strings.TrimSpace(res.Stderr)
-				if desc == "" {
-					desc = friendlySSHConnectReason(err)
+				t.containerBadge.Set("")
+				if res.Truncated {
+					s.err.Set(locales.TableLimit())
+				} else {
+					s.err.Set(locales.ContainerProbeError())
 				}
-				s.err.Set(desc)
 				return
 			}
 			rt, list, parseErr := engine.ParseContainerList(res.Stdout)
 			if parseErr != nil {
+				t.containerBadge.Set("")
 				s.items.Set(nil)
 				s.runtime.Set("")
 				if errors.Is(parseErr, engine.ErrNoContainerRuntime) {
@@ -115,6 +133,7 @@ func (a *app) refreshContainers() {
 				}
 				return
 			}
+			t.containerBadge.Set(containerSummary(rt, list))
 			s.runtime.Set(rt)
 			s.items.Set(list)
 		})
@@ -134,6 +153,7 @@ func (a *app) openContainerLogs(info engine.ContainerInfo) {
 	}
 	s.gen++
 	gen := s.gen
+	s.logItem = info
 	s.logName.Set(info.Name)
 	s.logText.Set("")
 	s.loading.Set(true)
@@ -144,12 +164,12 @@ func (a *app) openContainerLogs(info engine.ContainerInfo) {
 		res, err := client.ExecContext(ctx, cmd, 128<<10)
 		cancel()
 		a.post(func() {
-			if gen != s.gen || !s.open.Peek() || !slices.Contains(a.tabs, t) {
+			if gen != s.gen || t.client != client || !s.open.Peek() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			s.loading.Set(false)
-			if err != nil && strings.TrimSpace(res.Stdout) == "" {
-				s.err.Set(friendlySSHConnectReason(err))
+			if err != nil || res.ExitCode != 0 {
+				s.err.Set(locales.ContainerProbeError())
 				return
 			}
 			text := strings.TrimSpace(res.Stdout)
@@ -162,6 +182,9 @@ func (a *app) openContainerLogs(info engine.ContainerInfo) {
 }
 
 func (a *app) openContainerInTab(parent *tab, info engine.ContainerInfo) {
+	if a.containers.loading.Peek() {
+		return
+	}
 	if parent == nil || parent.local || parent.client == nil || !slices.Contains(a.tabs, parent) {
 		return
 	}
@@ -226,6 +249,9 @@ func (a *app) spawnContainerTab(parent *tab, containerName, cmd string) {
 }
 
 func (a *app) openContainerInSplit(parent *tab, info engine.ContainerInfo) {
+	if a.containers.loading.Peek() {
+		return
+	}
 	if parent == nil || parent.local || parent.client == nil || parent.splitting || !slices.Contains(a.tabs, parent) {
 		return
 	}
@@ -305,9 +331,13 @@ func (a *app) containersDialog() {
 	s := &a.containers
 	s.init()
 	winSize := c.Size()
-	a.sheet(s.open, 620, 20, s.reset, func() {
-		ui.Column().Style(style.Gap(12), style.MaxHeight(func() float32 {
-			return max(min(winSize.Get().Height-100, 560), 260)
+	a.containerConfirm()
+	a.sheet(s.open, 860, 20, s.reset, func() {
+		ui.Column().Style(style.Gap(12), style.Height(func() float32 {
+			if s.logName.Get() != "" {
+				return max(min(winSize.Get().Height-100, 560), 260)
+			}
+			return min(max(winSize.Get().Height-100, 260), float32(148+50*min(max(len(s.items.Get()), 3), 8)))
 		})).Children(func() {
 			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Icon(design.Icon("server")).Style(style.FontSize(16), style.TextColor(style.Palette.Accent))
@@ -327,7 +357,7 @@ func (a *app) containersDialog() {
 					}, style.Palette.Accent, design.ColorAccentSoft)
 				})
 				ui.Spacer()
-				iconButton("refresh-cw", locales.ViewRefresh(), a.refreshContainers)
+				iconButton("refresh-cw", locales.ViewRefresh(), a.refreshContainers).Disabled(s.loading)
 				iconButton("x", locales.Done(), s.reset)
 			})
 			ui.Show(func() bool { return s.logName.Get() == "" }, func() {
@@ -344,11 +374,14 @@ func (a *app) containersDialog() {
 					ui.Text(s.err).Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorDanger))
 				})
 			})
-			ui.ScrollView().Key("containerScroll").Style(style.Grow(1), style.MinHeight(140)).Children(func() {
-				ui.Show(func() bool { return s.logName.Get() != "" }, func() {
+			ui.Show(func() bool { return s.logName.Get() != "" }, func() {
+				ui.ScrollView().Key("containerScroll").Style(style.Grow(1), style.MinHeight(140)).Children(func() {
 					ui.Column().Style(style.Gap(8)).Children(func() {
 						ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 							design.Button(locales.Back()).Key("containerLogBack").Style(style.Height(24), style.Padding(0, 8)).OnClick(func() {
+								s.gen++
+								s.loading.Set(false)
+								s.err.Set("")
 								s.logName.Set("")
 								s.logText.Set("")
 							})
@@ -360,58 +393,50 @@ func (a *app) containersDialog() {
 						})
 						ui.Text(s.logText).Key("containerLogBody").Style(style.Font(design.FontTerminal), style.FontSize(design.TextSmall-0.5), style.Padding(10), style.Radius(design.RadiusRow), style.Background(design.ColorChip)).Selectable()
 					})
-				}, func() {
-					filtered := ui.NewMemoFunc(func() []engine.ContainerInfo {
-						q := strings.ToLower(strings.TrimSpace(s.filter.Get()))
-						onlyRun := s.onlyRun.Get()
-						var out []engine.ContainerInfo
-						for _, item := range s.items.Get() {
-							if onlyRun && item.State != "running" {
-								continue
-							}
-							if q != "" &&
-								!strings.Contains(strings.ToLower(item.Name), q) &&
-								!strings.Contains(strings.ToLower(item.Image), q) &&
-								!strings.Contains(strings.ToLower(item.ID), q) {
-								continue
-							}
-							out = append(out, item)
-						}
-						return out
-					}, nil)
-					ui.Show(func() bool { return !s.loading.Get() && len(filtered.Get()) == 0 && s.err.Get() == "" }, func() {
-						ui.Text(locales.ContainerEmpty()).Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.Padding(12, 4))
-					})
-					ui.Column().Style(style.Gap(4)).Children(func() {
-						ui.For(filtered, func(item engine.ContainerInfo) string { return item.ID }, func(item engine.ContainerInfo) {
-							dotColor := design.ColorTextFaint
-							if item.State == "running" {
-								dotColor = design.ColorLive
-							} else if item.State == "exited" || item.State == "dead" {
-								dotColor = design.ColorDanger
-							}
-							ui.Row().Key("container:"+item.ID).
-								Style(style.Padding(8, 10), style.Gap(8), style.Align(style.Center), style.Radius(design.RadiusRow), design.Hover, hoverBgAttr).
-								Children(func() {
-									ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dotColor), style.NoShrink(true))
-									ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
-										ui.Text(item.Name).Style(style.FontWeight(600), style.FontSize(design.TextSmall), style.SingleLine(true), style.Ellipsis("…"))
-										ui.Text(item.Image+" · "+item.Status).Tooltip(item.Image+" · "+item.Status).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
-									})
-									design.Button(locales.ContainerLogsBtn()).Key("containerLogs:"+item.ID).Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+				})
+			}, func() {
+				snapshotTable("container", s.order, []snapshotColumn[engine.ContainerInfo]{
+					{locales.TableContainer(), 0, byText(func(v engine.ContainerInfo) string { return v.Name })},
+					{locales.TableImage(), 0, byText(func(v engine.ContainerInfo) string { return v.Image })},
+					{locales.TableStatus(), 122, byText(func(v engine.ContainerInfo) string { return v.State })},
+				}, 266, 50, s.items, s.filter, func(q string, item engine.ContainerInfo) bool {
+					return (!s.onlyRun.Get() || item.State == "running") && snapshotMatches(q, item.ID, item.Image, item.Name, item.Status, item.State)
+				}, s.loading, s.err, func(item engine.ContainerInfo) {
+					dotColor := design.ColorTextFaint
+					if item.State == "running" {
+						dotColor = design.ColorLive
+					} else if item.State == "exited" || item.State == "dead" {
+						dotColor = design.ColorDanger
+					}
+					ui.Row().Key("container:"+item.ID).
+						Style(style.Padding(8, 8), style.Gap(8), style.Align(style.Center), style.Radius(design.RadiusRow), design.Hover, hoverBgAttr).
+						Children(func() {
+							ui.Column().Style(cellWidth(0), style.Gap(2)).Children(func() {
+								ui.Text(item.Name).Tooltip(item.Name).Style(style.FontWeight(600), style.SingleLine(true), style.Ellipsis("…"), style.FontSize(design.TextSmall))
+								ui.Text(item.ID).Tooltip(item.ID).Style(style.Font(design.FontTerminal), style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
+							})
+							ui.Text(item.Image).Tooltip(item.Image).Style(cellWidth(0), style.SingleLine(true), style.Ellipsis("…"), style.FontSize(design.TextSmall))
+							ui.Row().Style(cellWidth(122), style.Gap(6), style.Align(style.Center)).Children(func() {
+								ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dotColor), style.NoShrink(true))
+								ui.Text(item.Status).Tooltip(item.Status).Style(style.MinWidth(0), style.FontSize(design.TextSmall), style.MaxLines(2), style.Ellipsis("…"))
+							})
+							ui.Row().Style(cellWidth(266), style.Gap(5), style.Align(style.Center), style.Justify(style.End)).Children(func() {
+								design.Button(locales.ContainerLogsBtn()).Key("containerLogs:"+item.ID).Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+									if !s.loading.Peek() {
 										a.openContainerLogs(item)
-									})
-									if item.State == "running" {
-										design.Button(locales.ContainerSplitExec()).Key("containerSplit:"+item.ID).Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
-											a.openContainerInSplit(s.targetTab, item)
-										})
-										design.PrimaryButton(locales.ContainerTabExec()).Key("containerTab:"+item.ID).Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
-											a.openContainerInTab(s.targetTab, item)
-										})
 									}
 								})
+								if item.State == "running" {
+									design.Button(locales.ContainerSplitExec()).Key("containerSplit:"+item.ID).Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+										a.openContainerInSplit(s.targetTab, item)
+									})
+									design.PrimaryButton(locales.ContainerTabExec()).Key("containerTab:"+item.ID).Style(style.Height(24), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+										a.openContainerInTab(s.targetTab, item)
+									})
+								}
+								a.containerMenu(c, item)
+							})
 						})
-					})
 				})
 			})
 		})

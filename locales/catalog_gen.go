@@ -27370,6 +27370,270 @@ func (msgs Messages) MonitorTabServices() string {
 	return Catalog.Format(msgs.locale, "monitorTabServices", nil)
 }
 
+// TableUser says "用户"
+// in the language the app shows.
+func TableUser() string {
+	return Catalog.Say("tableUser", nil)
+}
+
+// TableUser says "用户"
+// in the language of msgs.
+func (msgs Messages) TableUser() string {
+	return Catalog.Format(msgs.locale, "tableUser", nil)
+}
+
+// TableCommand says "命令"
+// in the language the app shows.
+func TableCommand() string {
+	return Catalog.Say("tableCommand", nil)
+}
+
+// TableCommand says "命令"
+// in the language of msgs.
+func (msgs Messages) TableCommand() string {
+	return Catalog.Format(msgs.locale, "tableCommand", nil)
+}
+
+// TableMemory says "内存"
+// in the language the app shows.
+func TableMemory() string {
+	return Catalog.Say("tableMemory", nil)
+}
+
+// TableMemory says "内存"
+// in the language of msgs.
+func (msgs Messages) TableMemory() string {
+	return Catalog.Format(msgs.locale, "tableMemory", nil)
+}
+
+// TablePort says "端口"
+// in the language the app shows.
+func TablePort() string {
+	return Catalog.Say("tablePort", nil)
+}
+
+// TablePort says "端口"
+// in the language of msgs.
+func (msgs Messages) TablePort() string {
+	return Catalog.Format(msgs.locale, "tablePort", nil)
+}
+
+// TableAddress says "监听地址"
+// in the language the app shows.
+func TableAddress() string {
+	return Catalog.Say("tableAddress", nil)
+}
+
+// TableAddress says "监听地址"
+// in the language of msgs.
+func (msgs Messages) TableAddress() string {
+	return Catalog.Format(msgs.locale, "tableAddress", nil)
+}
+
+// TableProcess says "进程"
+// in the language the app shows.
+func TableProcess() string {
+	return Catalog.Say("tableProcess", nil)
+}
+
+// TableProcess says "进程"
+// in the language of msgs.
+func (msgs Messages) TableProcess() string {
+	return Catalog.Format(msgs.locale, "tableProcess", nil)
+}
+
+// TableService says "服务名称"
+// in the language the app shows.
+func TableService() string {
+	return Catalog.Say("tableService", nil)
+}
+
+// TableService says "服务名称"
+// in the language of msgs.
+func (msgs Messages) TableService() string {
+	return Catalog.Format(msgs.locale, "tableService", nil)
+}
+
+// TableStatus says "状态"
+// in the language the app shows.
+func TableStatus() string {
+	return Catalog.Say("tableStatus", nil)
+}
+
+// TableStatus says "状态"
+// in the language of msgs.
+func (msgs Messages) TableStatus() string {
+	return Catalog.Format(msgs.locale, "tableStatus", nil)
+}
+
+// TableDescription says "描述"
+// in the language the app shows.
+func TableDescription() string {
+	return Catalog.Say("tableDescription", nil)
+}
+
+// TableDescription says "描述"
+// in the language of msgs.
+func (msgs Messages) TableDescription() string {
+	return Catalog.Format(msgs.locale, "tableDescription", nil)
+}
+
+// TableContainer says "容器"
+// in the language the app shows.
+func TableContainer() string {
+	return Catalog.Say("tableContainer", nil)
+}
+
+// TableContainer says "容器"
+// in the language of msgs.
+func (msgs Messages) TableContainer() string {
+	return Catalog.Format(msgs.locale, "tableContainer", nil)
+}
+
+// TableImage says "镜像"
+// in the language the app shows.
+func TableImage() string {
+	return Catalog.Say("tableImage", nil)
+}
+
+// TableImage says "镜像"
+// in the language of msgs.
+func (msgs Messages) TableImage() string {
+	return Catalog.Format(msgs.locale, "tableImage", nil)
+}
+
+// TableEmpty says "暂无数据"
+// in the language the app shows.
+func TableEmpty() string {
+	return Catalog.Say("tableEmpty", nil)
+}
+
+// TableEmpty says "暂无数据"
+// in the language of msgs.
+func (msgs Messages) TableEmpty() string {
+	return Catalog.Format(msgs.locale, "tableEmpty", nil)
+}
+
+// TableNoMatch says "未找到匹配项，请调整筛选条件"
+// in the language the app shows.
+func TableNoMatch() string {
+	return Catalog.Say("tableNoMatch", nil)
+}
+
+// TableNoMatch says "未找到匹配项，请调整筛选条件"
+// in the language of msgs.
+func (msgs Messages) TableNoMatch() string {
+	return Catalog.Format(msgs.locale, "tableNoMatch", nil)
+}
+
+// TableLimit says "仅显示部分结果"
+// in the language the app shows.
+func TableLimit() string {
+	return Catalog.Say("tableLimit", nil)
+}
+
+// TableLimit says "仅显示部分结果"
+// in the language of msgs.
+func (msgs Messages) TableLimit() string {
+	return Catalog.Format(msgs.locale, "tableLimit", nil)
+}
+
+// ContainerStart says "启动"
+// in the language the app shows.
+func ContainerStart() string {
+	return Catalog.Say("containerStart", nil)
+}
+
+// ContainerStart says "启动"
+// in the language of msgs.
+func (msgs Messages) ContainerStart() string {
+	return Catalog.Format(msgs.locale, "containerStart", nil)
+}
+
+// ContainerStop says "停止"
+// in the language the app shows.
+func ContainerStop() string {
+	return Catalog.Say("containerStop", nil)
+}
+
+// ContainerStop says "停止"
+// in the language of msgs.
+func (msgs Messages) ContainerStop() string {
+	return Catalog.Format(msgs.locale, "containerStop", nil)
+}
+
+// ContainerRestart says "重启"
+// in the language the app shows.
+func ContainerRestart() string {
+	return Catalog.Say("containerRestart", nil)
+}
+
+// ContainerRestart says "重启"
+// in the language of msgs.
+func (msgs Messages) ContainerRestart() string {
+	return Catalog.Format(msgs.locale, "containerRestart", nil)
+}
+
+// ContainerActionFail says "操作失败，请检查容器状态和运行时权限后刷新。"
+// in the language the app shows.
+func ContainerActionFail() string {
+	return Catalog.Say("containerActionFail", nil)
+}
+
+// ContainerActionFail says "操作失败，请检查容器状态和运行时权限后刷新。"
+// in the language of msgs.
+func (msgs Messages) ContainerActionFail() string {
+	return Catalog.Format(msgs.locale, "containerActionFail", nil)
+}
+
+// ContainerActionWarn says "操作将改变远程容器的运行状态，可能中断正在处理的请求。"
+// in the language the app shows.
+func ContainerActionWarn() string {
+	return Catalog.Say("containerActionWarn", nil)
+}
+
+// ContainerActionWarn says "操作将改变远程容器的运行状态，可能中断正在处理的请求。"
+// in the language of msgs.
+func (msgs Messages) ContainerActionWarn() string {
+	return Catalog.Format(msgs.locale, "containerActionWarn", nil)
+}
+
+// ContainerCopyID says "复制容器 ID"
+// in the language the app shows.
+func ContainerCopyID() string {
+	return Catalog.Say("containerCopyID", nil)
+}
+
+// ContainerCopyID says "复制容器 ID"
+// in the language of msgs.
+func (msgs Messages) ContainerCopyID() string {
+	return Catalog.Format(msgs.locale, "containerCopyID", nil)
+}
+
+// ContainerCountHint says "运行中 / 总数 · 打开容器管理"
+// in the language the app shows.
+func ContainerCountHint() string {
+	return Catalog.Say("containerCountHint", nil)
+}
+
+// ContainerCountHint says "运行中 / 总数 · 打开容器管理"
+// in the language of msgs.
+func (msgs Messages) ContainerCountHint() string {
+	return Catalog.Format(msgs.locale, "containerCountHint", nil)
+}
+
+// ContainerProbeError says "无法读取容器，请检查运行时服务和当前账号权限。"
+// in the language the app shows.
+func ContainerProbeError() string {
+	return Catalog.Say("containerProbeError", nil)
+}
+
+// ContainerProbeError says "无法读取容器，请检查运行时服务和当前账号权限。"
+// in the language of msgs.
+func (msgs Messages) ContainerProbeError() string {
+	return Catalog.Format(msgs.locale, "containerProbeError", nil)
+}
+
 // MonitorDetailFilterPlaceholder says "筛选进程、端口或服务…"
 // in the language the app shows.
 func MonitorDetailFilterPlaceholder() string {
@@ -27790,13 +28054,13 @@ func (msgs Messages) ContainerTitleNamed(host string) string {
 	return Catalog.Format(msgs.locale, "containerTitleNamed", map[string]any{"host": host})
 }
 
-// ContainerFilterPlaceholder says "搜索容器名称、镜像或 ID…"
+// ContainerFilterPlaceholder says "筛选名称、镜像、状态或 ID…"
 // in the language the app shows.
 func ContainerFilterPlaceholder() string {
 	return Catalog.Say("containerFilterPlaceholder", nil)
 }
 
-// ContainerFilterPlaceholder says "搜索容器名称、镜像或 ID…"
+// ContainerFilterPlaceholder says "筛选名称、镜像、状态或 ID…"
 // in the language of msgs.
 func (msgs Messages) ContainerFilterPlaceholder() string {
 	return Catalog.Format(msgs.locale, "containerFilterPlaceholder", nil)

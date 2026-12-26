@@ -41,6 +41,9 @@ func (a *app) addTab(h hosts.Host, client *sshconn.Client, shell *sshconn.Shell)
 	if _, ok := a.hostByID(h.ID); ok {
 		a.recordRecentHost(h.ID)
 	}
+	t.containerNext = time.Time{}
+	t.containerBadge.Set("")
+	a.discoverContainers(ctx, t)
 	go a.watchLatency(ctx, t, t.client, a.pingInterval)
 	if a.openFilesOnHostID != "" && a.openFilesOnHostID == h.ID {
 		a.openFilesOnHostID = ""
@@ -189,6 +192,9 @@ func (a *app) addTabWithLayoutOptions(h hosts.Host, client *sshconn.Client, shel
 	if _, ok := a.hostByID(h.ID); ok {
 		a.recordRecentHost(h.ID)
 	}
+	t.containerNext = time.Time{}
+	t.containerBadge.Set("")
+	a.discoverContainers(ctx, t)
 	go a.watchLatency(ctx, t, t.client, a.pingInterval)
 	if a.openFilesOnHostID != "" && a.openFilesOnHostID == h.ID {
 		a.openFilesOnHostID = ""
@@ -1178,6 +1184,7 @@ func (a *app) finishReconnect(t *tab, client *sshconn.Client, shells map[*pane]*
 		t.reconnectCancel()
 		t.reconnectCancel = nil
 	}
+	a.closeInspectionPanels(t)
 	oldClient := t.client
 	t.client = client
 	// 取消远程监听要走旧连接，所以先关转发再关旧连接，端口释放后再在新连接上打开。
@@ -1204,6 +1211,9 @@ func (a *app) finishReconnect(t *tab, client *sshconn.Client, shells map[*pane]*
 	t.stop()
 	ctx, stop := context.WithCancel(context.Background())
 	t.stop = stop
+	t.containerNext = time.Time{}
+	t.containerBadge.Set("")
+	a.discoverContainers(ctx, t)
 	go a.watchLatency(ctx, t, t.client, a.pingInterval)
 	if t.monitorOpen.Peek() {
 		a.stopTabMonitor(t)

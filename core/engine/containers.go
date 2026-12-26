@@ -138,3 +138,20 @@ func BuildContainerLogsCommand(runtime, id string, tail int) (string, error) {
 	}
 	return fmt.Sprintf("%s logs --tail %d %s 2>&1", rt, tail, id), nil
 }
+
+// BuildContainerActionCommand 只接受运行时、操作白名单及合法的容器标识。
+func BuildContainerActionCommand(runtime, id, action string) (string, error) {
+	rt, err := validateContainerRuntime(runtime)
+	if err != nil {
+		return "", err
+	}
+	if err = ValidateContainerID(id); err != nil {
+		return "", err
+	}
+	switch action {
+	case "start", "stop", "restart":
+		return rt + " " + action + " " + id, nil
+	default:
+		return "", errors.New("不支持的容器操作")
+	}
+}

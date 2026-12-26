@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -80,5 +82,76 @@ func TestContainerPanelAndSharedClientRefSafety(t *testing.T) {
 	h.pump("等待重连容器标签", func() bool { return len(h.a.tabs) == 2 && h.a.tabs[1].containerName == "box-b" })
 	if h.a.tabs[1].host.Name != wantTitle {
 		t.Fatalf("重连后容器标签标题应保持 %q，got=%q", wantTitle, h.a.tabs[1].host.Name)
+	}
+}
+
+func TestContainerShortcutAndActions(t *testing.T) {
+	bin := t.TempDir()
+	fake := `#!/bin/sh
+case "$1" in
+ps)
+printf 'a01\tworker\talpine\tExited (1)\texited\n'
+if test -f started;then printf 'b02\tweb\tnginx\tUp 1 min\trunning\n';fi;;
+start) touch started;;
+logs) echo "container-output";;
+*) exit 1;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(fake), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	h := newHarness(t)
+	tab := h.connectDev()
+	h.pump("自动发现已停止的容器", func() bool { return tab.containerBadge.Peek() == "Docker 0/1" })
+	h.click("Docker 0/1")
+	s := &h.a.containers
+	h.pump("打开容器管理", func() bool { return s.open.Peek() && !s.loading.Peek() })
+	if len(s.items.Peek()) != 1 {
+		t.Fatal("容器数量错误")
+	}
+	item := s.items.Peek()[0]
+	tab.focus.setReadOnly(true)
+	h.a.runContainerAction(containerAction{item, "start", "启动"})
+	if s.loading.Peek() {
+		t.Fatal("只读状态下不应执行操作")
+	}
+	tab.focus.setReadOnly(false)
+	h.click("更多操作 worker")
+	h.click("启动")
+	h.tt.Frame()
+	if s.ask.Peek() == nil {
+		t.Fatal("缺少启动确认")
+	}
+	h.click("取消")
+	h.tt.Frame()
+	if s.ask.Peek() != nil || s.loading.Peek() {
+		t.Fatal("取消后不应运行命令")
+	}
+	h.click("更多操作 worker")
+	h.click("启动")
+	h.tt.Frame()
+	h.click("启动")
+	h.pump("执行后刷新数量", func() bool { return tab.containerBadge.Peek() == "Docker 1/2" && !s.loading.Peek() })
+	h.click("镜像")
+	h.tt.Frame()
+	if s.order.Peek().column != 1 {
+		t.Fatal("未按镜像排序")
+	}
+	s.filter.Set("exited")
+	h.tt.Frame()
+	if h.tt.HasText("web") || !h.tt.HasText("worker") {
+		t.Fatal("状态筛选错误")
+	}
+	h.click("日志")
+	h.pump("查看日志", func() bool { return s.logText.Peek() == "container-output" })
+	h.click("刷新")
+	h.pump("刷新日志", func() bool { return !s.loading.Peek() })
+	if s.logName.Peek() != "worker" || s.logText.Peek() != "container-output" {
+		t.Fatal("刷新未保留日志视图")
+	}
+	h.a.closeTab(tab)
+	if s.open.Peek() {
+		t.Fatal("关闭会话后容器面板未退出")
 	}
 }

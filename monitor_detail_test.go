@@ -56,3 +56,77 @@ func TestMonitorDetailTabsAndQuickForward(t *testing.T) {
 	h.a.monitorDetail.reset()
 	h.tt.Frame()
 }
+
+func TestMonitorTableSortAndFilter(t *testing.T) {
+	h := newHarness(t)
+	tab := h.connectDev()
+	m := &h.a.monitorDetail
+	m.targetTab = tab
+	m.procs.Set([]engine.ProcessInfo{{PID: 12, User: "svc", Command: "large-memory", CPUPct: 2, MemPct: 11}, {PID: 101, User: "root", Command: "cpu-worker", CPUPct: 10, MemPct: 2}})
+	m.open.Set(true)
+	h.tt.Frame()
+	before := func(first, second string) {
+		t.Helper()
+		h.tt.Frame()
+		a, ok := h.tt.Find(first)
+		b, found := h.tt.Find(second)
+		if !ok || !found || a.Y >= b.Y {
+			t.Fatalf("顺序错误 %s %s: %v %v", first, second, a, b)
+		}
+	}
+	before("cpu-worker", "large-memory")
+	h.click("内存")
+	before("large-memory", "cpu-worker")
+	h.click("内存 ↓")
+	before("cpu-worker", "large-memory")
+	h.click("PID")
+	before("large-memory", "cpu-worker")
+	m.filter.Set("ROOT")
+	h.tt.Frame()
+	if h.tt.HasText("large-memory") || !h.tt.HasText("1/2") {
+		t.Fatal("筛选或计数错误")
+	}
+	m.filter.Set("missing")
+	h.tt.Frame()
+	if !h.tt.HasText("未找到匹配项，请调整筛选条件") {
+		t.Fatal("没有空结果提示")
+	}
+	m.filter.Set("")
+	m.ports.Set([]engine.ListenPort{{LocalAddr: "::1", Port: 1024, Process: "cache", PID: 42}, {LocalAddr: "127.0.0.1", Port: 80, Process: "web", PID: 55}})
+	m.tab.Set(monitorTabPorts)
+	before("web", "cache")
+	h.click("端口 ↑")
+	before("cache", "web")
+	m.filter.Set("42")
+	h.tt.Frame()
+	if !h.tt.HasText("cache") || h.tt.HasText("web") {
+		t.Fatal("端口 PID 筛选失败")
+	}
+	m.filter.Set("")
+	m.services.Set([]engine.ServiceUnit{{Name: "z.service", Active: "failed", Sub: "failed"}, {Name: "a.service", Active: "active", Sub: "running"}})
+	m.tab.Set(monitorTabServices)
+	h.tt.Frame()
+	h.click("服务名称")
+	before("a.service", "z.service")
+	m.reset()
+}
+
+func TestMonitorForwardMatchesAddressAndSession(t *testing.T) {
+	a := newApp()
+	tab := &tab{id: 3, host: hosts.Host{ID: "dev"}}
+	a.forwards = []hosts.Forward{{ID: "f", Kind: hosts.ForwardLocal, HostID: "dev", TargetPort: 8080, TargetHost: "127.0.0.1"}}
+	a.tunnels["f"] = &liveTunnel{tabID: tab.id}
+	lp := engine.ListenPort{LocalAddr: "0.0.0.0", Port: 8080}
+	if _, _, ok := a.findActiveLocalForward(tab, lp); !ok {
+		t.Fatal("未匹配回环目标")
+	}
+	lp.LocalAddr = "10.0.0.1"
+	if _, _, ok := a.findActiveLocalForward(tab, lp); ok {
+		t.Fatal("错误复用其他监听地址")
+	}
+	lp.LocalAddr = "127.0.0.1"
+	tab.id++
+	if _, _, ok := a.findActiveLocalForward(tab, lp); ok {
+		t.Fatal("错误复用其他会话")
+	}
+}

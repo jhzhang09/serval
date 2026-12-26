@@ -93,6 +93,7 @@ func (a *app) startTabMonitor(t *tab) {
 			sample = next
 			a.post(func() {
 				if t.monitorOpen.Peek() && t.monitorStop == stop {
+					a.discoverContainers(baseCtx, t)
 					t.stats = stats
 					t.emitStats()
 				}
@@ -130,6 +131,7 @@ func (a *app) startTabMonitor(t *tab) {
 				sample = next
 				a.post(func() {
 					if t.monitorOpen.Peek() && t.monitorStop == stop {
+						a.discoverContainers(baseCtx, t)
 						t.stats = stats
 						t.emitStats()
 					}
