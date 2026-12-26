@@ -109,25 +109,92 @@ func (f *Files) List(dir string) ([]Entry, error) {
 	return entries, nil
 }
 
+// sftpCancelGrace 是硬取消传输后等待底层 SFTP 流水线自行退出的宽限时间。
+// pkg/sftp 在 ReadFrom/WriteTo/Read/Write/Close 上共用 f.mu 且内部 RPC 使用 context.Background()，
+// 若在 ctx 取消时立刻调用 f.Close()，会与正在进行的阻塞 I/O 互相等待造成永久死锁。
+var sftpCancelGrace = 250 * time.Millisecond
+
+func runCancelableCopy(
+	ctx context.Context,
+	doCopy func() (int64, error),
+	abandon func(),
+	cleanupOnAbandon func(),
+) (n int64, err error, abandoned bool) {
+	if err := ctx.Err(); err != nil {
+		return 0, err, false
+	}
+	type copyResult struct {
+		n   int64
+		err error
+	}
+	done := make(chan copyResult, 1)
+	go func() {
+		cn, cerr := doCopy()
+		done <- copyResult{n: cn, err: cerr}
+	}()
+	select {
+	case res := <-done:
+		return res.n, res.err, false
+	case <-ctx.Done():
+		timer := time.NewTimer(sftpCancelGrace)
+		select {
+		case res := <-done:
+			timer.Stop()
+			return res.n, ctx.Err(), false
+		case <-timer.C:
+			if abandon != nil {
+				abandon()
+			}
+			go func() {
+				<-done
+				if cleanupOnAbandon != nil {
+					cleanupOnAbandon()
+				}
+			}()
+			return 0, ctx.Err(), true
+		}
+	}
+}
+
 type progressReader struct {
 	ctx         context.Context
 	r           io.Reader
 	total       int64
 	transferred int64
 	progress    func(transferred, total int64)
+	mu          sync.Mutex
+	abandoned   bool
+}
+
+func (p *progressReader) abandon() {
+	p.mu.Lock()
+	p.abandoned = true
+	p.mu.Unlock()
 }
 
 func (p *progressReader) Read(b []byte) (int, error) {
+	p.mu.Lock()
+	abandoned := p.abandoned
+	p.mu.Unlock()
+	if abandoned {
+		return 0, p.ctx.Err()
+	}
 	if err := p.ctx.Err(); err != nil {
 		return 0, err
 	}
 	n, err := p.r.Read(b)
+	p.mu.Lock()
+	if p.abandoned {
+		p.mu.Unlock()
+		return 0, p.ctx.Err()
+	}
 	if n > 0 {
 		p.transferred += int64(n)
 		if p.progress != nil {
 			p.progress(p.transferred, p.total)
 		}
 	}
+	p.mu.Unlock()
 	if err == nil {
 		if ctxErr := p.ctx.Err(); ctxErr != nil {
 			return n, ctxErr
@@ -142,19 +209,39 @@ type progressWriter struct {
 	total       int64
 	transferred int64
 	progress    func(transferred, total int64)
+	mu          sync.Mutex
+	abandoned   bool
+}
+
+func (p *progressWriter) abandon() {
+	p.mu.Lock()
+	p.abandoned = true
+	p.mu.Unlock()
 }
 
 func (p *progressWriter) Write(b []byte) (int, error) {
+	p.mu.Lock()
+	abandoned := p.abandoned
+	p.mu.Unlock()
+	if abandoned {
+		return 0, p.ctx.Err()
+	}
 	if err := p.ctx.Err(); err != nil {
 		return 0, err
 	}
 	n, err := p.w.Write(b)
+	p.mu.Lock()
+	if p.abandoned {
+		p.mu.Unlock()
+		return 0, p.ctx.Err()
+	}
 	if n > 0 {
 		p.transferred += int64(n)
 		if p.progress != nil {
 			p.progress(p.transferred, p.total)
 		}
 	}
+	p.mu.Unlock()
 	if err == nil {
 		if ctxErr := p.ctx.Err(); ctxErr != nil {
 			return n, ctxErr
@@ -163,35 +250,44 @@ func (p *progressWriter) Write(b []byte) (int, error) {
 	return n, err
 }
 
-// copyWithProgress 走 io.Copy 触发 sftp.File 的 WriteTo/ReadFrom 并发流水线，并在 ctx 取消时关闭 cancelCloser 中断阻塞 I/O。
-func copyWithProgress(ctx context.Context, dst io.Writer, src io.Reader, cancelCloser io.Closer, total int64, progress func(transferred, total int64), readWhat, writeWhat string) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	stop := context.AfterFunc(ctx, func() {
-		if cancelCloser != nil {
-			_ = cancelCloser.Close()
-		}
-	})
-	defer stop()
-
+// copyWithProgress 走 io.Copy 触发 sftp.File 的 WriteTo/ReadFrom 并发流水线。
+// 硬取消 ctx 时等待 sftpCancelGrace；若底层阻塞仍未退出则标记放弃并在后台回收句柄，避免死锁。
+func copyWithProgress(
+	ctx context.Context,
+	dst io.Writer,
+	src io.Reader,
+	total int64,
+	progress func(transferred, total int64),
+	readWhat, writeWhat string,
+	cleanupOnAbandon func(),
+) (abandoned bool, err error) {
+	var abandon func()
 	// 包装非 sftp.File 一侧（或无 ReaderFrom/WriterTo 侧），保留 sftp 侧的 ReadFrom/WriteTo 并发流水线。
 	if _, isSFTP := src.(*sftp.File); isSFTP {
-		dst = &progressWriter{ctx: ctx, w: dst, total: total, progress: progress}
+		pw := &progressWriter{ctx: ctx, w: dst, total: total, progress: progress}
+		dst = pw
+		abandon = pw.abandon
 	} else {
-		src = &progressReader{ctx: ctx, r: src, total: total, progress: progress}
+		pr := &progressReader{ctx: ctx, r: src, total: total, progress: progress}
+		src = pr
+		abandon = pr.abandon
 	}
-	n, err := io.Copy(dst, src)
-	if err == nil && total >= 0 && n != total {
-		return errTransferSize
+	n, copyErr, abandoned := runCancelableCopy(ctx, func() (int64, error) {
+		return io.Copy(dst, src)
+	}, abandon, cleanupOnAbandon)
+	if abandoned {
+		return true, copyErr
+	}
+	if copyErr == nil && total >= 0 && n != total {
+		return false, errTransferSize
 	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return ctxErr
+		return false, ctxErr
 	}
-	if err != nil {
-		return fmt.Errorf("传输%s到%s失败: %w", readWhat, writeWhat, err)
+	if copyErr != nil {
+		return false, fmt.Errorf("传输%s到%s失败: %w", readWhat, writeWhat, copyErr)
 	}
-	return nil
+	return false, nil
 }
 
 // Download 把远程文件流式下载到 localPath，目标已有同名文件时覆盖
@@ -220,7 +316,12 @@ func (f *Files) DownloadTo(ctx context.Context, remotePath string, w io.Writer, 
 	if err != nil {
 		return fmt.Errorf("打开远程文件失败: %w", err)
 	}
-	defer src.Close()
+	abandoned := false
+	defer func() {
+		if !abandoned {
+			_ = src.Close()
+		}
+	}()
 	stat, err := src.Stat()
 	if err != nil {
 		return fmt.Errorf("获取远程文件信息失败: %w", err)
@@ -231,7 +332,10 @@ func (f *Files) DownloadTo(ctx context.Context, remotePath string, w io.Writer, 
 	if stat.Size() < 0 {
 		return errors.New("远程文件大小无效")
 	}
-	return copyWithProgress(ctx, w, src, src, stat.Size(), progress, "远程文件", "目标文件")
+	abandoned, err = copyWithProgress(ctx, w, src, stat.Size(), progress, "远程文件", "目标文件", func() {
+		_ = src.Close()
+	})
+	return err
 }
 
 func (f *Files) download(ctx context.Context, remotePath, localPath string, progress func(transferred, total int64), guard bool) (err error) {
@@ -239,7 +343,12 @@ func (f *Files) download(ctx context.Context, remotePath, localPath string, prog
 	if err != nil {
 		return fmt.Errorf("打开远程文件失败: %w", err)
 	}
-	defer src.Close()
+	abandoned := false
+	defer func() {
+		if !abandoned {
+			_ = src.Close()
+		}
+	}()
 	stat, err := src.Stat()
 	if err != nil {
 		return fmt.Errorf("获取远程文件信息失败: %w", err)
@@ -252,12 +361,17 @@ func (f *Files) download(ctx context.Context, remotePath, localPath string, prog
 		return fmt.Errorf("创建本地文件失败: %w", err)
 	}
 	defer func() {
-		if err != nil {
+		if !abandoned && err != nil {
 			tmp.Close()
 			os.Remove(tmp.Name())
 		}
 	}()
-	if err = copyWithProgress(ctx, tmp, src, src, stat.Size(), progress, "远程文件", "本地文件"); err != nil {
+	abandoned, err = copyWithProgress(ctx, tmp, src, stat.Size(), progress, "远程文件", "本地文件", func() {
+		_ = src.Close()
+		_ = tmp.Close()
+		_ = os.Remove(tmp.Name())
+	})
+	if err != nil {
 		return err
 	}
 	if err = tmp.Close(); err != nil {
@@ -327,8 +441,9 @@ func (f *Files) uploadReader(ctx context.Context, src io.Reader, total int64, re
 	if err != nil {
 		return nil, fmt.Errorf("创建远程文件失败: %w", err)
 	}
+	abandoned := false
 	defer func() {
-		if err != nil {
+		if !abandoned && err != nil {
 			dst.Close()
 			f.client.Remove(part)
 		}
@@ -341,7 +456,11 @@ func (f *Files) uploadReader(ctx context.Context, src io.Reader, total int64, re
 	} else if hasPrevPerm {
 		_ = f.client.Chmod(part, prevPerm)
 	}
-	if err = copyWithProgress(ctx, dst, src, dst, total, progress, "本地文件", "远程文件"); err != nil {
+	abandoned, err = copyWithProgress(ctx, dst, src, total, progress, "本地文件", "远程文件", func() {
+		_ = dst.Close()
+		_ = f.client.Remove(part)
+	})
+	if err != nil {
 		return nil, err
 	}
 	if err = dst.Close(); err != nil {

@@ -301,6 +301,10 @@ func (a *app) beginSend(body string) {
 		a.toast(ui.Toast{Title: locales.SnippetEmpty()})
 		return
 	}
+	if t := a.current(); t != nil && a.isPaneReadOnly(t.focus) {
+		a.notifyReadOnlyBlocked(t.focus)
+		return
+	}
 	names, defaults := snippetVars(body)
 	if len(names) == 0 {
 		a.confirmOrSend(body)

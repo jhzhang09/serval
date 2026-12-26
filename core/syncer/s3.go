@@ -379,10 +379,10 @@ func (c *S3Client) Upload(ctx context.Context, body []byte, ifMatch string) (str
 	headers := map[string]string{
 		"Content-Type": "application/json",
 	}
-	if ifMatch == "" {
+	if match := quoteETag(ifMatch); match == "" {
 		headers["If-None-Match"] = "*"
 	} else {
-		headers["If-Match"] = quoteETag(ifMatch)
+		headers["If-Match"] = match
 	}
 
 	return retry(ctx, 3, nil, func() (string, bool, error) {

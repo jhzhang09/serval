@@ -424,6 +424,13 @@ func (a *app) saveEditor(force bool) {
 			ed.reset()
 			return
 		}
+		if a.isTabReadOnly(ed.tab) {
+			ed.closeAfterSave = false
+			ed.closeTabAfterSave = nil
+			ed.err.Set(locales.ReadOnlyBlockedToast(shortcutText("L")))
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(ed.tab))
+			return
+		}
 	}
 	snap := ed.buf.Snapshot()
 	text := snap.String()

@@ -89,6 +89,10 @@ type aiSessionSnapshot struct {
 	takeover           bool
 	planMode           bool
 	planApproved       bool
+	isMCP              bool
+	vaultLocked        bool
+	paneReadOnly       bool
+	tabReadOnly        bool
 	liveSessionAllowed map[string]bool
 	client             *sshconn.Client
 	pinnedClient       *sshconn.Client
@@ -170,13 +174,22 @@ func (a *app) captureAISessionSnapshot() aiSessionSnapshot {
 			snap.liveMode = sess.mode.Peek()
 			snap.takeover = sess.takeover.Peek()
 			snap.planMode = sess.planMode.Peek()
+			if sess.planApproved && !sess.planApprovedAt.IsZero() && time.Since(sess.planApprovedAt) > aiPlanApprovalTTL {
+				sess.planApproved = false
+				sess.planApprovedAt = time.Time{}
+				if conv := sess.convByID(sess.convID); conv != nil {
+					conv.PlanApproved = false
+					conv.PlanApprovedAt = time.Time{}
+				}
+				sess.touchPlan()
+			}
 			snap.planApproved = sess.planApproved
 			if conv := sess.convByID(sess.convID); conv != nil && len(conv.SessionAllowedProgs) > 0 {
 				snap.liveSessionAllowed = maps.Clone(conv.SessionAllowedProgs)
 			}
 		}
 	}
-	if snap.hostAIPolicy == hosts.AIPolicyReadOnly {
+	if snap.hostAIPolicy == hosts.AIPolicyReadOnly || snap.tabReadOnly {
 		snap.liveMode = aiModeObserver
 	}
 	snap.minimalTopology = a.local.AIMinimalContext || snap.production
@@ -269,6 +282,8 @@ func snapshotFromTabPane(t *tab, pinnedPaneID int) aiSessionSnapshot {
 		sftpDir:      t.dir,
 		hostAIPolicy: t.host.AIPolicy,
 		hostAINote:   strings.TrimSpace(t.host.AINote),
+		paneReadOnly: targetPane != nil && targetPane.readOnly != nil && targetPane.readOnly.Peek(),
+		tabReadOnly:  tabHasReadOnlyPane(t),
 		client:       t.client,
 	}
 	if snap.isLocal {
@@ -295,6 +310,8 @@ func localOSName() string {
 
 type aiTurnExecState struct {
 	localModel     bool // 固定本轮请求的实际端点，外部 MCP 无法证明模型运行在本地。
+	isMCP          bool // 标记外部 MCP 调用，绝不继承内置 AI 的 planApproved/session/host 授权。
+	explicitTab    bool // 外部 MCP 是否显式传入 tab_id。
 	mu             sync.Mutex
 	sftp           *sshconn.Files
 	sftpClient     *sshconn.Client
@@ -690,15 +707,22 @@ func (a *app) requestAgentApprovalCtx(ctx context.Context, tabID int, convID str
 		return aiApprovalDecision{}, err
 	}
 
-	cleanup := func(timedOut bool) {
+	cleanup := func(approved, timedOut bool) {
 		a.post(func() {
 			if ap == nil {
 				return
 			}
 			if tool != nil && tool.Status == toolWaitingApproval {
-				tool.Status = toolDenied
-				if timedOut {
-					tool.DecisionTag = "timeout"
+				if approved {
+					tool.Status = toolRunning
+					if tool.DecisionTag == "" {
+						tool.DecisionTag = "user"
+					}
+				} else {
+					tool.Status = toolDenied
+					if timedOut {
+						tool.DecisionTag = "timeout"
+					}
 				}
 				tool.syncUI()
 			}
@@ -721,11 +745,11 @@ func (a *app) requestAgentApprovalCtx(ctx context.Context, tabID int, convID str
 	case dec := <-ch:
 		if !queuedImmediatelyRejected {
 			// 兼容直接向 ap.answer 发送结果而未调用 resolveAgentApproval 的测试或调用方
-			cleanup(false)
+			cleanup(dec.approved, false)
 		}
 		return dec, nil
 	case <-timer.C:
-		cleanup(true)
+		cleanup(false, true)
 		source := "builtin"
 		if isMCP {
 			source = "mcp"
@@ -752,20 +776,29 @@ func (a *app) requestAgentApprovalCtx(ctx context.Context, tabID int, convID str
 		})
 		return aiApprovalDecision{timedOut: true}, errors.New(locales.AiApprovalTimeoutErr())
 	case <-ctx.Done():
-		cleanup(false)
+		cleanup(false, false)
 		return aiApprovalDecision{}, ctx.Err()
 	}
 }
 
 func (a *app) refreshAISnapshot(ctx context.Context, snap aiSessionSnapshot) aiSessionSnapshot {
 	var updated aiSessionSnapshot
-	var ok bool
+	var ok, invalidated, vaultLocked bool
 	if err := a.runMainSync(ctx, func() {
+		if !a.vaultOpen() {
+			invalidated = true
+			vaultLocked = true
+			return
+		}
 		t := a.targetTabForSnapshot(snap)
 		if t == nil {
+			if snap.hasTab {
+				invalidated = true
+			}
 			return
 		}
 		updated = snapshotFromTabPane(t, snap.paneID)
+		updated.isMCP = snap.isMCP
 		updated.pinnedClient = snap.pinnedClient
 		updated.connectionChanged = snap.pinnedClient != nil && updated.client != snap.pinnedClient
 		updated.activeForwards = a.activeForwardsForTab(t.id)
@@ -777,22 +810,86 @@ func (a *app) refreshAISnapshot(ctx context.Context, snap aiSessionSnapshot) aiS
 			updated.liveMode = sess.mode.Peek()
 			updated.takeover = sess.takeover.Peek()
 			updated.planMode = sess.planMode.Peek()
-			updated.planApproved = sess.planApproved
-			if conv := sess.convByID(sess.convID); conv != nil && len(conv.SessionAllowedProgs) > 0 {
-				updated.liveSessionAllowed = maps.Clone(conv.SessionAllowedProgs)
+			if !updated.isMCP {
+				if sess.planApproved && !sess.planApprovedAt.IsZero() && time.Since(sess.planApprovedAt) > aiPlanApprovalTTL {
+					sess.planApproved = false
+					sess.planApprovedAt = time.Time{}
+					if conv := sess.convByID(sess.convID); conv != nil {
+						conv.PlanApproved = false
+						conv.PlanApprovedAt = time.Time{}
+					}
+					sess.touchPlan()
+				}
+				updated.planApproved = sess.planApproved
+				if conv := sess.convByID(sess.convID); conv != nil && len(conv.SessionAllowedProgs) > 0 {
+					updated.liveSessionAllowed = maps.Clone(conv.SessionAllowedProgs)
+				}
 			}
 		}
-		if updated.hostAIPolicy == hosts.AIPolicyReadOnly {
+		if updated.hostAIPolicy == hosts.AIPolicyReadOnly || updated.tabReadOnly {
 			updated.liveMode = aiModeObserver
 		}
 		if t.monitorOpen.Peek() {
 			updated.monitorStats = t.stats
 		}
 		ok = true
-	}); err != nil || !ok {
+	}); err != nil || invalidated {
+		// 锁库、标签已关闭或上下文取消时严禁回退返回旧快照，必须显式失效。
+		out := snap
+		out.hasTab = false
+		out.connected = false
+		out.termAlive = false
+		out.client = nil
+		out.paneClosed = true
+		out.vaultLocked = vaultLocked
+		out.planApproved = false
+		out.liveSessionAllowed = nil
+		return out
+	}
+	if !ok {
 		return snap
 	}
 	return updated
+}
+
+// revalidateAfterApproval 在审批等待结束后强制刷新会话快照并重新核验锁库、连接状态、主机策略、只读锁与接管状态。
+func (a *app) revalidateAfterApproval(ctx context.Context, snap aiSessionSnapshot, mode aiPermissionMode, turnState *aiTurnExecState, requireConnected, requireMutable bool) (aiSessionSnapshot, aiPermissionMode, string, bool) {
+	fresh := a.refreshAISnapshot(ctx, snap)
+	if fresh.vaultLocked {
+		return fresh, mode, "保险库已锁定，操作已中止。", false
+	}
+	if !aiHostAllowed(fresh.hostAIPolicy, turnState != nil && turnState.localModel) {
+		return fresh, mode, "等待确认期间主机 AI 策略已收紧，操作已中止。", false
+	}
+	if fresh.liveMode > mode {
+		mode = fresh.liveMode
+	}
+	if fresh.hostAIPolicy == hosts.AIPolicyReadOnly || fresh.tabReadOnly {
+		mode = aiModeObserver
+	}
+	if requireMutable {
+		if fresh.tabReadOnly {
+			return fresh, mode, "当前终端已处于只读锁定状态，操作已中止。", false
+		}
+		if fresh.hostAIPolicy == hosts.AIPolicyReadOnly {
+			return fresh, mode, "等待确认期间主机策略已切换为只读，操作已中止。", false
+		}
+		if mode == aiModeObserver {
+			return fresh, mode, "等待确认期间权限模式已切换为「只读观察」，操作已中止。", false
+		}
+		if fresh.takeover {
+			return fresh, mode, "等待确认期间用户已人工接管终端，操作已中止。", false
+		}
+	}
+	if requireConnected {
+		if !fresh.hasTab || !fresh.connected || (!fresh.isLocal && fresh.client == nil) {
+			return fresh, mode, "等待确认期间会话已断开或关闭，操作已中止。", false
+		}
+		if !fresh.isLocal && fresh.connectionChanged {
+			return fresh, mode, "当前标签页的 SSH 连接已发生变更（重连），请重新发起确认。", false
+		}
+	}
+	return fresh, mode, "", true
 }
 
 func resolveRemoteAgentPath(p, liveDir string, files *sshconn.Files) string {
@@ -859,11 +956,16 @@ func resolveLocalAgentPath(p, liveDir string) string {
 
 func wrapRemoteCommandWithDir(cmd, liveDir string) string {
 	dir := strings.TrimSpace(liveDir)
-	if !strings.HasPrefix(dir, "/") || strings.ContainsRune(dir, '\x00') {
+	if !strings.HasPrefix(dir, "/") {
 		return cmd
 	}
+	for _, r := range dir {
+		if r < 0x20 || r == 0x7f {
+			return cmd
+		}
+	}
 	quoted := "'" + strings.ReplaceAll(dir, "'", `'\''`) + "'"
-	return "cd " + quoted + " && " + cmd
+	return "cd -- " + quoted + " && {\n" + cmd + "\n}"
 }
 
 func wrapRemoteCommandWithSandbox(cmd, liveDir string, timeoutSec, memLimitKB int, lowPrio bool) string {
@@ -926,12 +1028,15 @@ func formatExecResult(res sshconn.ExecResult) string {
 }
 
 func formatExecResultWithStore(res sshconn.ExecResult, turnState *aiTurnExecState) string {
-	const maxForLLM = 12000
+	return formatExecResultWithStoreForTab(res, turnState, 0)
+}
+
+func formatExecResultWithStoreForTab(res sshconn.ExecResult, turnState *aiTurnExecState, tabID int) string {
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf("exit_code: %d\n", res.ExitCode))
-
-	rawOut := strings.TrimRight(res.Stdout, "\r\n")
-	rawErr := strings.TrimRight(res.Stderr, "\r\n")
+	const maxForLLM = 16000
+	rawOut := res.Stdout
+	rawErr := res.Stderr
 	if turnState != nil {
 		rawOut = turnState.maybeRedact(rawOut)
 		rawErr = turnState.maybeRedact(rawErr)
@@ -949,7 +1054,7 @@ func formatExecResultWithStore(res sshconn.ExecResult, turnState *aiTurnExecStat
 		if rawErr != "" {
 			full.WriteString("--- stderr ---\n" + rawErr + "\n")
 		}
-		if hid := turnState.outputStore.Put("ssh_exec", full.String()); hid != "" {
+		if hid := turnState.outputStore.PutForTab(tabID, "ssh_exec", full.String()); hid != "" {
 			handleNotice = fmt.Sprintf("（完整输出已缓存，handle_id: %s，可用 tool_output_read 分页/检索）", hid)
 		}
 	}

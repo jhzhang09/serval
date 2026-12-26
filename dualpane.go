@@ -317,6 +317,10 @@ func (a *app) acceptPaneDrop(queueTab, destTab *tab, destLocal bool, destDir str
 		if destLocal || destTab == nil || destTab.local || destTab.files == nil {
 			return
 		}
+		if a.isTabReadOnly(destTab) {
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(destTab))
+			return
+		}
 		if a.localSelected.PeekHas(item.path) && a.localSelected.PeekLen() > 1 {
 			for _, e := range a.selectedLocalEntries() {
 				if e.IsDir {
@@ -343,6 +347,10 @@ func (a *app) acceptPaneDrop(queueTab, destTab *tab, destLocal bool, destDir str
 	}
 	if !destLocal {
 		if destTab == nil || destTab.local || destTab.files == nil || srcTab == destTab {
+			return
+		}
+		if a.isTabReadOnly(destTab) {
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(destTab))
 			return
 		}
 		if srcTab.remoteSelected.PeekHas(item.path) && srcTab.remoteSelected.PeekLen() > 1 {
@@ -1038,7 +1046,7 @@ func (a *app) remoteColumn(t *tab) {
 			}
 		}).
 		OnFileDragOver(func(over bool) {
-			fileDragOver.Set(over && !t.local && t.dir != "")
+			fileDragOver.Set(over && !t.local && t.dir != "" && !a.isTabReadOnly(t))
 		})
 
 	noRemoteDir := func() bool { return t.dirSig.Get() == "" || t.local }

@@ -211,6 +211,9 @@ var ErrNotEmpty = errors.New("这台设备已有数据，不能整份替换")
 // ErrUnprotectedRemote 表示远端保险库未加密，不能合并进已加密的本地保险库。
 var ErrUnprotectedRemote = errors.New("远端保险库未加密，拒绝合并到已加密的本地保险库")
 
+// ErrKeyMismatch 表示无法用当前保险库密钥解密远端记录。
+var ErrKeyMismatch = errors.New("无法解密另一台设备的数据：两边不是同一把保险库密钥")
+
 // Empty 报告这是不是一份还没有任何记录的未加密保险库。
 // 新建设备的空文件有自己的 VaultID，不能和已有保险库 Merge，只能 Adopt。
 func (v *Vault) Empty() bool {
@@ -301,8 +304,15 @@ func (v *Vault) Merge(remote []byte) (bool, error) {
 		return false, ErrUnprotectedRemote
 	}
 
-	if rf.PrunedBefore < 0 || rf.PrunedBefore > time.Now().Add(24*time.Hour).UnixMilli() {
+	maxFutureMs := time.Now().Add(24 * time.Hour).UnixMilli()
+	if rf.PrunedBefore < 0 || rf.PrunedBefore > maxFutureMs {
 		return false, errors.New("远端保险库清理水位异常，已拒绝合并")
+	}
+	if rf.KeyRev != "" {
+		kc, ok := parseRev(rf.KeyRev)
+		if !ok || kc.ms > maxFutureMs {
+			return false, errors.New("远端保险库主密码版本号异常，已拒绝合并")
+		}
 	}
 
 	// 若加密库远端带有 KeyCheck，一律先用本机 VK 校验，防止伪造头部绕过认证。
@@ -332,6 +342,10 @@ func (v *Vault) Merge(remote []byte) (bool, error) {
 	dedupRemote := make(map[string]fileRecord, len(rf.Records))
 	dedupOrder := make([]string, 0, len(rf.Records))
 	for _, r := range rf.Records {
+		rc, ok := parseRev(r.Rev)
+		if !ok || rc.ms > maxFutureMs {
+			return false, errors.New("远端保险库记录版本号异常，已拒绝合并")
+		}
 		if prev, ok := dedupRemote[r.ID]; ok {
 			if r.Rev > prev.Rev {
 				dedupRemote[r.ID] = r
@@ -365,7 +379,7 @@ func (v *Vault) Merge(remote []byte) (bool, error) {
 			if v.f.Protected {
 				plain, err := open(v.key, r.Data, recordAAD(r.ID, r.Kind))
 				if err != nil {
-					return false, errors.New("无法解密另一台设备的数据：两边不是同一把保险库密钥")
+					return false, ErrKeyMismatch
 				}
 				rec.Data = plain
 				remoteSealed[r.ID] = r.Data

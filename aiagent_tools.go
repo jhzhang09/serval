@@ -65,25 +65,65 @@ func detectInteractivePrompt(s string) bool {
 	return false
 }
 
-func (a *app) execAgentSFTPGrep(ctx context.Context, convID string, seq uint64, snap aiSessionSnapshot, turnState *aiTurnExecState, toolRec *aiToolRecord, rawPath, pattern string, maxRes int) (string, bool) {
+func (a *app) execAgentSFTPGrep(ctx context.Context, convID string, seq uint64, snap aiSessionSnapshot, mode aiPermissionMode, turnState *aiTurnExecState, toolRec *aiToolRecord, rawPath, pattern string, maxRes int) (string, bool) {
 	afs, err := openAgentFS(snap, turnState)
 	if err != nil {
 		return err.Error(), true
 	}
 	root := afs.ResolvePath(turnState.restoreIPs(rawPath), snap.liveDir)
-	_, rootBlocked, rootSensitive := checkAgentBlockedAndSensitiveRead(snap, afs, root)
+	pattern = turnState.restoreIPs(pattern)
+	rootCanon, rootBlocked, rootSensitive := checkAgentBlockedAndSensitiveRead(snap, afs, root)
 	if rootBlocked {
 		return "出于安全策略，禁止 AI 访问 Serval 配置与加密保险库目录。", true
 	}
+	approvedSensitive := false
 	if rootSensitive {
+		if mode == aiModeObserver {
+			return fmt.Sprintf("路径 %s 属于敏感凭据位置，当前「只读观察」模式已阻止检索。", root), true
+		}
 		dec, aErr := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, "sftp_grep "+root, locales.AiApprovalGrepSensitiveReason(), snap.hostName, "", root, "", true, snap.production, locales.AiApprovalGrepSensitiveRisk())
 		if aErr != nil || !dec.approved {
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
+			}
 			return "用户拒绝检索该敏感路径。", true
 		}
+		if toolRec != nil {
+			_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
+		}
+		var reErr string
+		var reOK bool
+		snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, true, false)
+		if !reOK {
+			return reErr, true
+		}
+		if mode == aiModeObserver {
+			return fmt.Sprintf("路径 %s 属于敏感凭据位置，等待确认期间已切换为「只读观察」，已阻止检索。", root), true
+		}
+		approvedSensitive = true
 	}
 	rx, rxErr := regexp.Compile("(?i)" + pattern)
 	if rxErr != nil {
 		rx = regexp.MustCompile(regexp.QuoteMeta(pattern))
+	}
+	approvedBase := rootCanon
+	if approvedBase == "" {
+		approvedBase = root
+	}
+	inApprovedRoot := func(candCanon, raw string) bool {
+		if !approvedSensitive {
+			return false
+		}
+		c := candCanon
+		if c == "" {
+			c = raw
+		}
+		if snap.isLocal {
+			return isPathWithinDir(c, approvedBase)
+		}
+		baseClean := path.Clean(approvedBase)
+		cClean := path.Clean(c)
+		return cClean == baseClean || strings.HasPrefix(cClean, strings.TrimSuffix(baseClean, "/")+"/")
 	}
 
 	var matches []string
@@ -96,7 +136,8 @@ func (a *app) execAgentSFTPGrep(ctx context.Context, convID string, seq uint64, 
 		if len(matches) >= maxRes || filesScanned >= maxFiles || depth > 5 || ctx.Err() != nil {
 			return
 		}
-		if _, blocked, sensitive := checkAgentBlockedAndSensitiveRead(snap, afs, dir); blocked || sensitive {
+		dirCanon, blocked, sensitive := checkAgentBlockedAndSensitiveRead(snap, afs, dir)
+		if blocked || (sensitive && !inApprovedRoot(dirCanon, dir)) {
 			return
 		}
 		entries, rErr := afs.List(dir)
@@ -132,7 +173,8 @@ func (a *app) execAgentSFTPGrep(ctx context.Context, convID string, seq uint64, 
 			} else {
 				child = path.Join(dir, name)
 			}
-			if _, blocked, sensitive := checkAgentBlockedAndSensitiveRead(snap, afs, child); blocked || sensitive {
+			childCanon, blocked, sensitive := checkAgentBlockedAndSensitiveRead(snap, afs, child)
+			if blocked || (sensitive && !inApprovedRoot(childCanon, child)) {
 				continue
 			}
 			if ent.IsDir {
@@ -171,7 +213,8 @@ func (a *app) execAgentSFTPFind(ctx context.Context, snap aiSessionSnapshot, tur
 	if err != nil {
 		return err.Error(), true
 	}
-	root := afs.ResolvePath(rawPath, snap.liveDir)
+	pattern = turnState.restoreIPs(pattern)
+	root := afs.ResolvePath(turnState.restoreIPs(rawPath), snap.liveDir)
 	if _, blocked, _ := checkAgentBlockedAndSensitiveRead(snap, afs, root); blocked {
 		return "出于安全策略，禁止 AI 访问 Serval 配置与加密保险库目录。", true
 	}
@@ -229,10 +272,12 @@ func (a *app) execAgentSFTPFind(ctx context.Context, snap aiSessionSnapshot, tur
 	if len(found) == 0 {
 		return fmt.Sprintf("在 %s 中未找到匹配 %q 的文件。", root, pattern), false
 	}
-	return ai.WrapUntrustedOutput("sftp_find", strings.Join(found, "\n")), false
+	out, _ := ai.StripANSIAndBidi(strings.Join(found, "\n"))
+	redacted, _ := turnState.maybeRedactCount(out)
+	return ai.WrapUntrustedOutput("sftp_find", redacted), false
 }
 
-func (a *app) execAgentForwardList(ctx context.Context, snap aiSessionSnapshot) (string, bool) {
+func (a *app) execAgentForwardList(ctx context.Context, snap aiSessionSnapshot, turnState *aiTurnExecState) (string, bool) {
 	type fwdItem struct {
 		ID         string `json:"id"`
 		Name       string `json:"name"`
@@ -243,9 +288,15 @@ func (a *app) execAgentForwardList(ctx context.Context, snap aiSessionSnapshot) 
 		TargetPort int    `json:"target_port,omitempty"`
 		Status     string `json:"status"`
 	}
+	localModel := turnState != nil && turnState.localModel
 	var items []fwdItem
 	if err := a.runMainSync(ctx, func() {
 		for _, f := range a.forwards {
+			if f.HostID != "" {
+				if h, ok := a.hostByID(f.HostID); ok && !aiHostAllowed(h.AIPolicy, localModel) {
+					continue
+				}
+			}
 			items = append(items, fwdItem{
 				ID:         f.ID,
 				Name:       f.Name,
@@ -264,10 +315,10 @@ func (a *app) execAgentForwardList(ctx context.Context, snap aiSessionSnapshot) 
 		return "当前没有配置任何端口转发规则。", false
 	}
 	b, _ := json.MarshalIndent(items, "", "  ")
-	return string(b), false
+	return turnState.maybeRedact(string(b)), false
 }
 
-func (a *app) execAgentForwardCreate(ctx context.Context, convID string, seq uint64, snap aiSessionSnapshot, mode aiPermissionMode, toolRec *aiToolRecord, rawArgs string) (string, bool) {
+func (a *app) execAgentForwardCreate(ctx context.Context, convID string, seq uint64, snap aiSessionSnapshot, mode aiPermissionMode, turnState *aiTurnExecState, toolRec *aiToolRecord, rawArgs string) (string, bool) {
 	if snap.takeover {
 		return "用户已人工接管终端，Agent 已暂停创建端口转发。", true
 	}
@@ -318,8 +369,20 @@ func (a *app) execAgentForwardCreate(ctx context.Context, convID string, seq uin
 	}
 	dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, summaryCmd, params.Reason, snap.hostName, "", "", "", false, snap.production, locales.AiApprovalFwdCreateRisk())
 	if err != nil || !dec.approved {
+		if toolRec != nil {
+			_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
+		}
 		a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "forward_create", ApprovedBy: "denied", Summary: summaryCmd, Outcome: "error"})
 		return "用户拒绝创建端口转发。", true
+	}
+	if toolRec != nil {
+		_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
+	}
+	var reErr string
+	var reOK bool
+	snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, true, true)
+	if !reOK {
+		return reErr, true
 	}
 
 	var saveErr error
@@ -465,6 +528,7 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 	var candidateTargets []targetNode
 	var preSkipped []string
 	allLocalWindows := false
+	hasLocalWindows := false
 	if err := a.runMainSync(ctx, func() {
 		seen := map[int]bool{}
 		foundAny := false
@@ -481,9 +545,15 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 			}
 			foundAny = true
 			s := snapshotFromTab(t)
+			s.pinnedClient = s.client
 			s.servalConfigDir = snap.servalConfigDir
+			if t.monitorOpen.Peek() {
+				s.monitorStats = t.stats
+			}
 			if !s.isLocal {
 				allWin = false
+			} else if runtime.GOOS == "windows" {
+				hasLocalWindows = true
 			}
 			candidateTargets = append(candidateTargets, targetNode{snap: s})
 		}
@@ -492,18 +562,54 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 		return "读取目标会话失败：" + err.Error(), true
 	}
 
+	anyTargetProd := snap.production
+	for _, node := range candidateTargets {
+		if node.snap.production {
+			anyTargetProd = true
+			break
+		}
+	}
 	risk := ai.AnalyzeExecCommand(cmd, ai.SafetyOptions{
 		IsWindows:  allLocalWindows,
-		Production: snap.production,
+		Production: anyTargetProd,
 		AllowRegex: turnState.allowRegex,
 		DenyRegex:  turnState.denyRegex,
 	})
+	if hasLocalWindows && !allLocalWindows {
+		winRisk := ai.AnalyzeExecCommand(cmd, ai.SafetyOptions{
+			IsWindows:  true,
+			Production: anyTargetProd,
+			AllowRegex: turnState.allowRegex,
+			DenyRegex:  turnState.denyRegex,
+		})
+		if winRisk.Level > risk.Level {
+			risk.Level = winRisk.Level
+			risk.Reasons = append(risk.Reasons, winRisk.Reasons...)
+		}
+	}
 	if snap.planMode && !snap.planApproved && risk.Level != ai.RiskReadOnly {
 		return "当前处于「规划先行模式（Plan Review）」，已阻止批量执行变更命令。请先提交方案等待用户批准。", true
 	}
 	if risk.Level == ai.RiskBlocked {
 		a.recordAIAudit(aiAuditEntry{Host: "multi_host", Mode: mode.label(), Tool: "multi_host_exec", ApprovedBy: "blocked", Summary: cmd, Outcome: "error"})
 		return "命令命中安全禁止规则，已拦截：" + strings.Join(risk.Reasons, "；"), true
+	}
+
+	softEscalate := false
+	if risk.SoftGuardReason != "" {
+		hits := turnState.recordSoftGuardHit(risk.SoftGuardReason)
+		if hits <= 1 {
+			a.recordAIAudit(aiAuditEntry{Host: "multi_host", Mode: mode.label(), Tool: "multi_host_exec", ApprovedBy: "soft_guard", Summary: cmd, Outcome: "error"})
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() {
+					toolRec.Status = toolSoftGuarded
+					toolRec.DecisionTag = "soft_guard"
+					toolRec.syncUI()
+				})
+			}
+			return fmt.Sprintf("安全资源护栏已软拦截（未执行）：%s\n建议改写：%s", risk.SoftGuardReason, risk.SoftGuardHint), true
+		}
+		softEscalate = true
 	}
 
 	var targets []targetNode
@@ -513,6 +619,10 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 		s := node.snap
 		if !aiHostAllowed(s.hostAIPolicy, localModel) {
 			skipped = append(skipped, fmt.Sprintf("tab %d: 主机策略禁止访问", s.tabID))
+			continue
+		}
+		if s.tabReadOnly {
+			skipped = append(skipped, fmt.Sprintf("%s: 终端已开启只读锁定", s.hostName))
 			continue
 		}
 		if s.hostAIPolicy == hosts.AIPolicyReadOnly && risk.Level != ai.RiskReadOnly {
@@ -533,6 +643,28 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 		return "没有可执行的有效目标会话。\n跳过原因：\n- " + strings.Join(skipped, "\n- "), true
 	}
 
+	checkHighLoad := func(list []targetNode, c string, r ai.CommandRisk) (bool, []string) {
+		var reasons []string
+		memHighAny, diskHighAny := false, false
+		for _, node := range list {
+			st := node.snap.monitorStats
+			if st.MemTotalBytes > 0 && float64(st.MemUsedBytes)/float64(st.MemTotalBytes) >= 0.80 && (r.IsHeavyScan || ai.ShouldApplyMemorySandbox(c)) {
+				memHighAny = true
+			}
+			if st.DiskTotalBytes > 0 && float64(st.DiskUsedBytes)/float64(st.DiskTotalBytes) >= 0.90 && r.IsHeavyScan {
+				diskHighAny = true
+			}
+		}
+		if memHighAny {
+			reasons = append(reasons, locales.AiApprovalHighMemReason())
+		}
+		if diskHighAny {
+			reasons = append(reasons, locales.AiApprovalHighDiskReason())
+		}
+		return memHighAny || diskHighAny, reasons
+	}
+	highLoadBrake, highLoadReasons := checkHighLoad(targets, cmd, risk)
+
 	timeout := time.Duration(params.TimeoutSec) * time.Second
 	if timeout <= 0 || timeout > 120*time.Second {
 		timeout = 20 * time.Second
@@ -540,11 +672,20 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 
 	// 1. 金丝雀首台验证（不写入 SessionAllowedProgs）
 	canary := targets[0].snap
+	origCanaryTabID := canary.tabID
 	dangerous := risk.Level == ai.RiskDangerous
-	needConfirm := dangerous || mode == aiModeConfirm || risk.Level != ai.RiskReadOnly || canary.production
+	needConfirm := dangerous || softEscalate || highLoadBrake || mode == aiModeConfirm || risk.Level != ai.RiskReadOnly || canary.production
 	if needConfirm {
-		dec, err := a.requestAgentApprovalCtx(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, locales.AiApprovalCanaryReason(canary.hostName, params.Reason), canary.hostName, "", "", "", canary.liveDir, canary.hostScope, canary.hostName, int(timeout.Seconds()), dangerous, canary.production, risk.Reasons...)
+		reasons := append([]string(nil), risk.Reasons...)
+		if softEscalate {
+			reasons = append(reasons, risk.SoftGuardReason)
+		}
+		reasons = append(reasons, highLoadReasons...)
+		dec, err := a.requestAgentApprovalCtx(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, locales.AiApprovalCanaryReason(canary.hostName, params.Reason), canary.hostName, "", "", "", canary.liveDir, canary.hostScope, canary.hostName, int(timeout.Seconds()), dangerous, canary.production, reasons...)
 		if err != nil || !dec.approved {
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
+			}
 			if dec.timedOut {
 				return locales.AiApprovalTimeoutErr(), true
 			}
@@ -552,9 +693,16 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 			return "用户拒绝在金丝雀主机上执行批量命令。", true
 		}
 		if edited := strings.TrimSpace(dec.editedCmd); edited != "" && edited != cmd {
-			finalCmd, editedRisk, errMsg, ok := a.revalidateEditedExecCommand(ctx, convID, seq, canary, mode, turnState, toolRec, "multi_host_exec", params.Reason, canary.hostName, cmd, edited, dangerous, int(timeout.Seconds()))
+			// 重验快照使用发起方 tabID（确保高危二次弹窗可见）、allLocalWindows 与 anyTargetProd。
+			validateSnap := snap
+			validateSnap.isLocal = allLocalWindows
+			validateSnap.production = anyTargetProd
+			finalCmd, editedRisk, errMsg, ok := a.revalidateEditedExecCommand(ctx, convID, seq, validateSnap, mode, turnState, toolRec, "multi_host_exec", params.Reason, canary.hostName, cmd, edited, dangerous, int(timeout.Seconds()))
 			if !ok {
 				return errMsg, true
+			}
+			if snap.planMode && !snap.planApproved && editedRisk.Level != ai.RiskReadOnly {
+				return "当前处于「规划先行模式（Plan Review）」，已阻止批量执行编辑后的变更命令。", true
 			}
 			cmd = finalCmd
 			risk = editedRisk
@@ -566,6 +714,10 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 					skipped = append(skipped, fmt.Sprintf("%s: 编辑后命中本地保险库保护", node.snap.hostName))
 					continue
 				}
+				if node.snap.tabReadOnly {
+					skipped = append(skipped, fmt.Sprintf("%s: 终端已开启只读锁定", node.snap.hostName))
+					continue
+				}
 				if node.snap.hostAIPolicy == hosts.AIPolicyReadOnly && risk.Level != ai.RiskReadOnly {
 					skipped = append(skipped, fmt.Sprintf("%s: 已配置强制只读策略", node.snap.hostName))
 					continue
@@ -573,11 +725,26 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 				filtered = append(filtered, node)
 			}
 			targets = filtered
-			if len(targets) == 0 {
-				return "编辑后的命令在目标节点上均不可执行。\n跳过原因：\n- " + strings.Join(skipped, "\n- "), true
+			// 严禁在原金丝雀被过滤后静默换靶到其他主机（可能是生产机）直接执行。
+			if len(targets) == 0 || targets[0].snap.tabID != origCanaryTabID {
+				return "编辑后的命令在原金丝雀主机上不可执行，已中止批量执行（避免未确认切换目标主机）。", true
 			}
 			canary = targets[0].snap
 		}
+		if toolRec != nil {
+			_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
+		}
+		var reErr string
+		var reOK bool
+		snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, false, true)
+		if !reOK {
+			return reErr, true
+		}
+		canary = a.refreshAISnapshot(ctx, canary)
+		if !canary.hasTab || !canary.connected || canary.tabReadOnly || (!canary.isLocal && (canary.client == nil || canary.connectionChanged)) || !aiHostAllowed(canary.hostAIPolicy, localModel) || (canary.hostAIPolicy == hosts.AIPolicyReadOnly && risk.Level != ai.RiskReadOnly) {
+			return fmt.Sprintf("等待确认期间金丝雀主机 %s 状态已变更（断连、重连、只读或策略收紧），已中止批量执行。", canary.hostName), true
+		}
+		targets[0].snap = canary
 	}
 
 	runOne := func(s aiSessionSnapshot) (string, bool) {
@@ -588,12 +755,19 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 		if s.isLocal {
 			res, eErr = execLocalCommandStream(eCtx, cmd, s.liveDir, 128<<10, nil)
 		} else {
-			res, eErr = s.client.ExecContextStream(eCtx, wrapRemoteCommandWithDir(cmd, s.liveDir), 128<<10, nil)
+			memLimitKB := 0
+			if ai.ShouldApplyMemorySandbox(cmd) {
+				memLimitKB = 524288
+				if s.monitorStats.MemTotalBytes > 0 && float64(s.monitorStats.MemUsedBytes)/float64(s.monitorStats.MemTotalBytes) >= 0.80 {
+					memLimitKB = 262144
+				}
+			}
+			res, eErr = s.client.ExecContextStream(eCtx, wrapRemoteCommandWithSandbox(cmd, s.liveDir, int(timeout.Seconds()), memLimitKB, true), 128<<10, nil)
 		}
 		if eErr != nil {
-			return fmt.Sprintf("### %s (失败)\nerror: %v\n%s", s.hostName, eErr, formatExecResultWithStore(res, turnState)), true
+			return fmt.Sprintf("### %s (失败)\nerror: %v\n%s", s.hostName, eErr, formatExecResultWithStoreForTab(res, turnState, s.tabID)), true
 		}
-		return fmt.Sprintf("### %s (exit=%d)\n%s", s.hostName, res.ExitCode, formatExecResultWithStore(res, turnState)), res.ExitCode != 0
+		return fmt.Sprintf("### %s (exit=%d)\n%s", s.hostName, res.ExitCode, formatExecResultWithStoreForTab(res, turnState, s.tabID)), res.ExitCode != 0
 	}
 
 	canaryOut, canaryFailed := runOne(canary)
@@ -615,12 +789,36 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 		if needConfirm || anyProd {
 			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, locales.AiApprovalCanaryPromoReason(len(targets)-1, params.Reason), strings.Join(names, ", "), "", "", "", dangerous, anyProd, risk.Reasons...)
 			if err != nil || !dec.approved {
+				if toolRec != nil {
+					_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
+				}
 				a.recordAIAudit(aiAuditEntry{Host: strings.Join(names, ","), Mode: mode.label(), Tool: "multi_host_exec", ApprovedBy: "denied", Summary: cmd, Outcome: "error"})
 				return canaryOut + "\n\n[已取消剩余主机批量执行]", false
 			}
+			if edited := strings.TrimSpace(dec.editedCmd); edited != "" && edited != cmd {
+				return canaryOut + "\n\n[已中止剩余主机执行：第二阶段不支持修改未经过金丝雀验证的命令，请重新发起执行]", true
+			}
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
+			}
+			var reErr string
+			var reOK bool
+			snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, false, true)
+			if !reOK {
+				return canaryOut + "\n\n[" + reErr + "]", true
+			}
 		}
 
-		rest := targets[1:]
+		var rest []targetNode
+		for _, node := range targets[1:] {
+			fresh := a.refreshAISnapshot(ctx, node.snap)
+			if !fresh.hasTab || !fresh.connected || fresh.tabReadOnly || (!fresh.isLocal && (fresh.client == nil || fresh.connectionChanged)) || !aiHostAllowed(fresh.hostAIPolicy, localModel) || (fresh.hostAIPolicy == hosts.AIPolicyReadOnly && risk.Level != ai.RiskReadOnly) {
+				skipped = append(skipped, fmt.Sprintf("%s: 状态已变更（断连、重连、只读或策略收紧）", node.snap.hostName))
+				continue
+			}
+			node.snap = fresh
+			rest = append(rest, node)
+		}
 		restOut := make([]string, len(rest))
 		sem := make(chan struct{}, 4)
 		var wg sync.WaitGroup

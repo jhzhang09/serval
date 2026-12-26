@@ -225,6 +225,10 @@ func (a *app) batchUploadLocal(t *tab) {
 	if t == nil || t.local || t.files == nil || t.dir == "" {
 		return
 	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	for _, e := range a.selectedLocalEntries() {
 		if e.IsDir {
 			a.planFolderUpload(t, e.Path, t.dir)
@@ -245,6 +249,10 @@ func (a *app) batchDownloadRemote(t *tab) {
 
 func (a *app) batchRemoteToRemote(queueTab, srcTab, dstTab *tab) {
 	if queueTab == nil || srcTab == nil || dstTab == nil || srcTab.files == nil || dstTab.files == nil || dstTab.dir == "" {
+		return
+	}
+	if a.isTabReadOnly(dstTab) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(dstTab))
 		return
 	}
 	for _, e := range selectedRemoteEntries(srcTab) {
@@ -272,6 +280,10 @@ func (a *app) askBatchDeleteRemote(t *tab) {
 	if t == nil || t.files == nil {
 		return
 	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	entries := selectedRemoteEntries(t)
 	if len(entries) == 0 {
 		return
@@ -289,6 +301,10 @@ func (a *app) askBatchDeleteRemote(t *tab) {
 
 func (a *app) openBatchPermissions(t *tab) {
 	if t == nil || t.files == nil {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	entries := selectedRemoteEntries(t)
@@ -383,6 +399,10 @@ func (a *app) resumeTransfer(t *tab, tr *fileTransfer) {
 	}
 	cp := *tr.checkpoint
 	if tr.kind == transferRemoteToRemote {
+		if a.isTabReadOnly(tr.dstTab) {
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(tr.dstTab))
+			return
+		}
 		if tr.srcTab == nil || tr.dstTab == nil ||
 			!slices.Contains(a.tabs, tr.srcTab) || !slices.Contains(a.tabs, tr.dstTab) ||
 			tr.srcTab.files == nil || tr.dstTab.files == nil {
@@ -393,6 +413,10 @@ func (a *app) resumeTransfer(t *tab, tr *fileTransfer) {
 		return
 	}
 	if t.files == nil {
+		return
+	}
+	if tr.kind == transferUpload && a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	a.runTransferWithResume(t, tr.kind, tr.remotePath, tr.localPath, tr.fileName, tr.guardLocal, tr.owner, tr.targetUser, &cp, tr)
@@ -464,6 +488,10 @@ func (a *app) startRemoteToRemote(queueTab, srcTab, dstTab *tab, srcPath, dstDir
 	if queueTab == nil || srcTab == nil || dstTab == nil || srcTab.files == nil || dstTab.files == nil || dstDir == "" {
 		return
 	}
+	if a.isTabReadOnly(dstTab) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(dstTab))
+		return
+	}
 	if err := validateFileName(name); err != nil {
 		a.toast(ui.Toast{Title: locales.DualS2SFailedNamed(name), Description: err.Error(), Type: "error"})
 		return
@@ -511,7 +539,12 @@ func (a *app) startRemoteToRemote(queueTab, srcTab, dstTab *tab, srcPath, dstDir
 }
 
 func (a *app) runRemoteToRemoteTransfer(queueTab, srcTab, dstTab *tab, srcPath, dstPath, name string, resume *sshconn.TransferCheckpoint, existing *fileTransfer) {
-	if queueTab == nil || srcTab == nil || dstTab == nil || srcTab.files == nil || dstTab.files == nil {
+	if queueTab == nil || srcTab == nil || dstTab == nil || srcTab.files == nil || dstTab.files == nil ||
+		!a.vaultOpen() || !slices.Contains(a.tabs, queueTab) || !slices.Contains(a.tabs, srcTab) || !slices.Contains(a.tabs, dstTab) {
+		return
+	}
+	if a.isTabReadOnly(dstTab) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(dstTab))
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -616,7 +649,12 @@ func (a *app) runRemoteToRemoteTransfer(queueTab, srcTab, dstTab *tab, srcPath, 
 }
 
 func (a *app) runRemoteToRemoteFolder(queueTab, srcTab, dstTab *tab, srcRoot, dstRoot, name string) {
-	if queueTab == nil || srcTab == nil || dstTab == nil || srcTab.files == nil || dstTab.files == nil {
+	if queueTab == nil || srcTab == nil || dstTab == nil || srcTab.files == nil || dstTab.files == nil ||
+		!a.vaultOpen() || !slices.Contains(a.tabs, queueTab) || !slices.Contains(a.tabs, srcTab) || !slices.Contains(a.tabs, dstTab) {
+		return
+	}
+	if a.isTabReadOnly(dstTab) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(dstTab))
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())

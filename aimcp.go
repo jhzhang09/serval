@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"serval/locales"
 	"slices"
 	"strconv"
@@ -176,12 +177,10 @@ func (a *app) resetAIMCPToken() {
 }
 
 func (a *app) aiMCPServerAddr() string {
-	if a.aiMCP == nil {
-		return ""
-	}
-	a.aiMCP.mu.Lock()
-	srv := a.aiMCP.server
-	a.aiMCP.mu.Unlock()
+	st := a.ensureAIMCPState()
+	st.mu.Lock()
+	srv := st.server
+	st.mu.Unlock()
 	if srv == nil {
 		return ""
 	}
@@ -386,10 +385,32 @@ func (a *app) stopAIMCPServer() {
 		a.aiMCP.redactor.Reset()
 		a.aiMCP.redactor = nil
 	}
+	if a.aiMCP.outputStore != nil {
+		a.aiMCP.outputStore.Clear()
+		a.aiMCP.outputStore = nil
+	}
 	a.aiMCP.mu.Unlock()
 	if srv != nil {
 		_ = srv.Close()
 	}
+}
+
+// clearAIMCPState 在锁库时彻底清理内置 MCP 的令牌、外部工具定义（含 Header 秘密）、输出缓存与会话状态。
+func (a *app) clearAIMCPState() {
+	if a.aiMCP == nil {
+		return
+	}
+	a.aiMCP.mu.Lock()
+	a.aiMCP.token = ""
+	a.aiMCP.extTools = nil
+	if a.aiMCP.outputStore != nil {
+		a.aiMCP.outputStore.Clear()
+		a.aiMCP.outputStore = nil
+	}
+	a.aiMCP.openedTabs = nil
+	a.aiMCP.tabLocks = nil
+	a.aiMCP.lastErr = ""
+	a.aiMCP.mu.Unlock()
 }
 
 // withMCPCallTabContext 给显式指定目标标签的工具结果加上归属信息，方便多标签时分清来源。
@@ -429,16 +450,21 @@ func withMCPCallTabContext(out string, tabID int, hostName string) string {
 }
 
 func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args json.RawMessage) (string, bool) {
-	if !a.vaultOpen() {
-		return "vault_locked: Serval 保险库已锁定，无法访问会话", true
-	}
-	a.touchAIMCPActivity()
-	// 档位存于本机设置（主线程写），须在主线程内读取，后台 goroutine 直读会与写侧竞态。
+	// 档位、活跃定时器、锁库状态全部在主线程读取，避免 HTTP goroutine 直读 a.vault / a.local / a.settings 竞态。
 	var tier string
+	var vaultLocked bool
 	if err := a.runMainSync(ctx, func() {
+		if !a.vaultOpen() {
+			vaultLocked = true
+			return
+		}
+		a.touchAIMCPActivity()
 		tier = a.mcpCapabilityTier()
 	}); err != nil {
 		return "读取 MCP 能力档位失败：" + err.Error(), true
+	}
+	if vaultLocked {
+		return "vault_locked: Serval 保险库已锁定，无法访问会话", true
 	}
 	if !mcpToolAllowed(tier, name) {
 		return fmt.Sprintf("%s: 工具 %q 未在当前能力档位 (%s) 开放", mcpErrCapabilityDenied, name, tier), true
@@ -455,9 +481,15 @@ func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args js
 	var redact bool
 	var hostID string
 	var tabMissing bool
+	var denyRe, customRedactRe []*regexp.Regexp
 	if err := a.runMainSync(ctx, func() {
+		if !a.vaultOpen() {
+			vaultLocked = true
+			return
+		}
 		mode = a.ai.mode.Peek()
 		redact = !a.local.DisableAIRedact
+		_, denyRe, customRedactRe = a.compiledAIRegexes()
 		if hasTabArg {
 			t := a.tabByID(tabID)
 			if t == nil {
@@ -466,14 +498,20 @@ func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args js
 			}
 			hostID = t.host.ID
 			snap = a.buildMCPSnapshotForTab(t, paneID)
-			return
+		} else {
+			snap = a.captureAISessionSnapshot()
+			if cur := a.current(); cur != nil {
+				hostID = cur.host.ID
+			}
 		}
-		snap = a.captureAISessionSnapshot()
-		if cur := a.current(); cur != nil {
-			hostID = cur.host.ID
-		}
+		snap.isMCP = true
+		snap.planApproved = false
+		snap.liveSessionAllowed = nil
 	}); err != nil {
 		return "获取活动会话失败：" + err.Error(), true
+	}
+	if vaultLocked {
+		return "vault_locked: Serval 保险库已锁定，无法访问会话", true
 	}
 	if tabMissing {
 		a.recordAIAudit(aiAuditEntry{Source: "mcp", Tool: name, Mode: mode.label(), ApprovedBy: "blocked", Summary: fmt.Sprintf("tab_id=%d", tabID), Outcome: "error"})
@@ -492,7 +530,7 @@ func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args js
 	if mcpMode == aiModeAuto {
 		mcpMode = aiModeConfirm
 	}
-	if snap.hostAIPolicy == hosts.AIPolicyReadOnly {
+	if snap.hostAIPolicy == hosts.AIPolicyReadOnly || snap.tabReadOnly {
 		mcpMode = aiModeObserver
 	}
 
@@ -501,12 +539,13 @@ func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args js
 	unlock := a.lockMCPTabs(lockIDs)
 	defer unlock()
 
-	_, denyRe, customRedactRe := a.compiledAIRegexes()
 	st := a.ensureAIMCPState()
 	st.mu.Lock()
 	mcpRedactor := st.redactor
 	st.mu.Unlock()
 	turnState := &aiTurnExecState{
+		isMCP:        true,
+		explicitTab:  hasTabArg,
 		outputStore:  a.mcpSharedOutputStore(),
 		redact:       redact,
 		customRedact: customRedactRe,
@@ -634,12 +673,10 @@ func (a *app) refreshExternalMCPTools() {
 }
 
 func (a *app) externalMCPToolDefinitions() []ai.ToolDefinition {
-	if a.aiMCP == nil {
-		return nil
-	}
-	a.aiMCP.mu.Lock()
-	ext := slices.Clone(a.aiMCP.extTools)
-	a.aiMCP.mu.Unlock()
+	st := a.ensureAIMCPState()
+	st.mu.Lock()
+	ext := slices.Clone(st.extTools)
+	st.mu.Unlock()
 	if len(ext) == 0 {
 		return nil
 	}
@@ -662,12 +699,10 @@ func (a *app) externalMCPToolDefinitions() []ai.ToolDefinition {
 }
 
 func (a *app) findExternalMCPTool(fullName string) (aiMCPExternalTool, bool) {
-	if a.aiMCP == nil {
-		return aiMCPExternalTool{}, false
-	}
-	a.aiMCP.mu.Lock()
-	defer a.aiMCP.mu.Unlock()
-	for _, t := range a.aiMCP.extTools {
+	st := a.ensureAIMCPState()
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	for _, t := range st.extTools {
 		if t.FullName == fullName {
 			return t, true
 		}

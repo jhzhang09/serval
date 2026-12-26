@@ -81,7 +81,12 @@ func runLocalShellCommand(ctx context.Context, cmd *exec.Cmd) error {
 				_ = syscall.CloseHandle(pHandle)
 			}
 		}
-		defer syscall.CloseHandle(job)
+		defer func() {
+			if job != 0 {
+				_ = syscall.CloseHandle(job)
+				job = 0
+			}
+		}()
 	}
 
 	done := make(chan error, 1)

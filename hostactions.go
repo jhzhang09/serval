@@ -306,6 +306,10 @@ func (a *app) deployKeyToHost(h hosts.Host, k keys.Key) {
 		a.toast(ui.Toast{Title: locales.DeployCannotTitle(), Description: locales.DeployNoPublicKey(), Type: "error"})
 		return
 	}
+	if a.isHostReadOnly(h) {
+		a.toast(ui.Toast{Title: locales.DeployCannotTitle(), Description: locales.ReadOnlyBlockedToast(shortcutText("L")), Type: "error"})
+		return
+	}
 
 	var existing *sshconn.Client
 	for _, tb := range a.tabs {
@@ -489,6 +493,14 @@ func (a *app) startBatchDeployKey(keyID string, hostIDs []string, keepOther bool
 	var runnable []batchDeployTask
 	for _, h := range targets {
 		tk := batchDeployTask{host: h}
+		if a.isHostReadOnly(h) {
+			tk.prepErr = locales.ReadOnlyBlockedToast(shortcutText("L"))
+			idx := targetIndex[h.ID]
+			states[idx].State = deployFailed
+			states[idx].Err = tk.prepErr
+			tasks = append(tasks, tk)
+			continue
+		}
 		for _, tb := range a.tabs {
 			if !tb.local && tb.host.ID == h.ID && tb.client != nil {
 				tk.existing = tb.client

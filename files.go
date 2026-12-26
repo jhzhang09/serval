@@ -76,7 +76,7 @@ type pendingDownload struct {
 }
 
 func (a *app) startDownload(t *tab, remotePath, fileName string) {
-	if t.files == nil {
+	if t == nil || t.files == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 		return
 	}
 	localPath, err := a.chooseSavePath(fileName)
@@ -87,13 +87,21 @@ func (a *app) startDownload(t *tab, remotePath, fileName string) {
 	if localPath == "" {
 		return // 用户取消
 	}
+	// 系统对话框期间主线程会重入事件循环，返回后必须重新校验标签页与保险库状态。
+	if t.files == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
 	a.runTransfer(t, transferDownload, remotePath, localPath, fileName, false)
 }
 
 // startUpload 选一个本地文件上传到当前目录。远端已有同名文件时先请用户确认替换。
 // 检查是否存在要走网络，放在后台。
 func (a *app) startUpload(t *tab) {
-	if t.files == nil || t.dir == "" {
+	if t == nil || t.files == nil || t.dir == "" || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	localPath, err := a.chooseUploadFile()
@@ -104,13 +112,24 @@ func (a *app) startUpload(t *tab) {
 	if localPath == "" {
 		return
 	}
+	if t.files == nil || t.dir == "" || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	a.uploadTo(t, localPath, path.Join(t.dir, filepath.Base(localPath)))
 }
 
 // startUploadFolder 选一个本地文件夹，上传到抽屉当前目录。
 // 远端已有同名文件夹时的合并和确认，与拖到终端上的文件夹相同。
 func (a *app) startUploadFolder(t *tab) {
-	if t.files == nil || t.dir == "" || t.local {
+	if t == nil || t.files == nil || t.dir == "" || t.local || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	if a.chooseUploadFolder == nil {
@@ -125,6 +144,13 @@ func (a *app) startUploadFolder(t *tab) {
 	if local == "" {
 		return
 	}
+	if t.files == nil || t.dir == "" || t.local || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	info, err := os.Stat(local)
 	if err != nil || !info.IsDir() {
 		a.toast(ui.Toast{Title: locales.FileChooseFolderPrompt(), Type: "error"})
@@ -135,7 +161,7 @@ func (a *app) startUploadFolder(t *tab) {
 
 // startDownloadFolder 把远程文件夹下载到用户选的目录里，保存为同名文件夹。
 func (a *app) startDownloadFolder(t *tab, remotePath, name string) {
-	if t.files == nil || t.local {
+	if t == nil || t.files == nil || t.local || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 		return
 	}
 	if err := validateFileName(name); err != nil {
@@ -154,15 +180,18 @@ func (a *app) startDownloadFolder(t *tab, remotePath, name string) {
 	if parent == "" {
 		return
 	}
+	if t.files == nil || t.local || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
 	a.runFolderDownload(t, remotePath, filepath.Join(parent, name), name)
 }
 
 // runFolderDownload 在后台递归下载文件夹。取消时保留已经下完的文件。
 func (a *app) runFolderDownload(t *tab, remoteRoot, localRoot, name string) {
-	if t.files == nil {
+	if t == nil || t.files == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(a.vaultContext())
 	a.nextID++
 	tr := &fileTransfer{id: a.nextID, kind: transferDownload, remotePath: remoteRoot, localPath: localRoot,
 		fileName: name, folder: true, cancel: cancel}
@@ -187,6 +216,9 @@ func (a *app) runFolderDownload(t *tab, remoteRoot, localRoot, name string) {
 		a.post(func() {
 			defer cancel()
 			tr.done.Store(true)
+			if !a.vaultOpen() {
+				return
+			}
 			done := tr.filesDone.Load()
 			switch {
 			case ctx.Err() != nil:
@@ -219,13 +251,24 @@ func (a *app) uploadTo(t *tab, localPath, remotePath string) {
 }
 
 func (a *app) uploadToOwned(t *tab, localPath, remotePath string, owner *sshconn.FileOwner, targetUser string) {
+	if t == nil || t.files == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	fileName := filepath.Base(localPath)
 	files := t.files
 	loginUser := strings.TrimSpace(t.host.User)
 	go func() {
 		exists, err := files.Exists(remotePath)
 		a.post(func() {
-			if !slices.Contains(a.tabs, t) {
+			if !a.vaultOpen() || !slices.Contains(a.tabs, t) || t.files == nil {
+				return
+			}
+			if a.isTabReadOnly(t) {
+				a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 				return
 			}
 			if err != nil {
@@ -427,10 +470,14 @@ func (a *app) runTransferWithResume(
 	resume *sshconn.TransferCheckpoint,
 	existing *fileTransfer,
 ) {
-	if t.files == nil {
+	if t == nil || t.files == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	if kind == transferUpload && a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
+	ctx, cancel := context.WithCancel(a.vaultContext())
 	pauseCtx, pauseCancel := context.WithCancel(context.Background())
 	var tr *fileTransfer
 	if existing != nil {
@@ -488,6 +535,10 @@ func (a *app) runTransferWithResume(
 			defer pauseCancel()
 			tr.pauseCancel = nil
 			tr.speed.Store(0)
+			if !a.vaultOpen() {
+				tr.done.Store(true)
+				return
+			}
 			upload := kind == transferUpload
 			switch {
 			case ctx.Err() != nil:
@@ -630,10 +681,14 @@ func (a *app) clearFinishedTransfers(t *tab) {
 }
 
 func (a *app) retryTransfer(t *tab, item *fileTransfer) {
-	if t == nil || item == nil || !item.done.Load() || item.err == "" {
+	if t == nil || item == nil || !item.done.Load() || item.err == "" || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 		return
 	}
 	if item.kind == transferRemoteToRemote {
+		if a.isTabReadOnly(item.dstTab) {
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(item.dstTab))
+			return
+		}
 		if item.folder {
 			a.dismissTransfer(t, item.id)
 			a.runRemoteToRemoteFolder(t, item.srcTab, item.dstTab, item.remotePath, item.localPath, item.fileName)
@@ -650,6 +705,10 @@ func (a *app) retryTransfer(t *tab, item *fileTransfer) {
 		return
 	}
 	if t.files == nil {
+		return
+	}
+	if item.kind == transferUpload && a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	if !item.folder && item.checkpoint != nil {
@@ -748,7 +807,11 @@ type fileDeleteState struct {
 }
 
 func (a *app) openNewFolder(t *tab) {
-	if t.files == nil || t.dir == "" {
+	if t == nil || t.files == nil || t.dir == "" || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	a.fileOp.reset()
@@ -772,7 +835,11 @@ func (a *app) openLocalNewFolder() {
 }
 
 func (a *app) openNewFile(t *tab) {
-	if t.files == nil || t.dir == "" {
+	if t == nil || t.files == nil || t.dir == "" || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	a.fileOp.reset()
@@ -796,7 +863,11 @@ func (a *app) openLocalNewFile() {
 }
 
 func (a *app) openRenameFile(t *tab, fullPath, name string) {
-	if t.files == nil {
+	if t == nil || t.files == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	a.fileOp.reset()
@@ -822,7 +893,11 @@ func (a *app) openLocalRenameFile(fullPath, name string) {
 }
 
 func (a *app) openPermissions(t *tab, fullPath, name string, mode fs.FileMode) {
-	if t.files == nil {
+	if t == nil || t.files == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	a.fileOp.reset()
@@ -856,8 +931,14 @@ func (a *app) submitFileOp() {
 	if !op.open.Peek() || op.busy.Peek() {
 		return
 	}
-	if !op.local && (op.tab == nil || op.tab.files == nil) {
-		return
+	if !op.local {
+		if !a.vaultOpen() || op.tab == nil || op.tab.files == nil || !slices.Contains(a.tabs, op.tab) {
+			return
+		}
+		if a.isTabReadOnly(op.tab) {
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(op.tab))
+			return
+		}
 	}
 	t := op.tab
 	isLocal := op.local
@@ -941,6 +1022,9 @@ func (a *app) submitFileOp() {
 				a.post(func() {
 					op := &a.fileOp
 					op.busy.Set(false)
+					if !a.vaultOpen() {
+						return
+					}
 					if failCount > 0 && okCount == 0 && firstErr != nil {
 						op.err.Set(transferReason(firstErr))
 						return
@@ -970,6 +1054,9 @@ func (a *app) submitFileOp() {
 		a.post(func() {
 			op := &a.fileOp
 			op.busy.Set(false)
+			if !isLocal && !a.vaultOpen() {
+				return
+			}
 			if err != nil {
 				op.err.Set(transferReason(err))
 				return
@@ -988,6 +1075,13 @@ func (a *app) submitFileOp() {
 }
 
 func (a *app) askDeleteFile(t *tab, fullPath, name string, isDir bool) {
+	if t == nil || t.files == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	a.fileDelete.Set(&fileDeleteState{tab: t, path: fullPath, name: name, isDir: isDir})
 }
 
@@ -1018,8 +1112,17 @@ func removeLocalPath(target string, isDir bool) error {
 func (a *app) confirmDeleteFile() {
 	del := a.fileDelete.Peek()
 	a.fileDelete.Set(nil)
-	if del == nil || (!del.local && (del.tab == nil || del.tab.files == nil)) {
+	if del == nil {
 		return
+	}
+	if !del.local {
+		if !a.vaultOpen() || del.tab == nil || del.tab.files == nil || !slices.Contains(a.tabs, del.tab) {
+			return
+		}
+		if a.isTabReadOnly(del.tab) {
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(del.tab))
+			return
+		}
 	}
 	t := del.tab
 	isLocal := del.local
@@ -1140,7 +1243,11 @@ func (a *app) uploadPaths(t *tab, dir string, files, folders []string) {
 }
 
 func (a *app) uploadPathsOwned(t *tab, dir string, files, folders []string, owner *sshconn.FileOwner, targetUser string) {
-	if !slices.Contains(a.tabs, t) || t.files == nil || dir == "" {
+	if t == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) || t.files == nil || dir == "" {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	for _, local := range files {
@@ -1153,6 +1260,13 @@ func (a *app) uploadPathsOwned(t *tab, dir string, files, folders []string, owne
 
 // uploadInto 把拖进来的文件和文件夹上传到远程 dir（文件抽屉的当前目录）。
 func (a *app) uploadInto(t *tab, dir string, paths []string) {
+	if t == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	files, folders := a.classifyDrop(paths)
 	if len(files) == 0 && len(folders) == 0 {
 		return
@@ -1463,7 +1577,15 @@ func (a *app) maybeScheduleHideFloatingQueue(t *tab) {
 // uploadDropped 把拖到终端上的文件和文件夹用 SFTP 传到终端的当前目录（优先 OSC 7，其次 OSC 0 / 提示符追踪；
 // 若通过 su 切换过用户，会按当前用户的主目录展开 ~ 并对齐文件属主）。传输期间不自动展开文件抽屉，只在终端右下角显示传输队列。
 func (a *app) uploadDropped(t *tab, p *pane, paths []string) {
-	if t.local || t.client == nil {
+	if t == nil || t.local || t.client == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) || a.isPaneReadOnly(p) {
+		if a.isPaneReadOnly(p) {
+			a.notifyReadOnlyBlocked(p)
+		} else {
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		}
 		return
 	}
 	files, folders := a.classifyDrop(paths)
@@ -1484,7 +1606,15 @@ func (a *app) uploadDropped(t *tab, p *pane, paths []string) {
 	client := t.client
 	lookupUser := a.resolveUserInfo
 	start := func() {
-		if !slices.Contains(a.tabs, t) || t.files == nil {
+		if !a.vaultOpen() || !slices.Contains(a.tabs, t) || t.files == nil {
+			return
+		}
+		if a.isTabReadOnly(t) || a.isPaneReadOnly(p) {
+			if a.isPaneReadOnly(p) {
+				a.notifyReadOnlyBlocked(p)
+			} else {
+				a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+			}
 			return
 		}
 		if strings.HasPrefix(liveDir, "/") && (!switched || cachedInfo.HasIDs) {
@@ -1496,12 +1626,21 @@ func (a *app) uploadDropped(t *tab, p *pane, paths []string) {
 			return
 		}
 		remote := t.files
+		vctx := a.vaultContext()
 		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			ctx, cancel := context.WithTimeout(vctx, 3*time.Second)
 			defer cancel()
 			dir, resolvedInfo, fallback, err := resolveUploadTarget(ctx, client, remote, loginUser, liveUser, liveDir, cachedInfo, lookupUser)
 			a.post(func() {
-				if !slices.Contains(a.tabs, t) || t.files == nil {
+				if !a.vaultOpen() || !slices.Contains(a.tabs, t) || t.files == nil {
+					return
+				}
+				if a.isTabReadOnly(t) || a.isPaneReadOnly(p) {
+					if a.isPaneReadOnly(p) {
+						a.notifyReadOnlyBlocked(p)
+					} else {
+						a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+					}
 					return
 				}
 				if liveUser != "" && (resolvedInfo.Home != "" || resolvedInfo.HasIDs) {

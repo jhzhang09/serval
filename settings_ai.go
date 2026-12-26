@@ -780,15 +780,15 @@ func (a *app) fetchAIModels(manual bool) {
 		p.aiTestMsg.Set("")
 	}
 
+	proxyURL, headers := a.draftAIProxyAndHeaders()
 	client := ai.NewClient(ai.Config{
-		BaseURL: baseURL,
-		APIKey:  key,
-		Timeout: 8 * time.Second,
+		BaseURL:  baseURL,
+		APIKey:   key,
+		ProxyURL: proxyURL,
+		Headers:  headers,
+		Timeout:  8 * time.Second,
 	})
-	parentCtx := a.vaultCtx
-	if parentCtx == nil {
-		parentCtx = context.Background()
-	}
+	parentCtx := a.vaultContext()
 	go func() {
 		ctx, cancel := context.WithTimeout(parentCtx, 8*time.Second)
 		models, err := client.ListModels(ctx)
@@ -1110,6 +1110,16 @@ func (a *app) aiSettingsSection() {
 	a.aiRulesAndMCPSection()
 }
 
+func (a *app) draftAIProxyAndHeaders() (proxyURL string, headers map[string]string) {
+	p := &a.settingsPanel
+	proxyIdx := p.aiProxyIdx.Peek()
+	if proxyIdx > 0 && proxyIdx-1 < len(a.proxies) {
+		proxyURL = a.aiProxyURLForProfile(aiProfile{ProxyID: a.proxies[proxyIdx-1].ID})
+	}
+	headers = parseAIHeadersText(p.aiHeadersText.Peek())
+	return proxyURL, headers
+}
+
 func (a *app) aiProxyURLForProfile(prof aiProfile) string {
 	if prof.ProxyID == "" {
 		return ""
@@ -1314,17 +1324,38 @@ func (a *app) aiRulesFields() {
 				p.err.Set(err.Error())
 				return
 			}
-			// 隐私策略变化后重置现有会话映射，避免旧占位符混用
-			if a.ai.redactor != nil {
-				a.ai.redactor.Reset()
-				a.ai.redactor = nil
-			}
-			for _, s := range a.aiSessions {
-				if s != nil && s.redactor != nil {
-					s.redactor.Reset()
-					s.redactor = nil
+			// 隐私策略变化后置空现有对话映射（不原地 Reset 避免打断在途轮次），
+			// 下轮新建时会扫描历史 [IP_N] 推进编号，同时为 MCP 保留单调递增编号。
+			a.ai.redactor = nil
+			for _, c := range a.ai.convs {
+				if c != nil {
+					c.Redactor = nil
 				}
 			}
+			for _, s := range a.aiSessions {
+				if s == nil {
+					continue
+				}
+				s.redactor = nil
+				for _, c := range s.convs {
+					if c != nil {
+						c.Redactor = nil
+					}
+				}
+			}
+			if a.aiMCP != nil {
+				st := a.aiMCP
+				nextRedactor := a.newAIRedactSession()
+				st.mu.Lock()
+				if st.server != nil || st.redactor != nil {
+					if st.redactor != nil {
+						nextRedactor.SeedMinIndex(st.redactor.NextIndex())
+					}
+					st.redactor = nextRedactor
+				}
+				st.mu.Unlock()
+			}
+			a.syncAIAuditRedactRegexes()
 			a.toast(ui.Toast{Title: locales.AiSetRulesSaved()})
 		})
 	})
@@ -1831,18 +1862,18 @@ func (a *app) renderAIProfileEditor() {
 			key := p.aiKey.Peek()
 			manualModel := p.aiManualModel.Peek()
 			cachedModels := append([]string(nil), p.aiModels.Peek()...)
-			parentCtx := a.vaultCtx
-			if parentCtx == nil {
-				parentCtx = context.Background()
-			}
+			proxyURL, headers := a.draftAIProxyAndHeaders()
+			parentCtx := a.vaultContext()
 			go func() {
 				ctx, cancel := context.WithTimeout(parentCtx, 15*time.Second)
 				defer cancel()
 				probeClient := ai.NewClient(ai.Config{
-					BaseURL: baseURL,
-					Model:   model,
-					APIKey:  key,
-					Timeout: 10 * time.Second,
+					BaseURL:  baseURL,
+					Model:    model,
+					APIKey:   key,
+					ProxyURL: proxyURL,
+					Headers:  headers,
+					Timeout:  10 * time.Second,
 				})
 				var fetchedModels []string
 				models, listErr := probeClient.ListModels(ctx)
@@ -1865,10 +1896,12 @@ func (a *app) renderAIProfileEditor() {
 				var capRep *ai.CapabilityReport
 				if testModel != "" {
 					chatClient := ai.NewClient(ai.Config{
-						BaseURL: baseURL,
-						Model:   testModel,
-						APIKey:  key,
-						Timeout: 12 * time.Second,
+						BaseURL:  baseURL,
+						Model:    testModel,
+						APIKey:   key,
+						ProxyURL: proxyURL,
+						Headers:  headers,
+						Timeout:  12 * time.Second,
 					})
 					rep := chatClient.ProbeCapabilities(ctx)
 					capRep = &rep
@@ -1883,10 +1916,12 @@ func (a *app) renderAIProfileEditor() {
 								}
 								tries++
 								altClient := ai.NewClient(ai.Config{
-									BaseURL: baseURL,
-									Model:   alt,
-									APIKey:  key,
-									Timeout: 10 * time.Second,
+									BaseURL:  baseURL,
+									Model:    alt,
+									APIKey:   key,
+									ProxyURL: proxyURL,
+									Headers:  headers,
+									Timeout:  10 * time.Second,
 								})
 								altRep := altClient.ProbeCapabilities(ctx)
 								if altRep.Err == nil {

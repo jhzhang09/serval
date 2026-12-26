@@ -39,7 +39,12 @@ func (f *Files) CopyFileTo(
 	if err != nil {
 		return TransferCheckpoint{}, fmt.Errorf("打开源远程文件失败: %w", err)
 	}
-	defer src.Close()
+	abandoned := false
+	defer func() {
+		if !abandoned {
+			_ = src.Close()
+		}
+	}()
 	stat, err := src.Stat()
 	if err != nil {
 		return TransferCheckpoint{}, fmt.Errorf("获取源远程文件信息失败: %w", err)
@@ -54,12 +59,7 @@ func (f *Files) CopyFileTo(
 		mode = stat.Mode().Perm()
 	}
 
-	stopSrc := context.AfterFunc(ctx, func() {
-		_ = src.Close()
-	})
-	defer stopSrc()
-
-	_, cp, err := dst.uploadResumableFrom(ctx, pauseCtx, src, stat.Size(), stat.ModTime().Unix(), dstPath, mode, nil, resume, progress)
+	_, cp, abandoned, err := dst.uploadResumableFromOwned(ctx, pauseCtx, src, stat.Size(), stat.ModTime().Unix(), dstPath, mode, nil, resume, progress, src)
 	return cp, err
 }
 

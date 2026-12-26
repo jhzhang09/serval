@@ -647,7 +647,10 @@ func (p *settingsPanel) reset() {
 	p.showBackupPw.Set(false)
 	p.backupBusy.Set(false)
 	p.backupErr.Set("")
-	p.backupVault = nil
+	if p.backupVault != nil {
+		p.backupVault.Lock()
+		p.backupVault = nil
+	}
 
 	p.lpEditing.Set(false)
 	p.lpID.Set("")

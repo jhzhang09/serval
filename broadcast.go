@@ -139,7 +139,7 @@ func localBroadcastBytes(mods ui.Modifiers, key ui.Key) []byte {
 func (a *app) syncBroadcastSource() {
 	var id int64
 	if a.broadcastOn.Peek() {
-		if t := a.current(); t != nil && t.focus != nil && a.broadcast.PeekHas(t.focus.id) && !t.focus.ended {
+		if t := a.current(); t != nil && t.focus != nil && a.broadcast.PeekHas(t.focus.id) && !t.focus.ended && !a.isPaneReadOnly(t.focus) {
 			id = int64(t.focus.id)
 		}
 	}
@@ -166,7 +166,10 @@ func (a *app) toggleBroadcast() {
 		a.toast(ui.Toast{Title: locales.BroadcastNeedTerminal()})
 		return
 	}
-	a.broadcastOn.Set(true)
+	if a.isPaneReadOnly(t.focus) {
+		a.notifyReadOnlyBlocked(t.focus)
+		return
+	}
 	a.requestJoin(t, t.focus)
 	if a.broadcast.PeekHas(t.focus.id) {
 		a.toast(ui.Toast{Title: locales.BroadcastOn()})
@@ -191,7 +194,7 @@ func (a *app) requestJoin(t *tab, p *pane) {
 }
 
 func (a *app) addBroadcast(p *pane) {
-	if p == nil {
+	if p == nil || a.isPaneReadOnly(p) {
 		return
 	}
 	a.broadcast.Add(p.id)
@@ -289,12 +292,21 @@ func (a *app) joinAllBroadcastInTab(t *tab) {
 		return
 	}
 	var pending []*pane
+	skippedReadOnly := 0
 	t.root.each(func(p *pane) {
 		if p.term != nil && !p.ended && !a.broadcast.PeekHas(p.id) {
+			if a.isPaneReadOnly(p) {
+				skippedReadOnly++
+				return
+			}
 			pending = append(pending, p)
 		}
 	})
 	if len(pending) == 0 {
+		if skippedReadOnly > 0 {
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+			return
+		}
 		a.toast(ui.Toast{Title: locales.BroadcastAllAlreadyIn()})
 		return
 	}
@@ -410,8 +422,9 @@ func (a *app) broadcastBar() {
 		allJoined = true
 		root.each(func(p *pane) {
 			ended := p.endedSig.Get()
+			ro := p.readOnly != nil && p.readOnly.Get()
 			member := a.broadcast.Has(p.id)
-			if p.term != nil && !ended {
+			if p.term != nil && !ended && !ro {
 				liveCount++
 				if !member {
 					allJoined = false
@@ -531,7 +544,7 @@ func (a *app) broadcastBar() {
 					allJoined := true
 					if cur != nil && cur.root != nil {
 						cur.root.each(func(p *pane) {
-							if p.term != nil && !p.ended {
+							if p.term != nil && !p.ended && !a.isPaneReadOnly(p) {
 								liveCount++
 								if !a.broadcast.PeekHas(p.id) {
 									allJoined = false
@@ -617,15 +630,25 @@ func (a *app) broadcastDialog() {
 						return
 					}
 					if ask.allInTab {
+						added := 0
 						ask.tab.root.each(func(p *pane) {
-							if p.term != nil && !p.ended {
+							if p.term != nil && !p.ended && !a.isPaneReadOnly(p) {
 								a.addBroadcast(p)
+								added++
 							}
 						})
-						a.toast(ui.Toast{Title: locales.BroadcastJoinedTab()})
+						if added > 0 {
+							a.toast(ui.Toast{Title: locales.BroadcastJoinedTab()})
+						} else {
+							if a.broadcast.PeekLen() == 0 {
+								a.broadcastOn.Set(false)
+							}
+							a.syncBroadcastSource()
+							a.notifyReadOnlyBlocked(readOnlyPaneInTab(ask.tab))
+						}
 						return
 					}
-					if ask.tab.root.contains(ask.pane) && ask.pane.term != nil && !ask.pane.ended {
+					if ask.tab.root.contains(ask.pane) && ask.pane.term != nil && !ask.pane.ended && !a.isPaneReadOnly(ask.pane) {
 						a.addBroadcast(ask.pane)
 						a.toast(ui.Toast{Title: locales.BroadcastJoined()})
 						return
@@ -634,6 +657,9 @@ func (a *app) broadcastDialog() {
 						a.broadcastOn.Set(false)
 					}
 					a.syncBroadcastSource()
+					if a.isPaneReadOnly(ask.pane) {
+						a.notifyReadOnlyBlocked(ask.pane)
+					}
 				},
 			},
 			ui.AlertButton{

@@ -5,8 +5,10 @@ import (
 
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"serval/core/ai"
@@ -31,20 +33,44 @@ type aiAuditEntry struct {
 }
 
 type aiAuditLog struct {
-	mu      sync.Mutex
-	entries []aiAuditEntry
-	logPath string
+	mu           sync.Mutex
+	fileMu       sync.Mutex
+	entries      []aiAuditEntry
+	logPath      string
+	customRedact atomic.Pointer[[]*regexp.Regexp]
 }
 
 func (a *app) ensureAIAudit() *aiAuditLog {
-	if a.aiAudit == nil {
-		p := ""
-		if a.vault != nil && a.vault.Path() != "" {
-			p = filepath.Join(filepath.Dir(a.vault.Path()), "ai-audit.jsonl")
+	a.aiAuditOnce.Do(func() {
+		if a.aiAudit == nil {
+			a.aiAudit = &aiAuditLog{}
 		}
-		a.aiAudit = &aiAuditLog{logPath: p}
-	}
+	})
 	return a.aiAudit
+}
+
+// syncAIAuditLogPath 仅在主线程调用，同步保险库目录下的 ai-audit.jsonl 路径。
+func (a *app) syncAIAuditLogPath() {
+	p := ""
+	if a.vault != nil && a.vault.Path() != "" {
+		p = filepath.Join(filepath.Dir(a.vault.Path()), "ai-audit.jsonl")
+	}
+	al := a.ensureAIAudit()
+	al.mu.Lock()
+	al.logPath = p
+	al.mu.Unlock()
+}
+
+// syncAIAuditRedactRegexes 仅在主线程调用，更新审计日志使用的自定义脱敏正则快照。
+func (a *app) syncAIAuditRedactRegexes() {
+	_, _, redactRx := a.compiledAIRegexes()
+	al := a.ensureAIAudit()
+	if len(redactRx) == 0 {
+		al.customRedact.Store(nil)
+		return
+	}
+	cp := append([]*regexp.Regexp(nil), redactRx...)
+	al.customRedact.Store(&cp)
 }
 
 func (a *app) emitAIAudit() {
@@ -60,15 +86,18 @@ func (a *app) recordAIAudit(entry aiAuditEntry) {
 	if strings.TrimSpace(entry.Source) == "" {
 		entry.Source = "builtin"
 	}
-	if !a.disableAIRedact.Load() {
-		entry.Summary, _ = ai.RedactSecrets(entry.Summary)
+	al := a.ensureAIAudit()
+	var customRx []*regexp.Regexp
+	if p := al.customRedact.Load(); p != nil {
+		customRx = *p
 	}
+	// 审计日志可能落盘为明文 JSONL 且可供复制，无论 DisableAIRedact 是否开启都必须强制脱敏。
+	entry.Summary, _ = ai.RedactSecretsWithCustom(entry.Summary, customRx)
 	entry.Summary, _ = ai.StripANSIAndBidi(entry.Summary)
 	if len([]rune(entry.Summary)) > 240 {
 		r := []rune(entry.Summary)
 		entry.Summary = string(r[:240]) + "…"
 	}
-	al := a.ensureAIAudit()
 	al.mu.Lock()
 	al.entries = append(al.entries, entry)
 	if len(al.entries) > 200 {
@@ -80,10 +109,12 @@ func (a *app) recordAIAudit(entry aiAuditEntry) {
 
 	if persist && logPath != "" {
 		if b, err := json.Marshal(entry); err == nil {
+			al.fileMu.Lock()
 			if f, oErr := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600); oErr == nil {
 				_, _ = f.Write(append(b, '\n'))
 				_ = f.Close()
 			}
+			al.fileMu.Unlock()
 		}
 	}
 	a.post(func() { a.emitAIAudit() })
@@ -99,12 +130,10 @@ func (a *app) snapshotAIAudit() []aiAuditEntry {
 }
 
 func (a *app) clearAIAudit() {
-	if a.aiAudit == nil {
-		return
-	}
-	a.aiAudit.mu.Lock()
-	a.aiAudit.entries = nil
-	a.aiAudit.mu.Unlock()
+	al := a.ensureAIAudit()
+	al.mu.Lock()
+	al.entries = nil
+	al.mu.Unlock()
 	a.emitAIAudit()
 }
 

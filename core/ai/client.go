@@ -169,11 +169,13 @@ func NewClient(cfg Config) *Client {
 		reasoningEffort: strings.TrimSpace(cfg.ReasoningEffort),
 		redactFunc:      cfg.RedactFunc,
 		httpClient: &http.Client{
-			Timeout:   timeout,
-			Transport: httpTr,
+			Timeout:       timeout,
+			Transport:     httpTr,
+			CheckRedirect: checkAIRedirect,
 		},
 		streamClient: &http.Client{
-			Transport: streamTr,
+			Transport:     streamTr,
+			CheckRedirect: checkAIRedirect,
 		},
 		streamIdleTimeout: streamIdle,
 	}
@@ -376,6 +378,53 @@ func parseAPIResponseError(resp *http.Response, body []byte, secret string) erro
 	return err
 }
 
+func checkAIRedirect(next *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return errors.New("AI 请求重定向次数过多")
+	}
+	if len(via) == 0 || next == nil || next.URL == nil || via[0] == nil || via[0].URL == nil {
+		return nil
+	}
+	scheme := strings.ToLower(next.URL.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return errors.New("拒绝重定向到非 HTTP(S) 协议")
+	}
+	prev := via[len(via)-1].URL
+	if strings.EqualFold(prev.Scheme, "https") && scheme == "http" {
+		return errors.New("拒绝将 HTTPS AI 请求降级重定向到 HTTP")
+	}
+	if !strings.EqualFold(prev.Host, next.URL.Host) {
+		return errors.New("拒绝跨域名重定向 AI 请求")
+	}
+	return nil
+}
+
+func sanitizeAPIErrorMessage(msg, secret string) string {
+	if msg == "" {
+		return ""
+	}
+	if secret != "" {
+		msg = strings.ReplaceAll(msg, secret, "***")
+	}
+	msg, _ = RedactSecrets(msg)
+	if runes := []rune(msg); len(runes) > 240 {
+		msg = string(runes[:240]) + "…"
+	}
+	return msg
+}
+
+func (c *Client) sanitizeError(err error) error {
+	if err == nil {
+		return nil
+	}
+	msg := err.Error()
+	clean := sanitizeAPIErrorMessage(msg, c.apiKey)
+	if clean == msg {
+		return err
+	}
+	return errors.New(clean)
+}
+
 func parseAPIError(status int, body []byte, secret string) error {
 	var msg string
 	if trimmed := bytes.TrimSpace(body); len(trimmed) > 0 {
@@ -395,12 +444,7 @@ func parseAPIError(status int, body []byte, secret string) error {
 			msg = strings.Join(strings.Fields(string(trimmed)), " ")
 		}
 	}
-	if secret != "" && msg != "" {
-		msg = strings.ReplaceAll(msg, secret, "***")
-	}
-	if runes := []rune(msg); len(runes) > 240 {
-		msg = string(runes[:240]) + "…"
-	}
+	msg = sanitizeAPIErrorMessage(msg, secret)
 	return &APIError{
 		StatusCode: status,
 		Message:    msg,
@@ -444,7 +488,11 @@ func mapTransportError(err error) error {
 		return ErrTimeout
 	}
 	if isStreamResetError(err) {
-		return fmt.Errorf("%w: %v", ErrStreamInterrupted, err)
+		return fmt.Errorf("%w: %s", ErrStreamInterrupted, sanitizeAPIErrorMessage(err.Error(), ""))
+	}
+	clean := sanitizeAPIErrorMessage(err.Error(), "")
+	if clean != err.Error() {
+		return errors.New(clean)
 	}
 	return err
 }
@@ -470,6 +518,7 @@ func (c *Client) Probe(ctx context.Context) error {
 	if c.apiKey != "" {
 		req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	}
+	c.applyCustomHeaders(req)
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -510,6 +559,7 @@ func (c *Client) ListModels(ctx context.Context) ([]string, error) {
 	if c.apiKey != "" {
 		req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	}
+	c.applyCustomHeaders(req)
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -554,6 +604,7 @@ func (c *Client) listOllamaTags(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, ErrInvalidEndpoint
 	}
+	c.applyCustomHeaders(req)
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, mapTransportError(err)
@@ -788,6 +839,7 @@ func (c *Client) chatWithOptions(ctx context.Context, messages []Message, maxTok
 	if c.apiKey != "" {
 		req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	}
+	c.applyCustomHeaders(req)
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

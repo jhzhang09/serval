@@ -82,13 +82,13 @@ func (s *memDevice) Get(key string) ([]byte, error) {
 	if !ok {
 		return nil, errors.New("not found")
 	}
-	return v, nil
+	return slices.Clone(v), nil
 }
 
 func (s *memDevice) Set(key string, value []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.m[key] = value
+	s.m[key] = slices.Clone(value)
 	return nil
 }
 

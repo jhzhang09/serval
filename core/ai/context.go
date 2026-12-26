@@ -323,6 +323,7 @@ type ToolOutputStore struct {
 }
 
 type toolOutputEntry struct {
+	tabID  int
 	source string
 	lines  []string
 }
@@ -336,6 +337,11 @@ func NewToolOutputStore() *ToolOutputStore {
 
 // Put 存入一段输出并返回供模型查询的 handle_id（例如 out_1）。
 func (s *ToolOutputStore) Put(source, content string) string {
+	return s.PutForTab(0, source, content)
+}
+
+// PutForTab 存入绑定来源标签 ID 的输出并返回 handle_id，供跨标签隔离与清理。
+func (s *ToolOutputStore) PutForTab(tabID int, source, content string) string {
 	if s == nil {
 		return ""
 	}
@@ -354,6 +360,7 @@ func (s *ToolOutputStore) Put(source, content string) string {
 	s.seq++
 	id := fmt.Sprintf("out_%d", s.seq)
 	s.entries[id] = toolOutputEntry{
+		tabID:  tabID,
 		source: source,
 		lines:  lines,
 	}
@@ -365,6 +372,49 @@ func (s *ToolOutputStore) Put(source, content string) string {
 		delete(s.entries, oldest)
 	}
 	return id
+}
+
+// OwnerTab 返回指定 handle_id 所属的来源标签 ID；未找到时 ok 为 false。
+func (s *ToolOutputStore) OwnerTab(handleID string) (int, bool) {
+	if s == nil {
+		return 0, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	entry, ok := s.entries[strings.TrimSpace(handleID)]
+	if !ok {
+		return 0, false
+	}
+	return entry.tabID, true
+}
+
+// DeleteForTab 删除绑定到指定标签 ID 的全部缓存输出。
+func (s *ToolOutputStore) DeleteForTab(tabID int) {
+	if s == nil || tabID <= 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kept := s.order[:0]
+	for _, id := range s.order {
+		if entry, ok := s.entries[id]; ok && entry.tabID == tabID {
+			delete(s.entries, id)
+			continue
+		}
+		kept = append(kept, id)
+	}
+	s.order = kept
+}
+
+// Clear 立即清空全部缓存输出（锁库/停止 MCP 服务时调用）。
+func (s *ToolOutputStore) Clear() {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	clear(s.entries)
+	s.order = nil
 }
 
 // Read 按 1-based 行号分页或按关键词过滤读取已缓存的工具输出。

@@ -35,22 +35,51 @@ type CommandHistoryStore struct {
 
 var passwordPromptSubstrings = []string{
 	"password:",
+	"password：",
 	"passphrase",
+	"pass phrase",
 	"enter pin",
+	"pin:",
+	"pin：",
 	"verification code",
-	"otp",
+	"one-time password",
+	"one-time code",
+	"authenticator code",
+	"security code",
+	"2fa code",
+	"mfa code",
+	"totp:",
+	"totp：",
 	"token:",
+	"token：",
 	"secret:",
+	"secret：",
+	"client secret",
+	"api secret",
+	"secret key:",
+	"secret key：",
 	"[sudo] password",
 	"enter password",
 	"confirm password",
 	"new password",
 	"current password",
 	"login password",
+	"private key password",
 	"passcode",
 	"密码",
 	"口令",
 	"验证码",
+	"动态码",
+}
+
+var passwordPromptRegexes = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)\bpass\s*phrase\b`),
+	regexp.MustCompile(`(?i)\bpassword\s+for\b.*[:：]\s*$`),
+	regexp.MustCompile(`(?i)\bpassword\s*(?:\([^)]*\))?\s*[:：]\s*$`),
+	regexp.MustCompile(`(?i)\b(?:enter|confirm|new|current|old|login|sudo|vault|root|master|import|export|encryption|decryption|keystore|private\s+key)\b[^$\n#]*\b(?:pass\s*word|pass\s*phrase|pass\s*code)\b`),
+	regexp.MustCompile(`(?i)\b(?:otp|totp|2fa|mfa)\b`),
+	regexp.MustCompile(`(?i)\bpin\s*[:：]`),
+	regexp.MustCompile(`(?i)\b(?:token|secret(?:\s+key)?)\s*[:：]`),
 }
 
 // IsPasswordPromptLine 检测终端当前提示行是否像交互式密码、口令或验证码输入提示。
@@ -61,6 +90,11 @@ func IsPasswordPromptLine(line string) bool {
 	}
 	for _, kw := range passwordPromptSubstrings {
 		if strings.Contains(low, kw) {
+			return true
+		}
+	}
+	for _, re := range passwordPromptRegexes {
+		if re.MatchString(low) {
 			return true
 		}
 	}

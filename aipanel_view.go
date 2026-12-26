@@ -356,10 +356,12 @@ func (a *app) aiPlanBar() {
 					p.planMode.Set(false)
 					p.planAwaitingReview = false
 					p.planApproved = true
+					p.planApprovedAt = time.Now()
 					if conv := p.convByID(p.convID); conv != nil {
 						conv.PlanMode = false
 						conv.PlanAwaitingReview = false
 						conv.PlanApproved = true
+						conv.PlanApprovedAt = p.planApprovedAt
 					}
 					p.touchPlan()
 					a.startAgentRun(locales.AiPlanApproveRun(), locales.AiPlanApprovePrompt(), nil, "")
@@ -375,8 +377,10 @@ func (a *app) aiPlanBar() {
 				ui.Spacer()
 				design.Button(locales.AiPlanRevokeBtn()).Key("aiPlanRevokeBtn").Style(style.Height(22), style.Padding(0, 8)).OnClick(func() {
 					p.planApproved = false
+					p.planApprovedAt = time.Time{}
 					if conv := p.convByID(p.convID); conv != nil {
 						conv.PlanApproved = false
+						conv.PlanApprovedAt = time.Time{}
 					}
 					p.touchPlan()
 				})

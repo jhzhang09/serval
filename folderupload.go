@@ -49,6 +49,10 @@ func (a *app) planFolderUpload(t *tab, localRoot, remoteParent string) {
 }
 
 func (a *app) planFolderUploadOwned(t *tab, localRoot, remoteParent string, owner *sshconn.FileOwner, targetUser string) {
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	files := t.files
 	name := filepath.Base(localRoot)
 	loginUser := strings.TrimSpace(t.host.User)
@@ -242,7 +246,11 @@ func (a *app) folderConflictDialog() {
 // runFolderUpload 在后台按计划上传，传输队列里显示成一行，进度按字节和文件数汇总。
 func (a *app) runFolderUpload(plan *folderPlan, skipExisting bool) {
 	t := plan.tab
-	if t.files == nil {
+	if t == nil || t.files == nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+		return
+	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	var todo []folderFile

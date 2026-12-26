@@ -92,7 +92,8 @@ func (p *HostKeyPolicy) callback(addr string, onWaiting func(bool)) (ssh.HostKey
 	}
 
 	callback := func(hostname string, remote net.Addr, key ssh.PublicKey) error {
-		err := check(hostname, remote, key)
+		normAddr := normalizedDialAddress(hostname)
+		err := check(normAddr, remote, key)
 		var keyErr *knownhosts.KeyError
 		if !errors.As(err, &keyErr) {
 			return err // nil（已信任）或吊销等其他错误

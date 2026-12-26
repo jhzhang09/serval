@@ -16,12 +16,13 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
 func (a *app) addTab(h hosts.Host, client *sshconn.Client, shell *sshconn.Shell) {
 	a.nextID++
-	ctx, stop := context.WithCancel(context.Background())
+	ctx, stop := context.WithCancel(a.vaultContext())
 	t := &tab{id: a.nextID, host: h, client: client, stop: stop}
 	t.initSignals()
 	leaf, err := a.newPane(t, shell)
@@ -169,7 +170,7 @@ func (a *app) addTabWithLayout(h hosts.Host, client *sshconn.Client, shells []*s
 
 func (a *app) addTabWithLayoutOptions(h hosts.Host, client *sshconn.Client, shells []*sshconn.Shell, layout *savedPane, slot int, autoMonitor bool) {
 	a.nextID++
-	ctx, stop := context.WithCancel(context.Background())
+	ctx, stop := context.WithCancel(a.vaultContext())
 	t := &tab{id: a.nextID, host: h, client: client, stop: stop, restoreSlot: slot}
 	t.initSignals()
 	idx := 0
@@ -382,6 +383,8 @@ func (a *app) openLocalTerminalWithLayoutAndProfile(layout *savedPane, slot int,
 // createTerminal 创建终端控件。conn 为 nil 时是本地终端：插件在伪终端里运行本机 shell。
 func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.Shell) (*terminal.Terminal, error) {
 	p.initSignals()
+	var term *terminal.Terminal
+	var termRef atomic.Pointer[terminal.Terminal]
 	opts := terminal.Options{
 		Font:             a.terminalFont(),
 		Theme:            a.terminalThemeFor(t.host, false),
@@ -395,16 +398,36 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		ShellIntegration: true, // 支持 OSC 133 提示符标记：本地 zsh 自动注入，远端发送标记时在改宽前先清旧提示符避免重影
 		NoExitMessage:    true, // Serval 已在顶栏和断开横幅显示会话结束并支持回车重连
 		OnTitle: func(string) {
-			a.post(func() { a.syncPanePrompt(t, p) })
+			a.post(func() {
+				if p.term != term || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+					return
+				}
+				a.syncPanePrompt(t, p)
+			})
 		},
 		OnShellStatus: func(st terminal.ShellStatus) {
-			a.post(func() { a.onPaneShellStatus(t, p, st) })
+			a.post(func() {
+				if p.term != term || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+					return
+				}
+				a.onPaneShellStatus(t, p, st)
+			})
 		},
 		OnBell: func() {
-			a.post(func() { a.onPaneBell(t, p) })
+			a.post(func() {
+				if p.term != term || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+					return
+				}
+				a.onPaneBell(t, p)
+			})
 		},
 		OnNotify: func(title, body string) {
-			a.post(func() { a.onPaneOSCNotify(t, p, title, body) })
+			a.post(func() {
+				if p.term != term || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+					return
+				}
+				a.onPaneOSCNotify(t, p, title, body)
+			})
 		},
 		OnResize: func(cols, rows int) {
 			if rec := p.castRec.Load(); rec != nil {
@@ -412,10 +435,18 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 			}
 		},
 		OnExit: func(int) {
-			a.post(func() { a.paneEnded(t, p, shell) })
+			a.post(func() {
+				if p.term != term || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+					return
+				}
+				a.paneEnded(t, p, shell)
+			})
 		},
 		OnCopy: func(text string, by terminal.CopySource) {
 			a.post(func() {
+				if p.term != term || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+					return
+				}
 				if strings.TrimSpace(text) != "" {
 					a.lastCopiedText = text
 					a.lastCopiedAt = time.Now()
@@ -427,6 +458,9 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		},
 		OnSearch: func(s terminal.SearchStatus) {
 			a.post(func() {
+				if p.term != term || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+					return
+				}
 				p.initSignals()
 				p.searchStatus.Set(s)
 			})
@@ -484,12 +518,14 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 	}
 	// 只在有远程字符流时设置 Conn：值为 nil 的接口并不是 nil，
 	// 终端插件会以为有连接，本地终端就打不开了。远程字符流外面套一层 zmodemConn 处理 rz/sz。
+	var z *zmodemConn
 	if conn != nil {
-		var z *zmodemConn
-		z = newZmodemConn(conn, func(s *zmodemSession) {
+		z = newZmodemConnPaused(conn, func(s *zmodemSession) {
 			a.post(func() { a.startZmodem(t, p, z, s) })
 		})
-		p.prompt = newPromptTracker()
+		prompt := newPromptTracker()
+		p.prompt = prompt
+		log := p.log
 		var sendLogon func()
 		if shell != nil && strings.TrimSpace(t.host.LogonScript) != "" {
 			script := strings.ReplaceAll(strings.TrimRight(t.host.LogonScript, "\r\n"), "\r\n", "\n") + "\n"
@@ -498,16 +534,17 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 				logonOnce.Do(func() {
 					time.AfterFunc(120*time.Millisecond, func() {
 						a.post(func() {
-							if p.term == nil || p.ended || !slices.Contains(a.tabs, t) {
+							if p.term != term || term == nil || p.ended || !slices.Contains(a.tabs, t) || !a.vaultOpen() || a.isPaneReadOnly(p) {
 								return
 							}
-							p.term.Send([]byte(script))
+							term.Send([]byte(script))
 						})
 					})
 				})
 			}
 			time.AfterFunc(400*time.Millisecond, sendLogon)
 		}
+		z.readOnly.Store(a.isPaneReadOnly(p))
 		z.onOutput = func(b []byte) {
 			if sendLogon != nil && len(b) > 0 {
 				sendLogon()
@@ -515,43 +552,69 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 			if rec := p.castRec.Load(); rec != nil {
 				_ = rec.WriteOutput(b)
 			}
-			if p.prompt != nil {
-				if u, d, changed := p.prompt.feed(b); changed {
-					a.post(func() {
-						p.setPrompt(u, d)
-						if t.filesOpen != nil && t.filesOpen.Peek() && t.focus == p {
-							a.followCwd(t)
-						}
-					})
-				} else if bytes.Contains(b, []byte("\x1b]7;")) {
-					a.post(func() { a.syncPanePrompt(t, p) })
-				}
+			if u, d, changed := prompt.feed(b); changed {
+				a.post(func() {
+					if p.term != term || p.zconn != z || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+						return
+					}
+					p.setPrompt(u, d)
+					if t.filesOpen != nil && t.filesOpen.Peek() && t.focus == p {
+						a.followCwd(t)
+					}
+				})
+			} else if bytes.Contains(b, []byte("\x1b]7;")) {
+				a.post(func() {
+					if p.term != term || p.zconn != z || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+						return
+					}
+					a.syncPanePrompt(t, p)
+				})
 			}
-			if p.log == nil {
+			if log == nil {
 				return
 			}
-			if err := p.log.write(b); err != nil {
+			if err := log.write(b); err != nil {
 				a.post(a.noteSessionLogError)
 			}
 		}
-		// 回调在终端的输入 goroutine 上：把字节拷走后分别处理命令历史行缓冲与广播镜像。
+		// 回调在终端的输入 goroutine 上：回车发往远端前先捕获当前提示符快照，
+		// 避免远端密码提示被回显或清屏覆盖后漏判。
+		z.beforeInput = func(b []byte) func(ok bool) {
+			var snap cmdPromptSnapshot
+			hasNewline := bytes.IndexAny(b, "\r\n") >= 0
+			if hasNewline {
+				snap = captureCmdPromptSnapshot(termRef.Load())
+			}
+			cp := append([]byte(nil), b...)
+			return func(ok bool) {
+				if !ok {
+					return
+				}
+				lines := p.feedCmdInput(cp)
+				if len(lines) == 0 {
+					return
+				}
+				a.post(func() {
+					if p.term != term || p.zconn != z || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+						return
+					}
+					for _, line := range lines {
+						a.recordTerminalCommandLineWithSnapshot(t, p, line, snap)
+					}
+				})
+			}
+		}
 		z.onInput = func(b []byte) {
-			lines := p.feedCmdInput(b)
 			isBroadcast := a.broadcastSource.Load() == int64(p.id)
-			if len(lines) == 0 && !isBroadcast {
+			if !isBroadcast {
 				return
 			}
-			var cp []byte
-			if isBroadcast {
-				cp = append([]byte(nil), b...)
-			}
+			cp := append([]byte(nil), b...)
 			a.post(func() {
-				for _, line := range lines {
-					a.recordTerminalCommandLine(t, p, line)
+				if p.term != term || p.zconn != z || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+					return
 				}
-				if isBroadcast {
-					a.mirrorBroadcast(p.id, cp)
-				}
+				a.mirrorBroadcast(p.id, cp)
 			})
 		}
 		opts.Conn = z
@@ -561,7 +624,24 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 			return nil, err
 		}
 	}
-	return terminal.New(opts)
+	var err error
+	term, err = terminal.New(opts)
+	if err != nil {
+		if z != nil {
+			_ = z.pr.Close()
+			_ = z.pw.Close()
+			if p.zconn == z {
+				p.zconn = nil
+			}
+		}
+		return nil, err
+	}
+	termRef.Store(term)
+	if z != nil {
+		// 所有回调与 termRef 就绪后再启动读取 goroutine，避免回调竞态与建终端失败泄漏 goroutine。
+		z.start()
+	}
+	return term, nil
 }
 
 func (a *app) newPane(t *tab, shell *sshconn.Shell) (*pane, error) {
@@ -1141,18 +1221,21 @@ func (a *app) retryReconnect(ctx context.Context, t *tab, attempt int) {
 				shells[spec.pane] = sh
 			}
 		}
-		a.post(func() {
-			if ctx.Err() != nil || !t.reconnecting || !slices.Contains(a.tabs, t) {
-				if client != nil || len(shells) > 0 {
-					go func() {
-						for _, sh := range shells {
-							sh.Close()
-						}
-						if client != nil {
-							client.Close()
-						}
-					}()
-				}
+		closeResources := func() {
+			if client != nil || len(shells) > 0 {
+				go func() {
+					for _, sh := range shells {
+						sh.Close()
+					}
+					if client != nil {
+						client.Close()
+					}
+				}()
+			}
+		}
+		if !a.post(func() {
+			if ctx.Err() != nil || !t.reconnecting || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+				closeResources()
 				return
 			}
 			if err != nil {
@@ -1170,7 +1253,9 @@ func (a *app) retryReconnect(ctx context.Context, t *tab, attempt int) {
 				return
 			}
 			a.finishReconnect(t, client, shells)
-		})
+		}) {
+			closeResources()
+		}
 	}()
 }
 
@@ -1200,7 +1285,7 @@ func (a *app) finishReconnect(t *tab, client *sshconn.Client, shells map[*pane]*
 		if oldClient != nil && !oldShared {
 			go oldClient.Close()
 		}
-		if slices.Contains(a.tabs, t) && t.client == client && !t.reconnecting {
+		if a.vaultOpen() && slices.Contains(a.tabs, t) && t.client == client && !t.reconnecting {
 			a.syncHostForwards(t.host.ID)
 		}
 	})
@@ -1219,7 +1304,7 @@ func (a *app) finishReconnect(t *tab, client *sshconn.Client, shells map[*pane]*
 	if t.stop != nil {
 		t.stop()
 	}
-	ctx, stop := context.WithCancel(context.Background())
+	ctx, stop := context.WithCancel(a.vaultContext())
 	t.stop = stop
 	t.containerNext = time.Time{}
 	t.containerBadge.Set("")

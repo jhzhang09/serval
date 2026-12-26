@@ -322,6 +322,7 @@ type aiConversation struct {
 	PlanMode            bool
 	PlanAwaitingReview  bool
 	PlanApproved        bool
+	PlanApprovedAt      time.Time
 	Explanation         string
 	Command             string
 	Commands            []string
@@ -446,6 +447,7 @@ type aiPanel struct {
 	planMode           *ui.Signal[bool]
 	planAwaitingReview bool
 	planApproved       bool
+	planApprovedAt     time.Time
 	redactor           *ai.RedactSession
 
 	// 工具组折叠、完整输出弹窗、Diff 放大弹窗、审计日志与回滚确认
@@ -838,6 +840,38 @@ func (s *aiPanel) drainApprovals(dec aiApprovalDecision) {
 	s.touchHeader()
 }
 
+const aiPlanApprovalTTL = 30 * time.Minute
+
+func seedRedactorFromConversation(rs *ai.RedactSession, c *aiConversation) {
+	if rs == nil || c == nil {
+		return
+	}
+	var texts []string
+	for _, m := range c.ChatHistory {
+		texts = append(texts, m.Content, m.ReasoningContent)
+		for _, tc := range m.ToolCalls {
+			texts = append(texts, tc.Function.Arguments)
+		}
+	}
+	for _, t := range c.Turns {
+		texts = append(texts, t.query, t.prompt, t.explanation)
+		texts = append(texts, t.commands...)
+		for _, st := range t.steps {
+			if st == nil {
+				continue
+			}
+			texts = append(texts, st.Content, st.Thinking)
+			for _, tr := range st.Tools {
+				if tr == nil {
+					continue
+				}
+				texts = append(texts, tr.Summary, tr.Args, tr.Output)
+			}
+		}
+	}
+	rs.ReserveFromText(texts...)
+}
+
 func (s *aiPanel) syncApprovalsFromConv(c *aiConversation) {
 	if s == nil || c == nil {
 		return
@@ -848,6 +882,15 @@ func (s *aiPanel) syncApprovalsFromConv(c *aiConversation) {
 		queue = slices.Clone(c.PendingApprovals)
 	} else if c.PendingApproval != nil {
 		queue = []*aiApproval{c.PendingApproval}
+	}
+	// 保留直接挂在面板上的外部 MCP 待批卡，防止内置 Agent 流式输出同步将其覆写吞掉。
+	for _, ap := range s.pendingApprovals {
+		if ap != nil && ap.isMCP && !slices.Contains(queue, ap) {
+			queue = append(queue, ap)
+		}
+	}
+	if s.pendingApproval != nil && s.pendingApproval.isMCP && !slices.Contains(queue, s.pendingApproval) {
+		queue = append(queue, s.pendingApproval)
 	}
 	if len(queue) == 0 && len(s.pendingApprovals) == 0 && s.pendingApproval == nil {
 		return
@@ -919,6 +962,7 @@ func snapshotAIPanel(src *aiPanel) *aiPanel {
 		plan:               src.plan,
 		planAwaitingReview: src.planAwaitingReview,
 		planApproved:       src.planApproved,
+		planApprovedAt:     src.planApprovedAt,
 		redactor:           src.redactor,
 		expandedToolGroups: src.expandedToolGroups,
 		rollbackTool:       src.rollbackTool,
@@ -1000,6 +1044,7 @@ func (dst *aiPanel) restoreFrom(src *aiPanel) {
 	dst.plan = src.plan
 	dst.planAwaitingReview = src.planAwaitingReview
 	dst.planApproved = src.planApproved
+	dst.planApprovedAt = src.planApprovedAt
 	dst.redactor = src.redactor
 	dst.expandedToolGroups = src.expandedToolGroups
 	dst.rollbackTool = src.rollbackTool
@@ -1351,7 +1396,7 @@ func markPendingToolsStopped(turns []aiTurn) {
 	}
 }
 
-func stopAIConversation(c *aiConversation) {
+func cancelAIConversation(c *aiConversation) {
 	if c == nil {
 		return
 	}
@@ -1361,11 +1406,20 @@ func stopAIConversation(c *aiConversation) {
 		c.Cancel = nil
 	}
 	c.drainApprovals(aiApprovalDecision{})
+	c.PlanApproved = false
+	c.PlanApprovedAt = time.Time{}
+	c.Loading = false
+	markPendingToolsStopped(c.Turns)
+}
+
+func stopAIConversation(c *aiConversation) {
+	if c == nil {
+		return
+	}
+	cancelAIConversation(c)
 	if c.Redactor != nil {
 		c.Redactor.Reset()
 	}
-	c.Loading = false
-	markPendingToolsStopped(c.Turns)
 }
 
 func stopActiveAIConversation(s *aiPanel) {
@@ -1379,6 +1433,8 @@ func stopActiveAIConversation(s *aiPanel) {
 		s.cancel = nil
 	}
 	s.drainApprovals(aiApprovalDecision{})
+	s.planApproved = false
+	s.planApprovedAt = time.Time{}
 	if s.redactor != nil {
 		s.redactor.Reset()
 	}
@@ -1401,6 +1457,16 @@ func (a *app) closeAISessionForTab(tabID int) {
 		return
 	}
 	a.stopBackgroundJobsForTab(tabID)
+	if a.aiMCP != nil {
+		a.aiMCP.mu.Lock()
+		if a.aiMCP.outputStore != nil {
+			a.aiMCP.outputStore.DeleteForTab(tabID)
+		}
+		a.aiMCP.mu.Unlock()
+	}
+	if a.aiTabRedirects != nil && a.aiTabRedirects[0] == tabID {
+		delete(a.aiTabRedirects, 0)
+	}
 	if tabID == a.aiActiveTabID {
 		stopAISession(&a.ai)
 		mode := a.ai.mode.Peek()
@@ -1426,6 +1492,7 @@ func (a *app) stopAllAISessions() {
 		delete(a.aiSessions, id)
 	}
 	a.aiSessions = nil
+	a.aiTabRedirects = nil
 	a.aiActiveTabID = 0
 	blank := &aiPanel{}
 	blank.init()
@@ -1459,6 +1526,8 @@ func (c *aiConversation) syncFromPanel(s *aiPanel) {
 	c.PlanMode = s.planMode.Peek()
 	c.PlanAwaitingReview = s.planAwaitingReview
 	c.PlanApproved = s.planApproved
+	c.PlanApprovedAt = s.planApprovedAt
+	c.Redactor = s.redactor
 	c.Explanation = s.explanation
 	c.Command = s.command
 	c.Commands = s.commands
@@ -1470,8 +1539,18 @@ func (c *aiConversation) syncFromPanel(s *aiPanel) {
 	c.Attached = s.attachedContexts
 	c.QueuedPrompts = s.queuedPrompts
 	c.InputHistory = s.inputHistory
-	c.PendingApproval = s.pendingApproval
-	c.PendingApprovals = slices.Clone(s.pendingApprovals)
+	var nonMCP []*aiApproval
+	for _, ap := range s.pendingApprovals {
+		if ap != nil && !ap.isMCP {
+			nonMCP = append(nonMCP, ap)
+		}
+	}
+	c.PendingApprovals = nonMCP
+	if len(nonMCP) > 0 {
+		c.PendingApproval = nonMCP[0]
+	} else {
+		c.PendingApproval = nil
+	}
 	c.ProviderID = s.providerID
 	c.Takeover = s.takeover.Peek()
 	c.ScrollY = s.scroll.Y()
@@ -1487,9 +1566,8 @@ func (s *aiPanel) syncFromConv(c *aiConversation) {
 	s.planMode.Set(c.PlanMode)
 	s.planAwaitingReview = c.PlanAwaitingReview
 	s.planApproved = c.PlanApproved
-	if c.Redactor != nil {
-		s.redactor = c.Redactor
-	}
+	s.planApprovedAt = c.PlanApprovedAt
+	s.redactor = c.Redactor
 	s.explanation = c.Explanation
 	s.command = c.Command
 	s.commands = c.Commands
@@ -1878,8 +1956,10 @@ func (a *app) persistAIConversation(tabID int, c *aiConversation) {
 		if existing.Loading {
 			return
 		}
+		prevRedactor := existing.Redactor
 		cp := recordToConversation(rec)
 		*existing = *cp
+		existing.Redactor = prevRedactor
 		sortAIConversations(s.convs)
 		if s.convID == rec.ID {
 			loadConversationInto(s, existing)

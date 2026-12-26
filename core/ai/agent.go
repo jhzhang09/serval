@@ -302,7 +302,7 @@ func (c *Client) streamHTTPClient() *http.Client {
 		if c.httpClient != nil && c.httpClient.Transport != nil && c.httpClient.Transport != c.streamClient.Transport {
 			// 若测试或外部替换了 c.httpClient.Transport，优先沿用该自定义 Transport。
 			if _, isDefaultAI := c.httpClient.Transport.(*http.Transport); !isDefaultAI {
-				return &http.Client{Transport: c.httpClient.Transport}
+				return &http.Client{Transport: c.httpClient.Transport, CheckRedirect: checkAIRedirect}
 			}
 		}
 		return c.streamClient
@@ -313,7 +313,7 @@ func (c *Client) streamHTTPClient() *http.Client {
 	} else {
 		tr = newAITransport(90 * time.Second)
 	}
-	return &http.Client{Transport: tr}
+	return &http.Client{Transport: tr, CheckRedirect: checkAIRedirect}
 }
 
 func (c *Client) closeIdleConnections() {
@@ -533,7 +533,7 @@ func (c *Client) doStreamChat(ctx context.Context, messages []Message, tools []T
 		}
 		res, err := parseNonStreamChunk(body)
 		if err != nil {
-			return nil, resp.StatusCode, err
+			return nil, resp.StatusCode, c.sanitizeError(err)
 		}
 		if onProgress != nil {
 			onProgress(StreamProgress{
@@ -552,7 +552,7 @@ func (c *Client) doStreamChat(ctx context.Context, messages []Message, tools []T
 		if idleTimedOut.Load() && ctx.Err() == nil {
 			return nil, resp.StatusCode, ErrTimeout
 		}
-		return nil, resp.StatusCode, mapTransportError(err)
+		return nil, resp.StatusCode, c.sanitizeError(mapTransportError(err))
 	}
 	return res, resp.StatusCode, nil
 }
@@ -563,7 +563,7 @@ func parseNonStreamChunk(body []byte) (*StreamResult, error) {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidResponse, err)
 	}
 	if chunk.Error != nil && chunk.Error.Message != "" {
-		return nil, fmt.Errorf("AI 服务返回错误: %s", chunk.Error.Message)
+		return nil, fmt.Errorf("AI 服务返回错误: %s", sanitizeAPIErrorMessage(chunk.Error.Message, ""))
 	}
 	res := &StreamResult{Usage: chunk.Usage.toUsage()}
 	if len(chunk.Choices) > 0 && chunk.Choices[0].Message != nil {
@@ -714,7 +714,7 @@ func parseSSEStream(r io.Reader, onProgress func(StreamProgress)) (*StreamResult
 			return false, nil
 		}
 		if chunk.Error != nil && chunk.Error.Message != "" {
-			return false, fmt.Errorf("AI 服务返回错误: %s", chunk.Error.Message)
+			return false, fmt.Errorf("AI 服务返回错误: %s", sanitizeAPIErrorMessage(chunk.Error.Message, ""))
 		}
 		sawAny = true
 		if chunk.Usage != nil {
@@ -1495,7 +1495,7 @@ func (c *Client) doResponses(ctx context.Context, messages []Message, tools []To
 		}
 		res, parseErr := parseNonStreamResponses(body)
 		if parseErr != nil {
-			return nil, resp.StatusCode, parseErr
+			return nil, resp.StatusCode, c.sanitizeError(parseErr)
 		}
 		if onProgress != nil {
 			onProgress(StreamProgress{
@@ -1514,7 +1514,7 @@ func (c *Client) doResponses(ctx context.Context, messages []Message, tools []To
 		if idleTimedOut != nil && idleTimedOut.Load() && ctx.Err() == nil {
 			return nil, resp.StatusCode, ErrTimeout
 		}
-		return nil, resp.StatusCode, mapTransportError(parseErr)
+		return nil, resp.StatusCode, c.sanitizeError(mapTransportError(parseErr))
 	}
 	return res, resp.StatusCode, nil
 }
@@ -1572,7 +1572,7 @@ func parseNonStreamResponses(body []byte) (*StreamResult, error) {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidResponse, err)
 	}
 	if obj.Error != nil && obj.Error.Message != "" {
-		return nil, fmt.Errorf("AI 服务返回错误: %s", obj.Error.Message)
+		return nil, fmt.Errorf("AI 服务返回错误: %s", sanitizeAPIErrorMessage(obj.Error.Message, ""))
 	}
 	thinking, content, toolCalls := extractResponsesResult(&obj)
 	if thinking == "" {
@@ -1658,10 +1658,10 @@ func parseResponsesSSEStream(r io.Reader, onProgress func(StreamProgress)) (*Str
 		sawAny = true
 
 		if ev.Error != nil && ev.Error.Message != "" {
-			return false, fmt.Errorf("AI 服务返回错误: %s", ev.Error.Message)
+			return false, fmt.Errorf("AI 服务返回错误: %s", sanitizeAPIErrorMessage(ev.Error.Message, ""))
 		}
 		if ev.Response != nil && ev.Response.Error != nil && ev.Response.Error.Message != "" {
-			return false, fmt.Errorf("AI 服务返回错误: %s", ev.Response.Error.Message)
+			return false, fmt.Errorf("AI 服务返回错误: %s", sanitizeAPIErrorMessage(ev.Response.Error.Message, ""))
 		}
 
 		switch evType {

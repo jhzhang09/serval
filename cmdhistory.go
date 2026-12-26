@@ -111,44 +111,101 @@ func (p *pane) feedCmdInput(b []byte) (completed []string) {
 	return completed
 }
 
+// cmdPromptSnapshot 记录回车发送前从终端读取的提示符上下文，用于防密码回显守卫。
+type cmdPromptSnapshot struct {
+	captured     bool
+	alt          bool
+	outOfView    bool
+	lineText     string
+	prevLineText string
+	phase        terminal.ShellPhase
+}
+
+func captureCmdPromptSnapshot(term *terminal.Terminal) cmdPromptSnapshot {
+	if term == nil {
+		return cmdPromptSnapshot{}
+	}
+	row, alt := term.CursorRow()
+	st := term.ShellStatus()
+	snap := cmdPromptSnapshot{
+		captured: true,
+		alt:      alt,
+		phase:    st.Phase,
+	}
+	if alt {
+		return snap
+	}
+	vp := term.Viewport()
+	visRow := row - vp.Top
+	if visRow >= 0 && visRow < vp.Rows {
+		snap.lineText = term.RowText(visRow)
+		if visRow > 0 {
+			snap.prevLineText = term.RowText(visRow - 1)
+		}
+		return snap
+	}
+	// 光标滚出当前可视区时退回读取终端文本末尾两行非空内容，并标记 outOfView 让第 3 层守卫走 fail-closed。
+	snap.outOfView = true
+	lines := strings.Split(term.Text(), "\n")
+	var nonEmpty []string
+	for i := len(lines) - 1; i >= 0 && len(nonEmpty) < 2; i-- {
+		if strings.TrimSpace(lines[i]) != "" {
+			nonEmpty = append(nonEmpty, lines[i])
+		}
+	}
+	if len(nonEmpty) >= 1 {
+		snap.lineText = nonEmpty[0]
+	}
+	if len(nonEmpty) >= 2 {
+		snap.prevLineText = nonEmpty[1]
+	}
+	return snap
+}
+
 func (a *app) recordTerminalCommandLine(t *tab, p *pane, raw string) {
+	if p == nil {
+		return
+	}
+	a.recordTerminalCommandLineWithSnapshot(t, p, raw, captureCmdPromptSnapshot(p.term))
+}
+
+func (a *app) recordTerminalCommandLineWithSnapshot(t *tab, p *pane, raw string, snap cmdPromptSnapshot) {
 	if a.local.DisableCmdHistory || t == nil || p == nil || p.term == nil {
 		return
 	}
+	if !snap.captured {
+		snap = captureCmdPromptSnapshot(p.term)
+	}
 	// 三重防密码回显守卫：
 	// 1) 备用屏幕（vim/less/htop/TUI）直接跳过。
-	row, alt := p.term.CursorRow()
-	if alt {
+	if snap.alt {
 		return
 	}
-	// 2) 当前可见光标行或上一行（折行）命中密码/口令/验证码提示时跳过。
-	vp := p.term.Viewport()
-	visRow := row - vp.Top
-	lineText := ""
-	prevLineText := ""
-	if visRow >= 0 && visRow < vp.Rows {
-		lineText = p.term.RowText(visRow)
-		if visRow > 0 {
-			prevLineText = p.term.RowText(visRow - 1)
-		}
-		if engine.IsPasswordPromptLine(lineText) {
-			return
-		}
-		if prevLineText != "" && engine.IsPasswordPromptLine(prevLineText) {
-			return
-		}
+	// 2) 当前行或上一行（折行）命中密码/口令/验证码提示时无条件跳过。
+	if engine.IsPasswordPromptLine(snap.lineText) {
+		return
 	}
-	// 3) 非空闲（命令运行中，如 sudo/ssh/mysql 隐藏输入）且当前/上一可见行不含候选命令前缀时跳过。
-	st := p.term.ShellStatus()
+	if snap.prevLineText != "" && engine.IsPasswordPromptLine(snap.prevLineText) {
+		return
+	}
+	// 3) 非空闲（命令运行中，如 sudo/ssh/mysql 隐藏输入）时走 fail-closed：
+	// 只有当前/上一行明确包含候选命令前缀才放行，软折行同时检查带换行与无换行拼接。
 	trimmed := strings.TrimSpace(raw)
-	combined := prevLineText + "\n" + lineText
-	if st.Phase != terminal.ShellIdle && strings.TrimSpace(combined) != "" && trimmed != "" {
+	if snap.phase != terminal.ShellIdle && trimmed != "" {
+		if snap.outOfView {
+			return
+		}
+		combinedNL := snap.prevLineText + "\n" + snap.lineText
+		combinedJoin := snap.prevLineText + snap.lineText
+		if strings.TrimSpace(combinedNL) == "" {
+			return
+		}
 		rs := []rune(trimmed)
 		if len(rs) > 24 {
 			rs = rs[:24]
 		}
 		prefix := string(rs)
-		if !strings.Contains(combined, prefix) {
+		if !strings.Contains(combinedNL, prefix) && !strings.Contains(combinedJoin, prefix) {
 			return
 		}
 	}

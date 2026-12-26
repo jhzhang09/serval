@@ -486,4 +486,21 @@ func TestS3SecurityHardening(t *testing.T) {
 	if _, _, err := c.Download(context.Background()); err == nil || !strings.Contains(err.Error(), "wrong region") {
 		t.Fatalf("期望 301 返回区域不匹配错误，got %v", err)
 	}
+
+	// ifMatch == "*" 时应发送 If-None-Match: * 而非空的 If-Match。
+	var gotIfMatch, gotIfNoneMatch string
+	srvPut := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotIfMatch = r.Header.Get("If-Match")
+		gotIfNoneMatch = r.Header.Get("If-None-Match")
+		w.Header().Set("ETag", `"e1"`)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srvPut.Close()
+	cp := &S3Client{Endpoint: srvPut.URL, Region: "us-east-1", Bucket: "b", Key: "vault.json", PathStyle: true, AccessKeyId: "ak", SecretAccessKey: "sk"}
+	if _, err := cp.Upload(context.Background(), []byte(`{}`), "*"); err != nil {
+		t.Fatalf("Upload(*) failed: %v", err)
+	}
+	if gotIfMatch != "" || gotIfNoneMatch != "*" {
+		t.Fatalf("If-Match=%q If-None-Match=%q, want \"\" and \"*\"", gotIfMatch, gotIfNoneMatch)
+	}
 }

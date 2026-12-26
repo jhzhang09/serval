@@ -947,7 +947,7 @@ func (a *app) paneView(t *tab) {
 						})
 						if !t.local && t.client != nil {
 							termEl.OnFileDragOver(func(over bool) {
-								p.fileDrag.Set(over && !p.endedSig.Peek())
+								p.fileDrag.Set(over && !p.endedSig.Peek() && !a.isPaneReadOnly(p))
 							})
 						}
 					})

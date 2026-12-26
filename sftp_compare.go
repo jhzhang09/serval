@@ -133,6 +133,10 @@ func (a *app) syncCompareLeftToRight(t *tab) {
 	if t == nil || t.local || t.files == nil || t.dir == "" {
 		return
 	}
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	sum := a.computeDirDiff(t, false)
 	count := 0
 	for _, d := range sum.entries {
@@ -172,6 +176,10 @@ func (a *app) syncCompareRightToLeft(t *tab) {
 		return
 	}
 	sum := a.computeDirDiff(t, false)
+	if sum.peerTab != nil && a.isTabReadOnly(sum.peerTab) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(sum.peerTab))
+		return
+	}
 	count := 0
 	for _, d := range sum.entries {
 		if d.Status != sshconn.DiffOnlyRight && d.Status != sshconn.DiffDifferent {

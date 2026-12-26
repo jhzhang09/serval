@@ -68,11 +68,17 @@ func (a *app) revalidateEditedExecCommand(ctx context.Context, convID string, se
 	if !wasDangerous && editedRisk.Level == ai.RiskDangerous {
 		dec2, err2 := a.requestAgentApprovalCtx(ctx, snap.tabID, convID, seq, toolRec, approvalExec, edited, locales.AiApprovalEditedDangerReason(), target, "", "", editedRisk.AllowScope, snap.liveDir, snap.hostScope, snap.hostName, timeoutSec, true, snap.production, editedRisk.Reasons...)
 		if err2 != nil || !dec2.approved {
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
+			}
 			a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: toolName, ApprovedBy: "denied", Summary: edited, Outcome: "error"})
 			if err2 != nil && strings.Contains(err2.Error(), locales.AiApprovalTimeoutErr()) {
 				return "", editedRisk, locales.AiApprovalTimeoutErr(), false
 			}
 			return "", editedRisk, "用户取消执行编辑后的高危命令。", false
+		}
+		if toolRec != nil {
+			_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
 		}
 	}
 	return edited, editedRisk, "", true
@@ -124,9 +130,10 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 	if snap.liveMode > mode {
 		mode = snap.liveMode
 	}
-	if snap.hostAIPolicy == hosts.AIPolicyReadOnly {
+	if snap.hostAIPolicy == hosts.AIPolicyReadOnly || snap.tabReadOnly {
 		mode = aiModeObserver
 	}
+	isMCP := snap.isMCP || (turnState != nil && turnState.isMCP)
 
 	switch tc.Function.Name {
 	case "host_info":
@@ -315,10 +322,10 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 
 		dangerous := risk.Level == ai.RiskDangerous
 		allowScope := risk.AllowScope
-		sessionGranted := allowScope != "" && !snap.production && !highLoadBrake && !softEscalate && turnState.isAllowedProg(allowScope) && (snap.liveSessionAllowed == nil || snap.liveSessionAllowed[allowScope])
+		sessionGranted := !isMCP && allowScope != "" && !snap.production && !highLoadBrake && !softEscalate && turnState.isAllowedProg(allowScope) && (snap.liveSessionAllowed == nil || snap.liveSessionAllowed[allowScope])
 		_, hostGrantMatched := matchAIPermissionGrant(turnState.hostGrants, snap.hostScope, allowScope)
-		grantGranted := allowScope != "" && !snap.production && !dangerous && !highLoadBrake && !softEscalate && hostGrantMatched
-		planGranted := snap.planApproved && risk.Level == ai.RiskNormal && !snap.production && !dangerous && !highLoadBrake && !softEscalate
+		grantGranted := !isMCP && allowScope != "" && !snap.production && !dangerous && !highLoadBrake && !softEscalate && hostGrantMatched
+		planGranted := !isMCP && snap.planApproved && risk.Level == ai.RiskNormal && !snap.production && !dangerous && !highLoadBrake && !softEscalate
 		// 纯只读探针在非生产主机上自动放行：风险引擎已按 AST 白名单证明无写操作、无替换
 		//（见 IsReadOnlyProbeCommand），确认模式下逐条弹窗纯属噪音；审计以 rule_readonly 留痕。
 		// 生产主机、危险命令、软拦截升级与高负载重型扫描维持强制确认不变。
@@ -382,6 +389,12 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				cmd = finalCmd
 				allowScope = editedRisk.AllowScope
 				dangerous = editedRisk.Level == ai.RiskDangerous
+			}
+			var reErr string
+			var reOK bool
+			snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, true, true)
+			if !reOK {
+				return reErr, true
 			}
 			if dec.allowSession && !dangerous && allowScope != "" && !snap.production {
 				turnState.allowProg(allowScope)
@@ -471,7 +484,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 					_ = a.runMainSync(ctx, func() { toolRec.Status = toolUnknown; toolRec.syncUI() })
 				}
 			}
-			partial := formatExecResultWithStore(res, turnState)
+			partial := formatExecResultWithStoreForTab(res, turnState, snap.tabID)
 			if detectInteractivePrompt(res.Stdout + "\n" + res.Stderr) {
 				partial += "\n[提示] 检测到命令可能正在等待交互输入（如密码或 [y/N]），请使用 `terminal_insert` 填入交互终端执行。"
 			}
@@ -485,7 +498,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			outcome = "error"
 		}
 		a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "ssh_exec", ApprovedBy: approvedBy, Summary: cmd, Outcome: outcome})
-		formatted := formatExecResultWithStore(res, turnState)
+		formatted := formatExecResultWithStoreForTab(res, turnState, snap.tabID)
 		if res.Truncated {
 			formatted += "\n（输出超过安全上限已自动早停远端读取，请缩小查询范围或改用 head/tail/tool_output_read）"
 		}
@@ -590,30 +603,36 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			if toolRec != nil {
 				_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
 			}
+			var reErr string
+			var reOK bool
+			snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, true, false)
+			if !reOK {
+				return reErr, true
+			}
+			if mode == aiModeObserver {
+				return fmt.Sprintf("文件 %s 属于敏感凭据路径，当前「只读观察」模式已阻止读取。", p), true
+			}
 		}
 		readPath := p
 		if snap.isLocal && canon != "" {
 			readPath = canon
 		}
+		// 先在更大窗口（上限 256 KiB）上剥离 ANSI/BiDi 并执行脱敏，再按 limit 截断，
+		// 避免 PEM/PGP 私钥跨 16 KiB 边界被截断而绕过脱敏匹配。
+		const redactWindow int64 = 256 << 10
+		readLimit := max(limit, redactWindow)
+		if params.Tail {
+			readLimit = min(limit+(16<<10), redactWindow)
+		}
 		var data []byte
 		var totalSize int64
 		var truncated bool
 		if params.Tail {
-			data, totalSize, truncated, err = afs.ReadTail(ctx, readPath, limit)
+			data, totalSize, truncated, err = afs.ReadTail(ctx, readPath, readLimit)
 		} else {
-			data, totalSize, truncated, err = afs.ReadHead(ctx, readPath, limit)
+			data, totalSize, truncated, err = afs.ReadHead(ctx, readPath, readLimit)
 			if errors.Is(err, sshconn.ErrFileTooLarge) {
-				if fullData, _, _, fullErr := afs.ReadHead(ctx, readPath, 256<<10); fullErr == nil {
-					if bytes.IndexByte(fullData, 0) >= 0 {
-						return fmt.Sprintf("文件 %s 包含二进制内容，已拒绝读取。", p), true
-					}
-					redactedFull := turnState.maybeRedact(string(fullData))
-					hid := turnState.outputStore.Put("sftp_read:"+p, redactedFull)
-					preview, _ := sanitizeToolText(redactedFull, int(limit))
-					return fmt.Sprintf("[文件 %s 共 %d 字节，已截取前 %d 字节；handle_id: %s，可用 tool_output_read 分页/检索]\n%s",
-						p, totalSize, len(preview), hid, preview), false
-				}
-				return fmt.Sprintf("文件 %s 体积较大（%d 字节，超过 %d 字节上限），请设置 tail=true 读取末尾日志，或使用 ssh_exec 配合 head/grep 查看。", p, totalSize, limit), true
+				return fmt.Sprintf("文件 %s 体积较大（%d 字节，超过 %d 字节上限），请设置 tail=true 读取末尾日志，或使用 ssh_exec 配合 head/grep 查看。", p, totalSize, readLimit), true
 			}
 		}
 		if err != nil {
@@ -622,22 +641,40 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if bytes.IndexByte(data, 0) >= 0 {
 			return fmt.Sprintf("文件 %s 包含二进制内容，已拒绝读取。", p), true
 		}
-		text, rc := turnState.maybeRedactCount(string(data))
+		cleanText, _ := ai.StripANSIAndBidi(string(data))
+		redactedFull, rc := turnState.maybeRedactCount(cleanText)
 		if rc > 0 && toolRec != nil {
 			_ = a.runMainSync(ctx, func() { toolRec.RedactedCount += rc; toolRec.syncUI() })
 		}
-		if truncated {
+		wasTrimmed := truncated || int64(len(redactedFull)) > limit
+		preview := redactedFull
+		if int64(len(preview)) > limit {
+			if params.Tail {
+				cut := len(preview) - int(limit)
+				for cut < len(preview) && !utf8.RuneStart(preview[cut]) {
+					cut++
+				}
+				preview = preview[cut:]
+			} else {
+				cut := int(limit)
+				for cut > 0 && !utf8.RuneStart(preview[cut]) {
+					cut--
+				}
+				preview = preview[:cut]
+			}
+		}
+		if wasTrimmed {
 			hid := ""
 			if turnState.outputStore != nil {
-				hid = turnState.outputStore.Put("sftp_read:"+p, text)
+				hid = turnState.outputStore.PutForTab(snap.tabID, "sftp_read:"+p, redactedFull)
 			}
 			if hid != "" {
-				return fmt.Sprintf("[文件 %s 共 %d 字节，已按 tail=%v 截取（%d 字节）；handle_id: %s]\n%s",
-					p, totalSize, params.Tail, len(data), hid, ai.WrapUntrustedOutput("sftp_read", text)), false
+				return fmt.Sprintf("[文件 %s 共 %d 字节，已按 tail=%v 截取（%d 字节）；handle_id: %s，可用 tool_output_read 分页/检索]\n%s",
+					p, totalSize, params.Tail, len(preview), hid, ai.WrapUntrustedOutput("sftp_read", preview)), false
 			}
-			return fmt.Sprintf("[文件 %s 共 %d 字节，已截取 %d 字节]\n%s", p, totalSize, len(data), ai.WrapUntrustedOutput("sftp_read", text)), false
+			return fmt.Sprintf("[文件 %s 共 %d 字节，已截取 %d 字节]\n%s", p, totalSize, len(preview), ai.WrapUntrustedOutput("sftp_read", preview)), false
 		}
-		return ai.WrapUntrustedOutput("sftp_read", text), false
+		return ai.WrapUntrustedOutput("sftp_read", preview), false
 
 	case "sftp_write":
 		if !snap.hasTab || !snap.connected {
@@ -687,6 +724,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			return "出于安全策略，禁止 AI 修改 Serval 配置与加密保险库目录。", true
 		}
 		var before string
+		var beforeReadable bool
 		var expectExists bool
 		var expectSize, expectUnix int64
 		if size, mod, fMode, sErr := afs.Stat(p); sErr == nil {
@@ -699,13 +737,18 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			if size <= 256<<10 {
 				if raw, _, _, rErr := afs.ReadHead(ctx, p, 256<<10); rErr == nil && bytes.IndexByte(raw, 0) < 0 {
 					before = string(raw)
+					beforeReadable = true
 				}
 			}
 		}
 
 		var diffText string
-		if expectExists && before == "" {
-			diffText = fmt.Sprintf("--- a/%s\n+++ b/%s\n@@ 原文件超过 256KB（%d 字节），将直接覆盖写入 %d 字节 @@", p, p, expectSize, len(params.Content))
+		if expectExists && !beforeReadable {
+			if expectSize > 256<<10 {
+				diffText = fmt.Sprintf("--- a/%s\n+++ b/%s\n@@ 原文件超过 256KB（%d 字节），将直接覆盖写入 %d 字节 @@", p, p, expectSize, len(params.Content))
+			} else {
+				diffText = fmt.Sprintf("--- a/%s\n+++ b/%s\n@@ 原文件为二进制或无法读取（%d 字节），将直接覆盖写入 %d 字节 @@", p, p, expectSize, len(params.Content))
+			}
 		} else {
 			diffText = ai.UnifiedDiff(p, before, params.Content, 3)
 			if diffText == "" {
@@ -732,6 +775,12 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			if toolRec != nil {
 				_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
 			}
+			var reErr string
+			var reOK bool
+			snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, true, true)
+			if !reOK {
+				return reErr, true
+			}
 		}
 
 		if !snap.isLocal && snap.connectionChanged {
@@ -751,7 +800,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			return fmt.Sprintf("写入%s文件失败：%v", afs.Label(), err), true
 		}
 		a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "sftp_write", ApprovedBy: "user", Summary: p, Outcome: "ok"})
-		if toolRec != nil && (!expectExists || before != "" || expectSize == 0) {
+		if toolRec != nil && (!expectExists || beforeReadable) {
 			rb := &aiFileRollback{
 				Path:    p,
 				Existed: expectExists,
@@ -863,6 +912,12 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if toolRec != nil {
 			_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
 		}
+		var reErr string
+		var reOK bool
+		snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, true, true)
+		if !reOK {
+			return reErr, true
+		}
 
 		if !snap.isLocal && snap.connectionChanged {
 			return "当前标签页的 SSH 连接已发生变更（重连），为避免在非预期连接上编辑文件，请重新发起确认。", true
@@ -910,6 +965,32 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		}
 		if turnState.outputStore == nil {
 			return "当前会话暂无缓存的完整输出。", true
+		}
+		if ownerTab, ok := turnState.outputStore.OwnerTab(params.HandleID); ok && ownerTab > 0 {
+			if isMCP && turnState.explicitTab && ownerTab != snap.tabID {
+				return "无权跨标签读取其他终端标签页的缓存输出。", true
+			}
+			var denyMsg string
+			if err := a.runMainSync(ctx, func() {
+				if !a.vaultOpen() {
+					denyMsg = "保险库已锁定，无法读取缓存输出。"
+					return
+				}
+				t := a.tabByID(ownerTab)
+				if t == nil {
+					denyMsg = "来源终端标签页已关闭，缓存输出不可再访问。"
+					return
+				}
+				if !aiHostAllowed(t.host.AIPolicy, turnState.localModel) {
+					denyMsg = "来源主机的 AI 策略禁止访问该缓存输出。"
+					return
+				}
+			}); err != nil {
+				return "校验输出归属权限失败：" + err.Error(), true
+			}
+			if denyMsg != "" {
+				return denyMsg, true
+			}
 		}
 		out, err := turnState.outputStore.Read(params.HandleID, params.OffsetLine, params.LimitLines, params.Grep)
 		if err != nil {
@@ -960,16 +1041,22 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				if len(clean) == 0 {
 					conv.PlanExpanded = false
 					conv.PlanAwaitingReview = false
+					conv.PlanApproved = false
+					conv.PlanApprovedAt = time.Time{}
 				} else if wasEmpty || awaitReview {
 					conv.PlanExpanded = true
 				}
 				if awaitReview {
 					conv.PlanAwaitingReview = true
+					conv.PlanApproved = false
+					conv.PlanApprovedAt = time.Time{}
 				}
 				if sess.convID == convID {
 					sess.plan = conv.Plan
 					sess.planExpanded.Set(conv.PlanExpanded)
 					sess.planAwaitingReview = conv.PlanAwaitingReview
+					sess.planApproved = conv.PlanApproved
+					sess.planApprovedAt = conv.PlanApprovedAt
 					sess.touchPlan()
 				}
 			} else if sess.convID == "" || sess.convID == convID {
@@ -978,11 +1065,15 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				if len(clean) == 0 {
 					sess.planExpanded.Set(false)
 					sess.planAwaitingReview = false
+					sess.planApproved = false
+					sess.planApprovedAt = time.Time{}
 				} else if wasEmpty || awaitReview {
 					sess.planExpanded.Set(true)
 				}
 				if awaitReview {
 					sess.planAwaitingReview = true
+					sess.planApproved = false
+					sess.planApprovedAt = time.Time{}
 				}
 				sess.touchPlan()
 			}
@@ -1003,24 +1094,47 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if cmd == "" {
 			return "command 不能为空", true
 		}
-		if strings.ContainsAny(cmd, "\r\n") {
-			return "多行脚本不支持直接填入终端缓冲区。", true
+		if strings.ContainsAny(cmd, "\r\n") || hasDisallowedTerminalControlChar(cmd) {
+			return "多行脚本或含控制字符的文本不支持直接填入终端缓冲区。", true
+		}
+		if snap.takeover {
+			return "用户已人工接管终端，已暂停填入命令。", true
 		}
 		if mode == aiModeObserver {
 			return "当前为「只读观察」模式，未修改终端输入区。", true
 		}
-		dangerous := ai.IsDangerousCommand(cmd)
-		if mode == aiModeConfirm || dangerous {
-			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalInsert, cmd, locales.AiApprovalInsertReason(), snap.hostName, "", "", "", dangerous, snap.production)
+		if localCmdTargetsServalVault(snap, cmd) {
+			a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "terminal_insert", ApprovedBy: "blocked", Summary: cmd, Outcome: "error"})
+			return "命令命中 Serval 配置/保险库保护规则，已拦截。", true
+		}
+		risk := ai.AnalyzeExecCommand(cmd, ai.SafetyOptions{
+			IsWindows:  snap.isLocal && runtime.GOOS == "windows",
+			Production: snap.production,
+			AllowRegex: turnState.allowRegex,
+			DenyRegex:  turnState.denyRegex,
+		})
+		if risk.Level == ai.RiskBlocked {
+			a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "terminal_insert", ApprovedBy: "blocked", Summary: cmd, Outcome: "error"})
+			return "命令命中安全禁止规则，已拦截：" + strings.Join(risk.Reasons, "；"), true
+		}
+		if snap.planMode && !snap.planApproved && risk.Level != ai.RiskReadOnly {
+			return "当前处于「规划先行模式（Plan Review）」，已阻止填入变更命令。请先提交方案等待用户批准。", true
+		}
+		dangerous := risk.Level == ai.RiskDangerous || ai.IsDangerousCommand(cmd)
+		if mode == aiModeConfirm || dangerous || (snap.production && risk.Level != ai.RiskReadOnly) {
+			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalInsert, cmd, locales.AiApprovalInsertReason(), snap.hostName, "", "", "", dangerous, snap.production, risk.Reasons...)
 			if err != nil || !dec.approved {
+				if toolRec != nil {
+					_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
+				}
 				if dec.timedOut {
 					return locales.AiApprovalTimeoutErr(), true
 				}
 				return "已取消填入终端。", true
 			}
 			if edited := strings.TrimSpace(dec.editedCmd); edited != "" && edited != cmd {
-				if strings.ContainsAny(edited, "\r\n") {
-					return "编辑后的命令包含换行符，不支持直接填入终端缓冲区。", true
+				if strings.ContainsAny(edited, "\r\n") || hasDisallowedTerminalControlChar(edited) {
+					return "编辑后的命令包含换行符或控制字符，不支持直接填入终端缓冲区。", true
 				}
 				if localCmdTargetsServalVault(snap, edited) {
 					a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "terminal_insert", ApprovedBy: "blocked", Summary: edited, Outcome: "error"})
@@ -1036,21 +1150,36 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 					a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "terminal_insert", ApprovedBy: "blocked", Summary: edited, Outcome: "error"})
 					return "编辑后的命令命中安全禁止规则，已拦截：" + strings.Join(editedRisk.Reasons, "；"), true
 				}
+				if snap.planMode && !snap.planApproved && editedRisk.Level != ai.RiskReadOnly {
+					return "当前处于「规划先行模式（Plan Review）」，已阻止填入编辑后的变更命令。", true
+				}
 				editedDangerous := editedRisk.Level == ai.RiskDangerous || ai.IsDangerousCommand(edited)
 				if !dangerous && editedDangerous {
 					dec2, err2 := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalInsert, edited, locales.AiApprovalEditedInsertDanger(), snap.hostName, "", "", "", true, snap.production, editedRisk.Reasons...)
 					if err2 != nil || !dec2.approved {
+						if toolRec != nil {
+							_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
+						}
 						a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "terminal_insert", ApprovedBy: "denied", Summary: edited, Outcome: "error"})
 						return "用户取消填入编辑后的高危命令。", true
 					}
 				}
 				cmd = edited
 			}
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
+			}
+			var reErr string
+			var reOK bool
+			snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, false, true)
+			if !reOK {
+				return reErr, true
+			}
 		}
 		if snap.takeover {
 			return "用户已人工接管终端，已暂停填入命令。", true
 		}
-		var pasted, closed bool
+		var pasted, closed, readOnlyBlocked bool
 		if err := a.runMainSync(ctx, func() {
 			t := a.targetTabForSnapshot(snap)
 			if t == nil {
@@ -1069,10 +1198,17 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			if targetPane == nil || targetPane.term == nil {
 				return
 			}
+			if a.isPaneReadOnly(targetPane) {
+				readOnlyBlocked = true
+				return
+			}
 			safe := strings.NewReplacer("\r", "", "\n", "").Replace(cmd)
 			targetPane.term.Paste(safe)
 			pasted = true
 		}); err != nil || !pasted {
+			if readOnlyBlocked {
+				return "当前终端已处于只读锁定状态，未填入命令。", true
+			}
 			if closed {
 				return "已绑定的终端窗格已关闭，操作已中止。", true
 			}
@@ -1121,14 +1257,51 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "exec_start", ApprovedBy: "blocked", Summary: cmd, Outcome: "error"})
 			return "命令命中安全禁止规则，已拦截：" + strings.Join(risk.Reasons, "；"), true
 		}
+		// L2 软拦截：对无边界只读扫描默认打回给 AI 改写，连续命中两次升级为人工确认。
+		softEscalate := false
+		if risk.SoftGuardReason != "" {
+			hits := turnState.recordSoftGuardHit(risk.SoftGuardReason)
+			if hits <= 1 {
+				a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "exec_start", ApprovedBy: "soft_guard", Summary: cmd, Outcome: "error"})
+				if toolRec != nil {
+					_ = a.runMainSync(ctx, func() {
+						toolRec.Status = toolSoftGuarded
+						toolRec.DecisionTag = "soft_guard"
+						toolRec.syncUI()
+					})
+				}
+				return fmt.Sprintf("安全资源护栏已软拦截（未执行）：%s\n建议改写：%s", risk.SoftGuardReason, risk.SoftGuardHint), true
+			}
+			softEscalate = true
+		}
+		// L3 高负载动态刹车：内存 >= 80% 或磁盘 >= 90% 时对重型扫描/高内存命令强制人工确认。
+		memHigh := snap.monitorStats.MemTotalBytes > 0 && float64(snap.monitorStats.MemUsedBytes)/float64(snap.monitorStats.MemTotalBytes) >= 0.80
+		diskHigh := snap.monitorStats.DiskTotalBytes > 0 && float64(snap.monitorStats.DiskUsedBytes)/float64(snap.monitorStats.DiskTotalBytes) >= 0.90
+		highLoadBrake := false
+		var highLoadReasons []string
+		if memHigh && (risk.IsHeavyScan || ai.ShouldApplyMemorySandbox(cmd)) {
+			highLoadBrake = true
+			highLoadReasons = append(highLoadReasons, locales.AiApprovalHighMemReason())
+		}
+		if diskHigh && risk.IsHeavyScan {
+			highLoadBrake = true
+			highLoadReasons = append(highLoadReasons, locales.AiApprovalHighDiskReason())
+		}
 		dangerous := risk.Level == ai.RiskDangerous
-		needConfirm := dangerous || mode == aiModeConfirm || (snap.production && risk.Level != ai.RiskReadOnly)
+		needConfirm := dangerous || softEscalate || highLoadBrake || mode == aiModeConfirm || (snap.production && risk.Level != ai.RiskReadOnly)
 		approvedBy := "auto"
 		timeout := time.Duration(params.TimeoutSec) * time.Second
 		if needConfirm {
 			approvedBy = "user"
-			dec, err := a.requestAgentApprovalCtx(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, params.Reason, snap.hostName, "", "", "", snap.liveDir, snap.hostScope, snap.hostName, int(timeout.Seconds()), dangerous, snap.production, risk.Reasons...)
+			confirmReasons := append(slices.Clone(risk.Reasons), highLoadReasons...)
+			if softEscalate && risk.SoftGuardReason != "" {
+				confirmReasons = append(confirmReasons, risk.SoftGuardReason)
+			}
+			dec, err := a.requestAgentApprovalCtx(ctx, snap.tabID, convID, seq, toolRec, approvalExec, cmd, params.Reason, snap.hostName, "", "", "", snap.liveDir, snap.hostScope, snap.hostName, int(timeout.Seconds()), dangerous, snap.production, confirmReasons...)
 			if err != nil || !dec.approved {
+				if toolRec != nil {
+					_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
+				}
 				if dec.timedOut {
 					return locales.AiApprovalTimeoutErr(), true
 				}
@@ -1142,8 +1315,17 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				}
 				cmd = finalCmd
 			}
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
+			}
+			var reErr string
+			var reOK bool
+			snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, true, true)
+			if !reOK {
+				return reErr, true
+			}
 		}
-		jobID, err := a.startBackgroundJob(snap, cmd, timeout)
+		jobID, err := a.startBackgroundJob(snap, cmd, timeout, isMCP)
 		if err != nil {
 			a.recordAIAudit(aiAuditEntry{Host: snap.hostName, Mode: mode.label(), Tool: "exec_start", ApprovedBy: approvedBy, Summary: cmd, Outcome: "error"})
 			return "启动后台任务失败：" + err.Error(), true
@@ -1160,7 +1342,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if err := json.Unmarshal([]byte(tc.Function.Arguments), &params); err != nil {
 			return "参数解析失败：" + err.Error(), true
 		}
-		return a.pollBackgroundJob(params.JobID, params.OffsetLine, params.LimitLines, turnState.redact)
+		return a.pollBackgroundJob(ctx, snap, mode, turnState, toolRec, isMCP, turnState.explicitTab, params.JobID, params.OffsetLine, params.LimitLines)
 
 	case "exec_stop":
 		var params struct {
@@ -1169,7 +1351,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if err := json.Unmarshal([]byte(tc.Function.Arguments), &params); err != nil {
 			return "参数解析失败：" + err.Error(), true
 		}
-		return a.stopBackgroundJob(params.JobID)
+		return a.stopBackgroundJob(ctx, snap, mode, turnState, isMCP, turnState.explicitTab, params.JobID)
 
 	case "sftp_grep":
 		var params struct {
@@ -1190,7 +1372,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		if maxRes <= 0 || maxRes > 200 {
 			maxRes = 50
 		}
-		return a.execAgentSFTPGrep(ctx, convID, seq, snap, turnState, toolRec, params.Path, params.Pattern, maxRes)
+		return a.execAgentSFTPGrep(ctx, convID, seq, snap, mode, turnState, toolRec, params.Path, params.Pattern, maxRes)
 
 	case "sftp_find":
 		var params struct {
@@ -1214,10 +1396,10 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		return a.execAgentSFTPFind(ctx, snap, turnState, params.Path, params.Pattern, maxRes)
 
 	case "forward_list":
-		return a.execAgentForwardList(ctx, snap)
+		return a.execAgentForwardList(ctx, snap, turnState)
 
 	case "forward_create":
-		return a.execAgentForwardCreate(ctx, convID, seq, snap, mode, toolRec, tc.Function.Arguments)
+		return a.execAgentForwardCreate(ctx, convID, seq, snap, mode, turnState, toolRec, tc.Function.Arguments)
 
 	case "sessions_list":
 		return a.execAgentSessionsList(ctx, turnState)
@@ -1255,8 +1437,26 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			}
 			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, tc.Function.Name+" "+tc.Function.Arguments, locales.AiApprovalExternalMCPReason(ext.Server.Name), ext.Server.Name, "", "", "", false, snap.production)
 			if err != nil || !dec.approved {
+				if toolRec != nil {
+					_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
+				}
 				a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: snap.hostName, Mode: mode.label(), Tool: tc.Function.Name, ApprovedBy: "denied", Summary: tc.Function.Arguments, Outcome: "error"})
 				return "用户拒绝调用外部 MCP 工具。", true
+			}
+			if toolRec != nil {
+				_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
+			}
+			var reErr string
+			var reOK bool
+			snap, mode, reErr, reOK = a.revalidateAfterApproval(ctx, snap, mode, turnState, false, true)
+			if !reOK {
+				return reErr, true
+			}
+			allowed = false
+			if err := a.runMainSync(ctx, func() {
+				allowed = a.isExternalMCPServerAllowed(ext.Server)
+			}); err != nil || !allowed {
+				return "等待确认期间外部 MCP 授权已变更或失效，操作已中止。", true
 			}
 			out, isErr := aimcp.CallTool(ctx, ext.Server, ext.Spec.Name, json.RawMessage(tc.Function.Arguments))
 			outcome := "ok"

@@ -33,6 +33,16 @@ func (a *app) runAIGenerate() {
 		}
 	}
 	a.ai.inputHistIdx = len(a.ai.inputHistory)
+	// 新一轮用户提问自动失效上一轮的规划批准标记，防止审批永久有效。
+	if a.ai.planApproved {
+		a.ai.planApproved = false
+		a.ai.planApprovedAt = time.Time{}
+		if c := a.ai.convByID(a.ai.convID); c != nil {
+			c.PlanApproved = false
+			c.PlanApprovedAt = time.Time{}
+		}
+		a.ai.touchPlan()
+	}
 	a.startAgentRun(query, query, a.ai.attachedContexts, "")
 	a.ai.query.Set("")
 	a.ai.attachedContexts = nil
@@ -47,6 +57,15 @@ func (a *app) runAIExplain() {
 	errText := strings.TrimSpace(a.ai.contextError)
 	if errText == "" {
 		return
+	}
+	if a.ai.planApproved {
+		a.ai.planApproved = false
+		a.ai.planApprovedAt = time.Time{}
+		if c := a.ai.convByID(a.ai.convID); c != nil {
+			c.PlanApproved = false
+			c.PlanApprovedAt = time.Time{}
+		}
+		a.ai.touchPlan()
 	}
 	a.startAgentRun(locales.AiExplainTitle(), "请分析以下终端报错输出的原因，如需要可继续检查主机状态并给出修复建议。", []string{"terminal"}, errText)
 	a.ai.contextError = ""
@@ -80,23 +99,22 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 		curConv = a.ai.convByID(a.ai.convID)
 	}
 
-	if a.ai.redactor == nil {
-		a.ai.redactor = a.newAIRedactSession()
-	}
-	redactor := a.ai.redactor
+	var redactor *ai.RedactSession
 	if curConv != nil {
 		if curConv.Redactor == nil {
-			curConv.Redactor = redactor
-		} else {
-			redactor = curConv.Redactor
-			a.ai.redactor = redactor
+			curConv.Redactor = a.newAIRedactSession()
+			seedRedactorFromConversation(curConv.Redactor, curConv)
 		}
+		redactor = curConv.Redactor
+		a.ai.redactor = redactor
+	} else {
+		if a.ai.redactor == nil {
+			a.ai.redactor = a.newAIRedactSession()
+		}
+		redactor = a.ai.redactor
 	}
 	client := a.aiClientWithRedactor(redactor)
-	parentCtx := a.vaultCtx
-	if parentCtx == nil {
-		parentCtx = context.Background()
-	}
+	parentCtx := a.vaultContext()
 	ctx, cancel := context.WithCancel(parentCtx)
 
 	a.ai.reqSeq++
@@ -507,8 +525,13 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 					}
 					if sess.convID == targetConvID {
 						sess.chatHistory = c.ChatHistory
+						sess.planApproved = false
+						sess.planApprovedAt = time.Time{}
+						sess.touchPlan()
 						sess.touchHeader()
 					}
+					c.PlanApproved = false
+					c.PlanApprovedAt = time.Time{}
 					a.persistAIConversation(targetTabID, c)
 					a.emitAIActivity()
 				}
@@ -519,6 +542,8 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 				c.Cancel = nil
 				c.PendingApproval = nil
 				c.PendingApprovals = nil
+				c.PlanApproved = false
+				c.PlanApprovedAt = time.Time{}
 				if turnIdx < len(c.Turns) {
 					c.Turns[turnIdx].running = false
 					for _, s := range c.Turns[turnIdx].steps {
@@ -532,6 +557,11 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 					if turnIdx < len(c.Turns) {
 						c.Turns[turnIdx].err = msg
 						c.Turns[turnIdx].syncStatus()
+					}
+					if sess := a.aiSessionForTab(targetTabID); sess != nil && sess.convID == targetConvID {
+						sess.planApproved = false
+						sess.planApprovedAt = time.Time{}
+						sess.touchPlan()
 					}
 					a.persistAIConversation(targetTabID, c)
 					a.emitAIActivity()
@@ -644,24 +674,38 @@ func finishConversationTurn(c *aiConversation, turnIdx int, userContent string, 
 
 func (a *app) stopAIRequest() {
 	a.syncAITab()
+	// 用户点停止只取消当轮请求与规划批准，不重置 Redactor 映射，避免续聊时 [IP_1] 碰撞。
 	if c := a.ai.convByID(a.ai.convID); c != nil {
-		stopAIConversation(c)
+		cancelAIConversation(c)
 	}
 	a.ai.reqSeq++
 	if a.ai.cancel != nil {
 		a.ai.cancel()
 		a.ai.cancel = nil
 	}
+	a.ai.planApproved = false
+	a.ai.planApprovedAt = time.Time{}
+	a.ai.touchPlan()
 	a.ai.drainApprovals(aiApprovalDecision{})
 	a.ai.setLoading(false)
 	markPendingToolsStopped(a.ai.turns)
 	a.emitAIActivity()
 }
 
+func hasDisallowedTerminalControlChar(s string) bool {
+	for _, r := range s {
+		if (r < 0x20 && r != '\t') || r == 0x7f || (r >= 0x80 && r <= 0x9f) {
+			return true
+		}
+	}
+	return false
+}
+
 // insertCommandToTerminal 将单行命令安全填入当前激活窗格的终端，绝不自动执行（不发送回车换行）。
 func (a *app) insertCommandToTerminal(cmd string) {
 	a.ai.init()
-	a.insertCommandToTerminalWithConfirm(cmd, a.ai.confirmDanger.Peek())
+	// 绝不复用已打开的 confirmDanger 状态，防止另一条高危命令跳过二次确认。
+	a.insertCommandToTerminalWithConfirm(cmd, false)
 }
 
 func (a *app) insertCommandToTerminalWithConfirm(cmd string, confirmed bool) {
@@ -671,8 +715,8 @@ func (a *app) insertCommandToTerminalWithConfirm(cmd string, confirmed bool) {
 		return
 	}
 
-	// 多行脚本禁止直接填入终端（在未开启 bracketed paste 的 shell 里换行会直接触发执行）
-	if strings.ContainsAny(cmd, "\r\n") {
+	// 多行脚本或控制字符禁止直接填入终端（防止 bracketed paste 逃逸或换行直接触发执行）
+	if strings.ContainsAny(cmd, "\r\n") || hasDisallowedTerminalControlChar(cmd) {
 		a.toast(ui.Toast{Title: locales.AiMultilineInsertDenied()})
 		return
 	}
@@ -1078,6 +1122,7 @@ func (a *app) forkAIConversationAt(turnIdx int) {
 		ChatHistory: histCopy,
 		Plan:        slices.Clone(a.ai.plan),
 		OutputStore: ai.NewToolOutputStore(),
+		Redactor:    a.ai.redactor.Clone(),
 	}
 	a.ai.convs = append([]*aiConversation{forked}, a.ai.convs...)
 	sortAIConversations(a.ai.convs)
@@ -1099,10 +1144,7 @@ func (a *app) compactCurrentAIConversation() {
 	win := ai.ModelContextWindow(cfg.Model)
 	hist := slices.Clone(a.ai.chatHistory)
 	beforeTokens := ai.EstimateMessagesTokens(hist)
-	parentCtx := a.vaultCtx
-	if parentCtx == nil {
-		parentCtx = context.Background()
-	}
+	parentCtx := a.vaultContext()
 	go func() {
 		ctx, cancel := context.WithTimeout(parentCtx, 45*time.Second)
 		defer cancel()
@@ -1199,13 +1241,15 @@ func (a *app) executeAIRollback(tool *aiToolRecord) {
 		return
 	}
 	rb := tool.Rollback
-	parentCtx := a.vaultCtx
-	if parentCtx == nil {
-		parentCtx = context.Background()
-	}
+	parentCtx := a.vaultContext()
 	var client *sshconn.Client
 	if !rb.IsLocal {
-		if t := a.tabByID(rb.TabID); t != nil {
+		t := a.tabByID(rb.TabID)
+		if t != nil && a.isTabReadOnly(t) {
+			a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+			return
+		}
+		if t != nil {
 			client = t.client
 		}
 		if client == nil {

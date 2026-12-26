@@ -76,6 +76,7 @@ func (a *app) syncAIVaultState() {
 		a.aiVault = av
 	}
 	vk := a.vault.Key()
+	defer clear(vk)
 	switch a.aiVault.State() {
 	case vault.Unprotected:
 		_ = a.aiVault.ProtectWithKey(vk)
@@ -155,6 +156,8 @@ func (a *app) reload() {
 	if err := decodeSettings(a.vault, &a.settings); err != nil && hostsErr == "" {
 		hostsErr = err.Error()
 	}
+	a.syncAIAuditLogPath()
+	a.syncAIAuditRedactRegexes()
 	a.cmdHistory = nil
 	if rec, ok, err := a.vault.Get(cmdHistoryRecordID); err == nil && ok {
 		var store engine.CommandHistoryStore
@@ -183,9 +186,7 @@ func (a *app) reload() {
 		a.syncAIMCPServer()
 	}
 	a.syncSSHAgent()
-	if len(a.settings.AIMCPServers) > 0 {
-		a.refreshExternalMCPTools()
-	}
+	a.refreshExternalMCPTools()
 	a.refreshTrayMenu()
 }
 
@@ -625,19 +626,21 @@ func (a *app) rememberOnDevice(remember bool) {
 		return
 	}
 	var err error
+	vk := a.vault.Key()
+	defer clear(vk)
 	if a.local.BiometricUnlock {
 		if ps, ok := a.device.(presenceDeviceStore); ok {
-			err = ps.SetWithPresence(name, a.vault.Key())
+			err = ps.SetWithPresence(name, vk)
 			if errors.Is(err, errors.ErrUnsupported) {
 				a.persistBiometricFlag(false)
-				err = a.device.Set(name, a.vault.Key())
+				err = a.device.Set(name, vk)
 			}
 		} else {
 			a.persistBiometricFlag(false)
-			err = a.device.Set(name, a.vault.Key())
+			err = a.device.Set(name, vk)
 		}
 	} else {
-		err = a.device.Set(name, a.vault.Key())
+		err = a.device.Set(name, vk)
 	}
 	if err != nil {
 		if errors.Is(err, errors.ErrUnsupported) {
@@ -665,7 +668,9 @@ func (a *app) setBiometricUnlock(enable bool) bool {
 			a.toast(ui.Toast{Title: locales.SetBiometricUnsupported(), Type: "error"})
 			return false
 		}
-		err := ps.SetWithPresence(name, a.vault.Key())
+		vk := a.vault.Key()
+		defer clear(vk)
+		err := ps.SetWithPresence(name, vk)
 		if errors.Is(err, errors.ErrUnsupported) {
 			a.toast(ui.Toast{Title: locales.SetBiometricUnsupported(), Type: "error"})
 			return false
@@ -683,7 +688,9 @@ func (a *app) setBiometricUnlock(enable bool) bool {
 		return true
 	}
 	if a.isRememberedOnDevice() {
-		if err := a.device.Set(name, a.vault.Key()); err != nil {
+		vk := a.vault.Key()
+		defer clear(vk)
+		if err := a.device.Set(name, vk); err != nil {
 			a.toast(ui.Toast{Title: locales.SetBiometricSaveFailed(), Description: err.Error(), Type: "error"})
 			return a.local.BiometricUnlock
 		}
@@ -708,6 +715,9 @@ func (a *app) isRememberedOnDevice() bool {
 		return a.rememberedValue
 	}
 	key, err := a.device.Get(rememberedKeyName(vid))
+	if len(key) > 0 {
+		defer clear(key)
+	}
 	if errors.Is(err, errors.ErrUnsupported) {
 		a.deviceSupported = false
 		return false
@@ -735,6 +745,9 @@ func (a *app) unlockWithRemembered() bool {
 	}
 	vid := a.vault.ID()
 	key, err := a.device.Get(rememberedKeyName(vid))
+	if len(key) > 0 {
+		defer clear(key)
+	}
 	if errors.Is(err, errors.ErrUnsupported) {
 		a.deviceSupported = false
 		return false
@@ -777,7 +790,10 @@ func (a *app) unlockWithBiometric() {
 	reason := locales.BiometricUnlockReason()
 	go func() {
 		key, err := ps.GetWithPrompt(rememberedKeyName(vid), reason)
-		a.post(func() {
+		posted := a.post(func() {
+			if len(key) > 0 {
+				defer clear(key)
+			}
 			u.busy.Set(false)
 			if a.vault == nil || a.vault.State() != vault.Locked {
 				return
@@ -823,6 +839,9 @@ func (a *app) unlockWithBiometric() {
 			a.restoreSession()
 			a.onVaultReady()
 		})
+		if !posted && len(key) > 0 {
+			clear(key)
+		}
 	}()
 }
 

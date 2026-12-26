@@ -38,8 +38,8 @@ func (a *app) packRemoteItems(t *tab, names []string, format sshconn.ArchiveForm
 	if t == nil || t.local || t.client == nil || t.dir == "" || len(names) == 0 {
 		return
 	}
-	if a.isPaneReadOnly(t.focus) {
-		a.notifyReadOnlyBlocked(t.focus)
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	if downloadAfter && t.files == nil {
@@ -88,6 +88,10 @@ func (a *app) packRemoteItems(t *tab, names []string, format sshconn.ArchiveForm
 }
 
 func (a *app) runRemotePack(t *tab, dir, archivePath, displayName, cmd, localDst string) {
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
+		return
+	}
 	client := t.client
 	files := t.files
 	vctx := a.vaultContext()
@@ -149,8 +153,8 @@ func (a *app) extractRemoteArchive(t *tab, dir, name string) {
 	if t == nil || t.local || t.client == nil || dir == "" || name == "" {
 		return
 	}
-	if a.isPaneReadOnly(t.focus) {
-		a.notifyReadOnlyBlocked(t.focus)
+	if a.isTabReadOnly(t) {
+		a.notifyReadOnlyBlocked(readOnlyPaneInTab(t))
 		return
 	}
 	cmd, err := sshconn.BuildExtractCommand(dir, name)

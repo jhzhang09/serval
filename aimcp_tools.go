@@ -169,9 +169,10 @@ func (a *app) buildMCPSnapshotForTab(t *tab, paneID int) aiSessionSnapshot {
 			snap.liveSessionAllowed = cloneIntBoolMap(conv.SessionAllowedProgs)
 		}
 	}
-	if snap.hostAIPolicy == hosts.AIPolicyReadOnly {
+	if snap.hostAIPolicy == hosts.AIPolicyReadOnly || snap.tabReadOnly {
 		snap.liveMode = aiModeObserver
 	}
+	snap.isMCP = true
 	if t.monitorOpen.Peek() {
 		snap.monitorStats = t.stats
 	}
@@ -406,11 +407,10 @@ func (a *app) mcpSessionsOpen(ctx context.Context, args json.RawMessage) (string
 	}
 	cwd := strings.TrimSpace(p.CWD)
 	if cwd != "" {
-		for _, r := range cwd {
-			if r < 0x20 || r == 0x7f {
-				a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "blocked", Summary: "invalid cwd control chars", Outcome: "error", HostID: host.ID})
-				return fmt.Sprintf("%s: cwd 包含非法控制字符，已拒绝", mcpErrInvalidArgs), true
-			}
+		_, hasSuspicious := ai.EscapeSuspiciousForDisplay(cwd)
+		if hasSuspicious || hasDisallowedTerminalControlChar(cwd) || strings.ContainsRune(cwd, '\t') {
+			a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "blocked", Summary: "invalid cwd control chars", Outcome: "error", HostID: host.ID})
+			return fmt.Sprintf("%s: cwd 包含非法控制字符，已拒绝", mcpErrInvalidArgs), true
 		}
 		if host.AIPolicy == hosts.AIPolicyReadOnly {
 			a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "blocked", Summary: "readonly host forbids cwd", Outcome: "error", HostID: host.ID})
@@ -463,7 +463,23 @@ func (a *app) mcpSessionsOpen(ctx context.Context, args json.RawMessage) (string
 	// 复用 GUI 的连接入口：a.connect 内部走已保存凭据；需要交互补凭据时由 GUI 提示，
 	// 这里只等待新标签出现，超时按 needs_user_action 返回而不挂起。
 	// beforeIDs 在发起连接的同一主线程回调里采集，避免审批等待期间用户手动开同主机标签被误认成新标签。
+	// 审批等待期间可能发生锁库、删除主机或收紧策略，发起连接前重新校验最新状态。
+	var preConnectErr string
 	if err := a.runMainSync(ctx, func() {
+		if !a.vaultOpen() {
+			preConnectErr = fmt.Sprintf("%s: 保险库已锁定，已取消打开会话", mcpErrNeedsUserAction)
+			return
+		}
+		latest, ok := a.hostByID(host.ID)
+		if !ok {
+			preConnectErr = fmt.Sprintf("%s: 目标主机已不存在或已删除", mcpErrHostNotFound)
+			return
+		}
+		if !aiHostAllowed(latest.AIPolicy, false) {
+			preConnectErr = fmt.Sprintf("%s: 主机策略已收紧，禁止外部 MCP 打开会话", mcpErrPolicyDisabled)
+			return
+		}
+		host = latest
 		beforeIDs = map[int]bool{}
 		for _, t := range a.tabs {
 			if t != nil {
@@ -473,6 +489,10 @@ func (a *app) mcpSessionsOpen(ctx context.Context, args json.RawMessage) (string
 		a.connect(host, nil)
 	}); err != nil {
 		return fmt.Sprintf("%s: 发起连接失败：%v", mcpErrConnectionFailed, err), true
+	}
+	if preConnectErr != "" {
+		a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "blocked", Summary: reason, Outcome: "error", HostID: host.ID})
+		return preConnectErr, true
 	}
 
 	newTabID := 0
@@ -543,7 +563,7 @@ func (a *app) mcpSessionsOpen(ctx context.Context, args json.RawMessage) (string
 		}
 		snap := snapshotFromTab(t)
 		connected = snap.connected
-		if cwd != "" && snap.connected && host.AIPolicy != hosts.AIPolicyReadOnly && t.focus != nil && t.focus.term != nil && !t.focus.ended && !a.isPaneReadOnly(t.focus) {
+		if cwd != "" && a.vaultOpen() && snap.connected && t.host.AIPolicy != hosts.AIPolicyReadOnly && aiHostAllowed(t.host.AIPolicy, false) && t.focus != nil && t.focus.term != nil && !t.focus.ended && !a.isPaneReadOnly(t.focus) {
 			t.focus.term.Send([]byte("cd -- " + shellQuoteArg(cwd) + "\n"))
 			cwdApplied = true
 		}

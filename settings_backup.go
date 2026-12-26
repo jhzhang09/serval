@@ -14,7 +14,6 @@ import (
 	"serval/design"
 	"serval/locales"
 	"slices"
-	"strings"
 	"time"
 )
 
@@ -182,7 +181,7 @@ func (a *app) startRestoreBackup() {
 			}
 			return
 		}
-		if !strings.Contains(err.Error(), "不是同一把保险库密钥") {
+		if !errors.Is(err, vault.ErrKeyMismatch) {
 			p.err.Set(err.Error())
 			return
 		}
@@ -216,6 +215,9 @@ func (a *app) submitBackupPassword() {
 		a.post(func() {
 			p := &a.settingsPanel
 			if !p.open.Peek() || !p.backupPromptOpen.Peek() || p.backupVault != bv {
+				if err == nil {
+					bv.Lock()
+				}
 				return
 			}
 			p.backupBusy.Set(false)

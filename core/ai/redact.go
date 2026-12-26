@@ -2,35 +2,54 @@ package ai
 
 import (
 	"fmt"
+	"maps"
 	"net/netip"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 )
 
 var (
-	rePEMPrivateKey   = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----`)
-	rePGPPrivateKey   = regexp.MustCompile(`(?s)-----BEGIN PGP PRIVATE KEY BLOCK-----.*?-----END PGP PRIVATE KEY BLOCK-----`)
-	reAWSAccessKey    = regexp.MustCompile(`\b(?:AKIA|ASIA)[0-9A-Z]{16}\b`)
-	reAliyunAccessKey = regexp.MustCompile(`\bLTAI[A-Za-z0-9]{12,24}\b`)
-	reTencentKey      = regexp.MustCompile(`\bAKID[A-Za-z0-9]{20,40}\b`)
-	reAnthropicKey    = regexp.MustCompile(`\bsk-ant-[A-Za-z0-9_-]{20,}\b`)
-	reOpenAIKey       = regexp.MustCompile(`\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}\b`)
-	reStripeKey       = regexp.MustCompile(`\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b`)
-	reGitHubToken     = regexp.MustCompile(`\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b`)
-	reGitLabToken     = regexp.MustCompile(`\bglpat-[A-Za-z0-9_-]{20,}\b`)
-	reNpmToken        = regexp.MustCompile(`\bnpm_[A-Za-z0-9]{20,}\b`)
-	rePyPIToken       = regexp.MustCompile(`\bpypi-[A-Za-z0-9_-]{20,}\b`)
-	reHFToken         = regexp.MustCompile(`\bhf_[A-Za-z0-9]{20,}\b`)
-	reSlackToken      = regexp.MustCompile(`\bxox[baprs]-[A-Za-z0-9-]{10,}\b`)
-	reGoogleAPIKey    = regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{35}\b`)
-	reJWT             = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b`)
-	reAuthHeader      = regexp.MustCompile(`(?i)\b(Authorization\s*:\s*(?:Bearer|Basic|Token)\s+)([^\s"';]+)`)
-	reURLCreds        = regexp.MustCompile(`\b([a-zA-Z][a-zA-Z0-9+.-]*://[^/\s:@]+:)([^/\s@]{3,})(@)`)
-	reKubeCertData    = regexp.MustCompile(`(?im)^(\s*(?:client-key-data|client-certificate-data|token)\s*:\s*)(\S+)$`)
-	reJSONPrivKey     = regexp.MustCompile(`(?i)("(?:private_key|client_secret|secret_key|access_token|refresh_token)"\s*:\s*")([^"\r\n]{8,})(")`)
-	reNetrcPass       = regexp.MustCompile(`(?im)(\bmachine\s+\S+.*?\bpassword\s+)(\S+)`)
-	reSensitiveKV     = regexp.MustCompile(`(?im)\b([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|API_KEY|APIKEY|ACCESS_KEY|SECRET_KEY|ACCESS_TOKEN|AUTH_TOKEN|REFRESH_TOKEN|PRIVATE_KEY|JWT_SECRET|DB_PASS|REDIS_PASS)[A-Z0-9_]*)\s*([=:])\s*("([^"\r\n]{6,})"|'([^'\r\n]{6,})'|([^\s"'#;,\r\n]{6,}))`)
+	rePEMPrivateKey         = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----`)
+	rePEMPrivateKeyUnclosed = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:\r?\n(?:(?:Proc-Type|DEK-Info|Version|Comment):[^\r\n]*|[A-Za-z0-9+/=]{16,}|\s)*)?`)
+	rePEMPrivateKeyTail     = regexp.MustCompile(`(?m)(?:^[A-Za-z0-9+/=]{16,}\r?\n)+-----END [A-Z0-9 ]*PRIVATE KEY-----`)
+	rePGPPrivateKey         = regexp.MustCompile(`(?s)-----BEGIN PGP PRIVATE KEY BLOCK-----.*?-----END PGP PRIVATE KEY BLOCK-----`)
+	rePGPPrivateKeyUnclosed = regexp.MustCompile(`(?s)-----BEGIN PGP PRIVATE KEY BLOCK-----(?:\r?\n(?:(?:Version|Comment|Hash|Charset):[^\r\n]*|[A-Za-z0-9+/=]{16,}|\s)*)?`)
+	rePGPPrivateKeyTail     = regexp.MustCompile(`(?m)(?:^[A-Za-z0-9+/=]{16,}\r?\n)+-----END PGP PRIVATE KEY BLOCK-----`)
+	reAWSAccessKey          = regexp.MustCompile(`\b(?:AKIA|ASIA)[0-9A-Z]{16}\b`)
+	reAliyunAccessKey       = regexp.MustCompile(`\bLTAI[A-Za-z0-9]{12,24}\b`)
+	reTencentKey            = regexp.MustCompile(`\bAKID[A-Za-z0-9]{20,40}\b`)
+	reAnthropicKey          = regexp.MustCompile(`\bsk-ant-[A-Za-z0-9_-]{20,}\b`)
+	reOpenAIKey             = regexp.MustCompile(`\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}\b`)
+	reStripeKey             = regexp.MustCompile(`\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b`)
+	reGitHubToken           = regexp.MustCompile(`\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b`)
+	reGitLabToken           = regexp.MustCompile(`\bglpat-[A-Za-z0-9_-]{20,}\b`)
+	reNpmToken              = regexp.MustCompile(`\bnpm_[A-Za-z0-9]{20,}\b`)
+	rePyPIToken             = regexp.MustCompile(`\bpypi-[A-Za-z0-9_-]{20,}\b`)
+	reHFToken               = regexp.MustCompile(`\bhf_[A-Za-z0-9]{20,}\b`)
+	reSlackToken            = regexp.MustCompile(`\bxox[baprs]-[A-Za-z0-9-]{10,}\b`)
+	reGoogleAPIKey          = regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{35}\b`)
+	reJWT                   = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b`)
+	reAuthHeader            = regexp.MustCompile(`(?i)\b(Authorization\s*:\s*(?:Bearer|Basic|Token)\s+)([^\s"';]+)`)
+	reAPIKeyHeader          = regexp.MustCompile(`(?i)\b(X-(?:API|Auth|Access|Secret)-(?:Key|Token)\s*:\s*)("([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"';\r\n]+))`)
+	reURLCreds              = regexp.MustCompile(`\b([a-zA-Z][a-zA-Z0-9+.-]*://[^/\s:@]+:)([^/\s@]{3,})(@)`)
+	reKubeCertData          = regexp.MustCompile(`(?im)^(\s*(?:client-key-data|client-certificate-data|token)\s*:\s*)(\S+)$`)
+	reJSONPrivKey           = regexp.MustCompile(`(?i)("(?:private_key|client_secret|secret_key|access_token|refresh_token)"\s*:\s*")([^"\r\n]{8,})(")`)
+	reNetrcPass             = regexp.MustCompile(`(?im)(\bmachine\s+\S+.*?\bpassword\s+)(\S+)`)
+	reSensitiveKV           = regexp.MustCompile(`(?im)\b([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|API_KEY|APIKEY|ACCESS_KEY|SECRET_KEY|ACCESS_TOKEN|AUTH_TOKEN|REFRESH_TOKEN|PRIVATE_KEY|JWT_SECRET|DB_PASS|REDIS_PASS)[A-Z0-9_]*)\s*([=:])\s*("([^"\r\n]{6,})"|'([^'\r\n]{6,})'|([^\s"'#;,\r\n]{6,}))`)
+	// CLI 秘密参数（覆盖短密码与常用数据库/HTTP/SSH 工具）
+	reMySQLAttachedP  = regexp.MustCompile(`(?i)\b((?:mysql|mysqldump|mysqladmin|mariadb)\b[^\r\n;|&]*?\s-p)("([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"']+))`)
+	reCurlUserPass    = regexp.MustCompile(`(?i)\b((?:curl|wget)\b[^\r\n;|&]*?(?:\s-[uU]|\s--(?:proxy-)?user)(?:\s+|=))("([^"\r\n:]*):([^"\r\n]+)"|'([^'\r\n:]*):([^'\r\n]+)'|([^\s"':]*):([^\s"']+))`)
+	reRedisPass       = regexp.MustCompile(`(?i)\b(redis-cli\b[^\r\n;|&]*?(?:\s-a|\s--pass)(?:\s*|=))("([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"']+))`)
+	reRedisAuth       = regexp.MustCompile(`(?i)\b(redis-cli\b[^\r\n;|&]*?\sAUTH\s+)("([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"']+))`)
+	reSSHPassP        = regexp.MustCompile(`(?i)\b(sshpass\b[^\r\n;|&]*?\s-p(?:\s*|=))("([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"']+))`)
+	reLoginShortP     = regexp.MustCompile(`(?i)\b((?:docker|podman|helm)\s+login\b[^\r\n;|&]*?\s-p\s+|(?:mongosh|mongo|mongodump|mongorestore)\b[^\r\n;|&]*?\s-p\s+|(?:sqlcmd|zip|unzip|ipmitool)\b[^\r\n;|&]*?\s-P\s+|7z\b[^\r\n;|&]*?\s-p)("([^"\r\n]+)"|'([^'\r\n]+)'|([^-\s"'][^\s"']*))`)
+	reOpenSSLPass     = regexp.MustCompile(`(?i)\b(openssl\b[^\r\n;|&]*?\s-(?:pass(?:in|out)?\s+pass:|k\s+))("([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"']+))`)
+	reSMBCreds        = regexp.MustCompile(`(?i)\b(smbclient\b[^\r\n;|&]*?\s-U\s+[^\s"'%]+%)([^\s"']+)`)
+	reGenericPassFlag = regexp.MustCompile(`(?i)(--(?:[a-z0-9-]*-)?(?:password|passwd|passphrase|secret|token|api[-_]?key)(?:\s+|=))("([^"\r\n]+)"|'([^'\r\n]+)'|([^-\s"'][^\s"']*))`)
+	reSecretEnvKV     = regexp.MustCompile(`(?i)\b(MYSQL_PWD|SSHPASS|PGPASSWORD|PGPASS|REDISCLI_AUTH|[A-Z0-9_]*_TOKEN|[A-Z0-9_]*_PASS)\s*=\s*("([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'#;,\r\n]+))`)
+	rePipePassword    = regexp.MustCompile(`(?i)\b(echo|printf)(?:\s+'[^']*'|(?:\s+-n|\s+-e))?\s+("([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'|;]+))(\s*\|\s*(?:sudo\s+-S\b|chpasswd\b|[^\r\n|;]*--password-stdin\b))`)
 )
 
 func isIgnoredSecretValue(v string) bool {
@@ -69,7 +88,11 @@ func RedactSecretsWithCustom(s string, customPatterns []*regexp.Regexp) (string,
 	}
 
 	out := replaceAll(rePEMPrivateKey, s, "[已脱敏:PRIVATE_KEY]")
+	out = replaceAll(rePEMPrivateKeyUnclosed, out, "[已脱敏:PRIVATE_KEY]")
+	out = replaceAll(rePEMPrivateKeyTail, out, "[已脱敏:PRIVATE_KEY]")
 	out = replaceAll(rePGPPrivateKey, out, "[已脱敏:PGP_KEY]")
+	out = replaceAll(rePGPPrivateKeyUnclosed, out, "[已脱敏:PGP_KEY]")
+	out = replaceAll(rePGPPrivateKeyTail, out, "[已脱敏:PGP_KEY]")
 	out = replaceAll(reAWSAccessKey, out, "[已脱敏:AWS_KEY]")
 	out = replaceAll(reAliyunAccessKey, out, "[已脱敏:ALIYUN_KEY]")
 	out = replaceAll(reTencentKey, out, "[已脱敏:TENCENT_KEY]")
@@ -153,6 +176,119 @@ func RedactSecretsWithCustom(s string, customPatterns []*regexp.Regexp) (string,
 		return key + sep + quote + "[已脱敏]" + quote
 	})
 
+	redactValGroup := func(re *regexp.Regexp, src string) string {
+		return re.ReplaceAllStringFunc(src, func(m string) string {
+			sub := re.FindStringSubmatch(m)
+			if len(sub) < 6 {
+				return m
+			}
+			prefix := sub[1]
+			val, quote := sub[3], `"`
+			if val == "" {
+				val, quote = sub[4], `'`
+			}
+			if val == "" {
+				val, quote = sub[5], ""
+			}
+			if isIgnoredSecretValue(val) {
+				return m
+			}
+			count++
+			return prefix + quote + "[已脱敏]" + quote
+		})
+	}
+	out = reAPIKeyHeader.ReplaceAllStringFunc(out, func(m string) string {
+		sub := reAPIKeyHeader.FindStringSubmatch(m)
+		if len(sub) < 6 {
+			return m
+		}
+		val, quote := sub[3], `"`
+		if val == "" {
+			val, quote = sub[4], `'`
+		}
+		if val == "" {
+			val, quote = sub[5], ""
+		}
+		if isIgnoredSecretValue(val) {
+			return m
+		}
+		count++
+		return sub[1] + quote + "[已脱敏]" + quote
+	})
+	out = redactValGroup(reMySQLAttachedP, out)
+	out = reCurlUserPass.ReplaceAllStringFunc(out, func(m string) string {
+		sub := reCurlUserPass.FindStringSubmatch(m)
+		if len(sub) < 9 {
+			return m
+		}
+		prefix := sub[1]
+		user, pass, quote := sub[3], sub[4], `"`
+		if pass == "" && sub[6] != "" {
+			user, pass, quote = sub[5], sub[6], `'`
+		} else if pass == "" && sub[8] != "" {
+			user, pass, quote = sub[7], sub[8], ""
+		}
+		if isIgnoredSecretValue(pass) {
+			return m
+		}
+		count++
+		return prefix + quote + user + ":[已脱敏]" + quote
+	})
+	out = redactValGroup(reRedisPass, out)
+	out = redactValGroup(reRedisAuth, out)
+	out = redactValGroup(reSSHPassP, out)
+	out = redactValGroup(reLoginShortP, out)
+	out = redactValGroup(reOpenSSLPass, out)
+	out = reSMBCreds.ReplaceAllStringFunc(out, func(m string) string {
+		sub := reSMBCreds.FindStringSubmatch(m)
+		if len(sub) != 3 || isIgnoredSecretValue(sub[2]) {
+			return m
+		}
+		count++
+		return sub[1] + "[已脱敏]"
+	})
+	out = redactValGroup(reGenericPassFlag, out)
+	out = reSecretEnvKV.ReplaceAllStringFunc(out, func(m string) string {
+		sub := reSecretEnvKV.FindStringSubmatch(m)
+		if len(sub) < 6 {
+			return m
+		}
+		val, quote := sub[3], `"`
+		if val == "" {
+			val, quote = sub[4], `'`
+		}
+		if val == "" {
+			val, quote = sub[5], ""
+		}
+		if isIgnoredSecretValue(val) {
+			return m
+		}
+		count++
+		return sub[1] + "=" + quote + "[已脱敏]" + quote
+	})
+	out = rePipePassword.ReplaceAllStringFunc(out, func(m string) string {
+		sub := rePipePassword.FindStringSubmatch(m)
+		if len(sub) < 7 {
+			return m
+		}
+		val, quote := sub[3], `"`
+		if val == "" {
+			val, quote = sub[4], `'`
+		}
+		if val == "" {
+			val, quote = sub[5], ""
+		}
+		if isIgnoredSecretValue(val) {
+			return m
+		}
+		count++
+		idx := strings.Index(m, sub[2])
+		if idx < 0 {
+			return m
+		}
+		return m[:idx] + quote + "[已脱敏]" + quote + m[idx+len(sub[2]):]
+	})
+
 	for _, re := range customPatterns {
 		if re == nil {
 			continue
@@ -208,7 +344,7 @@ func RedactMessages(msgs []Message, customPatterns []*regexp.Regexp) ([]Message,
 var (
 	cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
 	reIPv4Cand  = regexp.MustCompile(`(?:\d{1,3}\.){3}\d{1,3}`)
-	reIPv6Cand  = regexp.MustCompile(`[0-9A-Fa-f:]{2,39}`)
+	reIPv6Cand  = regexp.MustCompile(`[0-9A-Fa-f:]{2,}`)
 	reIPAlias   = regexp.MustCompile(`\[IP_(\d+)\]`)
 )
 
@@ -252,6 +388,66 @@ func (rs *RedactSession) Reset() {
 	clear(rs.ipToTag)
 	clear(rs.tagToIP)
 	rs.nextIdx = 0
+}
+
+// NextIndex 返回当前已分配的最大别名编号（用于新建会话时保持编号单调递增、避免碰撞）。
+func (rs *RedactSession) NextIndex() int {
+	if rs == nil {
+		return 0
+	}
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	return rs.nextIdx
+}
+
+// SeedMinIndex 确保后续新分配的别名编号严格大于 n（例如恢复历史对话或切换脱敏规则后避免重用 [IP_1]）。
+func (rs *RedactSession) SeedMinIndex(n int) {
+	if rs == nil || n <= 0 {
+		return
+	}
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	if n > rs.nextIdx {
+		rs.nextIdx = n
+	}
+}
+
+// ReserveFromText 扫描文本中已有的 [IP_N] 占位符，将 nextIdx 推进到最大编号以上。
+func (rs *RedactSession) ReserveFromText(texts ...string) {
+	if rs == nil {
+		return
+	}
+	maxSeen := 0
+	for _, s := range texts {
+		if !strings.Contains(s, "[IP_") {
+			continue
+		}
+		for _, m := range reIPAlias.FindAllStringSubmatch(s, -1) {
+			if len(m) == 2 {
+				if n, err := strconv.Atoi(m[1]); err == nil && n > maxSeen {
+					maxSeen = n
+				}
+			}
+		}
+	}
+	if maxSeen > 0 {
+		rs.SeedMinIndex(maxSeen)
+	}
+}
+
+// Clone 深拷贝当前映射与编号（供分叉对话使用）。
+func (rs *RedactSession) Clone() *RedactSession {
+	if rs == nil {
+		return nil
+	}
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	return &RedactSession{
+		opts:    rs.opts,
+		ipToTag: maps.Clone(rs.ipToTag),
+		tagToIP: maps.Clone(rs.tagToIP),
+		nextIdx: rs.nextIdx,
+	}
 }
 
 // ParseCIDRLines 逐行解析并校验 CIDR 网段列表，遇到无效行返回 1-based 行号与原文。
@@ -309,8 +505,33 @@ func isIPv4BoundaryByte(b byte) bool {
 	return (b >= '0' && b <= '9') || b == '.'
 }
 
+func isIPv4RightBlocked(src string, end int) bool {
+	if end >= len(src) {
+		return false
+	}
+	b := src[end]
+	if b >= '0' && b <= '9' {
+		return true
+	}
+	// 允许句末点号（"10.0.0.5." -> "[IP_1]."），仍拦截 5 段版本号/OID（"10.0.0.5.1"）。
+	return b == '.' && end+1 < len(src) && src[end+1] >= '0' && src[end+1] <= '9'
+}
+
 func isIPv6BoundaryByte(b byte) bool {
 	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F') || b == ':'
+}
+
+func isValidPortSuffix(s string) bool {
+	if len(s) == 0 || len(s) > 5 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	p, err := strconv.Atoi(s)
+	return err == nil && p >= 1 && p <= 65535
 }
 
 // Redact 执行单向秘密脱敏 + 可选私有 IP / CIDR 会话级占位符替换。
@@ -321,8 +542,12 @@ func (rs *RedactSession) Redact(s string) (string, int) {
 	if rs == nil {
 		return RedactSecrets(s)
 	}
-	out, count := RedactSecretsWithCustom(s, rs.opts.CustomPatterns)
-	if !rs.opts.RedactPrivateIPs && len(rs.opts.ExtraCIDRs) == 0 {
+	rs.mu.Lock()
+	opts := rs.opts
+	rs.mu.Unlock()
+
+	out, count := RedactSecretsWithCustom(s, opts.CustomPatterns)
+	if !opts.RedactPrivateIPs && len(opts.ExtraCIDRs) == 0 {
 		return out, count
 	}
 
@@ -338,7 +563,7 @@ func (rs *RedactSession) Redact(s string) (string, int) {
 		last := 0
 		for _, pair := range idxs {
 			start, end := pair[0], pair[1]
-			if (start > 0 && isIPv4BoundaryByte(src[start-1])) || (end < len(src) && isIPv4BoundaryByte(src[end])) {
+			if (start > 0 && isIPv4BoundaryByte(src[start-1])) || isIPv4RightBlocked(src, end) {
 				continue
 			}
 			cand := src[start:end]
@@ -370,22 +595,77 @@ func (rs *RedactSession) Redact(s string) (string, int) {
 		last := 0
 		for _, pair := range idxs {
 			start, end := pair[0], pair[1]
-			if (start > 0 && isIPv6BoundaryByte(src[start-1])) || (end < len(src) && isIPv6BoundaryByte(src[end])) {
+			if start > 0 && isIPv6BoundaryByte(src[start-1]) {
+				continue
+			}
+			// 剥离单前导冒号（如 "host:fd00::1" -> 保留前导 ":"）。
+			for start < end && src[start] == ':' && !(start+1 < end && src[start+1] == ':') {
+				start++
+			}
+			// 若紧接非十六进制字母或下划线（如 "fd00::1:error"），回退掉被误吞的词前缀 ":e"。
+			if end < len(src) {
+				nb := src[end]
+				if (nb >= 'g' && nb <= 'z') || (nb >= 'G' && nb <= 'Z') || nb == '_' {
+					if lc := strings.LastIndexByte(src[start:end], ':'); lc >= 0 {
+						end = start + lc
+					}
+				}
+			}
+			// 剥离尾随冒号（"fd00::1:" -> "[IP_1]:"；"fd00:::" -> "[IP_1]:"）。
+			for end > start && src[end-1] == ':' {
+				if end-start >= 2 && src[end-2] == ':' {
+					// 保留 "::" 结尾仅当再往前无 ":"；若为 ":::" 则剥掉多余一个 ":"
+					if end-start >= 3 && src[end-3] == ':' {
+						end--
+						continue
+					}
+					break
+				}
+				end--
+			}
+			if end <= start || end-start > 64 {
 				continue
 			}
 			cand := src[start:end]
-			if !strings.ContainsRune(cand, ':') || strings.Count(cand, ":") < 2 {
+			if strings.Count(cand, ":") < 2 {
 				continue
+			}
+			// 尝试剥离末尾 ":port"（例如 "fc00::1:10080"、全长 8 组 IPv6+":80" 或前缀已命中映射/CIDR）。
+			trySplitPort := func(s string) (netip.Addr, int, bool) {
+				lc := strings.LastIndexByte(s, ':')
+				if lc <= 0 || strings.Count(s[:lc], ":") < 2 {
+					return netip.Addr{}, 0, false
+				}
+				if !isValidPortSuffix(s[lc+1:]) {
+					return netip.Addr{}, 0, false
+				}
+				pa, pErr := netip.ParseAddr(s[:lc])
+				if pErr != nil || !pa.Is6() || !rs.shouldMaskAddr(pa) {
+					return netip.Addr{}, 0, false
+				}
+				return pa, start + lc, true
 			}
 			// 避免把纯时间格式如 12:34:56 误判为 IPv6；必须通过 ParseAddr 校验。
 			addr, err := netip.ParseAddr(cand)
+			matchedEnd := end
 			if err != nil || !addr.Is6() || !rs.shouldMaskAddr(addr) {
-				continue
+				pa, splitEnd, ok := trySplitPort(cand)
+				if !ok {
+					continue
+				}
+				addr = pa
+				matchedEnd = splitEnd
+			} else if pa, splitEnd, ok := trySplitPort(cand); ok {
+				// 若前缀地址已在当前会话分配过别名（如之前出现过 "fc00::1"，随后出现 "fc00::1:80"），保持同一别名并保留端口。
+				if _, exists := rs.ipToTag[pa.String()]; exists {
+					addr = pa
+					matchedEnd = splitEnd
+				}
 			}
 			b.WriteString(src[last:start])
 			b.WriteString(rs.aliasLocked(addr.String()))
 			count++
-			last = end
+			last = matchedEnd
 		}
 		if last == 0 {
 			return src

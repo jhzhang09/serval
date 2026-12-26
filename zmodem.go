@@ -66,6 +66,9 @@ type zmodemConn struct {
 	// 在终端的输入 goroutine 上调用，应该尽快返回，不能读界面状态。
 	// 传输进行中不调用：那些字节没有写进 shell。
 	onInput func([]byte)
+	// beforeInput 在非传输态的用户键盘输入写进 shell 之前调用，返回写完后的收尾回调。
+	// 用于在回车真正发往远端回显前捕获当前终端提示符快照，避免密码提示被回显/清屏覆盖后漏判。
+	beforeInput func([]byte) func(ok bool)
 
 	// wmu 保证写终端的顺序（读取 goroutine 平时写、会话结束时交还数据），持有期间可能阻塞在终端读取上。
 	// mu 只保护会话状态，持有期间绝不做阻塞的写：终端在读输出时会把应答（比如光标位置）写回 Conn，
@@ -77,6 +80,7 @@ type zmodemConn struct {
 	det      zmodem.Detector
 	active   *zmodemSession
 	readErr  error
+	closed   bool
 	readOnly atomic.Bool
 }
 
@@ -94,11 +98,20 @@ type zmodemSession struct {
 }
 
 func newZmodemConn(shell shellConn, onRequest func(*zmodemSession)) *zmodemConn {
+	z := newZmodemConnPaused(shell, onRequest)
+	z.start()
+	return z
+}
+
+func newZmodemConnPaused(shell shellConn, onRequest func(*zmodemSession)) *zmodemConn {
 	pr, pw := io.Pipe()
 	z := &zmodemConn{shell: shell, pr: pr, pw: pw, onRequest: onRequest}
 	z.space = sync.NewCond(&z.mu)
-	go z.pump()
 	return z
+}
+
+func (z *zmodemConn) start() {
+	go z.pump()
 }
 
 func (z *zmodemConn) Read(p []byte) (int, error) { return z.pr.Read(p) }
@@ -114,12 +127,21 @@ func (z *zmodemConn) Write(p []byte) (int, error) {
 	}
 	z.mu.Unlock()
 	if s == nil {
-		if z.readOnly.Load() && !isTerminalReply(p) {
+		isReply := isTerminalReply(p)
+		if z.readOnly.Load() && !isReply {
 			return len(p), nil
 		}
+		var after func(bool)
+		if !isReply && len(p) > 0 && z.beforeInput != nil {
+			after = z.beforeInput(p)
+		}
 		n, err := z.shell.Write(p)
+		ok := err == nil && n == len(p) && n > 0
+		if after != nil {
+			after(ok)
+		}
 		// 终端应答和用户按键走同一个 Write。应答不通知 onInput，避免广播到其他机器。
-		if err == nil && n == len(p) && n > 0 && z.onInput != nil && !isTerminalReply(p) {
+		if ok && z.onInput != nil && !isReply {
 			z.onInput(p)
 		}
 		return n, err
@@ -131,7 +153,19 @@ func (z *zmodemConn) Write(p []byte) (int, error) {
 }
 
 func (z *zmodemConn) Resize(cols, rows int) error { return z.shell.Resize(cols, rows) }
-func (z *zmodemConn) Close() error                { return z.shell.Close() }
+
+func (z *zmodemConn) Close() error {
+	z.mu.Lock()
+	z.closed = true
+	if z.active != nil {
+		signal(z.active.notify)
+	}
+	z.space.Broadcast()
+	z.mu.Unlock()
+	// 先关管道读端唤醒可能阻塞在 z.pw.Write 的读取 goroutine，避免 Close 后 pump 永久挂起。
+	_ = z.pr.Close()
+	return z.shell.Close()
+}
 
 func (z *zmodemConn) pump() {
 	buf := make([]byte, 32*1024)
@@ -155,8 +189,12 @@ func (z *zmodemConn) pump() {
 
 func (z *zmodemConn) deliver(chunk []byte) {
 	z.mu.Lock()
-	for z.active != nil && z.active.queued > maxZmodemQueue {
+	for !z.closed && z.active != nil && z.active.queued > maxZmodemQueue {
 		z.space.Wait()
+	}
+	if z.closed {
+		z.mu.Unlock()
+		return
 	}
 	if s := z.active; s != nil {
 		s.queue = append(s.queue, chunk)
@@ -252,6 +290,9 @@ func (z *zmodemConn) emit(b []byte) {
 
 // finish 结束会话，把会话多读到的数据和还没交给会话的数据按顺序还给终端。
 func (z *zmodemConn) finish(s *zmodemSession, leftover []byte) {
+	// 严格遵守 wmu -> mu 锁顺序，避免持 mu 阻塞等 wmu 时与终端查询应答（Write 需要 mu）形成三方死锁。
+	z.wmu.Lock()
+	defer z.wmu.Unlock()
 	z.mu.Lock()
 	if z.active != s {
 		z.mu.Unlock()
@@ -262,11 +303,7 @@ func (z *zmodemConn) finish(s *zmodemSession, leftover []byte) {
 	z.active = nil
 	z.det.Reset()
 	z.space.Broadcast()
-	// 先拿 wmu 再放 mu：读取 goroutine 之后到的数据要等这些交还的数据写完才能写，顺序不会乱；
-	// 而键盘输入（只拿 mu）不会被写终端卡住。
-	z.wmu.Lock()
 	z.mu.Unlock()
-	defer z.wmu.Unlock()
 	if len(leftover) > 0 {
 		z.emit(leftover)
 	}
@@ -363,8 +400,9 @@ var errZmodemDeclined = errors.New("没有选择")
 
 // startZmodem 在主线程上处理一次 rz/sz 请求。
 func (a *app) startZmodem(t *tab, p *pane, z *zmodemConn, s *zmodemSession) {
-	if !slices.Contains(a.tabs, t) || p.zconn != z {
-		z.finish(s, nil)
+	if !a.vaultOpen() || !slices.Contains(a.tabs, t) || p.zconn != z {
+		// 不在主线程同步调用 finish：避免与终端管道写端阻塞互相等待。
+		go z.finish(s, nil)
 		return
 	}
 	if s.kind == zmodem.Upload {
@@ -375,13 +413,33 @@ func (a *app) startZmodem(t *tab, p *pane, z *zmodemConn, s *zmodemSession) {
 }
 
 func (a *app) startZmodemUpload(t *tab, p *pane, z *zmodemConn, s *zmodemSession) {
+	abandon := func() {
+		go func() {
+			zmodem.Cancel(z.shell)
+			z.finishAbandoned(s, nil)
+		}()
+	}
+	if a.isPaneReadOnly(p) {
+		a.notifyReadOnlyBlocked(p)
+		abandon()
+		return
+	}
 	paths, err := a.chooseUploadFiles()
+	if !a.vaultOpen() || !slices.Contains(a.tabs, t) || p.zconn != z {
+		go z.finish(s, nil)
+		return
+	}
+	if a.isPaneReadOnly(p) {
+		a.notifyReadOnlyBlocked(p)
+		abandon()
+		return
+	}
 	if err == nil && len(paths) == 0 {
 		err = errZmodemDeclined
 	}
 	if time.Since(s.started) > zmodemUploadPatience {
 		// rz 多半已经退出：不写任何东西，否则 ZMODEM 数据会被当成命令交给 shell。
-		z.finish(s, nil)
+		go z.finish(s, nil)
 		a.toast(ui.Toast{Title: locales.ZmRzNotWaiting(), Description: locales.ZmRzWaitHint(), Type: "error"})
 		return
 	}
@@ -409,15 +467,14 @@ func (a *app) startZmodemUpload(t *tab, p *pane, z *zmodemConn, s *zmodemSession
 	if err != nil || len(files) == 0 {
 		// 告诉 rz 不传了，让它退出，回到命令提示符。等它真退出再交还键盘，
 		// 否则用户紧接着的按键会被还在退出的 rz 吃掉。
-		zmodem.Cancel(z.shell)
-		z.finishAbandoned(s, nil)
+		abandon()
 		if err != nil && !errors.Is(err, errZmodemDeclined) {
 			a.toast(ui.Toast{Title: locales.FileCannotUpload(), Description: err.Error(), Type: "error"})
 		}
 		return
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(a.vaultContext())
 	tr := &zmodemTransfer{kind: zmodem.Upload, cancel: cancel, app: a, pane: p}
 	tr.filesTotal.Store(int64(len(files)))
 	p.setZmodem(tr)
@@ -455,7 +512,7 @@ func (a *app) startZmodemUpload(t *tab, p *pane, z *zmodemConn, s *zmodemSession
 }
 
 func (a *app) startZmodemDownload(t *tab, p *pane, z *zmodemConn, s *zmodemSession) {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(a.vaultContext())
 	tr := &zmodemTransfer{kind: zmodem.Download, cancel: cancel, app: a, pane: p}
 	p.setZmodem(tr)
 	z.setCancel(s, cancel)
@@ -519,10 +576,12 @@ func (a *app) askOnMain(ctx context.Context, choose func() (string, error)) (str
 		err  error
 	}
 	ch := make(chan result, 1)
-	a.post(func() {
+	if !a.post(func() {
 		path, err := choose()
 		ch <- result{path, err}
-	})
+	}) {
+		return "", zmodem.ErrCancelled
+	}
 	select {
 	case r := <-ch:
 		return r.path, r.err

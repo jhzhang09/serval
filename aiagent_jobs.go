@@ -9,12 +9,16 @@ import (
 	"time"
 
 	"serval/core/ai"
+	"serval/core/hosts"
 	"serval/core/sshconn"
 )
+
+const maxAIJobLines = 4000
 
 type aiBackgroundJob struct {
 	id        string
 	tabID     int
+	isMCP     bool
 	command   string
 	startedAt time.Time
 	cancel    context.CancelFunc
@@ -24,8 +28,20 @@ type aiBackgroundJob struct {
 	exitCode  int
 	errText   string
 	lines     []string
+	dropped   int
 	pending   strings.Builder
 	truncated bool
+}
+
+func (j *aiBackgroundJob) pushLineLocked(line string) {
+	if len(j.lines) >= maxAIJobLines {
+		copy(j.lines, j.lines[1:])
+		j.lines[len(j.lines)-1] = line
+		j.dropped++
+		j.truncated = true
+		return
+	}
+	j.lines = append(j.lines, line)
 }
 
 func (j *aiBackgroundJob) appendChunk(chunk string) {
@@ -34,7 +50,6 @@ func (j *aiBackgroundJob) appendChunk(chunk string) {
 	}
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	const maxJobLines = 4000
 	j.pending.WriteString(strings.ReplaceAll(chunk, "\r\n", "\n"))
 	raw := j.pending.String()
 	for {
@@ -44,11 +59,7 @@ func (j *aiBackgroundJob) appendChunk(chunk string) {
 		}
 		line := raw[:idx]
 		raw = raw[idx+1:]
-		if len(j.lines) >= maxJobLines {
-			j.lines = j.lines[1:]
-			j.truncated = true
-		}
-		j.lines = append(j.lines, line)
+		j.pushLineLocked(line)
 	}
 	j.pending.Reset()
 	j.pending.WriteString(raw)
@@ -58,7 +69,7 @@ func (j *aiBackgroundJob) finish(exitCode int, err error) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if rem := j.pending.String(); rem != "" {
-		j.lines = append(j.lines, rem)
+		j.pushLineLocked(rem)
 		j.pending.Reset()
 	}
 	j.done = true
@@ -68,15 +79,16 @@ func (j *aiBackgroundJob) finish(exitCode int, err error) {
 	}
 }
 
-func (j *aiBackgroundJob) snapshot(offset, limit int, redact bool) (done bool, exitCode int, errText string, totalLines int, out string) {
+func (j *aiBackgroundJob) snapshot(offset, limit int, turnState *aiTurnExecState) (done bool, exitCode int, errText string, firstLine, totalLines, startLine, endLine, redactedCount int, out string) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	done = j.done
 	exitCode = j.exitCode
 	errText = j.errText
-	totalLines = len(j.lines)
-	if offset <= 0 {
-		offset = 1
+	firstLine = j.dropped + 1
+	totalLines = j.dropped + len(j.lines)
+	if offset <= 0 || offset < firstLine {
+		offset = firstLine
 	}
 	if limit <= 0 {
 		limit = 80
@@ -84,17 +96,20 @@ func (j *aiBackgroundJob) snapshot(offset, limit int, redact bool) (done bool, e
 	if limit > 200 {
 		limit = 200
 	}
-	start := offset - 1
-	if start >= totalLines {
-		return done, exitCode, errText, totalLines, ""
+	start := offset - firstLine
+	if start >= len(j.lines) {
+		return done, exitCode, errText, firstLine, totalLines, 0, 0, 0, ""
 	}
-	end := min(start+limit, totalLines)
+	end := min(start+limit, len(j.lines))
 	joined := strings.Join(j.lines[start:end], "\n")
 	clean, _ := ai.StripANSIAndBidi(joined)
-	if redact {
-		clean, _ = ai.RedactSecrets(clean)
+	if turnState != nil {
+		clean, redactedCount = turnState.maybeRedactCount(clean)
+		if errText != "" {
+			errText = turnState.maybeRedact(errText)
+		}
 	}
-	return done, exitCode, errText, totalLines, clean
+	return done, exitCode, errText, firstLine, totalLines, firstLine + start, firstLine + end - 1, redactedCount, clean
 }
 
 type aiJobRegistry struct {
@@ -104,13 +119,15 @@ type aiJobRegistry struct {
 }
 
 func (a *app) ensureAIJobs() *aiJobRegistry {
-	if a.aiJobs == nil {
-		a.aiJobs = &aiJobRegistry{jobs: map[string]*aiBackgroundJob{}}
-	}
+	a.aiJobsOnce.Do(func() {
+		if a.aiJobs == nil {
+			a.aiJobs = &aiJobRegistry{jobs: map[string]*aiBackgroundJob{}}
+		}
+	})
 	return a.aiJobs
 }
 
-func (a *app) startBackgroundJob(snap aiSessionSnapshot, cmd string, timeout time.Duration) (string, error) {
+func (a *app) startBackgroundJob(snap aiSessionSnapshot, cmd string, timeout time.Duration, isMCP bool) (string, error) {
 	reg := a.ensureAIJobs()
 	reg.mu.Lock()
 	activeForTab := 0
@@ -128,10 +145,7 @@ func (a *app) startBackgroundJob(snap aiSessionSnapshot, cmd string, timeout tim
 	}
 	reg.seq++
 	id := fmt.Sprintf("job_%d", reg.seq)
-	parentCtx := a.vaultCtx
-	if parentCtx == nil {
-		parentCtx = context.Background()
-	}
+	parentCtx := a.vaultContext()
 	if timeout <= 0 || timeout > 30*time.Minute {
 		timeout = 10 * time.Minute
 	}
@@ -139,6 +153,7 @@ func (a *app) startBackgroundJob(snap aiSessionSnapshot, cmd string, timeout tim
 	jb := &aiBackgroundJob{
 		id:        id,
 		tabID:     snap.tabID,
+		isMCP:     isMCP,
 		command:   cmd,
 		startedAt: time.Now(),
 		cancel:    cancel,
@@ -173,7 +188,14 @@ func (a *app) startBackgroundJob(snap aiSessionSnapshot, cmd string, timeout tim
 		if snap.isLocal {
 			res, err = execLocalCommandStream(ctx, cmd, snap.liveDir, 1<<20, emitChunk)
 		} else {
-			remoteCmd := wrapRemoteCommandWithDir(cmd, snap.liveDir)
+			memLimitKB := 0
+			if ai.ShouldApplyMemorySandbox(cmd) {
+				memLimitKB = 524288
+				if snap.monitorStats.MemTotalBytes > 0 && float64(snap.monitorStats.MemUsedBytes)/float64(snap.monitorStats.MemTotalBytes) >= 0.80 {
+					memLimitKB = 262144
+				}
+			}
+			remoteCmd := wrapRemoteCommandWithSandbox(cmd, snap.liveDir, int(timeout.Seconds()), memLimitKB, true)
 			res, err = snap.client.ExecContextStream(ctx, remoteCmd, 1<<20, emitChunk)
 		}
 		jb.finish(res.ExitCode, err)
@@ -181,7 +203,55 @@ func (a *app) startBackgroundJob(snap aiSessionSnapshot, cmd string, timeout tim
 	return id, nil
 }
 
-func (a *app) pollBackgroundJob(jobID string, offset, limit int, redact bool) (string, bool) {
+func (a *app) checkBackgroundJobAccess(ctx context.Context, jb *aiBackgroundJob, snap aiSessionSnapshot, mode aiPermissionMode, turnState *aiTurnExecState, isMCP, explicitTab, forStop bool) (string, bool) {
+	if jb.isMCP != isMCP {
+		return locales.AiJobNotFound(fmt.Sprintf("%q", jb.id)), true
+	}
+	if !isMCP && jb.tabID != snap.tabID {
+		return "无权访问其他终端标签页的后台任务。", true
+	}
+	if isMCP && explicitTab && jb.tabID != snap.tabID {
+		return "无权跨标签访问其他终端标签页的后台任务。", true
+	}
+	localModel := turnState != nil && turnState.localModel
+	var denyMsg string
+	if err := a.runMainSync(ctx, func() {
+		if !a.vaultOpen() {
+			denyMsg = "保险库已锁定，无法访问后台任务。"
+			return
+		}
+		t := a.tabByID(jb.tabID)
+		if t == nil {
+			denyMsg = "后台任务所属终端标签已关闭。"
+			return
+		}
+		if !aiHostAllowed(t.host.AIPolicy, localModel) {
+			denyMsg = "目标主机的 AI 策略禁止访问该后台任务。"
+			return
+		}
+		if forStop {
+			if mode == aiModeObserver || t.host.AIPolicy == hosts.AIPolicyReadOnly || a.isTabReadOnly(t) {
+				denyMsg = "当前处于只读观察或只读锁定状态，已阻止中止后台任务。"
+				return
+			}
+			if sess := a.aiSessionForTab(t.id); sess != nil {
+				sess.init()
+				if sess.mode.Peek() == aiModeObserver || sess.takeover.Peek() {
+					denyMsg = "当前会话已切换为只读观察或人工接管，已阻止中止后台任务。"
+					return
+				}
+			}
+		}
+	}); err != nil {
+		return "校验后台任务权限失败：" + err.Error(), true
+	}
+	if denyMsg != "" {
+		return denyMsg, true
+	}
+	return "", false
+}
+
+func (a *app) pollBackgroundJob(ctx context.Context, snap aiSessionSnapshot, mode aiPermissionMode, turnState *aiTurnExecState, toolRec *aiToolRecord, isMCP, explicitTab bool, jobID string, offset, limit int) (string, bool) {
 	reg := a.ensureAIJobs()
 	reg.mu.Lock()
 	jb := reg.jobs[strings.TrimSpace(jobID)]
@@ -189,13 +259,26 @@ func (a *app) pollBackgroundJob(jobID string, offset, limit int, redact bool) (s
 	if jb == nil {
 		return locales.AiJobNotFound(fmt.Sprintf("%q", jobID)), true
 	}
-	done, code, errText, total, out := jb.snapshot(offset, limit, redact)
+	if msg, denied := a.checkBackgroundJobAccess(ctx, jb, snap, mode, turnState, isMCP, explicitTab, false); denied {
+		return msg, true
+	}
+	done, code, errText, firstLine, total, startLine, endLine, rc, out := jb.snapshot(offset, limit, turnState)
+	if rc > 0 && toolRec != nil {
+		_ = a.runMainSync(ctx, func() { toolRec.RedactedCount += rc; toolRec.syncUI() })
+	}
 	status := "running"
 	if done {
 		status = fmt.Sprintf("exited(%d)", code)
 	}
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf("job_id=%s status=%s total_lines=%d elapsed=%ds\n", jb.id, status, total, int(time.Since(jb.startedAt).Seconds())))
+	b.WriteString(fmt.Sprintf("job_id=%s status=%s total_lines=%d", jb.id, status, total))
+	if firstLine > 1 {
+		b.WriteString(fmt.Sprintf(" earliest_line=%d", firstLine))
+	}
+	if startLine > 0 && endLine >= startLine {
+		b.WriteString(fmt.Sprintf(" lines=%d-%d", startLine, endLine))
+	}
+	b.WriteString(fmt.Sprintf(" elapsed=%ds\n", int(time.Since(jb.startedAt).Seconds())))
 	if errText != "" {
 		b.WriteString("error: " + errText + "\n")
 	}
@@ -207,13 +290,16 @@ func (a *app) pollBackgroundJob(jobID string, offset, limit int, redact bool) (s
 	return strings.TrimSpace(b.String()), false
 }
 
-func (a *app) stopBackgroundJob(jobID string) (string, bool) {
+func (a *app) stopBackgroundJob(ctx context.Context, snap aiSessionSnapshot, mode aiPermissionMode, turnState *aiTurnExecState, isMCP, explicitTab bool, jobID string) (string, bool) {
 	reg := a.ensureAIJobs()
 	reg.mu.Lock()
 	jb := reg.jobs[strings.TrimSpace(jobID)]
 	reg.mu.Unlock()
 	if jb == nil {
 		return locales.AiJobNotFound(fmt.Sprintf("%q", jobID)), true
+	}
+	if msg, denied := a.checkBackgroundJobAccess(ctx, jb, snap, mode, turnState, isMCP, explicitTab, true); denied {
+		return msg, true
 	}
 	if jb.cancel != nil {
 		jb.cancel()
@@ -222,12 +308,13 @@ func (a *app) stopBackgroundJob(jobID string) (string, bool) {
 }
 
 func (a *app) stopBackgroundJobsForTab(tabID int) {
-	if a.aiJobs == nil || tabID <= 0 {
+	if tabID <= 0 {
 		return
 	}
-	a.aiJobs.mu.Lock()
-	defer a.aiJobs.mu.Unlock()
-	for _, jb := range a.aiJobs.jobs {
+	reg := a.ensureAIJobs()
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
+	for _, jb := range reg.jobs {
 		if jb != nil && jb.tabID == tabID && jb.cancel != nil {
 			jb.cancel()
 		}
@@ -235,15 +322,13 @@ func (a *app) stopBackgroundJobsForTab(tabID int) {
 }
 
 func (a *app) stopAllBackgroundJobs() {
-	if a.aiJobs == nil {
-		return
-	}
-	a.aiJobs.mu.Lock()
-	defer a.aiJobs.mu.Unlock()
-	for _, jb := range a.aiJobs.jobs {
+	reg := a.ensureAIJobs()
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
+	for _, jb := range reg.jobs {
 		if jb != nil && jb.cancel != nil {
 			jb.cancel()
 		}
 	}
-	a.aiJobs.jobs = map[string]*aiBackgroundJob{}
+	reg.jobs = map[string]*aiBackgroundJob{}
 }

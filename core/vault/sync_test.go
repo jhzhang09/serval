@@ -595,6 +595,47 @@ func TestVaultSecurityHardeningRegressions(t *testing.T) {
 			t.Errorf("parseRev 应拒绝非定宽版本 %q", badRev)
 		}
 	}
+
+	// 6. Merge 拒绝非 HLC 格式或远未来时间戳的 KeyRev / Record Rev。
+	vGood, _ := newVault(t)
+	vGood.Protect(password)
+	vGood.Put("host", "h1", []byte(`{"name":"ok"}`))
+	rawGood, _ := vGood.Bytes()
+	var rfBadKeyRev file
+	_ = json.Unmarshal(rawGood, &rfBadKeyRev)
+	rfBadKeyRev.KeyRev = "zzzz"
+	b, _ := json.Marshal(rfBadKeyRev)
+	if _, err := vGood.Merge(b); err == nil {
+		t.Fatal("Merge 应拒绝非 HLC 格式的 KeyRev")
+	}
+	var rfBadRecRev file
+	_ = json.Unmarshal(rawGood, &rfBadRecRev)
+	rfBadRecRev.Records[0].Rev = "zzzz"
+	b, _ = json.Marshal(rfBadRecRev)
+	if _, err := vGood.Merge(b); err == nil {
+		t.Fatal("Merge 应拒绝非 HLC 格式的记录 Rev")
+	}
+	var rfFutureRev file
+	_ = json.Unmarshal(rawGood, &rfFutureRev)
+	rfFutureRev.Records[0].Rev = fmt.Sprintf("%016d-0000-evil", time.Now().Add(48*time.Hour).UnixMilli())
+	b, _ = json.Marshal(rfFutureRev)
+	if _, err := vGood.Merge(b); err == nil {
+		t.Fatal("Merge 应拒绝远未来时间戳的记录 Rev")
+	}
+	// 密钥不匹配应返回哨兵 ErrKeyMismatch。
+	vOther, _ := newVault(t)
+	vOther.Protect("other-pass-123")
+	vOther.Put("host", "h2", []byte(`{"name":"other"}`))
+	rawOther, _ := vOther.Bytes()
+	var rfOther file
+	_ = json.Unmarshal(rawOther, &rfOther)
+	rfOther.VaultID = vGood.ID()
+	rfOther.KeyRev = ""
+	rfOther.KeyCheck = ""
+	b, _ = json.Marshal(rfOther)
+	if _, err := vGood.Merge(b); !errors.Is(err, ErrKeyMismatch) {
+		t.Fatalf("期望返回 ErrKeyMismatch，got %v", err)
+	}
 }
 
 func BenchmarkVaultApply1000(b *testing.B) {

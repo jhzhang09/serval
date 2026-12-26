@@ -584,6 +584,9 @@ func (a *app) confirmHostKey(ctx context.Context, info sshconn.HostKeyInfo) bool
 	answer := make(chan bool, 1)
 	prompt := &hostKeyPrompt{info: info, answer: answer}
 	if !a.post(func() {
+		if ctx.Err() != nil || !a.vaultOpen() {
+			return
+		}
 		a.prompts = append(a.prompts, prompt)
 		a.emitPrompts()
 	}) {
@@ -621,6 +624,9 @@ func (a *app) askChallenge(ctx context.Context, host hosts.Host, name, instructi
 		answerChan:  ch,
 	}
 	if !a.post(func() {
+		if ctx.Err() != nil || !a.vaultOpen() {
+			return
+		}
 		prompt.ensureSignals()
 		a.challenges = append(a.challenges, prompt)
 		a.emitChallenges()

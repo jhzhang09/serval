@@ -11,9 +11,15 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
+)
+
+const (
+	maxMCPBodyBytes      = 4 << 20
+	defaultMaxConcurrent = 16
 )
 
 // ToolSpec 描述对外暴露或从外部 MCP 服务发现的工具定义。
@@ -65,11 +71,14 @@ type Server struct {
 	handler ToolHandler
 	// Version 是 serverInfo 中上报的服务端版本；为空时回退到 "1.0.0"。
 	Version string
+	// MaxConcurrent 限制同时处理的 JSON-RPC 请求数；<=0 时默认为 16。
+	MaxConcurrent int
 
 	mu       sync.Mutex
 	listener net.Listener
 	httpSrv  *http.Server
 	addr     string
+	sem      chan struct{}
 }
 
 // NewServer 创建一个内置 MCP Server（尚未启动监听）。
@@ -97,15 +106,22 @@ func (s *Server) Start(port int) (string, error) {
 	mux.HandleFunc("/", s.handleRPC)
 	mux.HandleFunc("/mcp", s.handleRPC)
 
+	maxConc := s.MaxConcurrent
+	if maxConc <= 0 {
+		maxConc = defaultMaxConcurrent
+	}
 	srv := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 
 	s.mu.Lock()
 	s.listener = ln
 	s.httpSrv = srv
 	s.addr = ln.Addr().String()
+	s.sem = make(chan struct{}, maxConc)
 	s.mu.Unlock()
 
 	go func() {
@@ -151,17 +167,83 @@ func (s *Server) authorize(r *http.Request) bool {
 	return subtle.ConstantTimeCompare([]byte(got), []byte(s.token)) == 1
 }
 
+func isLoopbackHostname(host string) bool {
+	h := strings.TrimSpace(host)
+	h = strings.Trim(h, "[]")
+	if h == "" {
+		return false
+	}
+	if strings.EqualFold(h, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
+}
+
+func isLoopbackHost(hostPort string) bool {
+	hp := strings.TrimSpace(hostPort)
+	if hp == "" {
+		return false
+	}
+	if h, _, err := net.SplitHostPort(hp); err == nil {
+		return isLoopbackHostname(h)
+	}
+	return isLoopbackHostname(hp)
+}
+
+func isAllowedOrigin(origin string) bool {
+	o := strings.TrimSpace(origin)
+	if o == "" {
+		return true
+	}
+	u, err := url.Parse(o)
+	if err != nil {
+		return false
+	}
+	if !strings.EqualFold(u.Scheme, "http") && !strings.EqualFold(u.Scheme, "https") {
+		return false
+	}
+	return isLoopbackHostname(u.Hostname())
+}
+
 func (s *Server) handleRPC(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	// DNS Rebinding 防护：仅接受回环 Host 与空/回环 Origin（MCP 2025-03-26/06-18 规范）。
+	if !isLoopbackHost(r.Host) {
+		http.Error(w, "forbidden host", http.StatusForbidden)
+		return
+	}
+	if !isAllowedOrigin(r.Header.Get("Origin")) {
+		http.Error(w, "forbidden origin", http.StatusForbidden)
 		return
 	}
 	if !s.authorize(r) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+	s.mu.Lock()
+	sem := s.sem
+	s.mu.Unlock()
+	if sem != nil {
+		select {
+		case sem <- struct{}{}:
+			defer func() { <-sem }()
+		default:
+			http.Error(w, "too many concurrent requests", http.StatusTooManyRequests)
+			return
+		}
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxMCPBodyBytes)
+	body, err := io.ReadAll(r.Body)
 	if err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}

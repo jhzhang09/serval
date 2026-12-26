@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/pkg/sftp"
 )
@@ -36,6 +37,14 @@ type resumableReader struct {
 	remaining   int64
 	transferred int64
 	progress    func(transferred, total int64)
+	mu          sync.Mutex
+	abandoned   bool
+}
+
+func (r *resumableReader) abandon() {
+	r.mu.Lock()
+	r.abandoned = true
+	r.mu.Unlock()
 }
 
 func (r *resumableReader) Size() int64 {
@@ -46,16 +55,28 @@ func (r *resumableReader) Size() int64 {
 }
 
 func (r *resumableReader) Read(b []byte) (int, error) {
+	r.mu.Lock()
+	abandoned := r.abandoned
+	r.mu.Unlock()
+	if abandoned {
+		return 0, r.ctx.Err()
+	}
 	if err := checkTransferCtx(r.ctx, r.pauseCtx); err != nil {
 		return 0, err
 	}
 	n, err := r.r.Read(b)
+	r.mu.Lock()
+	if r.abandoned {
+		r.mu.Unlock()
+		return 0, r.ctx.Err()
+	}
 	if n > 0 {
 		r.transferred += int64(n)
 		if r.progress != nil {
 			r.progress(r.baseOffset+r.transferred, r.total)
 		}
 	}
+	r.mu.Unlock()
 	if err == nil {
 		if cerr := checkTransferCtx(r.ctx, r.pauseCtx); cerr != nil {
 			return n, cerr
@@ -72,19 +93,39 @@ type resumableWriter struct {
 	total       int64
 	transferred int64
 	progress    func(transferred, total int64)
+	mu          sync.Mutex
+	abandoned   bool
+}
+
+func (w *resumableWriter) abandon() {
+	w.mu.Lock()
+	w.abandoned = true
+	w.mu.Unlock()
 }
 
 func (w *resumableWriter) Write(b []byte) (int, error) {
+	w.mu.Lock()
+	abandoned := w.abandoned
+	w.mu.Unlock()
+	if abandoned {
+		return 0, w.ctx.Err()
+	}
 	if err := checkTransferCtx(w.ctx, w.pauseCtx); err != nil {
 		return 0, err
 	}
 	n, err := w.w.Write(b)
+	w.mu.Lock()
+	if w.abandoned {
+		w.mu.Unlock()
+		return 0, w.ctx.Err()
+	}
 	if n > 0 {
 		w.transferred += int64(n)
 		if w.progress != nil {
 			w.progress(w.baseOffset+w.transferred, w.total)
 		}
 	}
+	w.mu.Unlock()
 	if err == nil {
 		if cerr := checkTransferCtx(w.ctx, w.pauseCtx); cerr != nil {
 			return n, cerr
@@ -159,7 +200,12 @@ func (f *Files) DownloadResumable(
 	if err != nil {
 		return TransferCheckpoint{}, fmt.Errorf("打开远程文件失败: %w", err)
 	}
-	defer src.Close()
+	abandoned := false
+	defer func() {
+		if !abandoned {
+			_ = src.Close()
+		}
+	}()
 
 	stat, err := src.Stat()
 	if err != nil {
@@ -212,16 +258,12 @@ func (f *Files) DownloadResumable(
 		SourceMtime: srcMtime,
 	}
 
-	// 仅在硬取消 ctx 时关闭底层句柄；暂停走 pauseCtx 让 pkg/sftp 优雅排空在途请求。
-	stopCancel := context.AfterFunc(ctx, func() {
-		_ = src.Close()
-	})
-	defer stopCancel()
-
 	if progress != nil && startOff > 0 {
 		progress(startOff, srcSize)
 	}
 
+	// 硬取消 ctx 不直接关闭 src（避免与 pkg/sftp 的 f.mu 互锁），而是宽限等待后标记放弃并在后台回收；
+	// 暂停仍只通过 pauseCtx 让 pkg/sftp 优雅排空在途请求。
 	rw := &resumableWriter{
 		ctx:        ctx,
 		pauseCtx:   pauseCtx,
@@ -230,7 +272,18 @@ func (f *Files) DownloadResumable(
 		total:      srcSize,
 		progress:   progress,
 	}
-	n, copyErr := io.Copy(rw, src)
+	var n int64
+	var copyErr error
+	n, copyErr, abandoned = runCancelableCopy(ctx, func() (int64, error) {
+		return io.Copy(rw, src)
+	}, rw.abandon, func() {
+		_ = src.Close()
+		_ = tmp.Close()
+		CleanupPartLocal(partPath)
+	})
+	if abandoned {
+		return TransferCheckpoint{}, copyErr
+	}
 	if closeErr := tmp.Close(); copyErr == nil && closeErr != nil {
 		copyErr = fmt.Errorf("写入本地文件失败: %w", closeErr)
 	}
@@ -309,6 +362,21 @@ func (f *Files) uploadResumableFrom(
 	resume *TransferCheckpoint,
 	progress func(transferred, total int64),
 ) (chownErr error, cp TransferCheckpoint, err error) {
+	chownErr, cp, _, err = f.uploadResumableFromOwned(ctx, pauseCtx, src, srcSize, srcMtime, remotePath, mode, owner, resume, progress, nil)
+	return chownErr, cp, err
+}
+
+func (f *Files) uploadResumableFromOwned(
+	ctx, pauseCtx context.Context,
+	src io.ReadSeeker,
+	srcSize, srcMtime int64,
+	remotePath string,
+	mode fs.FileMode,
+	owner *FileOwner,
+	resume *TransferCheckpoint,
+	progress func(transferred, total int64),
+	srcCloser io.Closer,
+) (chownErr error, cp TransferCheckpoint, abandoned bool, err error) {
 	var prevPerm fs.FileMode
 	var hasPrevPerm bool
 	var targetExists bool
@@ -352,7 +420,7 @@ func (f *Files) uploadResumableFrom(
 		partPath = remotePath + ".serval-part-" + randomHexSuffix()
 		fdst, cerr := f.client.Create(partPath)
 		if cerr != nil {
-			return nil, TransferCheckpoint{}, fmt.Errorf("创建远程文件失败: %w", cerr)
+			return nil, TransferCheckpoint{}, false, fmt.Errorf("创建远程文件失败: %w", cerr)
 		}
 		dst = fdst
 		startOff = 0
@@ -360,7 +428,7 @@ func (f *Files) uploadResumableFrom(
 			if chErr := f.client.Chmod(partPath, mode.Perm()); chErr != nil {
 				_ = dst.Close()
 				f.CleanupPart(partPath)
-				return nil, TransferCheckpoint{}, fmt.Errorf("设置文件权限失败: %w", chErr)
+				return nil, TransferCheckpoint{}, false, fmt.Errorf("设置文件权限失败: %w", chErr)
 			}
 		} else if hasPrevPerm {
 			_ = f.client.Chmod(partPath, prevPerm)
@@ -374,16 +442,12 @@ func (f *Files) uploadResumableFrom(
 		SourceMtime: srcMtime,
 	}
 
-	// 仅在硬取消 ctx 时关闭远端句柄；暂停通过 pauseCtx 让 ReadFrom 排空在途写请求并精确回退 f.offset。
-	stopCancel := context.AfterFunc(ctx, func() {
-		_ = dst.Close()
-	})
-	defer stopCancel()
-
 	if progress != nil && startOff > 0 {
 		progress(startOff, srcSize)
 	}
 
+	// 硬取消 ctx 不直接关闭 dst/src（避免与 pkg/sftp 的 f.mu 互锁），而是宽限等待后标记放弃并在后台回收；
+	// 暂停仍通过 pauseCtx 让 ReadFrom 排空在途写请求并精确回退 f.offset。
 	rr := &resumableReader{
 		ctx:        ctx,
 		pauseCtx:   pauseCtx,
@@ -393,12 +457,23 @@ func (f *Files) uploadResumableFrom(
 		remaining:  srcSize - startOff,
 		progress:   progress,
 	}
-	n, copyErr := io.Copy(dst, rr)
+	n, copyErr, abandoned := runCancelableCopy(ctx, func() (int64, error) {
+		return io.Copy(dst, rr)
+	}, rr.abandon, func() {
+		_ = dst.Close()
+		if srcCloser != nil {
+			_ = srcCloser.Close()
+		}
+		f.CleanupPart(partPath)
+	})
+	if abandoned {
+		return nil, TransferCheckpoint{}, true, copyErr
+	}
 
 	if ctx.Err() != nil {
 		_ = dst.Close()
 		f.CleanupPart(partPath)
-		return nil, TransferCheckpoint{}, ctx.Err()
+		return nil, TransferCheckpoint{}, false, ctx.Err()
 	}
 
 	if copyErr != nil {
@@ -408,34 +483,34 @@ func (f *Files) uploadResumableFrom(
 		}
 		_ = dst.Close()
 		if errors.Is(copyErr, ErrPaused) || (pauseCtx != nil && pauseCtx.Err() != nil) {
-			return nil, cp, ErrPaused
+			return nil, cp, false, ErrPaused
 		}
 		if cp.Offset > 0 {
-			return nil, cp, fmt.Errorf("传输本地文件到远程文件失败: %w", copyErr)
+			return nil, cp, false, fmt.Errorf("传输本地文件到远程文件失败: %w", copyErr)
 		}
 		f.CleanupPart(partPath)
-		return nil, TransferCheckpoint{}, fmt.Errorf("传输本地文件到远程文件失败: %w", copyErr)
+		return nil, TransferCheckpoint{}, false, fmt.Errorf("传输本地文件到远程文件失败: %w", copyErr)
 	}
 
 	if err = dst.Close(); err != nil {
 		if cp.Offset > 0 {
-			return nil, cp, fmt.Errorf("写入远程文件失败: %w", err)
+			return nil, cp, false, fmt.Errorf("写入远程文件失败: %w", err)
 		}
 		f.CleanupPart(partPath)
-		return nil, TransferCheckpoint{}, fmt.Errorf("写入远程文件失败: %w", err)
+		return nil, TransferCheckpoint{}, false, fmt.Errorf("写入远程文件失败: %w", err)
 	}
 	if startOff+n != srcSize {
 		f.CleanupPart(partPath)
-		return nil, TransferCheckpoint{}, errTransferSize
+		return nil, TransferCheckpoint{}, false, errTransferSize
 	}
 	if owner != nil {
 		chownErr = f.client.Chown(partPath, owner.UID, owner.GID)
 	}
 	if err = f.commitRemotePart(partPath, remotePath, targetExists); err != nil {
 		f.CleanupPart(partPath)
-		return chownErr, TransferCheckpoint{}, err
+		return chownErr, TransferCheckpoint{}, false, err
 	}
-	return chownErr, TransferCheckpoint{SourceSize: srcSize, SourceMtime: srcMtime, Offset: srcSize}, nil
+	return chownErr, TransferCheckpoint{SourceSize: srcSize, SourceMtime: srcMtime, Offset: srcSize}, false, nil
 }
 
 func (f *Files) commitRemotePart(part, remotePath string, targetExists bool) error {

@@ -38,6 +38,7 @@ func bootstrapApp(opts appBootstrapOptions) (*app, error) {
 		// 打不开时不能新建一个空保险库覆盖它，宁可不启动。
 		return nil, fmt.Errorf("%s", locales.MainOpenVaultFailed(err.Error()))
 	}
+	a.syncAIAuditLogPath()
 	a.devicePath = filepath.Join(opts.ConfigDir, "device.json")
 	a.device = opts.Device
 	a.probeDeviceSecrets()
@@ -82,6 +83,7 @@ func shutdownApp(a *app) {
 	a.castPlay.reset()
 	a.stopSSHAgent()
 	a.teardownDesktopIntegration()
+	a.resetVaultContext()
 	a.setPost(nil)
 	a.closeAll()
 }

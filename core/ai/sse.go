@@ -2,15 +2,40 @@ package ai
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"strings"
 	"time"
 )
 
-// scanSSE 统一按行扫描 SSE 事件流（64 KiB 初始缓冲，4 MiB 上限），
+const maxSSEStreamBytes = 16 << 20
+
+type byteLimitReader struct {
+	r     io.Reader
+	limit int64
+	read  int64
+}
+
+func (l *byteLimitReader) Read(p []byte) (int, error) {
+	if l.read >= l.limit {
+		return 0, fmt.Errorf("%w: 响应流超过大小上限", ErrInvalidResponse)
+	}
+	remain := l.limit - l.read
+	if int64(len(p)) > remain+1 {
+		p = p[:remain+1]
+	}
+	n, err := l.r.Read(p)
+	l.read += int64(n)
+	if l.read > l.limit {
+		return n, fmt.Errorf("%w: 响应流超过大小上限", ErrInvalidResponse)
+	}
+	return n, err
+}
+
+// scanSSE 统一按行扫描 SSE 事件流（64 KiB 初始缓冲，单行 4 MiB 上限，总量 16 MiB 上限），
 // 自动跳过空行与注释、跟踪 event 类型并在遇到 [DONE] 或回调请求停止时结束。
 func scanSSE(r io.Reader, onData func(eventType, data string) (stop bool, err error)) error {
-	scanner := bufio.NewScanner(r)
+	scanner := bufio.NewScanner(&byteLimitReader{r: r, limit: maxSSEStreamBytes})
 	scanner.Buffer(make([]byte, 0, 64<<10), 4<<20)
 
 	var currentEvent string

@@ -116,10 +116,7 @@ func (a *app) runInlineAI() {
 	if a.aiInline.cancel != nil {
 		a.aiInline.cancel()
 	}
-	parentCtx := a.vaultCtx
-	if parentCtx == nil {
-		parentCtx = context.Background()
-	}
+	parentCtx := a.vaultContext()
 	ctx, cancel := context.WithTimeout(parentCtx, 30*time.Second)
 
 	a.aiInline.reqSeq++
@@ -149,17 +146,20 @@ func (a *app) runInlineAI() {
 		return
 	}
 
-	allowRx, denyRx, redactRx := a.compiledAIRegexes()
+	allowRx, denyRx, _ := a.compiledAIRegexes()
 	isWin := snap.isLocal && runtime.GOOS == "windows"
 	tail := a.captureActiveTerminalTail(25)
-	outboundQuery := q
-	if !a.local.DisableAIRedact {
-		if tail != "" {
-			tail, _ = ai.RedactSecretsWithCustom(tail, redactRx)
-		}
-		outboundQuery, _ = ai.RedactSecretsWithCustom(outboundQuery, redactRx)
-	}
+	// 先剥离 ANSI/BiDi 再脱敏，防止控制序列拆散秘密/IP 逃逸匹配。
 	tail, _ = ai.StripANSIAndBidi(tail)
+	outboundQuery := q
+	var redactor *ai.RedactSession
+	if !a.local.DisableAIRedact {
+		redactor = a.newAIRedactSession()
+		if tail != "" {
+			tail, _ = redactor.Redact(tail)
+		}
+		outboundQuery, _ = redactor.Redact(outboundQuery)
+	}
 
 	sysPrompt := fmt.Sprintf(
 		"你是终端行内命令生成器。目标系统：%s（协议：%s，用户：%s，目录：%s）。\n"+
@@ -172,7 +172,7 @@ func (a *app) runInlineAI() {
 		userMsg = ai.WrapUntrustedOutput("terminal_tail", tail) + "\n\n需求：" + outboundQuery
 	}
 
-	client := a.aiClient()
+	client := a.aiClientWithRedactor(redactor)
 	go func() {
 		defer cancel()
 		raw, err := client.Chat(ctx, []ai.Message{
@@ -190,6 +190,10 @@ func (a *app) runInlineAI() {
 				return
 			}
 			cmd, exp := parseInlineAIResponse(raw)
+			if redactor != nil {
+				cmd = redactor.Restore(cmd)
+				exp = redactor.Restore(exp)
+			}
 			if cmd == "" {
 				a.aiInline.err.Set(locales.AiInlineGenFailed(shortcutText("I")))
 				return

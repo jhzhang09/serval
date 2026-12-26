@@ -312,7 +312,7 @@ func (c *Client) doAnthropicStream(ctx context.Context, messages []Message, tool
 		}
 		res, parseErr := parseAnthropicJSONResponse(body)
 		if parseErr != nil {
-			return nil, parseErr
+			return nil, c.sanitizeError(parseErr)
 		}
 		if onProgress != nil {
 			onProgress(StreamProgress{
@@ -331,7 +331,7 @@ func (c *Client) doAnthropicStream(ctx context.Context, messages []Message, tool
 		if idleTimedOut.Load() && ctx.Err() == nil {
 			return nil, ErrTimeout
 		}
-		return nil, mapTransportError(parseErr)
+		return nil, c.sanitizeError(mapTransportError(parseErr))
 	}
 	return res, nil
 }
@@ -365,7 +365,7 @@ func (c *Client) doAnthropicChat(ctx context.Context, messages []Message, maxTok
 	}
 	res, err := parseAnthropicJSONResponse(body)
 	if err != nil {
-		return "", err
+		return "", c.sanitizeError(err)
 	}
 	if strings.TrimSpace(res.Content) == "" {
 		return "", ErrEmptyResponse
@@ -385,6 +385,7 @@ func (c *Client) listAnthropicModels(ctx context.Context) ([]string, error) {
 	if c.apiKey != "" {
 		req.Header.Set("x-api-key", c.apiKey)
 	}
+	c.applyCustomHeaders(req)
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -464,7 +465,7 @@ func parseAnthropicJSONResponse(body []byte) (*StreamResult, error) {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidResponse, err)
 	}
 	if payload.Error != nil && payload.Error.Message != "" {
-		return nil, fmt.Errorf("AI 服务返回错误: %s", payload.Error.Message)
+		return nil, fmt.Errorf("AI 服务返回错误: %s", sanitizeAPIErrorMessage(payload.Error.Message, ""))
 	}
 	var thinkBuf, textBuf strings.Builder
 	var lastThinking, lastSig string
@@ -583,7 +584,7 @@ func parseAnthropicSSEStream(r io.Reader, onProgress func(StreamProgress)) (*Str
 		sawAny = true
 
 		if ev.Error != nil && ev.Error.Message != "" {
-			return false, fmt.Errorf("AI 服务返回错误: %s", ev.Error.Message)
+			return false, fmt.Errorf("AI 服务返回错误: %s", sanitizeAPIErrorMessage(ev.Error.Message, ""))
 		}
 
 		switch evType {

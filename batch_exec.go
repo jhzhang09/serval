@@ -368,7 +368,9 @@ func (a *app) executeBatchSnippet(targets []hosts.Host, snippetName, cmd string,
 	p.lastSnippetName = snippetName
 	p.err.Set("")
 	for _, h := range targets {
-		a.recordCommandHistory(cmd, h.ID, h.Name, "batch")
+		if !a.isHostReadOnly(h) {
+			a.recordCommandHistory(cmd, h.ID, h.Name, "batch")
+		}
 	}
 
 	timeout := time.Duration(p.timeoutSec.Peek()) * time.Second
@@ -411,6 +413,14 @@ func (a *app) executeBatchSnippet(targets []hosts.Host, snippetName, cmd string,
 	var runnable []batchExecTask
 	for _, h := range targets {
 		tk := batchExecTask{host: h}
+		if a.isHostReadOnly(h) {
+			tk.prepErr = locales.ReadOnlyBlockedToast(shortcutText("L"))
+			idx := targetIndex[h.ID]
+			items[idx].State = batchExecFailed
+			items[idx].Err = tk.prepErr
+			p.expanded.Add(h.ID)
+			continue
+		}
 		for _, tb := range a.tabs {
 			if !tb.local && tb.host.ID == h.ID && tb.client != nil && !tb.reconnecting {
 				tk.existing = tb.client

@@ -407,7 +407,8 @@ func withMCPTabParams(defs []ai.ToolDefinition) []ai.ToolDefinition {
 	bound := map[string]bool{
 		"host_info": true, "terminal_read": true, "ssh_exec": true,
 		"sftp_list": true, "sftp_read": true, "sftp_write": true, "sftp_edit": true,
-		"exec_start": true, "sftp_grep": true, "sftp_find": true,
+		"exec_start": true, "exec_poll": true, "exec_stop": true, "tool_output_read": true,
+		"sftp_grep": true, "sftp_find": true,
 		"forward_list": true, "forward_create": true,
 	}
 	for i := range defs {

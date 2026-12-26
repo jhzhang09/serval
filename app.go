@@ -47,6 +47,7 @@ type app struct {
 	// hosts、keys、snippets、settings 是它解密后的副本，并通过单点 emit 通知界面。
 	vault       *vault.Vault
 	aiVault     *vault.Vault // 独立加密分片（aichat.vault.json），与主 vault 共享 VK，按需同步
+	vaultCtxMu  sync.RWMutex
 	vaultCtx    context.Context
 	vaultCancel context.CancelFunc
 
@@ -242,10 +243,14 @@ type app struct {
 	aiFetchTimer     *time.Timer
 	ai               aiPanel
 	aiInline         aiInlineState
-	aiJobs           *aiJobRegistry
-	aiAudit          *aiAuditLog
-	aiMCPOnce        sync.Once
-	aiMCP            *aiMCPState
+	aiJobsOnce        sync.Once
+	aiJobs            *aiJobRegistry
+	aiAuditOnce       sync.Once
+	aiAudit           *aiAuditLog
+	aiMCPOnce         sync.Once
+	aiMCP             *aiMCPState
+	closingClients    map[*sshconn.Client]int
+	lastReadOnlyToast time.Time
 	sshAgent         *sshAgentState
 	sshAgentRev      *ui.Signal[int]
 	sshAgentAsks     []*sshAgentAsk
@@ -818,6 +823,9 @@ func newApp() *app {
 		vaultLocked:             ui.NewSignal(false),
 		hostsSig:                ui.NewSignalFunc[[]hosts.Host](nil, nil),
 		aiMCP:                   &aiMCPState{},
+		aiJobs:                  &aiJobRegistry{jobs: map[string]*aiBackgroundJob{}},
+		aiAudit:                 &aiAuditLog{},
+		closingClients:          map[*sshconn.Client]int{},
 		keysSig:                 ui.NewSignalFunc[[]keys.Key](nil, nil),
 		proxiesSig:              ui.NewSignalFunc[[]hosts.Proxy](nil, nil),
 		identitiesSig:           ui.NewSignalFunc[[]hosts.Identity](nil, nil),
@@ -1128,6 +1136,14 @@ func (a *app) clearHealth() {
 }
 
 func (a *app) vaultContext() context.Context {
+	a.vaultCtxMu.RLock()
+	ctx := a.vaultCtx
+	a.vaultCtxMu.RUnlock()
+	if ctx != nil {
+		return ctx
+	}
+	a.vaultCtxMu.Lock()
+	defer a.vaultCtxMu.Unlock()
 	if a.vaultCtx == nil {
 		a.vaultCtx, a.vaultCancel = context.WithCancel(context.Background())
 	}
@@ -1135,10 +1151,13 @@ func (a *app) vaultContext() context.Context {
 }
 
 func (a *app) resetVaultContext() {
-	if a.vaultCancel != nil {
-		a.vaultCancel()
-	}
+	a.vaultCtxMu.Lock()
+	prev := a.vaultCancel
 	a.vaultCtx, a.vaultCancel = context.WithCancel(context.Background())
+	a.vaultCtxMu.Unlock()
+	if prev != nil {
+		prev()
+	}
 }
 
 // checkAutoLock 在用户闲置超过设定时间后锁定保险库。由 startAutoLock 定时调用。
@@ -1183,6 +1202,7 @@ func (a *app) lockVault() {
 	a.ignoredConflicts = nil
 	a.stopAllAISessions()
 	a.stopAIMCPServer()
+	a.clearAIMCPState()
 	a.stopSSHAgent()
 	a.clearSSHAgentAudit()
 	if a.aiFetchTimer != nil {
@@ -1628,8 +1648,15 @@ func (a *app) closeTab(t *tab) {
 		a.emitPendingRemoteCopies()
 	}
 	localParts, remoteParts, peerCleanups := collectPausedCleanups(t)
-	files := t.files
 	hostID := t.host.ID
+	lives := a.takeTunnels("", t.id)
+	snap := t.prepareClose()
+	if snap.client != nil {
+		if a.closingClients == nil {
+			a.closingClients = map[*sshconn.Client]int{}
+		}
+		a.closingClients[snap.client]++
+	}
 	nextTabs := slices.Delete(slices.Clone(a.tabs), i, i+1)
 	nextActive := a.active
 	if nextActive >= len(nextTabs) {
@@ -1637,19 +1664,125 @@ func (a *app) closeTab(t *tab) {
 	}
 	a.setTabs(nextTabs, nextActive)
 	a.saveSessionLayout()
-	// 先关掉这条连接上的转发，再关连接本身；还有同主机会话时，等端口释放后再改挂过去。
-	a.stopTunnelsForTab(t.id, func() {
-		clientShared := t.client != nil && slices.ContainsFunc(a.tabs, func(other *tab) bool {
-			return other != t && other.client == t.client
-		})
-		go func() {
-			cleanupPausedSnapshots(files, localParts, remoteParts, peerCleanups)
-			t.closeWithClient(!clientShared)
-		}()
-		if hostID != "" {
-			a.syncHostForwards(hostID)
+	// 主线程已同步取消任务/重连/定时器并快照资源句柄；后台协程仅操作快照，绝不回读 *tab 字段。
+	go func() {
+		cleanupPausedSnapshots(snap.files, localParts, remoteParts, peerCleanups)
+		closeLiveTunnels(lives)
+		snap.closeResources(false)
+		client := snap.client
+		if !a.post(func() {
+			if client != nil {
+				if a.closingClients != nil {
+					if a.closingClients[client] <= 1 {
+						delete(a.closingClients, client)
+					} else {
+						a.closingClients[client]--
+					}
+				}
+				stillShared := a.closingClients[client] > 0 || slices.ContainsFunc(a.tabs, func(other *tab) bool {
+					return other != nil && other.client == client
+				})
+				if !stillShared {
+					go client.Close()
+				}
+			}
+			if hostID != "" && a.vaultOpen() {
+				a.syncHostForwards(hostID)
+			}
+		}) {
+			// 应用退出中（post==nil）无法回到主线程，直接关闭不再被引用的连接。
+			if client != nil {
+				_ = client.Close()
+			}
 		}
-	})
+	}()
+}
+
+// tabCloseSnapshot 在主线程同步摘除并取消标签页的活动资源，供后台协程无竞态关闭。
+type tabCloseSnapshot struct {
+	terms  []*terminal.Terminal
+	logs   []*sessionLog
+	recs   []*cast.Recorder
+	files  *sshconn.Files
+	client *sshconn.Client
+	conn   io.Closer
+}
+
+func (t *tab) prepareClose() tabCloseSnapshot {
+	if t == nil {
+		return tabCloseSnapshot{}
+	}
+	for _, tr := range t.transfers {
+		if tr != nil && tr.cancel != nil {
+			tr.cancel()
+		}
+	}
+	if t.reconnectTimer != nil {
+		t.reconnectTimer.Stop()
+		t.reconnectTimer = nil
+	}
+	if t.reconnectCancel != nil {
+		t.reconnectCancel()
+		t.reconnectCancel = nil
+	}
+	t.reconnecting = false
+	if t.stop != nil {
+		t.stop()
+		t.stop = nil
+	}
+	snap := tabCloseSnapshot{
+		files:  t.files,
+		client: t.client,
+		conn:   t.conn,
+	}
+	t.files = nil
+	t.client = nil
+	t.conn = nil
+	if t.root != nil {
+		t.root.each(func(p *pane) {
+			if p == nil {
+				return
+			}
+			if p.log != nil {
+				snap.logs = append(snap.logs, p.log)
+				p.log = nil
+			}
+			if rec := p.castRec.Swap(nil); rec != nil {
+				snap.recs = append(snap.recs, rec)
+			}
+			if p.term != nil {
+				snap.terms = append(snap.terms, p.term)
+			}
+		})
+	}
+	return snap
+}
+
+func (s tabCloseSnapshot) closeResources(closeClient bool) {
+	for _, lg := range s.logs {
+		if lg != nil {
+			lg.close()
+		}
+	}
+	for _, rec := range s.recs {
+		if rec != nil {
+			_ = rec.Close()
+		}
+	}
+	for _, tm := range s.terms {
+		if tm != nil {
+			tm.Close()
+		}
+	}
+	if s.files != nil {
+		s.files.Close()
+	}
+	if closeClient && s.client != nil {
+		s.client.Close()
+	}
+	if s.conn != nil {
+		s.conn.Close()
+	}
 }
 
 func (t *tab) close() {
@@ -1657,38 +1790,10 @@ func (t *tab) close() {
 }
 
 func (t *tab) closeWithClient(closeClient bool) {
-	for _, tr := range t.transfers {
-		if tr.cancel != nil {
-			tr.cancel()
-		}
-	}
-	if t.reconnectCancel != nil {
-		t.reconnectCancel()
-	}
-	if t.stop != nil {
-		t.stop()
-	}
-	t.root.each(func(p *pane) {
-		if p.log != nil {
-			p.log.close()
-		}
-		if rec := p.castRec.Swap(nil); rec != nil {
-			_ = rec.Close()
-		}
-		p.term.Close()
-	})
-	if t.files != nil {
-		t.files.Close()
-	}
-	if closeClient && t.client != nil {
-		t.client.Close()
-	}
-	if t.conn != nil {
-		t.conn.Close()
-	}
+	t.prepareClose().closeResources(closeClient)
 }
 
-// closeAll 在窗口关闭时取消进行中的连接并断开所有会话。
+// closeAll 在窗口关闭或锁库时取消进行中的连接并断开所有会话。
 func (a *app) closeAll() {
 	if a.probeCancel != nil {
 		a.probeCancel()
@@ -1719,30 +1824,46 @@ func (a *app) closeAll() {
 			orphans = append(orphans, live)
 		}
 	}
-	if len(orphans) > 0 {
-		go closeLiveTunnels(orphans)
-	}
 	for _, cancel := range a.connecting {
 		cancel()
 	}
+	var wg sync.WaitGroup
+	if len(orphans) > 0 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			closeLiveTunnels(orphans)
+		}()
+	}
 	seenClients := map[*sshconn.Client]bool{}
+	var uniqueClients []*sshconn.Client
 	for _, t := range a.tabs {
 		a.stopTabMonitor(t)
 		lives := byTab[t.id]
 		localParts, remoteParts, peerCleanups := collectPausedCleanups(t)
-		files := t.files
-		closeClient := t.client != nil && !seenClients[t.client]
-		if t.client != nil {
-			seenClients[t.client] = true
+		snap := t.prepareClose()
+		if snap.client != nil && !seenClients[snap.client] {
+			seenClients[snap.client] = true
+			uniqueClients = append(uniqueClients, snap.client)
 		}
+		wg.Add(1)
 		go func() {
-			cleanupPausedSnapshots(files, localParts, remoteParts, peerCleanups)
+			defer wg.Done()
+			cleanupPausedSnapshots(snap.files, localParts, remoteParts, peerCleanups)
 			closeLiveTunnels(lives)
-			t.closeWithClient(closeClient)
+			snap.closeResources(false)
 		}()
 	}
 	a.setTabs(nil, 0)
 	a.clearBroadcast()
+	if len(uniqueClients) > 0 {
+		go func() {
+			wg.Wait()
+			for _, cl := range uniqueClients {
+				_ = cl.Close()
+			}
+		}()
+	}
 }
 
 func (a *app) floatingQueueHideDelay() time.Duration {
