@@ -28,6 +28,14 @@ import (
 	"golang.org/x/crypto/chacha20poly1305"
 )
 
+// Argon2id 参数安全上限，防止恶意远端保险库文件诱发内存耗尽或 CPU 死锁。
+const (
+	maxKDFTime      uint32 = 32
+	maxKDFMemoryKiB uint32 = 512 * 1024 // 512 MiB
+	maxKDFThreads   uint8  = 32
+	maxKDFSaltBytes        = 128
+)
+
 // State 是保险库的状态。
 type State int
 
@@ -272,9 +280,14 @@ func (v *Vault) Unlock(password string) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if v.f.WrappedKey != snap.wrappedKey {
+		clear(vk)
 		return ErrKeyChanged
 	}
-	return v.unlockWith(vk)
+	if err := v.unlockWith(vk, true); err != nil {
+		clear(vk)
+		return err
+	}
+	return nil
 }
 
 // UnlockWithKey 用之前保存的保险库密钥解锁。密钥不对时返回 ErrWrongPassword。
@@ -287,7 +300,12 @@ func (v *Vault) UnlockWithKey(key []byte) error {
 	if !v.f.Protected {
 		return nil
 	}
-	return v.unlockWith(slices.Clone(key))
+	vk := slices.Clone(key)
+	if err := v.unlockWith(vk, false); err != nil {
+		clear(vk)
+		return err
+	}
+	return nil
 }
 
 // VerifyPassword 核验主密码是否正确，不改变保险库的解锁状态或密钥状态。
@@ -305,7 +323,7 @@ func (v *Vault) VerifyPassword(password string) error {
 	return nil
 }
 
-func (v *Vault) unlockWith(vk []byte) error {
+func (v *Vault) unlockWith(vk []byte, keyVerified bool) error {
 	if len(vk) != chacha20poly1305.KeySize {
 		return ErrWrongPassword
 	}
@@ -313,11 +331,13 @@ func (v *Vault) unlockWith(vk []byte) error {
 	if err != nil {
 		return ErrWrongPassword
 	}
+	verified := keyVerified
 	if v.f.KeyCheck != "" {
 		plain, err := openWithAEAD(aead, v.f.KeyCheck, keyCheckAAD(v.f.VaultID))
 		if err != nil || string(plain) != "ok" {
 			return ErrWrongPassword
 		}
+		verified = true
 	}
 	records := map[string]*Record{}
 	sealed := make(map[string]string, len(v.f.Records))
@@ -330,6 +350,7 @@ func (v *Vault) unlockWith(vk []byte) error {
 				return ErrWrongPassword
 			}
 			rec.Data = plain
+			verified = true
 			if !r.Deleted {
 				sealed[r.ID] = r.Data
 			}
@@ -338,6 +359,9 @@ func (v *Vault) unlockWith(vk []byte) error {
 			order = append(order, r.ID)
 		}
 		records[r.ID] = rec
+	}
+	if !verified {
+		return ErrWrongPassword
 	}
 	v.key, v.records, v.order, v.sealed = vk, records, order, sealed
 	return nil
@@ -383,6 +407,10 @@ func (v *Vault) Protect(password string) error {
 	if v.f.Protected {
 		clear(vk)
 		return ErrAlreadyProtected // 派生期间别处已经设置了主密码
+	}
+	if v.f.VaultID != snap.vaultID {
+		clear(vk)
+		return ErrKeyChanged
 	}
 	next := v.f
 	next.Protected, next.KDF = true, &kdf
@@ -458,6 +486,9 @@ func (v *Vault) ChangePassword(current, next string) error {
 	}
 	previous := v.f
 	v.f.KDF, v.f.WrappedKey = &kdf, wrapped
+	if v.f.KeyCheck == "" {
+		v.f.KeyCheck = seal(vk, []byte("ok"), keyCheckAAD(snap.vaultID))
+	}
 	v.f.KeyRev = v.nextRev(v.f.KeyRev)
 	if err := v.save(); err != nil {
 		v.f = previous
@@ -700,13 +731,24 @@ func writeAtomic(path string, data []byte) error {
 	return nil
 }
 
-func deriveKey(password string, kdf *KDF) ([]byte, error) {
+func validateKDF(kdf *KDF) ([]byte, error) {
 	if kdf == nil || kdf.Alg != "argon2id" {
 		return nil, errors.New("保险库使用了不认识的密钥派生算法")
 	}
 	salt, err := base64.StdEncoding.DecodeString(kdf.Salt)
-	if err != nil || len(salt) < 16 || kdf.Time == 0 || kdf.MemoryKiB == 0 || kdf.Threads == 0 {
-		return nil, errors.New("保险库的密钥派生参数已损坏")
+	if err != nil || len(salt) < 16 || len(salt) > maxKDFSaltBytes ||
+		kdf.Time == 0 || kdf.Time > maxKDFTime ||
+		kdf.MemoryKiB == 0 || kdf.MemoryKiB > maxKDFMemoryKiB ||
+		kdf.Threads == 0 || kdf.Threads > maxKDFThreads {
+		return nil, errors.New("保险库的密钥派生参数已损坏或超出安全范围")
+	}
+	return salt, nil
+}
+
+func deriveKey(password string, kdf *KDF) ([]byte, error) {
+	salt, err := validateKDF(kdf)
+	if err != nil {
+		return nil, err
 	}
 	return argon2.IDKey([]byte(password), salt, kdf.Time, kdf.MemoryKiB, kdf.Threads, chacha20poly1305.KeySize), nil
 }

@@ -228,6 +228,9 @@ func (f *Files) DownloadTo(ctx context.Context, remotePath string, w io.Writer, 
 	if stat.IsDir() {
 		return fmt.Errorf("远程路径是目录，不能按文件流式下载: %s", remotePath)
 	}
+	if stat.Size() < 0 {
+		return errors.New("远程文件大小无效")
+	}
 	return copyWithProgress(ctx, w, src, src, stat.Size(), progress, "远程文件", "目标文件")
 }
 
@@ -240,6 +243,9 @@ func (f *Files) download(ctx context.Context, remotePath, localPath string, prog
 	stat, err := src.Stat()
 	if err != nil {
 		return fmt.Errorf("获取远程文件信息失败: %w", err)
+	}
+	if stat.Size() < 0 {
+		return errors.New("远程文件大小无效")
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(localPath), "."+filepath.Base(localPath)+".*.part")
 	if err != nil {
@@ -536,6 +542,11 @@ var (
 	ErrRemoteChanged = errors.New("远程文件已变化")
 )
 
+// RealPath 解析远端路径中的符号链接与相对段，返回规范绝对路径。
+func (f *Files) RealPath(remotePath string) (string, error) {
+	return f.client.RealPath(remotePath)
+}
+
 // Stat 返回远程路径的大小、修改时间和权限，不跟随符号链接。
 func (f *Files) Stat(remotePath string) (size int64, mod time.Time, mode fs.FileMode, err error) {
 	info, err := f.client.Lstat(remotePath)
@@ -557,6 +568,12 @@ func (f *Files) ReadLimited(ctx context.Context, remotePath string, limit int64)
 	}
 	if !info.Mode().IsRegular() {
 		return nil, time.Time{}, errors.New("只能编辑普通文件")
+	}
+	if info.Size() < 0 {
+		return nil, info.ModTime(), errors.New("远程文件大小无效")
+	}
+	if limit < 0 {
+		limit = 0
 	}
 	if info.Size() > limit {
 		return nil, info.ModTime(), ErrFileTooLarge
@@ -608,6 +625,9 @@ func (f *Files) ReadTailLimited(ctx context.Context, remotePath string, limit in
 		return nil, time.Time{}, false, errors.New("只能读取普通文件")
 	}
 	size := info.Size()
+	if size < 0 {
+		return nil, info.ModTime(), false, errors.New("远程文件大小无效")
+	}
 	if size == 0 {
 		return nil, info.ModTime(), false, nil
 	}

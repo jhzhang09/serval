@@ -108,6 +108,9 @@ func TestRecorderRoundTripAndConcurrentWrites(t *testing.T) {
 	if got := EventIndexAt(parsed, 9.0); got != 11 {
 		t.Fatalf("EventIndexAt(9.0) = %d, want 11", got)
 	}
+	if _, _, ok := ParseResizeData("100000x100000"); ok {
+		t.Fatal("ParseResizeData 应拒绝超大维度")
+	}
 }
 
 func TestParseErrorsAndSizeCap(t *testing.T) {
@@ -117,6 +120,8 @@ func TestParseErrorsAndSizeCap(t *testing.T) {
 		"badVer":    `{"version":1,"width":80,"height":24}` + "\n",
 		"badDim":    `{"version":2,"width":0,"height":24}` + "\n",
 		"badEvent":  `{"version":2,"width":80,"height":24}` + "\n" + `[0.1, "o"]` + "\n",
+		"hugeWidth": `{"version":2,"width":100000,"height":24}` + "\n",
+		"hugeRows":  `{"version":2,"width":80,"height":100000}` + "\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := Parse(bytes.NewBufferString(body)); err == nil {

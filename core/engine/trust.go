@@ -4,17 +4,19 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"serval/core/hosts"
+	"serval/core/sshconn"
 	"serval/core/vault"
 
 	"golang.org/x/crypto/ssh"
-	"golang.org/x/crypto/ssh/knownhosts"
 )
 
 // KindKnownHost 是保险库中主机信任记录的类型。
@@ -29,7 +31,8 @@ type KnownHost struct {
 
 // KnownHostID 由规范化地址算出确定性记录 ID，保证多端合并成同一条记录。
 func KnownHostID(host string) string {
-	sum := sha256.Sum256([]byte(host))
+	norm := sshconn.NormalizeHostAddress(host)
+	sum := sha256.Sum256([]byte(norm))
 	return "kh-" + hex.EncodeToString(sum[:16])
 }
 
@@ -39,7 +42,7 @@ func TrustedAddress(h hosts.Host) string {
 	if port == 0 {
 		port = 22
 	}
-	return knownhosts.Normalize(net.JoinHostPort(h.Address, strconv.Itoa(port)))
+	return sshconn.NormalizeHostAddress(net.JoinHostPort(h.Address, strconv.Itoa(port)))
 }
 
 // HostKeyFingerprint 返回公钥的类型与 SHA-256 指纹摘要。
@@ -59,6 +62,9 @@ func (k KnownHost) KeySummaries() []string {
 	}
 	return out
 }
+
+// vaultTrustMu 保护 VaultTrust.Trust 的读取-修改-写入，避免并发连接覆盖同一主机的密钥列表。
+var vaultTrustMu sync.Mutex
 
 // VaultTrust 用保险库实现 sshconn.TrustedKeys，可在连接 goroutine 中并发安全地调用。
 type VaultTrust struct {
@@ -84,26 +90,32 @@ func (t VaultTrust) Lookup(host string) ([]ssh.PublicKey, error) {
 	}
 	var keys []ssh.PublicKey
 	for _, line := range k.Keys {
-		if pub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(line)); err == nil {
-			keys = append(keys, pub)
+		pub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(line))
+		if err != nil {
+			// Fail-Closed：信任记录损坏时拒绝静默降级为 TOFU。
+			return nil, fmt.Errorf("已信任的主机密钥记录已损坏 (%s): %w", sshconn.NormalizeHostAddress(host), err)
 		}
+		keys = append(keys, pub)
 	}
 	return keys, nil
 }
 
 func (t VaultTrust) Trust(host string, key ssh.PublicKey) error {
-	k, ok, err := t.load(host)
+	norm := sshconn.NormalizeHostAddress(host)
+	vaultTrustMu.Lock()
+	defer vaultTrustMu.Unlock()
+	k, ok, err := t.load(norm)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		k = KnownHost{Host: host, Added: time.Now()}
+		k = KnownHost{Host: norm, Added: time.Now()}
 	}
 	line := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
 	if !slices.Contains(k.Keys, line) {
 		k.Keys = append(k.Keys, line)
 	}
-	ch, err := vault.JSONChange(KindKnownHost, KnownHostID(host), k)
+	ch, err := vault.JSONChange(KindKnownHost, KnownHostID(norm), k)
 	if err != nil {
 		return err
 	}

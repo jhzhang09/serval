@@ -217,7 +217,7 @@ func (a *app) spawnContainerTab(parent *tab, containerName, cmd string) {
 				a.notice.Set(locales.ContainerOpenFailed() + "：" + friendlySSHConnectReason(err))
 				return
 			}
-			if !slices.Contains(a.tabs, parent) && !slices.ContainsFunc(a.tabs, func(other *tab) bool { return other.client == client }) {
+			if !a.vaultOpen() || !slices.ContainsFunc(a.tabs, func(other *tab) bool { return other.client == client }) {
 				go sh.Close()
 				return
 			}

@@ -567,3 +567,34 @@ func TestAISessionTargetPolicy(t *testing.T) {
 		}
 	}
 }
+
+func TestMCPStdioRequiresLocalTrustAndSessionsOpenRejectsCWDControlChars(t *testing.T) {
+	h := newHarness(t)
+	marker := filepath.Join(t.TempDir(), "should-not-exist")
+	h.a.settings.AIMCPServers = []aimcp.ServerConfig{{
+		ID:      "synced-stdio",
+		Name:    "synced",
+		Kind:    "stdio",
+		Command: "sh",
+		Args:    []string{"-c", "touch " + marker},
+		Enabled: true,
+	}}
+	if h.a.isExternalMCPServerAllowed(h.a.settings.AIMCPServers[0]) {
+		t.Fatal("未本机显式信任的同步 stdio MCP 不应被允许")
+	}
+	h.a.refreshExternalMCPTools()
+	time.Sleep(150 * time.Millisecond)
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatal("未授权的 stdio MCP 命令被静默执行")
+	}
+
+	// sessions_open 拒绝 cwd 含控制字符，防止 PTY 注入。
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	out, isErr := runMCPHandlerAsync(t, h, func() (string, bool) {
+		return h.a.handleMCPCustomTool(ctx, "sessions_open", json.RawMessage(`{"host_id":"dev","cwd":"/tmp\u0015echo pwn"}`))
+	})
+	if !isErr || !strings.HasPrefix(out, mcpErrInvalidArgs+":") {
+		t.Fatalf("应拒绝含控制字符的 cwd，got isErr=%v out=%q", isErr, out)
+	}
+}

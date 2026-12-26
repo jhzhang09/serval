@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
+	"serval/core/aimcp"
 	"serval/core/hosts"
 	"serval/core/keys"
 	"serval/core/vault"
@@ -24,7 +25,10 @@ func (a *app) clearBackupState() {
 	p.showBackupPw.Set(false)
 	p.backupBusy.Set(false)
 	p.backupErr.Set("")
-	p.backupVault = nil
+	if p.backupVault != nil {
+		p.backupVault.Lock()
+		p.backupVault = nil
+	}
 }
 
 func (a *app) vaultBackupSection() {
@@ -150,14 +154,15 @@ func (a *app) startRestoreBackup() {
 		}
 		a.clearBackupState()
 		a.settingsPanel.reset()
-		a.hosts, a.keys, a.proxies, a.snippets, a.forwards = nil, nil, nil, nil, nil
-		a.settings = settings{}
-		a.emitVaultData()
 		if a.vault.State() == vault.Locked {
+			a.lockVault()
 			a.unlock.reset(a.deviceAvailable())
 			a.toast(ui.Toast{Title: locales.SetBackupImported(), Description: locales.SetBackupUnlockHint()})
 			return
 		}
+		a.hosts, a.keys, a.proxies, a.snippets, a.forwards = nil, nil, nil, nil, nil
+		a.settings = settings{}
+		a.emitVaultData()
 		a.reload()
 		a.noteVaultChanged()
 		a.toast(ui.Toast{Title: locales.SetBackupRestored()})
@@ -383,7 +388,9 @@ func (a *app) applyBackupRecords(bv *vault.Vault) {
 	if _, hasSettings, _ := a.vault.Get(settingsID); !hasSettings {
 		var bs settings
 		if err := decodeSettings(bv, &bs); err == nil && hasNonEmptySettings(bs) {
-			if bs.AIKey != "" || slices.ContainsFunc(bs.AIProfiles, func(pr aiProfile) bool { return pr.APIKey != "" }) {
+			if bs.AIKey != "" ||
+				slices.ContainsFunc(bs.AIProfiles, func(pr aiProfile) bool { return pr.APIKey != "" || len(pr.Headers) > 0 }) ||
+				slices.ContainsFunc(bs.AIMCPServers, func(srv aimcp.ServerConfig) bool { return len(srv.Headers) > 0 }) {
 				hasSecrets = true
 			}
 			changes = append(changes, settingsChange(bs))

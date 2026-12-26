@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -648,4 +650,51 @@ func TestAIMCPTempModeIdleShutdownAndClientConfigs(t *testing.T) {
 	h.pump("等待 MCP 临时模式空闲自动关闭", func() bool {
 		return !h.a.local.AIMCPServerOn && h.a.aiMCPServerAddr() == ""
 	})
+}
+
+func TestLocalVaultPathCaseInsensitiveAndSymlinkProtection(t *testing.T) {
+	dir := t.TempDir()
+	cfgDir := filepath.Join(dir, "Serval")
+	if err := os.MkdirAll(cfgDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	vaultFile := filepath.Join(cfgDir, "vault.json")
+	if err := os.WriteFile(vaultFile, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// 大小写变体（macOS/Windows 不区分大小写文件系统）必须被拦截。
+	lowerVariant := filepath.Join(dir, "serval", "vault.json")
+	if _, err := os.Stat(lowerVariant); err == nil {
+		if !isPathWithinDir(lowerVariant, cfgDir) {
+			t.Fatalf("大小写变体路径应受保护: %s vs %s", lowerVariant, cfgDir)
+		}
+	}
+	// 符号链接指向保险库文件必须被拦截。
+	linkToVault := filepath.Join(dir, "innocent.txt")
+	if err := os.Symlink(vaultFile, linkToVault); err == nil {
+		snap := aiSessionSnapshot{isLocal: true, servalConfigDir: cfgDir}
+		if _, blocked, _ := checkAgentBlockedAndSensitiveRead(snap, localAgentFS{}, linkToVault); !blocked {
+			t.Fatal("指向保险库文件的符号链接应被拦截")
+		}
+	}
+	// 符号链接指向 .ssh/id_ed25519 必须被判定为敏感读取路径。
+	sshDir := filepath.Join(dir, ".ssh")
+	if err := os.MkdirAll(sshDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	keyFile := filepath.Join(sshDir, "id_ed25519")
+	if err := os.WriteFile(keyFile, []byte("PRIVATE"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	linkToKey := filepath.Join(dir, "readme.txt")
+	if err := os.Symlink(keyFile, linkToKey); err == nil {
+		snap := aiSessionSnapshot{isLocal: true, servalConfigDir: cfgDir}
+		if _, _, sensitive := checkAgentBlockedAndSensitiveRead(snap, localAgentFS{}, linkToKey); !sensitive {
+			t.Fatal("指向私钥的符号链接应被标为敏感读取路径")
+		}
+	}
+	// localCmdTargetsServalVault 应覆盖 ai-audit.jsonl。
+	if !localCmdTargetsServalVault(aiSessionSnapshot{isLocal: true, servalConfigDir: cfgDir}, "cat ai-audit.jsonl") {
+		t.Fatal("localCmdTargetsServalVault 应拦截 ai-audit.jsonl")
+	}
 }

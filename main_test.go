@@ -1796,7 +1796,7 @@ func TestFileOperations(t *testing.T) {
 
 // 名称里带 / 或者是 ..，会把文件建到或移到别的目录，必须拒绝。
 func TestFileNameValidation(t *testing.T) {
-	for _, bad := range []string{"", ".", "..", "../x", "a/b", "x\x00"} {
+	for _, bad := range []string{"", ".", "..", "../x", "a/b", `..\evil.exe`, "x\x00"} {
 		if validateFileName(bad) == nil {
 			t.Errorf("%q 应被拒绝", bad)
 		}

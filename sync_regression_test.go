@@ -242,3 +242,56 @@ func TestSyncCredentialRollbackOnSaveFailure(t *testing.T) {
 		t.Fatal("写入失败后未保留原配置与凭据")
 	}
 }
+
+func TestSyncSubmitRestoreLockedWhenConfigureSyncFails(t *testing.T) {
+	srcVault, err := vault.Open(filepath.Join(t.TempDir(), "remote-vault.json"), "remote")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := srcVault.Protect(masterPassword); err != nil {
+		t.Fatal(err)
+	}
+	if err := srcVault.Apply([]vault.Change{hostChange(hosts.Host{ID: "h1", Name: "prod", Address: "127.0.0.1"})}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := srcVault.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"v1"`)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(raw)
+	}))
+	defer srv.Close()
+
+	h := newBareHarness(t)
+	emptyVault, err := vault.Open(filepath.Join(t.TempDir(), "empty.json"), "empty")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.a.vault = emptyVault
+	h.a.devicePath = t.TempDir() // 使 configureSyncWithMeta 保存 device.json 失败
+	h.a.hosts = []hosts.Host{{ID: "stale", Name: "stale", Address: "127.0.0.1"}}
+	h.a.restore.init()
+	h.a.restore.url.Set(srv.URL + "/vault.json")
+	h.a.restore.open.Set(true)
+	h.a.submitRestore()
+	h.pump("等待恢复流程结束", func() bool { return !h.a.restore.busy.Peek() })
+
+	if h.a.restore.busy.Peek() {
+		t.Fatal("恢复流程未结束")
+	}
+	if h.a.vault.State() != vault.Locked {
+		t.Fatalf("期望保险库进入 Locked 状态，实际 %v (restoreErr=%q)", h.a.vault.State(), h.a.restore.err.Peek())
+	}
+	if !h.a.vaultLocked.Peek() {
+		t.Fatal("configureSyncWithMeta 失败后界面未同步锁定，发生脑裂")
+	}
+	if h.a.unlock.err.Peek() == "" {
+		t.Fatal("应向解锁页报告本地同步配置保存失败")
+	}
+	if h.a.hosts != nil {
+		t.Fatalf("锁库后应清空内存主机列表，实际保留 %d 条", len(h.a.hosts))
+	}
+}

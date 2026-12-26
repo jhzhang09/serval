@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 
 	"golang.org/x/crypto/ssh"
@@ -98,7 +99,7 @@ func (p *HostKeyPolicy) callback(addr string, onWaiting func(bool)) (ssh.HostKey
 		}
 		fingerprint := ssh.FingerprintSHA256(key)
 		if len(keyErr.Want) > 0 {
-			return &HostKeyChangedError{Host: knownhosts.Normalize(hostname), Fingerprint: fingerprint}
+			return &HostKeyChangedError{Host: NormalizeHostAddress(hostname), Fingerprint: fingerprint}
 		}
 		if p.Confirm == nil {
 			return ErrHostKeyRejected
@@ -158,15 +159,62 @@ func knownAlgorithms(check ssh.HostKeyCallback, addr string) []string {
 	return algorithms
 }
 
+// NormalizeHostAddress 将 host[:port] 规范化为一致的主机信任键：
+// 域名转小写并去掉尾点，IPv6 压缩为标准形式（保留 zone 小写），再交由 knownhosts.Normalize 处理默认端口。
+func NormalizeHostAddress(addr string) string {
+	raw := strings.TrimSpace(addr)
+	if raw == "" {
+		return ""
+	}
+	host, port, err := net.SplitHostPort(raw)
+	if err != nil {
+		// 未带端口时按默认 22 端口处理，保留已有括号。
+		host = strings.Trim(raw, "[]")
+		port = "22"
+	}
+	host = strings.TrimRight(strings.ToLower(strings.TrimSpace(host)), ".")
+	if ipPart, zone, hasZone := strings.Cut(host, "%"); hasZone {
+		if ip := net.ParseIP(ipPart); ip != nil {
+			host = ip.String() + "%" + zone
+		}
+	} else if ip := net.ParseIP(host); ip != nil {
+		host = ip.String()
+	}
+	port = strings.TrimSpace(port)
+	if port == "" {
+		port = "22"
+	}
+	return knownhosts.Normalize(net.JoinHostPort(host, port))
+}
+
+func normalizedDialAddress(addr string) string {
+	norm := NormalizeHostAddress(addr)
+	if norm == "" {
+		return addr
+	}
+	if _, _, err := net.SplitHostPort(norm); err == nil {
+		return norm
+	}
+	if strings.HasPrefix(norm, "[") && strings.HasSuffix(norm, "]") {
+		return norm + ":22"
+	}
+	if strings.Contains(norm, ":") {
+		return "[" + norm + "]:22"
+	}
+	return norm + ":22"
+}
+
 // withTrusted 在文件校验之外再查 Trusted 里的记录，结果合成 knownhosts 的错误格式：
 // 必须先过 fileCheck 检查吊销（@revoked）与既有记录，绝不被 Trusted 绕过吊销或掩盖密钥变更。
 func (p *HostKeyPolicy) withTrusted(fileCheck ssh.HostKeyCallback) ssh.HostKeyCallback {
 	return func(hostname string, remote net.Addr, key ssh.PublicKey) error {
-		saved, err := p.Trusted.Lookup(knownhosts.Normalize(hostname))
+		norm := NormalizeHostAddress(hostname)
+		dialAddr := normalizedDialAddress(hostname)
+		saved, err := p.Trusted.Lookup(norm)
 		if err != nil {
 			return fmt.Errorf("读取已信任的主机密钥失败: %w", err)
 		}
-		fileErr := fileCheck(hostname, remote, key)
+		fileErr := fileCheck(dialAddr, remote, key)
 		var revokedErr *knownhosts.RevokedError
 		if errors.As(fileErr, &revokedErr) {
 			return fileErr
@@ -210,8 +258,9 @@ func (p *HostKeyPolicy) withTrusted(fileCheck ssh.HostKeyCallback) ssh.HostKeyCa
 }
 
 func (p *HostKeyPolicy) trust(hostname string, key ssh.PublicKey) error {
+	norm := NormalizeHostAddress(hostname)
 	if p.Trusted != nil {
-		if err := p.Trusted.Trust(knownhosts.Normalize(hostname), key); err != nil {
+		if err := p.Trusted.Trust(norm, key); err != nil {
 			return fmt.Errorf("保存主机密钥失败: %w", err)
 		}
 		return nil
@@ -229,7 +278,7 @@ func (p *HostKeyPolicy) trust(hostname string, key ssh.PublicKey) error {
 		return fmt.Errorf("保存主机密钥失败: %w", err)
 	}
 	defer f.Close()
-	line := knownhosts.Line([]string{knownhosts.Normalize(hostname)}, key)
+	line := knownhosts.Line([]string{norm}, key)
 	if _, err := fmt.Fprintln(f, line); err != nil {
 		return fmt.Errorf("保存主机密钥失败: %w", err)
 	}

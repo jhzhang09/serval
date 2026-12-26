@@ -244,6 +244,7 @@ type app struct {
 	aiInline         aiInlineState
 	aiJobs           *aiJobRegistry
 	aiAudit          *aiAuditLog
+	aiMCPOnce        sync.Once
 	aiMCP            *aiMCPState
 	sshAgent         *sshAgentState
 	sshAgentRev      *ui.Signal[int]
@@ -362,6 +363,7 @@ type app struct {
 	// secretClipTTL 与 secretRevealTTL 供测试覆盖默认 30s / 60s 定时器时长。
 	secretClipTimer *time.Timer
 	secretClipValue string
+	secretClipGen   uint64
 	secretClipTTL   time.Duration
 	secretRevealTTL time.Duration
 	// resolveUserHome 已被替换为 resolveUserInfo：查询远程指定用户的主目录与 UID/GID（测试可覆盖；为 nil 时走 resolveRemoteUserInfo）。
@@ -815,6 +817,7 @@ func newApp() *app {
 
 		vaultLocked:             ui.NewSignal(false),
 		hostsSig:                ui.NewSignalFunc[[]hosts.Host](nil, nil),
+		aiMCP:                   &aiMCPState{},
 		keysSig:                 ui.NewSignalFunc[[]keys.Key](nil, nil),
 		proxiesSig:              ui.NewSignalFunc[[]hosts.Proxy](nil, nil),
 		identitiesSig:           ui.NewSignalFunc[[]hosts.Identity](nil, nil),
@@ -1213,7 +1216,7 @@ func (a *app) lockVault() {
 	}
 	a.hosts = nil
 	a.keys = nil
-	a.knownHosts = nil
+	// a.knownHosts 仅存只读 ~/.ssh/known_hosts 文件路径（无秘密），锁库不得清空，否则解锁后将跳过 OpenSSH 校验。
 	a.stopAllTunnels()
 	a.proxies = nil
 	a.identities = nil
@@ -1573,11 +1576,18 @@ func (a *app) closeTabsToRight(from *tab) {
 	}
 }
 
-// closeAllTabs 关闭所有标签页。
-func (a *app) closeAllTabs() {
-	for len(a.tabs) > 0 {
-		a.closeTab(a.tabs[len(a.tabs)-1])
+// closeAllTabs 关闭所有标签页；若某标签下编辑器存在未保存修改触发放弃确认，则暂停并返回 false。
+func (a *app) closeAllTabs() bool {
+	snapshot := slices.Clone(a.tabs)
+	for i := len(snapshot) - 1; i >= 0; i-- {
+		target := snapshot[i]
+		before := len(a.tabs)
+		a.closeTab(target)
+		if len(a.tabs) == before && slices.Contains(a.tabs, target) {
+			return false
+		}
 	}
+	return len(a.tabs) == 0
 }
 
 func (a *app) closeTab(t *tab) {

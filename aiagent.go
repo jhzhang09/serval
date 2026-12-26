@@ -454,19 +454,57 @@ func (st *aiTurnExecState) maybeRedact(s string) string {
 	return out
 }
 
+func evalLocalPathWithAncestors(p string) string {
+	clean := filepath.Clean(p)
+	if abs, err := filepath.Abs(clean); err == nil {
+		clean = abs
+	}
+	if resolved, err := filepath.EvalSymlinks(clean); err == nil {
+		return resolved
+	}
+	var tail []string
+	cur := clean
+	for {
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return clean
+		}
+		tail = append(tail, filepath.Base(cur))
+		cur = parent
+		if resolved, err := filepath.EvalSymlinks(cur); err == nil {
+			for i := len(tail) - 1; i >= 0; i-- {
+				resolved = filepath.Join(resolved, tail[i])
+			}
+			return resolved
+		}
+	}
+}
+
 func isPathWithinDir(target, dir string) bool {
 	if target == "" || dir == "" {
 		return false
 	}
-	cleanDir := filepath.Clean(dir)
-	if realDir, err := filepath.EvalSymlinks(cleanDir); err == nil {
-		cleanDir = realDir
-	}
-	cleanTarget := filepath.Clean(target)
-	if realTarget, err := filepath.EvalSymlinks(cleanTarget); err == nil {
-		cleanTarget = realTarget
-	} else if parentReal, pErr := filepath.EvalSymlinks(filepath.Dir(cleanTarget)); pErr == nil {
-		cleanTarget = filepath.Join(parentReal, filepath.Base(cleanTarget))
+	cleanDir := evalLocalPathWithAncestors(dir)
+	cleanTarget := evalLocalPathWithAncestors(target)
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
+		if dirInfo, err := os.Stat(cleanDir); err == nil {
+			cur := cleanTarget
+			for {
+				if info, sErr := os.Stat(cur); sErr == nil && os.SameFile(dirInfo, info) {
+					return true
+				}
+				parent := filepath.Dir(cur)
+				if parent == cur {
+					break
+				}
+				cur = parent
+			}
+		}
+		rel, err := filepath.Rel(strings.ToLower(cleanDir), strings.ToLower(cleanTarget))
+		if err != nil {
+			return false
+		}
+		return rel == "." || (!strings.HasPrefix(rel, ".."+string(filepath.Separator)) && rel != "..")
 	}
 	rel, err := filepath.Rel(cleanDir, cleanTarget)
 	if err != nil {
@@ -487,15 +525,35 @@ func localCmdTargetsServalVault(snap aiSessionSnapshot, cmd string) bool {
 		return false
 	}
 	low := strings.ToLower(cmd)
-	if snap.servalConfigDir != "" && strings.Contains(low, strings.ToLower(filepath.Clean(snap.servalConfigDir))) {
-		return true
+	lowSlash := strings.ReplaceAll(low, "\\", "/")
+	if snap.servalConfigDir != "" {
+		for _, candidate := range []string{filepath.Clean(snap.servalConfigDir), evalLocalPathWithAncestors(snap.servalConfigDir)} {
+			cLow := strings.ToLower(candidate)
+			if cLow != "" && (strings.Contains(low, cLow) || strings.Contains(lowSlash, strings.ReplaceAll(cLow, "\\", "/"))) {
+				return true
+			}
+		}
 	}
-	for _, name := range []string{"vault.json", "aichat.vault.json", "device.json", "device-id"} {
+	for _, name := range []string{"vault.json", "aichat.vault.json", "device.json", "device-id", "ai-audit.jsonl"} {
 		if strings.Contains(low, name) {
 			return true
 		}
 	}
 	return false
+}
+
+func checkAgentBlockedAndSensitiveRead(snap aiSessionSnapshot, afs agentFS, p string) (canon string, blocked bool, sensitive bool) {
+	canon = afs.CanonicalPath(p)
+	blocked = isBlockedLocalServalPath(snap, p) || (canon != "" && isBlockedLocalServalPath(snap, canon))
+	sensitive = ai.IsSensitiveReadPath(p) || (canon != "" && ai.IsSensitiveReadPath(canon))
+	return canon, blocked, sensitive
+}
+
+func checkAgentBlockedAndSensitiveWrite(snap aiSessionSnapshot, afs agentFS, p string) (canon string, blocked bool, sensitive bool) {
+	canon = afs.CanonicalPath(p)
+	blocked = isBlockedLocalServalPath(snap, p) || (canon != "" && isBlockedLocalServalPath(snap, canon))
+	sensitive = ai.IsSensitiveWritePath(p) || (canon != "" && ai.IsSensitiveWritePath(canon))
+	return canon, blocked, sensitive
 }
 
 func (a *app) runMainSync(ctx context.Context, fn func()) error {

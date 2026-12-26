@@ -377,6 +377,10 @@ func (s *Server) acceptLoop() {
 			}
 			continue
 		}
+		if err := verifyPeerCredentials(conn); err != nil {
+			_ = conn.Close()
+			continue
+		}
 		s.mu.Lock()
 		if s.closed {
 			s.mu.Unlock()
@@ -461,8 +465,10 @@ func (s *Server) List() ([]*agent.Key, error) {
 	if passthrough {
 		if addr, ok := s.usableUpstream(); ok {
 			if conn, err := s.dialUpstream(s.ctx, addr); err == nil {
+				stopWatch := context.AfterFunc(s.ctx, func() { _ = conn.Close() })
 				_ = conn.SetDeadline(time.Now().Add(upstreamListTimeout))
 				upKeys, lerr := agent.NewClient(conn).List()
+				stopWatch()
 				_ = conn.Close()
 				if lerr == nil {
 					for _, uk := range upKeys {
@@ -609,6 +615,8 @@ func (s *Server) signUpstream(key ssh.PublicKey, wanted, data []byte, flags agen
 		return nil, ErrKeyNotFound
 	}
 	defer conn.Close()
+	stopWatch := context.AfterFunc(s.ctx, func() { _ = conn.Close() })
+	defer stopWatch()
 
 	client := agent.NewClient(conn)
 	_ = conn.SetDeadline(time.Now().Add(upstreamListTimeout))

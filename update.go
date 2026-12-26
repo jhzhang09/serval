@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"net/url"
 	"runtime"
 	"strconv"
 	"strings"
@@ -72,6 +74,7 @@ type updateModel struct {
 	installErr    *ui.Signal[string]
 	installCancel context.CancelFunc
 	installSeq    uint64
+	checkGen      uint64
 	mdOpts        *markdown.Options
 }
 
@@ -199,6 +202,23 @@ func isNewerVersion(remote, local string) bool {
 	return compareVersion(remote, local) > 0
 }
 
+// isSafeExternalUpdateURL 仅允许安全的 https:// 外部链接调起系统浏览器，防止未签名更新说明中的危险协议注入。
+func isSafeExternalUpdateURL(raw string) bool {
+	if raw == "" || strings.TrimSpace(raw) == "" {
+		return false
+	}
+	for _, r := range raw {
+		if r < 0x20 || r == 0x7f {
+			return false
+		}
+	}
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return false
+	}
+	return strings.EqualFold(u.Scheme, "https") && u.Host != ""
+}
+
 // fetchLatestRelease 通过 HTTP 请求获取最新 Release 信息。
 func fetchLatestRelease(ctx context.Context, client *http.Client, apiURL string) (*ReleaseInfo, error) {
 	if apiURL == "" {
@@ -229,7 +249,7 @@ func fetchLatestRelease(ctx context.Context, client *http.Client, apiURL string)
 	}
 
 	var ghResp githubReleaseResponse
-	if err := json.NewDecoder(resp.Body).Decode(&ghResp); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&ghResp); err != nil {
 		return nil, fmt.Errorf("%s%w", locales.UpdateParseFailed(), err)
 	}
 
@@ -244,16 +264,16 @@ func fetchLatestRelease(ctx context.Context, client *http.Client, apiURL string)
 		title = "Serval v" + cleanVer
 	}
 
-	url := ghResp.HTMLURL
-	if url == "" {
-		url = "https://github.com/jhzhang09/serval/releases/tag/" + rawTag
+	releaseURL := strings.TrimSpace(ghResp.HTMLURL)
+	if !isSafeExternalUpdateURL(releaseURL) {
+		releaseURL = "https://github.com/jhzhang09/serval/releases/tag/" + url.PathEscape(rawTag)
 	}
 
 	return &ReleaseInfo{
 		Version:     cleanVer,
 		Title:       title,
 		Notes:       ghResp.Body,
-		URL:         url,
+		URL:         releaseURL,
 		PublishedAt: ghResp.PublishedAt,
 	}, nil
 }
@@ -285,12 +305,15 @@ func (a *app) checkForUpdates(manual bool) {
 	if manual {
 		a.update.err.Set("")
 	}
+	a.update.checkGen++
+	gen := a.update.checkGen
+	parentCtx := a.vaultContext()
 
 	apiURL := a.updateURL
 	updater := a.updater
 	httpClient := a.httpClient
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(parentCtx, 15*time.Second)
 		defer cancel()
 
 		var (
@@ -319,10 +342,16 @@ func (a *app) checkForUpdates(manual bool) {
 		}
 
 		a.post(func() {
+			if a.update.checkGen != gen {
+				return
+			}
 			a.update.checking.Set(false)
 			a.update.lastChecked.Set(time.Now())
 
 			if err != nil {
+				if !manual && parentCtx.Err() != nil {
+					return
+				}
 				a.update.state.Set(updateError)
 				a.update.err.Set(err.Error())
 				if manual {
@@ -349,7 +378,7 @@ func (a *app) checkForUpdates(manual bool) {
 					}
 					a.update.sheetOpen.Set(true)
 					a.toast(ui.Toast{Title: locales.UpdateFoundToast(info.Version)})
-				} else if cleanVer == "" || a.local.SkippedVersion != cleanVer {
+				} else if a.vaultOpen() && (cleanVer == "" || a.local.SkippedVersion != cleanVer) {
 					a.update.sheetOpen.Set(true)
 				}
 			} else {
@@ -470,13 +499,17 @@ func (a *app) updateMarkdownOptions() *markdown.Options {
 				FontSize: design.TextSmall,
 				CodeFont: design.FontTerminal,
 			},
-			OnLink: func(url string) bool {
-				if strings.HasPrefix(url, "#") {
+			OnLink: func(linkURL string) bool {
+				if strings.HasPrefix(linkURL, "#") {
 					return false
 				}
-				if a.openURL == nil || a.openURL(url) != nil {
+				if !isSafeExternalUpdateURL(linkURL) {
+					a.toast(ui.Toast{Title: "已拦截不安全的外部链接（仅支持 https://）", Type: "error"})
+					return true
+				}
+				if a.openURL == nil || a.openURL(linkURL) != nil {
 					if c != nil {
-						c.WriteClipboard(url)
+						c.WriteClipboard(linkURL)
 					}
 					a.toast(ui.Toast{Title: locales.UpdateOpenBrowserCopied()})
 				}
@@ -663,6 +696,10 @@ func (a *app) updateDialog() {
 						a.update.sheetOpen.Set(false)
 					}
 					openDownload := func() {
+						if !isSafeExternalUpdateURL(downloadURL) {
+							a.toast(ui.Toast{Title: "已拦截不安全的外部链接（仅支持 https://）", Type: "error"})
+							return
+						}
 						if a.openURL == nil || a.openURL(downloadURL) != nil {
 							c.WriteClipboard(downloadURL)
 							a.toast(ui.Toast{Title: locales.UpdateOpenBrowserCopiedDL()})

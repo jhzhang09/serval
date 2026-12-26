@@ -527,3 +527,60 @@ func TestCanceledDownloadDoesNotMerge(t *testing.T) {
 		t.Fatal("取消后仍合并了旧目标数据")
 	}
 }
+
+func TestWebDAVRedirectBlockedAndETagTOCTOU(t *testing.T) {
+	// 1. 重定向拦截与 FileURLWithDir/strongETag 边界。
+	if _, err := FileURLWithDir("https://dav.example.com", "../escape"); err == nil {
+		t.Fatal("FileURLWithDir 应拒绝 ..")
+	}
+	if got := strongETag("*"); got != "" {
+		t.Fatalf("strongETag(*) 应返回空，got %q", got)
+	}
+	check := newSafeRedirectCheck()
+	rHTTPS, _ := http.NewRequest(http.MethodGet, "https://dav.example.com/vault.json", nil)
+	rHTTP, _ := http.NewRequest(http.MethodGet, "http://dav.example.com/vault.json", nil)
+	rOther, _ := http.NewRequest(http.MethodGet, "https://evil.example.com/vault.json", nil)
+	if err := check(rHTTP, []*http.Request{rHTTPS}); err == nil {
+		t.Fatal("应拒绝 https -> http 降级重定向")
+	}
+	if err := check(rOther, []*http.Request{rHTTPS}); err == nil {
+		t.Fatal("应拒绝跨主机重定向")
+	}
+	if isTransientErr(errRedirectBlocked) {
+		t.Fatal("拦截重定向不应被当成瞬态错误重试")
+	}
+
+	// 2. GET 无 ETag 头时：先变后稳的双 PROPFIND 校验应自动重试直到一致。
+	var propCount, getCount int
+	var mu sync.Mutex
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch r.Method {
+		case "PROPFIND":
+			propCount++
+			etag := `"v2"`
+			if propCount == 1 {
+				etag = `"v1"`
+			}
+			w.WriteHeader(http.StatusMultiStatus)
+			_, _ = w.Write([]byte(`<D:multistatus xmlns:D="DAV:"><D:response><D:propstat><D:prop><D:getetag>` + etag + `</D:getetag></D:prop></D:propstat></D:response></D:multistatus>`))
+		case http.MethodGet:
+			getCount++
+			body := `{"v":1}`
+			if getCount >= 3 {
+				body = `{"v":2}`
+			}
+			_, _ = w.Write([]byte(body))
+		}
+	}))
+	defer srv.Close()
+	c := &Client{URL: srv.URL + "/vault.json", HTTP: srv.Client()}
+	data, etag, err := c.Download(context.Background())
+	if err != nil {
+		t.Fatalf("双 PROPFIND 重试后应成功，got %v", err)
+	}
+	if string(data) != `{"v":2}` || etag != `"v2"` {
+		t.Fatalf("期望得到一致的 v2 快照，got data=%q etag=%q", data, etag)
+	}
+}

@@ -17,8 +17,32 @@ import (
 	"time"
 )
 
+var errPermanent = errors.New("syncer permanent error")
+
+var errRedirectBlocked = fmt.Errorf("%w: 同步请求被重定向到不安全或跨主机地址，已拒绝", errPermanent)
+
+func newSafeRedirectCheck() func(*http.Request, []*http.Request) error {
+	return func(next *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return fmt.Errorf("%w: 同步请求重定向次数过多", errPermanent)
+		}
+		prev := via[len(via)-1].URL
+		if next.URL.Scheme != "http" && next.URL.Scheme != "https" {
+			return errRedirectBlocked
+		}
+		if prev.Scheme == "https" && next.URL.Scheme == "http" {
+			return errRedirectBlocked
+		}
+		if !strings.EqualFold(prev.Host, next.URL.Host) {
+			return errRedirectBlocked
+		}
+		return nil
+	}
+}
+
 var defaultHTTPClient = &http.Client{
-	Timeout: 35 * time.Second,
+	Timeout:       35 * time.Second,
+	CheckRedirect: newSafeRedirectCheck(),
 	Transport: &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
 		DialContext: (&net.Dialer{
@@ -83,6 +107,14 @@ func FileURLWithDir(rawServerURL, subDir string) (string, error) {
 	}
 
 	cleanSub := strings.Trim(strings.TrimSpace(subDir), "/")
+	if strings.Contains(cleanSub, "\\") {
+		return "", errors.New("远程目录不能包含反斜杠")
+	}
+	for _, seg := range strings.Split(cleanSub, "/") {
+		if seg == ".." {
+			return "", errors.New("远程目录不能包含 .. 路径段")
+		}
+	}
 	basePath := strings.TrimRight(u.Path, "/")
 	if strings.HasSuffix(strings.ToLower(path.Base(basePath)), ".json") {
 		// 用户直接填了完整 vault.json（或 aichat.vault.json）地址
@@ -121,7 +153,7 @@ func strongETag(s string) string {
 	s = strings.TrimPrefix(s, "W/")
 	s = strings.TrimPrefix(s, "w/")
 	s = strings.TrimSpace(s)
-	if s == "" {
+	if s == "" || strings.Trim(s, `"`) == "*" {
 		return ""
 	}
 	if !strings.HasPrefix(s, `"`) {
@@ -227,14 +259,59 @@ func (c *Client) Download(ctx context.Context) ([]byte, string, error) {
 
 		etag := strongETag(resp.Header.Get("ETag"))
 		if etag == "" {
-			raw, err := c.propfindETag(ctx)
+			// GET 未携带 ETag 时禁止直接拼接事后 PROPFIND，改用前后双 PROPFIND 校验避免 TOCTOU 覆盖。
+			beforeRaw, err := c.propfindETag(ctx)
 			if err != nil {
 				return downloadResult{}, isTransientErr(err), err
 			}
-			etag = strongETag(raw)
-		}
-		if etag == "" {
-			return downloadResult{}, false, ErrNoETag
+			beforeETag := strongETag(beforeRaw)
+			if beforeETag == "" {
+				return downloadResult{}, false, ErrNoETag
+			}
+			resp2, err := c.do(ctx, http.MethodGet, nil, nil)
+			if err != nil {
+				return downloadResult{}, isTransientErr(err), err
+			}
+			if resp2.StatusCode == http.StatusNotFound {
+				drainLimited(resp2.Body)
+				resp2.Body.Close()
+				return downloadResult{}, false, ErrNotFound
+			}
+			if isTransientHTTPStatus(resp2.StatusCode) {
+				drainLimited(resp2.Body)
+				resp2.Body.Close()
+				return downloadResult{}, true, fmt.Errorf("%w: 读取保险库时服务器返回了 %d", ErrUnavailable, resp2.StatusCode)
+			}
+			if err := classify(resp2.StatusCode); err != nil {
+				drainLimited(resp2.Body)
+				resp2.Body.Close()
+				return downloadResult{}, false, err
+			}
+			if resp2.StatusCode != http.StatusOK {
+				drainLimited(resp2.Body)
+				resp2.Body.Close()
+				return downloadResult{}, false, fmt.Errorf("%w: 读取保险库时服务器返回了 %d", ErrUnavailable, resp2.StatusCode)
+			}
+			body2, err := readLimited(resp2.Body)
+			resp2.Body.Close()
+			if err != nil {
+				return downloadResult{}, isTransientErr(err), err
+			}
+			if directETag := strongETag(resp2.Header.Get("ETag")); directETag != "" {
+				return downloadResult{body: body2, etag: directETag}, false, nil
+			}
+			afterRaw, err := c.propfindETag(ctx)
+			if err != nil {
+				return downloadResult{}, isTransientErr(err), err
+			}
+			afterETag := strongETag(afterRaw)
+			if afterETag == "" {
+				return downloadResult{}, false, ErrNoETag
+			}
+			if beforeETag != afterETag {
+				return downloadResult{}, true, ErrConflict
+			}
+			return downloadResult{body: body2, etag: afterETag}, false, nil
 		}
 		return downloadResult{body: body, etag: etag}, false, nil
 	})
@@ -417,13 +494,13 @@ func readLimited(r io.Reader) ([]byte, error) {
 		return nil, fmt.Errorf("%w: 没有读完响应 (%v)", ErrUnavailable, err)
 	}
 	if len(b) > maxVaultBytes {
-		return nil, errors.New("远端的保险库文件过大，已中止同步")
+		return nil, fmt.Errorf("%w: 远端的保险库文件过大，已中止同步", errPermanent)
 	}
 
 	// 透明解开可能存在的 Gzip 压缩层（限制最大嵌套深度，防止 Gzip 炸弹或死循环）
 	for depth := 0; isGzipBytes(b); depth++ {
 		if depth >= maxGzipDepth {
-			return nil, errors.New("远端数据压缩层数过多，已中止同步")
+			return nil, fmt.Errorf("%w: 远端数据压缩层数过多，已中止同步", errPermanent)
 		}
 		zr, err := gzip.NewReader(bytes.NewReader(b))
 		if err != nil {
@@ -435,7 +512,7 @@ func readLimited(r io.Reader) ([]byte, error) {
 			return nil, fmt.Errorf("%w: 解压远端数据失败 (%v)", ErrUnavailable, err)
 		}
 		if len(decompressed) > maxVaultBytes {
-			return nil, errors.New("远端的保险库文件解压后过大，已中止同步")
+			return nil, fmt.Errorf("%w: 远端的保险库文件解压后过大，已中止同步", errPermanent)
 		}
 		b = decompressed
 	}
@@ -496,7 +573,7 @@ func isTransientErr(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, context.Canceled) {
+	if errors.Is(err, context.Canceled) || errors.Is(err, errPermanent) {
 		return false
 	}
 	return true

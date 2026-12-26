@@ -44,12 +44,14 @@ func (a *app) copySecretToClipboard(secret, toastTitle string) {
 		a.secretClipTimer.Stop()
 		a.secretClipTimer = nil
 	}
+	a.secretClipGen++
+	gen := a.secretClipGen
 	a.secretClipValue = secret
 	ttl := a.effectiveSecretClipTTL()
 	if a.hasPost() {
 		a.secretClipTimer = time.AfterFunc(ttl, func() {
 			a.post(func() {
-				a.clearSecretClipboardIfMatch(secret)
+				a.clearSecretClipboardIfMatch(gen, secret)
 			})
 		})
 	}
@@ -61,7 +63,10 @@ func (a *app) copySecretToClipboard(secret, toastTitle string) {
 	a.toast(ui.Toast{ID: "copy", Title: toastTitle, Description: desc})
 }
 
-func (a *app) clearSecretClipboardIfMatch(expected string) {
+func (a *app) clearSecretClipboardIfMatch(gen uint64, expected string) {
+	if a.secretClipGen != gen {
+		return
+	}
 	if a.secretClipTimer != nil {
 		a.secretClipTimer.Stop()
 		a.secretClipTimer = nil
@@ -78,6 +83,7 @@ func (a *app) clearSecretClipboardIfMatch(expected string) {
 }
 
 func (a *app) clearSecretClipboardNow() {
+	a.secretClipGen++
 	if a.secretClipTimer != nil {
 		a.secretClipTimer.Stop()
 		a.secretClipTimer = nil

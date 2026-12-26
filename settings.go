@@ -204,6 +204,8 @@ type deviceSettings struct {
 	// AIMCPCapability 是内置 MCP Server 的能力档位："readonly"/"standard"/"full"。
 	// 空值按 standard 处理（兼容旧配置）。完整档位才会开放 sessions_open 等建连工具。
 	AIMCPCapability string `json:"aiMCPCapability,omitempty"`
+	// TrustedMCPStdio 记录本机用户显式授权允许执行的外部 stdio MCP Server 指纹（SHA-256），不随保险库同步。
+	TrustedMCPStdio []string `json:"trustedMCPStdio,omitempty"`
 	// SyncAIChats 为真时将独立的 AI 会话加密分片（aichat.vault.json）纳入云同步与同步文件夹。默认关闭（仅本机加密保存）。
 	SyncAIChats bool `json:"syncAIChats,omitempty"`
 	// DisableDefaultMonitor 为真时，新建 SSH 会话不默认开启顶栏服务器监控。

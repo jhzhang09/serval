@@ -40,6 +40,7 @@ const (
 	mcpErrNotMCPOwned      = "not_mcp_owned"
 	mcpErrSessionLimit     = "session_limit"
 	mcpErrConnectionFailed = "connection_failed"
+	mcpErrInvalidArgs      = "invalid_args"
 )
 
 // mcpReadOnlyTools 是只读档位包含的内部 Agent 工具。
@@ -403,6 +404,19 @@ func (a *app) mcpSessionsOpen(ctx context.Context, args json.RawMessage) (string
 		a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "blocked", Summary: "host AIPolicy=" + host.AIPolicy, Outcome: "error", HostID: host.ID})
 		return fmt.Sprintf("%s: 主机策略禁止外部 MCP 打开会话", mcpErrPolicyDisabled), true
 	}
+	cwd := strings.TrimSpace(p.CWD)
+	if cwd != "" {
+		for _, r := range cwd {
+			if r < 0x20 || r == 0x7f {
+				a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "blocked", Summary: "invalid cwd control chars", Outcome: "error", HostID: host.ID})
+				return fmt.Sprintf("%s: cwd 包含非法控制字符，已拒绝", mcpErrInvalidArgs), true
+			}
+		}
+		if host.AIPolicy == hosts.AIPolicyReadOnly {
+			a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "blocked", Summary: "readonly host forbids cwd", Outcome: "error", HostID: host.ID})
+			return fmt.Sprintf("%s: 只读策略主机禁止在打开会话时发送 cwd 切换命令", mcpErrPolicyDisabled), true
+		}
+	}
 
 	// 数量上限：只统计仍存在且由 MCP 打开的标签。
 	var mcpOpenCount int
@@ -427,12 +441,16 @@ func (a *app) mcpSessionsOpen(ctx context.Context, args json.RawMessage) (string
 
 	// 人工审批：复用 Agent 审批链路（弹窗归属当前活动标签的 AI 会话，生产主机标危险）。
 	targetDesc := fmt.Sprintf("%s (%s@%s:%d)", host.Name, host.User, host.Address, host.Port)
+	approvalDesc := targetDesc
+	if cwd != "" {
+		approvalDesc = fmt.Sprintf("%s（初始目录: %s）", targetDesc, cwd)
+	}
 	reason := strings.TrimSpace(p.Reason)
 	if reason == "" {
 		reason = locales.AiApprovalMCPOpenDefaultReason()
 	}
-	dec, err := a.requestAgentApproval(ctx, 0, "", 0, &aiToolRecord{Name: "sessions_open", Summary: targetDesc, Args: string(args)}, approvalExec,
-		locales.AiApprovalMCPOpenCmd(targetDesc), reason, host.Name, "", "", "", host.Production, host.Production, locales.AiApprovalMCPOpenRisk())
+	dec, err := a.requestAgentApproval(ctx, 0, "", 0, &aiToolRecord{Name: "sessions_open", Summary: approvalDesc, Args: string(args)}, approvalExec,
+		locales.AiApprovalMCPOpenCmd(approvalDesc), reason, host.Name, "", "", "", host.Production, host.Production, locales.AiApprovalMCPOpenRisk())
 	if err != nil {
 		a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "denied", Summary: reason, Outcome: "error", HostID: host.ID})
 		return fmt.Sprintf("%s: 审批未完成：%v", mcpErrApprovalDenied, err), true
@@ -518,15 +536,15 @@ func (a *app) mcpSessionsOpen(ctx context.Context, args json.RawMessage) (string
 		if activate {
 			for i, tt := range a.tabs {
 				if tt == t {
-					a.active = i
+					a.setActiveTab(i)
 					break
 				}
 			}
 		}
 		snap := snapshotFromTab(t)
 		connected = snap.connected
-		if strings.TrimSpace(p.CWD) != "" && snap.connected && t.focus != nil && t.focus.term != nil && !t.focus.ended {
-			t.focus.term.Send([]byte("cd -- " + shellQuoteArg(p.CWD) + "\n"))
+		if cwd != "" && snap.connected && host.AIPolicy != hosts.AIPolicyReadOnly && t.focus != nil && t.focus.term != nil && !t.focus.ended && !a.isPaneReadOnly(t.focus) {
+			t.focus.term.Send([]byte("cd -- " + shellQuoteArg(cwd) + "\n"))
 			cwdApplied = true
 		}
 	}); err != nil {

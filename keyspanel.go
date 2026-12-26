@@ -152,6 +152,8 @@ type keyPanel struct {
 	fromHostForm        bool
 	pendingSecretAction int
 	revealTimer         *time.Timer
+	revealGen           uint64
+	genSeq              uint64
 
 	// 批量部署页
 	deployKeyID      *ui.Signal[string]
@@ -207,6 +209,7 @@ func (p *keyPanel) init() {
 
 // stopTimers 停止私钥展示倒计时并取消进行中的批量部署；对零值结构体保持空指针安全。
 func (p *keyPanel) stopTimers() {
+	p.revealGen++
 	if p.revealTimer != nil {
 		p.revealTimer.Stop()
 		p.revealTimer = nil
@@ -219,6 +222,7 @@ func (p *keyPanel) stopTimers() {
 }
 
 func (p *keyPanel) clearSecretView() {
+	p.revealGen++
 	if p.revealTimer != nil {
 		p.revealTimer.Stop()
 		p.revealTimer = nil
@@ -257,6 +261,7 @@ func (p *keyPanel) resetDeploy() {
 
 func (p *keyPanel) resetFields() {
 	p.init()
+	p.genSeq++
 	p.clearSecretView()
 	p.resetDeploy()
 	p.page.Set(keyList)
@@ -333,6 +338,8 @@ func (a *app) showKeyForPrivate(id string) {
 
 func (a *app) resetKeyRevealTimer() {
 	p := &a.keyPanel
+	p.revealGen++
+	gen := p.revealGen
 	if p.revealTimer != nil {
 		p.revealTimer.Stop()
 		p.revealTimer = nil
@@ -342,6 +349,9 @@ func (a *app) resetKeyRevealTimer() {
 	}
 	p.revealTimer = time.AfterFunc(a.effectiveSecretRevealTTL(), func() {
 		a.post(func() {
+			if a.keyPanel.revealGen != gen {
+				return
+			}
 			a.keyPanel.clearSecretView()
 		})
 	})
@@ -519,7 +529,10 @@ func (a *app) exportKeyFile(k keys.Key, public bool) {
 	go func() {
 		path, err := pick(defaultName)
 		if err == nil && path != "" {
-			if mkErr := os.MkdirAll(filepath.Dir(path), 0o700); mkErr != nil {
+			// 锁库后确认保存框绝不能再把明文私钥写入磁盘。
+			if vctx.Err() != nil {
+				path = ""
+			} else if mkErr := os.MkdirAll(filepath.Dir(path), 0o700); mkErr != nil {
 				err = mkErr
 			} else if public {
 				err = writePublicKeyFile(path, []byte(content))
@@ -757,13 +770,19 @@ func (a *app) submitAddKey() {
 	comment := a.keyComment()
 	// 先确保有主密码再生成，免得生成完了用户取消设置，白等一场。
 	a.requireProtection(func() {
+		vctx := a.vaultContext()
+		a.keyPanel.genSeq++
+		seq := a.keyPanel.genSeq
 		a.keyPanel.busy.Set(true)
 		a.keyPanel.err.Set("")
 		go func() {
 			k, err := keys.Generate(kind, name, comment, passphrase)
 			a.post(func() {
+				if a.keyPanel.genSeq != seq {
+					return
+				}
 				a.keyPanel.busy.Set(false)
-				if !a.keyPanel.open.Peek() || a.keyPanel.page.Peek() != keyAdd {
+				if !a.vaultOpen() || vctx.Err() != nil || !a.keyPanel.open.Peek() || a.keyPanel.page.Peek() != keyAdd {
 					return
 				}
 				if err != nil {
@@ -795,6 +814,10 @@ func (a *app) storeNewKey(k keys.Key, generated bool) {
 		a.keyPanel.err.Set(err.Error())
 		return
 	}
+	a.keyPanel.pem.Set("")
+	a.keyPanel.passphrase.Set("")
+	a.keyPanel.cert.Set("")
+	a.keyPanel.showPassphrase.Set(false)
 	a.toast(ui.Toast{Title: locales.KeyAdded(k.Name)})
 	if a.form.open.Peek() {
 		a.form.keyName.Set(k.Name)

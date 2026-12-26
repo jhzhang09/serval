@@ -665,3 +665,28 @@ func TestUpdateLateCancel(t *testing.T) {
 	close(second)
 	runCallback()
 }
+
+func TestUpdateURLValidationRejectsUnsafeSchemes(t *testing.T) {
+	for _, bad := range []string{"", "file:///etc/passwd", "javascript:alert(1)", "http://example.com/a", "smb://host/share", "https://a.com/\n"} {
+		if isSafeExternalUpdateURL(bad) {
+			t.Errorf("isSafeExternalUpdateURL(%q) should be false", bad)
+		}
+	}
+	if !isSafeExternalUpdateURL("https://github.com/jhzhang09/serval/releases/tag/v0.15.0") {
+		t.Fatal("合法 https 链接应被允许")
+	}
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(githubReleaseResponse{
+			TagName: "v9.9.9",
+			HTMLURL: "file:///etc/passwd",
+		})
+	}))
+	defer ts.Close()
+	info, err := fetchLatestRelease(context.Background(), ts.Client(), ts.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(info.URL, "https://github.com/jhzhang09/serval/releases/tag/") {
+		t.Fatalf("非法 HTMLURL 应回退至安全 GitHub 链接，got %q", info.URL)
+	}
+}

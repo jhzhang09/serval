@@ -456,3 +456,34 @@ func TestS3Upload409MapsToErrConflict(t *testing.T) {
 		t.Fatalf("HTTP 409 应映射为 ErrConflict，实际: %v", err)
 	}
 }
+
+func TestS3SecurityHardening(t *testing.T) {
+	if got := quoteETag("*"); got != "" {
+		t.Fatalf("quoteETag(*) 应返回空，got %q", got)
+	}
+	if _, _, err := ParseS3Target("s3://my-bucket/../evil/vault.json"); err == nil {
+		t.Fatal("应拒绝含 .. 的 S3 路径")
+	}
+	raw := (S3Target{Bucket: "b", Key: "dir/a#b?c%d/vault.json", Region: "us-east-1"}).FormatURL()
+	parsed, err := ParseS3URL(raw)
+	if err != nil || parsed.Key != "dir/a#b?c%d/vault.json" {
+		t.Fatalf("FormatURL/ParseS3URL 未正确转义特殊字符: raw=%q parsed=%+v err=%v", raw, parsed, err)
+	}
+
+	// 301 PermanentRedirect 不得自动跟随，应返回区域不匹配诊断。
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("S3 客户端不应自动跟随 301 重定向")
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer target.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", target.URL)
+		w.WriteHeader(http.StatusMovedPermanently)
+		_, _ = w.Write([]byte(`<Error><Code>PermanentRedirect</Code><Message>wrong region</Message></Error>`))
+	}))
+	defer srv.Close()
+	c := &S3Client{Endpoint: srv.URL, Region: "us-east-1", Bucket: "b", Key: "vault.json", PathStyle: true, AccessKeyId: "ak", SecretAccessKey: "sk"}
+	if _, _, err := c.Download(context.Background()); err == nil || !strings.Contains(err.Error(), "wrong region") {
+		t.Fatalf("期望 301 返回区域不匹配错误，got %v", err)
+	}
+}

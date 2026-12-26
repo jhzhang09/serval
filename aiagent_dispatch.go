@@ -514,7 +514,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			return err.Error(), true
 		}
 		targetPath := afs.ResolvePath(strings.TrimSpace(turnState.restoreIPs(params.Path)), snap.liveDir)
-		if isBlockedLocalServalPath(snap, targetPath) {
+		if _, blocked, _ := checkAgentBlockedAndSensitiveRead(snap, afs, targetPath); blocked {
 			return "出于安全策略，禁止 AI 访问 Serval 配置与加密保险库目录。", true
 		}
 		entries, err := afs.List(targetPath)
@@ -564,10 +564,11 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			return err.Error(), true
 		}
 		p = afs.ResolvePath(p, snap.liveDir)
-		if isBlockedLocalServalPath(snap, p) {
+		canon, blocked, sensitive := checkAgentBlockedAndSensitiveRead(snap, afs, p)
+		if blocked {
 			return "出于安全策略，禁止 AI 读取 Serval 配置与加密保险库目录。", true
 		}
-		if ai.IsSensitiveReadPath(p) {
+		if sensitive {
 			if mode == aiModeObserver {
 				return fmt.Sprintf("文件 %s 属于敏感凭据路径，当前「只读观察」模式已阻止读取。", p), true
 			}
@@ -575,7 +576,11 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			if snap.liveUser != "" && snap.hostAddr != "" {
 				target = snap.liveUser + "@" + snap.hostAddr
 			}
-			dec, aErr := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, locales.AiApprovalReadSensitiveCmd(p), locales.AiApprovalReadSensitiveReason(), target, "", p, "", true, snap.production, locales.AiApprovalReadSensitiveRisk())
+			displayPath := p
+			if canon != "" && canon != p {
+				displayPath = fmt.Sprintf("%s -> %s", p, canon)
+			}
+			dec, aErr := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, locales.AiApprovalReadSensitiveCmd(displayPath), locales.AiApprovalReadSensitiveReason(), target, "", displayPath, "", true, snap.production, locales.AiApprovalReadSensitiveRisk())
 			if aErr != nil || !dec.approved {
 				if toolRec != nil {
 					_ = a.runMainSync(ctx, func() { toolRec.Status = toolDenied; toolRec.syncUI() })
@@ -586,15 +591,19 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				_ = a.runMainSync(ctx, func() { toolRec.Status = toolRunning; toolRec.syncUI() })
 			}
 		}
+		readPath := p
+		if snap.isLocal && canon != "" {
+			readPath = canon
+		}
 		var data []byte
 		var totalSize int64
 		var truncated bool
 		if params.Tail {
-			data, totalSize, truncated, err = afs.ReadTail(ctx, p, limit)
+			data, totalSize, truncated, err = afs.ReadTail(ctx, readPath, limit)
 		} else {
-			data, totalSize, truncated, err = afs.ReadHead(ctx, p, limit)
+			data, totalSize, truncated, err = afs.ReadHead(ctx, readPath, limit)
 			if errors.Is(err, sshconn.ErrFileTooLarge) {
-				if fullData, _, _, fullErr := afs.ReadHead(ctx, p, 256<<10); fullErr == nil {
+				if fullData, _, _, fullErr := afs.ReadHead(ctx, readPath, 256<<10); fullErr == nil {
 					if bytes.IndexByte(fullData, 0) >= 0 {
 						return fmt.Sprintf("文件 %s 包含二进制内容，已拒绝读取。", p), true
 					}
@@ -673,7 +682,8 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			return err.Error(), true
 		}
 		p = afs.ResolvePath(p, snap.liveDir)
-		if isBlockedLocalServalPath(snap, p) {
+		_, writeBlocked, writeSensitive := checkAgentBlockedAndSensitiveWrite(snap, afs, p)
+		if writeBlocked {
 			return "出于安全策略，禁止 AI 修改 Serval 配置与加密保险库目录。", true
 		}
 		var before string
@@ -702,7 +712,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 				return "文件内容未发生变化，无需写入。", false
 			}
 		}
-		sensitive := ai.IsSensitiveWritePath(p)
+		sensitive := writeSensitive
 		needConfirm := sensitive || mode == aiModeConfirm || snap.production || expectExists
 		if needConfirm {
 			target := snap.hostName
@@ -791,7 +801,8 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			return err.Error(), true
 		}
 		p = afs.ResolvePath(p, snap.liveDir)
-		if isBlockedLocalServalPath(snap, p) {
+		_, editBlocked, editSensitive := checkAgentBlockedAndSensitiveWrite(snap, afs, p)
+		if editBlocked {
 			return "出于安全策略，禁止 AI 修改 Serval 配置与加密保险库目录。", true
 		}
 		size, mod, fMode, sErr := afs.Stat(p)
@@ -833,7 +844,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		}
 
 		diffText := ai.UnifiedDiff(p, before, after, 3)
-		sensitive := ai.IsSensitiveWritePath(p)
+		sensitive := editSensitive
 		// 修改已有文件始终展示 Unified Diff 供人工确认，防止静默篡改配置
 		target := snap.hostName
 		if snap.liveUser != "" && snap.hostAddr != "" {
@@ -1231,6 +1242,16 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 			}
 			if mode == aiModeObserver {
 				return "当前权限模式为「只读观察」，已阻止调用外部 MCP 工具。", true
+			}
+			var allowed bool
+			if err := a.runMainSync(ctx, func() {
+				allowed = a.isExternalMCPServerAllowed(ext.Server)
+			}); err != nil {
+				return "校验外部 MCP 授权失败：" + err.Error(), true
+			}
+			if !allowed {
+				a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: snap.hostName, Mode: mode.label(), Tool: tc.Function.Name, ApprovedBy: "blocked", Summary: "untrusted external mcp server", Outcome: "error"})
+				return "该外部 MCP 服务器尚未在本机显式信任或地址不合法，已拒绝执行。", true
 			}
 			dec, err := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, tc.Function.Name+" "+tc.Function.Arguments, locales.AiApprovalExternalMCPReason(ext.Server.Name), ext.Server.Name, "", "", "", false, snap.production)
 			if err != nil || !dec.approved {

@@ -883,3 +883,64 @@ func TestKeyDetailAttachMismatchAndClearCertificate(t *testing.T) {
 		t.Fatalf("清除证书后应恢复附加证书按钮: %q", h.tt.Texts())
 	}
 }
+
+func TestKeyExportBlockedAfterLockBackClearsSecretsAndClipTimerGen(t *testing.T) {
+	h := newHarness(t)
+	k, err := keys.Generate(keys.Ed25519, "exp-key", "u@h", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.ID = "exp-key-id"
+	if err := h.a.apply(keyChange(k)); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. 打开保存对话框期间若发生锁库，绝不能落盘明文私钥。
+	h.a.keyPanel.privateUnlocked.Set(true)
+	exportPath := filepath.Join(t.TempDir(), "should-not-write.key")
+	picked := make(chan struct{})
+	release := make(chan struct{})
+	h.a.chooseKeySavePath = func(string) (string, error) {
+		close(picked)
+		<-release
+		return exportPath, nil
+	}
+	h.a.exportKeyFile(k, false)
+	select {
+	case <-picked:
+	case <-time.After(3 * time.Second):
+		t.Fatal("未触发导出保存对话框")
+	}
+	h.a.lockVault()
+	close(release)
+	time.Sleep(150 * time.Millisecond)
+	if _, err := os.Stat(exportPath); !os.IsNotExist(err) {
+		t.Fatal("锁库后确认导出保存框不得将明文私钥写入磁盘")
+	}
+
+	// 2. 添加密钥页点返回应清空 pem 和 passphrase。
+	if err := h.a.vault.Unlock(masterPassword); err != nil {
+		t.Fatal(err)
+	}
+	h.a.reload()
+	h.a.openKeys()
+	h.a.startAddKey()
+	h.a.keyPanel.pem.Set("-----BEGIN TEST-----")
+	h.a.keyPanel.passphrase.Set("top-secret-pw")
+	h.tt.Frame()
+	h.click("返回")
+	h.tt.Frame()
+	if h.a.keyPanel.pem.Peek() != "" || h.a.keyPanel.passphrase.Peek() != "" {
+		t.Fatalf("返回密钥列表后应清空敏感输入: pem=%q pass=%q", h.a.keyPanel.pem.Peek(), h.a.keyPanel.passphrase.Peek())
+	}
+
+	// 3. 连续两次 copySecretToClipboard 时，旧代际回调不得停掉新定时器。
+	h.a.secretClipTTL = 80 * time.Millisecond
+	h.a.copySecretToClipboard("first-secret", "已复制")
+	oldGen := h.a.secretClipGen
+	h.a.copySecretToClipboard("second-secret", "已复制")
+	h.a.clearSecretClipboardIfMatch(oldGen, "first-secret")
+	if h.a.secretClipTimer == nil || h.a.secretClipValue != "second-secret" {
+		t.Fatal("旧剪贴板定时器回调不应停止或清空新定时器")
+	}
+}

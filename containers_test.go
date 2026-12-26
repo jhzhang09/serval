@@ -85,6 +85,26 @@ func TestContainerPanelAndSharedClientRefSafety(t *testing.T) {
 	}
 }
 
+func TestContainerPaneEndedDoesNotAutoReconnectOrPanic(t *testing.T) {
+	h := newHarness(t)
+	parent := h.connectDev()
+	h.a.spawnContainerTab(parent, "box-end", "printf 'done\\n'; sleep 10")
+	h.pump("等待容器标签建立", func() bool { return len(h.a.tabs) == 2 })
+	ctab := h.a.tabs[1]
+	if ctab.stop != nil {
+		t.Fatal("前提条件：容器标签 t.stop 为 nil")
+	}
+	h.a.paneEnded(ctab, ctab.focus, ctab.focus.shell)
+	if ctab.reconnecting {
+		t.Fatal("容器标签不应进入宿主机自动重连")
+	}
+	// finishReconnect 面对 t.stop == nil 和共享 oldClient 也不应 Panic 或关闭父连接。
+	h.a.startAutoReconnect(ctab)
+	if ctab.reconnecting {
+		t.Fatal("startAutoReconnect 应拒绝容器标签")
+	}
+}
+
 func TestContainerShortcutAndActions(t *testing.T) {
 	bin := t.TempDir()
 	fake := `#!/bin/sh

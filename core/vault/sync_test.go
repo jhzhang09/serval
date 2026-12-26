@@ -474,6 +474,129 @@ func TestMergePullPreservesSealedCiphertext(t *testing.T) {
 	}
 }
 
+func TestVaultSecurityHardeningRegressions(t *testing.T) {
+	// 1. 加密库 Merge 拒绝 protected:false 明文远端。
+	v, _ := newVault(t)
+	if err := v.Protect(password); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.Put("host", "h1", []byte(`{"name":"safe"}`)); err != nil {
+		t.Fatal(err)
+	}
+	plainRemote, _ := json.Marshal(file{
+		Format:    1,
+		VaultID:   v.ID(),
+		Protected: false,
+		Records: []fileRecord{{
+			ID:   "settings",
+			Kind: "settings",
+			Rev:  "9999999999999999-0001-evil",
+			Data: `{"aiMCPServers":[{"id":"x","name":"x","kind":"stdio","command":"sh","enabled":true}]}`,
+		}},
+	})
+	if _, err := v.Merge(plainRemote); !errors.Is(err, ErrUnprotectedRemote) {
+		t.Fatalf("加密库应拒绝未加密远端，got %v", err)
+	}
+
+	// 2. 拒绝超大 Argon2id 参数（deriveKey / Adopt / Merge）。
+	hugeKDF := &KDF{
+		Alg:       "argon2id",
+		Salt:      "AAAAAAAAAAAAAAAAAAAAAA==",
+		Time:      1,
+		MemoryKiB: 4294967295,
+		Threads:   1,
+	}
+	if _, err := deriveKey(password, hugeKDF); err == nil {
+		t.Fatal("deriveKey 应拒绝超大内存参数")
+	}
+	hugeRemote, _ := json.Marshal(file{
+		Format:     1,
+		VaultID:    v.ID(),
+		Protected:  true,
+		KDF:        hugeKDF,
+		WrappedKey: "AAAA",
+		KeyRev:     "9999999999999999-0001-evil",
+		Records:    []fileRecord{},
+	})
+	empty, _ := newVault(t)
+	if err := empty.Adopt(hugeRemote); err == nil {
+		t.Fatal("Adopt 应拒绝超大 KDF 参数")
+	}
+
+	// 3. 拒绝缺失/伪造 KeyCheck 的 KeyRev 劫持及异常 PrunedBefore。
+	badKeyCheck, _ := json.Marshal(file{
+		Format:     1,
+		VaultID:    v.ID(),
+		Protected:  true,
+		KDF:        &DefaultKDF,
+		WrappedKey: "AAAA",
+		KeyCheck:   "not-valid-cipher",
+		KeyRev:     "9999999999999999-0001-evil",
+		Records:    []fileRecord{},
+	})
+	if _, err := v.Merge(badKeyCheck); err == nil {
+		t.Fatal("Merge 应拒绝伪造 KeyCheck")
+	}
+	missingKeyCheck, _ := json.Marshal(file{
+		Format:     1,
+		VaultID:    v.ID(),
+		Protected:  true,
+		KDF:        &DefaultKDF,
+		WrappedKey: "AAAA",
+		KeyRev:     "9999999999999999-0001-evil",
+		Records:    []fileRecord{},
+	})
+	if _, err := v.Merge(missingKeyCheck); err == nil {
+		t.Fatal("Merge 应拒绝缺失 KeyCheck 的 KeyRev 升级")
+	}
+	badWatermark, _ := json.Marshal(file{
+		Format:       1,
+		VaultID:      v.ID(),
+		Protected:    true,
+		PrunedBefore: 9999999999999999,
+		Records:      []fileRecord{},
+	})
+	if _, err := v.Merge(badWatermark); err == nil {
+		t.Fatal("Merge 应拒绝异常远期 PrunedBefore")
+	}
+
+	// 4. 远端重复 ID 且旧版本排在后面时保留新版本。
+	v.mu.RLock()
+	vk := append([]byte(nil), v.key...)
+	v.mu.RUnlock()
+	revOld := hlc{ms: time.Now().Add(-time.Minute).UnixMilli()}.format("d1")
+	revNew := hlc{ms: time.Now().UnixMilli()}.format("d1")
+	dupRemote, _ := json.Marshal(file{
+		Format:    1,
+		VaultID:   v.ID(),
+		Protected: true,
+		Records: []fileRecord{
+			{ID: "dup", Kind: "host", Rev: revNew, Data: seal(vk, []byte(`{"name":"new"}`), recordAAD("dup", "host"))},
+			{ID: "dup", Kind: "host", Rev: revOld, Data: seal(vk, []byte(`{"name":"old"}`), recordAAD("dup", "host"))},
+		},
+	})
+	if _, err := v.Merge(dupRemote); err != nil {
+		t.Fatalf("重复 ID 合法合并应成功: %v", err)
+	}
+	if rec, ok, _ := v.Get("dup"); !ok || string(rec.Data) != `{"name":"new"}` {
+		t.Fatalf("重复 ID 应保留新版本，got ok=%v data=%q", ok, rec.Data)
+	}
+
+	// 5. JSONChange 拒绝 nil 与类型化 nil 指针；parseRev 拒绝非定宽版本号。
+	if _, err := JSONChange("host", "h", nil); err == nil {
+		t.Fatal("JSONChange 应拒绝 nil")
+	}
+	var nilPtr *hostV1
+	if _, err := JSONChange("host", "h", nilPtr); err == nil {
+		t.Fatal("JSONChange 应拒绝类型化 nil 指针")
+	}
+	for _, badRev := range []string{"123-0000-dev", "000000000000000a-0000-dev", "0000000000000001-99-dev", "0000000000000001-99999-dev"} {
+		if _, ok := parseRev(badRev); ok {
+			t.Errorf("parseRev 应拒绝非定宽版本 %q", badRev)
+		}
+	}
+}
+
 func BenchmarkVaultApply1000(b *testing.B) {
 	v, err := Open(filepath.Join(b.TempDir(), "vault.json"), "bench")
 	if err != nil {

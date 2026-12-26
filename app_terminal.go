@@ -1039,10 +1039,15 @@ func (a *app) startAutoReconnect(t *tab) {
 	if t.reconnecting || !slices.Contains(a.tabs, t) {
 		return
 	}
+	// 容器标签共享宿主机连接，不能进入宿主机自动重连（否则重连后会误连宿主机并空指针崩溃）。
+	if t.containerExec != "" {
+		a.showSessionEnded(t)
+		return
+	}
 	t.reconnecting = true
 	t.reconnectAttempt = 1
 	t.emitReconnect()
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(a.vaultContext())
 	t.reconnectCancel = cancel
 	a.retryReconnect(ctx, t, 1)
 }
@@ -1189,7 +1194,10 @@ func (a *app) finishReconnect(t *tab, client *sshconn.Client, shells map[*pane]*
 	t.client = client
 	// 取消远程监听要走旧连接，所以先关转发再关旧连接，端口释放后再在新连接上打开。
 	a.stopTunnelsForTab(t.id, func() {
-		if oldClient != nil {
+		oldShared := oldClient != nil && slices.ContainsFunc(a.tabs, func(other *tab) bool {
+			return other != t && other.client == oldClient
+		})
+		if oldClient != nil && !oldShared {
 			go oldClient.Close()
 		}
 		if slices.Contains(a.tabs, t) && t.client == client && !t.reconnecting {
@@ -1208,7 +1216,9 @@ func (a *app) finishReconnect(t *tab, client *sshconn.Client, shells map[*pane]*
 	if t.filesOpen.Peek() && a.current() == t {
 		a.ensureFiles(t)
 	}
-	t.stop()
+	if t.stop != nil {
+		t.stop()
+	}
 	ctx, stop := context.WithCancel(context.Background())
 	t.stop = stop
 	t.containerNext = time.Time{}
@@ -1241,6 +1251,9 @@ func (a *app) finishReconnect(t *tab, client *sshconn.Client, shells map[*pane]*
 		p.shell = shell
 		p.conn = shell
 		p.setZmodem(nil)
+		if p.zconn != nil {
+			p.zconn.readOnly.Store(a.isPaneReadOnly(p))
+		}
 		p.setEnded(false)
 		p.lastTermDir, p.lastTermTitle = "", ""
 		p.setPrompt("", "")
@@ -1365,6 +1378,10 @@ func (a *app) paneEnded(t *tab, p *pane, shell *sshconn.Shell) {
 	}
 	// 保活已经失败，肯定是断线。否则看远端有没有发来退出状态：用户输入 exit 时有，断线时没有
 	// （见 sshconn.Shell.Exited）。在后台等，不阻塞界面；不靠 ping，高延迟链路上 ping 慢不代表断线。
+	if t.containerExec != "" {
+		a.showSessionEnded(t)
+		return
+	}
 	if t.stalled {
 		a.startAutoReconnect(t)
 		return
@@ -1379,7 +1396,7 @@ func (a *app) paneEnded(t *tab, p *pane, shell *sshconn.Shell) {
 			if !slices.Contains(a.tabs, t) || t.reconnecting || p.shell != shell {
 				return
 			}
-			if !exited {
+			if !exited && t.containerExec == "" {
 				a.startAutoReconnect(t)
 				return
 			}

@@ -35,7 +35,7 @@ func TestArchiveCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(ext, "grep -qE") || !strings.Contains(ext, "tar -xzf 'release.tar.gz'") {
+	if !strings.Contains(ext, "grep -qE") || !strings.Contains(ext, "tar -xzf './release.tar.gz'") {
 		t.Fatalf("expected traversal guard in extract command, got %s", ext)
 	}
 	zext, err := BuildExtractCommand("/tmp", "pkg.zip")
@@ -44,5 +44,15 @@ func TestArchiveCommands(t *testing.T) {
 	}
 	if _, err := BuildExtractCommand("/tmp", "bad.rar"); !errors.Is(err, ErrUnsupportedArchive) {
 		t.Fatalf("expected unsupported archive error, got %v", err)
+	}
+	if _, err := BuildPackCommand("/tmp", []string{"a\\b"}, "/tmp/a.tar.gz", ArchiveTarGz); !errors.Is(err, ErrInvalidArchiveName) {
+		t.Fatalf("expected invalid archive name for backslash, got %v", err)
+	}
+	relPack, err := BuildPackCommand("/tmp", []string{"a.txt"}, "colon:file.tar.gz", ArchiveTarGz)
+	if err != nil || !strings.Contains(relPack, "'./colon:file.tar.gz'") {
+		t.Fatalf("expected ./ prefix for relative tar archive, got %q err=%v", relPack, err)
+	}
+	if !strings.Contains(ext, "link to") || !strings.Contains(zext, "unzip -Z --") {
+		t.Fatalf("expected symlink/hardlink checks in extract commands: tar=%s zip=%s", ext, zext)
 	}
 }

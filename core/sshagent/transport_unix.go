@@ -22,7 +22,7 @@ const (
 )
 
 // DefaultEndpoint 根据配置目录推导本机 Unix domain socket 路径；
-// 路径过长时退回系统临时目录下的短哈希路径，避免超过 sockaddr_un 上限。
+// 路径过长时退回每用户独立 0700 子目录下的短路径，避免共享 /tmp 下的可预测路径竞态。
 func DefaultEndpoint(configDir string) string {
 	dir := strings.TrimSpace(configDir)
 	if dir != "" {
@@ -32,8 +32,13 @@ func DefaultEndpoint(configDir string) string {
 		}
 	}
 	sum := sha256.Sum256([]byte(dir))
-	name := "serval-agent-" + hex.EncodeToString(sum[:6]) + ".sock"
-	return filepath.Join(os.TempDir(), name)
+	uid := os.Getuid()
+	subDir := fmt.Sprintf("sa-%d-%s", uid, hex.EncodeToString(sum[:4]))
+	candidate := filepath.Join(os.TempDir(), subDir, "a.sock")
+	if len(candidate) <= preferredSockLen {
+		return candidate
+	}
+	return filepath.Join("/tmp", subDir, "a.sock")
 }
 
 func defaultUpstreamAddr() string {
@@ -74,8 +79,13 @@ func listenEndpoint(endpoint string) (net.Listener, func(), error) {
 	if len(endpoint) > maxUnixSocketLen {
 		return nil, nil, fmt.Errorf("sshagent: Unix 套接字路径过长（%d 字节，上限 %d）", len(endpoint), maxUnixSocketLen)
 	}
-	if err := os.MkdirAll(filepath.Dir(endpoint), 0o700); err != nil {
+	parent := filepath.Dir(endpoint)
+	if err := os.MkdirAll(parent, 0o700); err != nil {
 		return nil, nil, fmt.Errorf("sshagent: 创建套接字目录失败: %w", err)
+	}
+	// 当套接字位于临时目录子目录时，确保目录仅对当前用户可访问，消除 Listen->Chmod TOCTOU。
+	if err := ensurePrivateParentDir(parent); err != nil {
+		return nil, nil, err
 	}
 
 	if fi, err := os.Lstat(endpoint); err == nil {
@@ -112,6 +122,49 @@ func listenEndpoint(endpoint string) (net.Listener, func(), error) {
 		}
 	}
 	return ln, cleanup, nil
+}
+
+func isSharedTempRoot(dir string) bool {
+	c := canonicalUnixPath(dir)
+	for _, root := range []string{"/tmp", os.TempDir()} {
+		if rc := canonicalUnixPath(root); rc != "" && c == rc {
+			return true
+		}
+	}
+	return false
+}
+
+func isInsideTempDir(dir string) bool {
+	c := canonicalUnixPath(dir)
+	for _, root := range []string{"/tmp", os.TempDir()} {
+		rc := canonicalUnixPath(root)
+		if rc == "" || c == rc {
+			continue
+		}
+		if rel, err := filepath.Rel(rc, c); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return true
+		}
+	}
+	return false
+}
+
+func ensurePrivateParentDir(dir string) error {
+	if isSharedTempRoot(dir) || !isInsideTempDir(dir) {
+		return nil
+	}
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return fmt.Errorf("sshagent: 检查套接字目录失败: %w", err)
+	}
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return errors.New("sshagent: 套接字父目录必须是普通目录")
+	}
+	if info.Mode().Perm()&0o077 != 0 {
+		if err := os.Chmod(dir, 0o700); err != nil {
+			return fmt.Errorf("sshagent: 收紧套接字目录权限失败: %w", err)
+		}
+	}
+	return verifyDirOwnedByCurrentUser(info)
 }
 
 // Dial 连接指定的 Unix domain socket。

@@ -1258,3 +1258,29 @@ func TestVaultBackupCrossVaultEncryptedUnlockAndMerge(t *testing.T) {
 		t.Fatalf("重复导入同一备份不应增加主机数量: %d -> %d", hostCount, len(h.a.hosts))
 	}
 }
+
+func TestBackupDetectsProfileHeadersAsSecret(t *testing.T) {
+	h := newBareHarness(t)
+	bv, err := vault.Open(filepath.Join(t.TempDir(), "b.json"), "dev-b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch := settingsChange(settings{
+		AIProfiles: []aiProfile{{
+			ID:      "p1",
+			Name:    "proxy-llm",
+			BaseURL: "https://api.example.com",
+			Headers: map[string]string{"X-API-Key": "secret-header-val"},
+		}},
+	})
+	if err := bv.Apply([]vault.Change{ch}); err != nil {
+		t.Fatal(err)
+	}
+	h.a.applyBackupRecords(bv)
+	if !h.a.setup.open.Peek() {
+		t.Fatal("含自定义 Headers 的设置写入未加密库前必须弹出设置主密码")
+	}
+	if _, ok, _ := h.a.vault.Get(settingsID); ok {
+		t.Fatal("未加密库不应已写入含自定义 Headers 的设置")
+	}
+}

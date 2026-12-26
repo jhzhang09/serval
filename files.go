@@ -842,7 +842,7 @@ func validateFileName(name string) error {
 		return errors.New(locales.FileNameEmpty())
 	case name == "." || name == "..":
 		return errors.New(locales.FileNameDot())
-	case strings.ContainsAny(name, "/\x00"):
+	case strings.ContainsAny(name, "/\\\x00"):
 		return errors.New(locales.FileNameSlash())
 	}
 	return nil

@@ -57,6 +57,8 @@ func TestTextContrast(t *testing.T) {
 			{"强调色/卡片", theme.Accent, colors.Card},
 			{"危险色/卡片", colors.Danger, colors.Card},
 			{"危险色/浅红底", colors.Danger, over(colors.DangerSoft, colors.Card)},
+			{"提示色/卡片", theme.Warning, colors.Card},
+			{"提示色/浅提示底", theme.Warning, over(theme.Warning.Alpha(0.14), colors.Card)},
 		}
 		for _, tc := range cases {
 			if got := contrast(tc.fg, tc.bg); got < 4.5 {

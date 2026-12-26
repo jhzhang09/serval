@@ -71,10 +71,11 @@ func (a *app) execAgentSFTPGrep(ctx context.Context, convID string, seq uint64, 
 		return err.Error(), true
 	}
 	root := afs.ResolvePath(turnState.restoreIPs(rawPath), snap.liveDir)
-	if isBlockedLocalServalPath(snap, root) {
+	_, rootBlocked, rootSensitive := checkAgentBlockedAndSensitiveRead(snap, afs, root)
+	if rootBlocked {
 		return "出于安全策略，禁止 AI 访问 Serval 配置与加密保险库目录。", true
 	}
-	if ai.IsSensitiveReadPath(root) {
+	if rootSensitive {
 		dec, aErr := a.requestAgentApproval(ctx, snap.tabID, convID, seq, toolRec, approvalExec, "sftp_grep "+root, locales.AiApprovalGrepSensitiveReason(), snap.hostName, "", root, "", true, snap.production, locales.AiApprovalGrepSensitiveRisk())
 		if aErr != nil || !dec.approved {
 			return "用户拒绝检索该敏感路径。", true
@@ -95,7 +96,7 @@ func (a *app) execAgentSFTPGrep(ctx context.Context, convID string, seq uint64, 
 		if len(matches) >= maxRes || filesScanned >= maxFiles || depth > 5 || ctx.Err() != nil {
 			return
 		}
-		if isBlockedLocalServalPath(snap, dir) || ai.IsSensitiveReadPath(dir) {
+		if _, blocked, sensitive := checkAgentBlockedAndSensitiveRead(snap, afs, dir); blocked || sensitive {
 			return
 		}
 		entries, rErr := afs.List(dir)
@@ -131,7 +132,7 @@ func (a *app) execAgentSFTPGrep(ctx context.Context, convID string, seq uint64, 
 			} else {
 				child = path.Join(dir, name)
 			}
-			if isBlockedLocalServalPath(snap, child) || ai.IsSensitiveReadPath(child) {
+			if _, blocked, sensitive := checkAgentBlockedAndSensitiveRead(snap, afs, child); blocked || sensitive {
 				continue
 			}
 			if ent.IsDir {
@@ -171,7 +172,7 @@ func (a *app) execAgentSFTPFind(ctx context.Context, snap aiSessionSnapshot, tur
 		return err.Error(), true
 	}
 	root := afs.ResolvePath(rawPath, snap.liveDir)
-	if isBlockedLocalServalPath(snap, root) {
+	if _, blocked, _ := checkAgentBlockedAndSensitiveRead(snap, afs, root); blocked {
 		return "出于安全策略，禁止 AI 访问 Serval 配置与加密保险库目录。", true
 	}
 	var found []string
@@ -183,7 +184,7 @@ func (a *app) execAgentSFTPFind(ctx context.Context, snap aiSessionSnapshot, tur
 		if len(found) >= maxRes || visited >= maxVisited || depth > 6 || ctx.Err() != nil {
 			return
 		}
-		if isBlockedLocalServalPath(snap, dir) {
+		if _, blocked, _ := checkAgentBlockedAndSensitiveRead(snap, afs, dir); blocked {
 			return
 		}
 		entries, rErr := afs.List(dir)
@@ -205,7 +206,7 @@ func (a *app) execAgentSFTPFind(ctx context.Context, snap aiSessionSnapshot, tur
 			} else {
 				child = path.Join(dir, name)
 			}
-			if isBlockedLocalServalPath(snap, child) {
+			if _, blocked, _ := checkAgentBlockedAndSensitiveRead(snap, afs, child); blocked {
 				continue
 			}
 			matched, _ := path.Match(pattern, name)
@@ -456,8 +457,43 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 		return "tab_ids 与 command 不能为空", true
 	}
 
+	// 先收集目标会话，仅当全部目标皆为本地 Windows 终端时才启用 Windows 规则，
+	// 防止 Windows 版 Serval 连接远端 Linux 主机时误走 Fail-Open 分支。
+	type targetNode struct {
+		snap aiSessionSnapshot
+	}
+	var candidateTargets []targetNode
+	var preSkipped []string
+	allLocalWindows := false
+	if err := a.runMainSync(ctx, func() {
+		seen := map[int]bool{}
+		foundAny := false
+		allWin := runtime.GOOS == "windows"
+		for _, id := range params.TabIDs {
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			t := a.tabByID(id)
+			if t == nil {
+				preSkipped = append(preSkipped, fmt.Sprintf("tab %d: 不存在", id))
+				continue
+			}
+			foundAny = true
+			s := snapshotFromTab(t)
+			s.servalConfigDir = snap.servalConfigDir
+			if !s.isLocal {
+				allWin = false
+			}
+			candidateTargets = append(candidateTargets, targetNode{snap: s})
+		}
+		allLocalWindows = foundAny && allWin
+	}); err != nil {
+		return "读取目标会话失败：" + err.Error(), true
+	}
+
 	risk := ai.AnalyzeExecCommand(cmd, ai.SafetyOptions{
-		IsWindows:  runtime.GOOS == "windows",
+		IsWindows:  allLocalWindows,
 		Production: snap.production,
 		AllowRegex: turnState.allowRegex,
 		DenyRegex:  turnState.denyRegex,
@@ -470,46 +506,28 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 		return "命令命中安全禁止规则，已拦截：" + strings.Join(risk.Reasons, "；"), true
 	}
 
-	type targetNode struct {
-		snap aiSessionSnapshot
-	}
 	var targets []targetNode
-	var skipped []string
-	if err := a.runMainSync(ctx, func() {
-		localModel := turnState != nil && turnState.localModel
-		seen := map[int]bool{}
-		for _, id := range params.TabIDs {
-			if seen[id] {
-				continue
-			}
-			seen[id] = true
-			t := a.tabByID(id)
-			if t == nil {
-				skipped = append(skipped, fmt.Sprintf("tab %d: 不存在", id))
-				continue
-			}
-			s := snapshotFromTab(t)
-			s.servalConfigDir = snap.servalConfigDir
-			if !aiHostAllowed(s.hostAIPolicy, localModel) {
-				skipped = append(skipped, fmt.Sprintf("tab %d: 主机策略禁止访问", id))
-				continue
-			}
-			if s.hostAIPolicy == hosts.AIPolicyReadOnly && risk.Level != ai.RiskReadOnly {
-				skipped = append(skipped, fmt.Sprintf("%s: 已配置强制只读策略", s.hostName))
-				continue
-			}
-			if !s.connected || s.protocol == hosts.ProtocolTelnet || s.protocol == hosts.ProtocolSerial || (!s.isLocal && s.client == nil) {
-				skipped = append(skipped, fmt.Sprintf("%s: 会话未就绪或不支持 exec", s.hostName))
-				continue
-			}
-			if localCmdTargetsServalVault(s, cmd) {
-				skipped = append(skipped, fmt.Sprintf("%s: 命中本地保险库保护", s.hostName))
-				continue
-			}
-			targets = append(targets, targetNode{snap: s})
+	skipped := preSkipped
+	localModel := turnState != nil && turnState.localModel
+	for _, node := range candidateTargets {
+		s := node.snap
+		if !aiHostAllowed(s.hostAIPolicy, localModel) {
+			skipped = append(skipped, fmt.Sprintf("tab %d: 主机策略禁止访问", s.tabID))
+			continue
 		}
-	}); err != nil {
-		return "读取目标会话失败：" + err.Error(), true
+		if s.hostAIPolicy == hosts.AIPolicyReadOnly && risk.Level != ai.RiskReadOnly {
+			skipped = append(skipped, fmt.Sprintf("%s: 已配置强制只读策略", s.hostName))
+			continue
+		}
+		if !s.connected || s.protocol == hosts.ProtocolTelnet || s.protocol == hosts.ProtocolSerial || (!s.isLocal && s.client == nil) {
+			skipped = append(skipped, fmt.Sprintf("%s: 会话未就绪或不支持 exec", s.hostName))
+			continue
+		}
+		if localCmdTargetsServalVault(s, cmd) {
+			skipped = append(skipped, fmt.Sprintf("%s: 命中本地保险库保护", s.hostName))
+			continue
+		}
+		targets = append(targets, node)
 	}
 	if len(targets) == 0 {
 		return "没有可执行的有效目标会话。\n跳过原因：\n- " + strings.Join(skipped, "\n- "), true

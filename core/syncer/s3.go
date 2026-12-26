@@ -44,6 +44,26 @@ type S3Client struct {
 	Now func() time.Time
 }
 
+// defaultS3HTTPClient 复用 HTTP/1.1 传输配置但禁止自动跟随重定向，
+// 避免 301 PermanentRedirect 掩盖区域错误诊断或跨主机泄漏 SigV4 请求头。
+var defaultS3HTTPClient = &http.Client{
+	Timeout:       35 * time.Second,
+	Transport:     defaultHTTPClient.Transport,
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
+
+func hasUnsafeS3Path(s string) bool {
+	if strings.Contains(s, "\\") {
+		return true
+	}
+	for _, seg := range strings.Split(s, "/") {
+		if seg == ".." {
+			return true
+		}
+	}
+	return false
+}
+
 func normalizeS3KeyPath(keyPath string) string {
 	keyPath = strings.Trim(keyPath, "/")
 	if keyPath == "" {
@@ -67,6 +87,9 @@ func ParseS3Target(raw string) (bucket, key string, err error) {
 		if err != nil || u.Host == "" {
 			return "", "", errors.New("无效的 s3:// 地址格式，应形如 s3://my-bucket/serval/vault.json")
 		}
+		if hasUnsafeS3Path(u.Host) || hasUnsafeS3Path(u.Path) {
+			return "", "", errors.New("S3 路径不能包含 .. 或反斜杠")
+		}
 		return u.Host, normalizeS3KeyPath(u.Path), nil
 	}
 
@@ -76,8 +99,14 @@ func ParseS3Target(raw string) (bucket, key string, err error) {
 	if bucket == "" {
 		return "", "", errors.New("存储桶名称不能为空")
 	}
+	if hasUnsafeS3Path(bucket) {
+		return "", "", errors.New("存储桶名称非法")
+	}
 	if len(parts) == 1 {
 		return bucket, "vault.json", nil
+	}
+	if hasUnsafeS3Path(parts[1]) {
+		return "", "", errors.New("S3 路径不能包含 .. 或反斜杠")
 	}
 	return bucket, normalizeS3KeyPath(parts[1]), nil
 }
@@ -99,7 +128,6 @@ func (t S3Target) FormatURL() string {
 	if k == "" {
 		k = "vault.json"
 	}
-	base := fmt.Sprintf("s3://%s/%s", b, k)
 
 	vals := url.Values{}
 	if ep := strings.TrimSpace(t.Endpoint); ep != "" {
@@ -111,10 +139,13 @@ func (t S3Target) FormatURL() string {
 	if t.PathStyle {
 		vals.Set("style", "path")
 	}
-	if len(vals) > 0 {
-		return base + "?" + vals.Encode()
+	u := url.URL{
+		Scheme:   "s3",
+		Host:     b,
+		Path:     "/" + k,
+		RawQuery: vals.Encode(),
 	}
-	return base
+	return u.String()
 }
 
 // IsS3URL 判断 URL 是否为 S3 协议目标。
@@ -132,6 +163,9 @@ func ParseS3URL(raw string) (*S3Target, error) {
 	u, err := url.Parse(s)
 	if err != nil || u.Host == "" {
 		return nil, errors.New("无效的 s3:// 地址格式，应形如 s3://my-bucket/vault.json")
+	}
+	if hasUnsafeS3Path(u.Host) || hasUnsafeS3Path(u.Path) {
+		return nil, errors.New("S3 路径不能包含 .. 或反斜杠")
 	}
 	target := &S3Target{
 		Bucket: u.Host,
@@ -241,6 +275,9 @@ func (c *S3Client) objectURL() (*url.URL, error) {
 	k := strings.TrimSpace(c.Key)
 	if k == "" {
 		k = "vault.json"
+	}
+	if hasUnsafeS3Path(b) || hasUnsafeS3Path(k) {
+		return nil, errors.New("S3 Bucket 或对象路径不能包含 .. 或反斜杠")
 	}
 	k = strings.TrimPrefix(k, "/")
 
@@ -383,7 +420,7 @@ func cleanETag(s string) string {
 func quoteETag(s string) string {
 	s = strings.TrimSpace(s)
 	if s == "*" {
-		return "*"
+		return ""
 	}
 	return strongETag(s)
 }
@@ -520,7 +557,7 @@ func (c *S3Client) do(ctx context.Context, method string, payload []byte, extraH
 
 	hc := c.HTTP
 	if hc == nil {
-		hc = defaultHTTPClient
+		hc = defaultS3HTTPClient
 	}
 	resp, err := hc.Do(req)
 	if err != nil {

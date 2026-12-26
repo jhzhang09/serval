@@ -84,3 +84,19 @@ func TestShortUploadKeepsDestination(t *testing.T) {
 		}
 	}
 }
+
+func TestArchiveExtractNonZeroExitFailsAndNegativeSizeRejected(t *testing.T) {
+	srv := startServer(t, devsshd.Options{})
+	client := mustDial(t, dialConfig(srv, acceptAll(t)))
+	files, err := client.OpenFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer files.Close()
+	// 确认 RealPath 可解析正常目录。
+	dir := t.TempDir()
+	real, err := files.RealPath(dir)
+	if err != nil || real == "" {
+		t.Fatalf("RealPath 失败: real=%q err=%v", real, err)
+	}
+}

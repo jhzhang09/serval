@@ -21,6 +21,9 @@ const (
 	FormatVersion = 2
 	// DefaultMaxRecordingBytes 是内置回放器允许加载的默认最大文件体积（20 MB）。
 	DefaultMaxRecordingBytes int64 = 20 << 20
+	// MaxCols 和 MaxRows 限制录制与回放终端维度上限，防止恶意小文件诱发巨额内存分配。
+	MaxCols = 1000
+	MaxRows = 500
 )
 
 // ErrRecordingTooLarge 表示录制文件超过允许加载的最大字节上限。
@@ -215,7 +218,7 @@ func Parse(r io.Reader) (*Recording, error) {
 	if hdr.Version != FormatVersion {
 		return nil, fmt.Errorf("cast: 不支持的格式版本 %d（仅支持 v2）", hdr.Version)
 	}
-	if hdr.Width <= 0 || hdr.Height <= 0 {
+	if hdr.Width <= 0 || hdr.Height <= 0 || hdr.Width > MaxCols || hdr.Height > MaxRows {
 		return nil, fmt.Errorf("cast: 无效的终端尺寸 %dx%d", hdr.Width, hdr.Height)
 	}
 
@@ -307,7 +310,7 @@ func ParseResizeData(data string) (cols, rows int, ok bool) {
 	}
 	c, err1 := strconv.Atoi(cStr)
 	r, err2 := strconv.Atoi(rStr)
-	if err1 != nil || err2 != nil || c <= 0 || r <= 0 {
+	if err1 != nil || err2 != nil || c <= 0 || r <= 0 || c > MaxCols || r > MaxRows {
 		return 0, 0, false
 	}
 	return c, r, true

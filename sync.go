@@ -895,21 +895,27 @@ func (a *app) submitRestore() {
 				p.err.Set(err.Error())
 				return
 			}
-			if err := a.configureSyncWithMeta(usedURL, user, password, true, kind, vendor, usedSubDir); err != nil {
-				p.err.Set(err.Error())
+			cfgErr := a.configureSyncWithMeta(usedURL, user, password, true, kind, vendor, usedSubDir)
+			a.restore.reset()
+			if a.vault.State() == vault.Locked {
+				a.lockVault()
+				a.unlock.reset(a.deviceAvailable())
+				a.vaultLocked.Set(true)
+				if cfgErr != nil {
+					a.unlock.err.Set(cfgErr.Error())
+				} else {
+					a.toast(ui.Toast{Title: locales.SyncRestoreDownloadedTitle(), Description: locales.SyncRestoreDownloadedDesc()})
+				}
 				return
 			}
-			a.restore.reset()
 			a.hosts, a.keys, a.proxies = nil, nil, nil
 			a.settings = settings{}
 			a.emitVaultData()
-			if a.vault.State() == vault.Locked {
-				a.unlock.reset(a.deviceAvailable())
-				a.vaultLocked.Set(true)
-				a.toast(ui.Toast{Title: locales.SyncRestoreDownloadedTitle(), Description: locales.SyncRestoreDownloadedDesc()})
+			a.reload()
+			if cfgErr != nil {
+				a.toast(ui.Toast{Title: locales.SyncRestoreSuccess(), Description: cfgErr.Error(), Type: "error"})
 				return
 			}
-			a.reload()
 			a.toast(ui.Toast{Title: locales.SyncRestoreSuccess()})
 		})
 	}()

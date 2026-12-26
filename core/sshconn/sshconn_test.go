@@ -220,6 +220,59 @@ func TestChangedHostKeyIsRejected(t *testing.T) {
 	}
 }
 
+func TestNormalizeHostAddressAndVariantMismatchRejected(t *testing.T) {
+	want := "prod.example.com"
+	for _, raw := range []string{"PROD.example.com:22", "prod.example.com.:22", "Prod.Example.Com."} {
+		if got := NormalizeHostAddress(raw); got != want {
+			t.Errorf("NormalizeHostAddress(%q) = %q, want %q", raw, got, want)
+		}
+	}
+	v6 := NormalizeHostAddress("[2001:0DB8:0000:0000::0001]:22")
+	if v6 != "2001:db8::1" {
+		t.Errorf("unexpected normalized IPv6: %q", v6)
+	}
+	v6Port := NormalizeHostAddress("[2001:0DB8::0001]:2222")
+	if v6Port != "[2001:db8::1]:2222" {
+		t.Errorf("unexpected normalized IPv6 with port: %q", v6Port)
+	}
+
+	// 验证大小写与尾点变体仍能触发 HostKeyChangedError。
+	key1, err := devsshd.NewSigner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key2, err := devsshd.NewSigner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mem := &staticTrustedKeys{keys: map[string][]ssh.PublicKey{
+		NormalizeHostAddress("prod.example.com:22"): {key1.PublicKey()},
+	}}
+	policy := &HostKeyPolicy{Trusted: mem}
+	cb, _, err := policy.callback("PROD.example.com.:22", func(bool) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = cb("PROD.example.com.:22", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 22}, key2.PublicKey())
+	var changed *HostKeyChangedError
+	if !errors.As(err, &changed) {
+		t.Fatalf("大小写/尾点变体应触发 HostKeyChangedError，got %v", err)
+	}
+}
+
+type staticTrustedKeys struct {
+	keys map[string][]ssh.PublicKey
+}
+
+func (s *staticTrustedKeys) Lookup(host string) ([]ssh.PublicKey, error) {
+	return s.keys[host], nil
+}
+
+func (s *staticTrustedKeys) Trust(host string, key ssh.PublicKey) error {
+	s.keys[host] = append(s.keys[host], key)
+	return nil
+}
+
 // 服务器同时有 ed25519 和 ECDSA 密钥而本地只记录了 ECDSA 时，
 // 必须协商已记录的算法，不能误判为密钥变化。
 func TestNegotiatesKnownAlgorithm(t *testing.T) {

@@ -552,3 +552,18 @@ func BenchmarkDetectorScan(b *testing.B) {
 		}
 	}
 }
+
+func TestConsumeOverAndOutRespectsPos(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	st := Stream{
+		Recv: func(context.Context) ([]byte, error) { return []byte("OOxy"), nil },
+		Send: io.Discard,
+	}
+	rd := newReader(ctx, st, []byte("O"))
+	rd.pos = len(rd.buf)
+	rd.consumeOverAndOut()
+	if got := string(rd.leftover()); got != "xy" {
+		t.Fatalf("consumeOverAndOut 应消费 OO 并保留剩余字节，got %q", got)
+	}
+}

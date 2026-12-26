@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/crypto/chacha20poly1305"
 )
 
 // TombstoneTTL 是删除墓碑的保留时间。超过这个时间的墓碑在保存时清理掉；
@@ -59,20 +62,37 @@ func (c hlc) format(device string) string {
 	return fmt.Sprintf("%016d-%04d-%s", c.ms, c.count, device)
 }
 
+func isDigitsFixed(s string, want int) bool {
+	if len(s) != want {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 func parseRev(rev string) (hlc, bool) {
 	parts := strings.SplitN(rev, "-", 3)
-	if len(parts) < 2 {
+	if len(parts) < 2 || !isDigitsFixed(parts[0], 16) {
 		return hlc{}, false
 	}
 	ms, err := strconv.ParseInt(parts[0], 10, 64)
-	if err != nil {
+	if err != nil || ms < 0 {
 		return hlc{}, false
 	}
 	count := 0
 	if len(parts) == 3 {
-		if n, err := strconv.Atoi(parts[1]); err == nil {
-			count = n
+		if !isDigitsFixed(parts[1], 4) {
+			return hlc{}, false
 		}
+		n, err := strconv.Atoi(parts[1])
+		if err != nil || n < 0 || n > maxCount {
+			return hlc{}, false
+		}
+		count = n
 	}
 	return hlc{ms: ms, count: count}, true
 }
@@ -81,6 +101,12 @@ func parseRev(rev string) (hlc, bool) {
 // 写入时只替换这些字段，记录里其他字段原样保留：更新版本的客户端（比如手机）加的字段，
 // 不会因为旧版本的桌面端编辑了一下就丢掉。
 func JSONChange(kind, id string, value any) (Change, error) {
+	if value == nil {
+		return Change{}, errors.New("vault: 记录值不能为空")
+	}
+	if rv := reflect.ValueOf(value); rv.Kind() == reflect.Pointer && rv.IsNil() {
+		return Change{}, errors.New("vault: 记录值不能为空指针")
+	}
 	data, err := json.Marshal(value)
 	if err != nil {
 		return Change{}, err
@@ -182,6 +208,9 @@ var ErrDifferentVault = errors.New("这是另一个保险库的文件，不能�
 // ErrNotEmpty 表示本地已有记录或已经设了主密码，不能整份换成另一份保险库。
 var ErrNotEmpty = errors.New("这台设备已有数据，不能整份替换")
 
+// ErrUnprotectedRemote 表示远端保险库未加密，不能合并进已加密的本地保险库。
+var ErrUnprotectedRemote = errors.New("远端保险库未加密，拒绝合并到已加密的本地保险库")
+
 // Empty 报告这是不是一份还没有任何记录的未加密保险库。
 // 新建设备的空文件有自己的 VaultID，不能和已有保险库 Merge，只能 Adopt。
 func (v *Vault) Empty() bool {
@@ -199,6 +228,17 @@ func (v *Vault) Adopt(remote []byte) error {
 	}
 	if rf.Format > formatVersion {
 		return fmt.Errorf("另一台设备的 Serval 版本较新（格式 %d），请先升级", rf.Format)
+	}
+	if rf.PrunedBefore < 0 {
+		return errors.New("远端保险库清理水位异常")
+	}
+	if rf.Protected {
+		if _, err := validateKDF(rf.KDF); err != nil {
+			return fmt.Errorf("远端保险库主密码参数无效: %w", err)
+		}
+		if rf.WrappedKey == "" {
+			return errors.New("远端的保险库主密码头信息已损坏")
+		}
 	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -257,20 +297,59 @@ func (v *Vault) Merge(remote []byte) (bool, error) {
 		return false, ErrLocked
 	case rf.Protected && !v.f.Protected:
 		return false, errors.New("另一台设备已经设置了主密码，请先在这台设备上用同一个主密码解锁")
+	case v.f.Protected && !rf.Protected:
+		return false, ErrUnprotectedRemote
 	}
 
-	keyChanged := rf.Protected && rf.KeyRev > v.f.KeyRev
-	if keyChanged && (rf.KDF == nil || rf.WrappedKey == "") {
-		return false, errors.New("远端的保险库主密码头信息已损坏")
+	if rf.PrunedBefore < 0 || rf.PrunedBefore > time.Now().Add(24*time.Hour).UnixMilli() {
+		return false, errors.New("远端保险库清理水位异常，已拒绝合并")
+	}
+
+	// 若加密库远端带有 KeyCheck，一律先用本机 VK 校验，防止伪造头部绕过认证。
+	if v.f.Protected && rf.KeyCheck != "" {
+		plain, err := open(v.key, rf.KeyCheck, keyCheckAAD(v.f.VaultID))
+		if err != nil || string(plain) != "ok" {
+			return false, errors.New("远端保险库密钥校验失败，已拒绝合并")
+		}
+	}
+
+	keyChanged := v.f.Protected && rf.KeyRev > v.f.KeyRev
+	if keyChanged {
+		if rf.KDF == nil || rf.WrappedKey == "" || rf.KeyCheck == "" {
+			return false, errors.New("远端的保险库主密码头信息已损坏")
+		}
+		if _, err := validateKDF(rf.KDF); err != nil {
+			return false, fmt.Errorf("远端保险库主密码参数无效: %w", err)
+		}
+		wrappedBytes, err := base64.StdEncoding.DecodeString(rf.WrappedKey)
+		minWrapped := chacha20poly1305.NonceSizeX + chacha20poly1305.Overhead + chacha20poly1305.KeySize
+		if err != nil || len(wrappedBytes) < minWrapped {
+			return false, errors.New("远端的保险库主密码头信息已损坏")
+		}
+	}
+
+	// 远端若存在重复 ID，先按 ID 去重仅保留最大 Rev，防止旧版本排在后面覆盖新版本。
+	dedupRemote := make(map[string]fileRecord, len(rf.Records))
+	dedupOrder := make([]string, 0, len(rf.Records))
+	for _, r := range rf.Records {
+		if prev, ok := dedupRemote[r.ID]; ok {
+			if r.Rev > prev.Rev {
+				dedupRemote[r.ID] = r
+			}
+			continue
+		}
+		dedupRemote[r.ID] = r
+		dedupOrder = append(dedupOrder, r.ID)
 	}
 
 	// 先在局部时钟上观察远端版本，只有解密和写盘全部成功后才提交到 v.clock。
 	nextClock := v.clock
 	watermark := max(v.f.PrunedBefore, rf.PrunedBefore)
-	remoteIDs := make(map[string]struct{}, len(rf.Records))
-	remoteSealed := make(map[string]string, len(rf.Records))
+	remoteIDs := make(map[string]struct{}, len(dedupRemote))
+	remoteSealed := make(map[string]string, len(dedupRemote))
 	var updates []*Record
-	for _, r := range rf.Records {
+	for _, id := range dedupOrder {
+		r := dedupRemote[id]
 		remoteIDs[r.ID] = struct{}{}
 		nextClock.observe(r.Rev)
 		local, exists := v.records[r.ID]
@@ -282,7 +361,8 @@ func (v *Vault) Merge(remote []byte) (bool, error) {
 		}
 		rec := &Record{ID: r.ID, Kind: r.Kind, Rev: r.Rev, Deleted: r.Deleted}
 		if !r.Deleted {
-			if rf.Protected {
+			// 一律按本地保护状态决定解密，绝不信任远端 protected 标志跳过认证。
+			if v.f.Protected {
 				plain, err := open(v.key, r.Data, recordAAD(r.ID, r.Kind))
 				if err != nil {
 					return false, errors.New("无法解密另一台设备的数据：两边不是同一把保险库密钥")

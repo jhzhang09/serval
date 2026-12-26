@@ -405,3 +405,58 @@ func TestServerSignersIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDefaultEndpointPrivateTempDirAndCloseCancelsUpstream(t *testing.T) {
+	// 1. 超过长度阈值的配置目录应回退到带用户 UID 的独立子目录。
+	longDir := "/" + strings.Repeat("deep-config-dir/", 8)
+	ep := DefaultEndpoint(longDir)
+	if !strings.Contains(ep, "sa-") || !strings.HasSuffix(ep, "/a.sock") {
+		t.Fatalf("unexpected fallback endpoint: %q", ep)
+	}
+
+	// 2. 上游 agent 挂起时，Server.Close() 应在 1s 内返回而不阻塞 60s。
+	upSock := testEndpoint(t)
+	ln, err := net.Listen("unix", upSock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	release := make(chan struct{})
+	defer close(release)
+	go func() {
+		conn, aerr := ln.Accept()
+		if aerr != nil {
+			return
+		}
+		defer conn.Close()
+		<-release
+	}()
+
+	srv, err := Start(Config{
+		Endpoint:     testEndpoint(t),
+		Passthrough:  true,
+		UpstreamAddr: upSock,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cli, conn := dialClient(t, srv.Addr())
+	defer conn.Close()
+	doneList := make(chan struct{})
+	go func() {
+		_, _ = cli.List()
+		close(doneList)
+	}()
+	time.Sleep(80 * time.Millisecond)
+
+	start := time.Now()
+	_ = srv.Close()
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("Server.Close() 被挂起上游阻塞过久: %v", elapsed)
+	}
+	select {
+	case <-doneList:
+	case <-time.After(time.Second):
+		t.Fatal("List 请求未随 Server.Close() 退出")
+	}
+}

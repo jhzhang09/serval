@@ -4,6 +4,8 @@ package sshagent
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -22,13 +24,21 @@ const (
 	defaultOpenSSHWinPipe  = `\\.\pipe\openssh-ssh-agent`
 	pipeBufSize            = 64 << 10
 	pipeRejectRemoteClient = 0x00000008 // PIPE_REJECT_REMOTE_CLIENTS
+	securitySQOSPresent    = 0x00100000 // SECURITY_SQOS_PRESENT
+	securityAnonymous      = 0x00000000 // SECURITY_ANONYMOUS
 	waitTimeoutCode        = 258        // WAIT_TIMEOUT
 	waitObject0            = 0          // WAIT_OBJECT_0
 )
 
-// DefaultEndpoint 返回 Windows 上的默认 Named Pipe 路径。
+// DefaultEndpoint 返回 Windows 上按当前用户 SID 隔离的默认 Named Pipe 路径，
+// 防止多用户机器上的固定管道名抢注。
 func DefaultEndpoint(_ string) string {
-	return defaultWindowsPipe
+	tu, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		return defaultWindowsPipe
+	}
+	sum := sha256.Sum256([]byte(tu.User.Sid.String()))
+	return defaultWindowsPipe + "-" + hex.EncodeToString(sum[:4])
 }
 
 func defaultUpstreamAddr() string {
@@ -87,9 +97,10 @@ type pipeListener struct {
 	sa      *windows.SecurityAttributes
 	closeEv windows.Handle
 
-	mu     sync.Mutex
-	next   windows.Handle
-	closed bool
+	mu        sync.Mutex
+	next      windows.Handle
+	accepting int
+	closed    bool
 }
 
 func listenEndpoint(endpoint string) (net.Listener, func(), error) {
@@ -133,12 +144,28 @@ func (l *pipeListener) Accept() (net.Conn, error) {
 		}
 		h := l.next
 		l.next = windows.InvalidHandle
+		l.accepting++
+		closeEv := l.closeEv
 		l.mu.Unlock()
+		releaseAccept := func() {
+			l.mu.Lock()
+			l.accepting--
+			var toClose windows.Handle
+			if l.closed && l.accepting == 0 && l.closeEv != 0 {
+				toClose = l.closeEv
+				l.closeEv = 0
+			}
+			l.mu.Unlock()
+			if toClose != 0 {
+				_ = windows.CloseHandle(toClose)
+			}
+		}
 
 		if h == windows.InvalidHandle {
 			var err error
 			h, err = createPipeInstance(l.namePtr, l.sa, false)
 			if err != nil {
+				releaseAccept()
 				return nil, err
 			}
 		}
@@ -146,23 +173,28 @@ func (l *pipeListener) Accept() (net.Conn, error) {
 		ev, err := windows.CreateEvent(nil, 1, 0, nil)
 		if err != nil {
 			_ = windows.CloseHandle(h)
+			releaseAccept()
 			return nil, err
 		}
 		var ol windows.Overlapped
 		ol.HEvent = ev
 		err = windows.ConnectNamedPipe(h, &ol)
 		if err == windows.ERROR_IO_PENDING {
-			event, werr := windows.WaitForMultipleObjects([]windows.Handle{ev, l.closeEv}, false, windows.INFINITE)
+			event, werr := windows.WaitForMultipleObjects([]windows.Handle{ev, closeEv}, false, windows.INFINITE)
 			if werr != nil || event != waitObject0 {
 				_ = windows.CancelIoEx(h, &ol)
+				var done uint32
+				_ = windows.GetOverlappedResult(h, &ol, &done, true)
 				_ = windows.CloseHandle(ev)
 				_ = windows.CloseHandle(h)
+				releaseAccept()
 				return nil, net.ErrClosed
 			}
 			var done uint32
 			err = windows.GetOverlappedResult(h, &ol, &done, false)
 		}
 		_ = windows.CloseHandle(ev)
+		releaseAccept()
 
 		if err != nil && !errors.Is(err, windows.ERROR_PIPE_CONNECTED) {
 			_ = windows.CloseHandle(h)
@@ -202,14 +234,22 @@ func (l *pipeListener) Close() error {
 	next := l.next
 	l.next = windows.InvalidHandle
 	closeEv := l.closeEv
+	closeNow := l.accepting == 0
+	if closeNow {
+		l.closeEv = 0
+	}
 	l.mu.Unlock()
 
-	_ = windows.SetEvent(closeEv)
+	if closeEv != 0 {
+		_ = windows.SetEvent(closeEv)
+	}
 	if next != windows.InvalidHandle {
 		_ = windows.CancelIoEx(next, nil)
 		_ = windows.CloseHandle(next)
 	}
-	_ = windows.CloseHandle(closeEv)
+	if closeNow && closeEv != 0 {
+		_ = windows.CloseHandle(closeEv)
+	}
 	return nil
 }
 
@@ -250,11 +290,15 @@ func (c *pipeConn) waitOverlapped(ol *windows.Overlapped, dlNs int64) (int, erro
 	waitMS, expired := deadlineWaitMS(dlNs)
 	if expired {
 		_ = windows.CancelIoEx(c.h, ol)
+		var done uint32
+		_ = windows.GetOverlappedResult(c.h, ol, &done, true)
 		return 0, os.ErrDeadlineExceeded
 	}
 	event, err := windows.WaitForSingleObject(ol.HEvent, waitMS)
 	if err != nil {
 		_ = windows.CancelIoEx(c.h, ol)
+		var done uint32
+		_ = windows.GetOverlappedResult(c.h, ol, &done, true)
 		return 0, err
 	}
 	if event == waitTimeoutCode {
@@ -377,7 +421,7 @@ func Dial(ctx context.Context, addr string) (net.Conn, error) {
 			0,
 			nil,
 			windows.OPEN_EXISTING,
-			windows.FILE_FLAG_OVERLAPPED,
+			windows.FILE_FLAG_OVERLAPPED|securitySQOSPresent|securityAnonymous,
 			0,
 		)
 		if err == nil {

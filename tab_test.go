@@ -68,10 +68,34 @@ func TestTabManagement(t *testing.T) {
 	}
 
 	// 6. 测试关闭全部标签页
-	h.a.closeAllTabs()
+	if !h.a.closeAllTabs() {
+		t.Fatal("无未保存修改时 closeAllTabs 应返回 true")
+	}
 	h.tt.Frame()
 	if len(h.a.tabs) != 0 {
 		t.Fatalf("关闭全部标签页后应为空，实际 %d", len(h.a.tabs))
+	}
+}
+
+func TestCloseAllTabsDoesNotLoopOnDirtyEditorAndLockKeepsKnownHosts(t *testing.T) {
+	h := newHarness(t)
+	tb := h.connectDev()
+	h.a.knownHosts = []string{"/tmp/mock_known_hosts"}
+	h.a.editor.init()
+	h.a.editor.tab = tb
+	h.a.editor.open.Set(true)
+	h.a.editor.dirty.Set(true)
+	if h.a.closeAllTabs() {
+		t.Fatal("存在未保存编辑器时 closeAllTabs 应暂停并返回 false")
+	}
+	if !h.a.editor.askDiscard.Peek() || len(h.a.tabs) != 1 {
+		t.Fatalf("应触发放弃确认并保留标签，askDiscard=%v tabs=%d", h.a.editor.askDiscard.Peek(), len(h.a.tabs))
+	}
+	h.a.editor.open.Set(false)
+	h.a.editor.dirty.Set(false)
+	h.a.lockVault()
+	if len(h.a.knownHosts) != 1 || h.a.knownHosts[0] != "/tmp/mock_known_hosts" {
+		t.Fatalf("lockVault 不应清空只读 knownHosts 路径，got %v", h.a.knownHosts)
 	}
 }
 

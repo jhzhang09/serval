@@ -41,4 +41,25 @@ func TestVaultTrustLookupAndTrust(t *testing.T) {
 	if HostKeyFingerprint(got[0]) != HostKeyFingerprint(pub) {
 		t.Fatal("fingerprint mismatch")
 	}
+
+	// 大小写与尾点应映射到同一信任键。
+	upperAddr := TrustedAddress(hosts.Host{Address: "EXAMPLE.COM.", Port: 2222})
+	if upperAddr != addr {
+		t.Fatalf("expected normalized address %q, got %q", addr, upperAddr)
+	}
+	if got2, err := vt.Lookup("EXAMPLE.COM.:2222"); err != nil || len(got2) != 1 {
+		t.Fatalf("case/trailing-dot Lookup failed: err=%v len=%d", err, len(got2))
+	}
+
+	// 损坏的公钥行必须 Fail-Closed 返回错误，不能降级为 TOFU。
+	badCh, err := vault.JSONChange(KindKnownHost, KnownHostID(addr), KnownHost{Host: addr, Keys: []string{"corrupted-key-line"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := v.Apply([]vault.Change{badCh}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vt.Lookup(addr); err == nil {
+		t.Fatal("corrupted knownhost key line must return error")
+	}
 }

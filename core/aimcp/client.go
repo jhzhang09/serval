@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os/exec"
 	"strings"
 	"sync/atomic"
@@ -82,8 +83,13 @@ func callMethod(ctx context.Context, cfg ServerConfig, method string, params any
 }
 
 func callHTTP(ctx context.Context, cfg ServerConfig, method string, params any) (json.RawMessage, error) {
-	if strings.TrimSpace(cfg.URL) == "" {
+	rawURL := strings.TrimSpace(cfg.URL)
+	if rawURL == "" {
 		return nil, errors.New("MCP URL 不能为空")
+	}
+	parsed, err := url.Parse(rawURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return nil, errors.New("MCP URL 仅支持合法的 http 或 https 地址")
 	}
 	paramsRaw, err := json.Marshal(params)
 	if err != nil {
@@ -98,7 +104,7 @@ func callHTTP(ctx context.Context, cfg ServerConfig, method string, params any) 
 	if err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimSpace(cfg.URL), bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, rawURL, bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +115,26 @@ func callHTTP(ctx context.Context, cfg ServerConfig, method string, params any) 
 			req.Header.Set(k, v)
 		}
 	}
-	client := &http.Client{Timeout: 30 * time.Second}
+	// 禁止跨主机或 https -> http 降级重定向，防止泄露自定义请求头中的认证凭据。
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+		CheckRedirect: func(next *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return errors.New("重定向次数过多")
+			}
+			prev := via[len(via)-1].URL
+			if next.URL.Scheme != "http" && next.URL.Scheme != "https" {
+				return errors.New("拒绝跳转到非 HTTP/HTTPS 协议")
+			}
+			if prev.Scheme == "https" && next.URL.Scheme == "http" {
+				return errors.New("拒绝从 HTTPS 降级重定向到 HTTP")
+			}
+			if !strings.EqualFold(prev.Host, next.URL.Host) {
+				return errors.New("拒绝跨主机重定向")
+			}
+			return nil
+		},
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -153,6 +178,9 @@ func callStdio(ctx context.Context, cfg ServerConfig, method string, params any)
 	}
 	defer func() {
 		_ = stdin.Close()
+		if cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
 		_ = cmd.Wait()
 	}()
 

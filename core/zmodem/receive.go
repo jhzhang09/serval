@@ -206,16 +206,18 @@ func (rc *Receiver) receiveData(r *reader, cur *incoming, use32 bool, sendHex fu
 func (r *reader) consumeOverAndOut() {
 	r.timeout = 500 * time.Millisecond
 	for range 2 {
-		if len(r.buf) == 0 {
+		if r.pos >= len(r.buf) {
+			r.buf = r.buf[:0]
+			r.pos = 0
 			ctx, cancel := context.WithTimeout(r.ctx, r.timeout)
 			data, _ := r.stream.Recv(ctx)
 			cancel()
 			r.buf = append(r.buf, data...)
 		}
-		if len(r.buf) == 0 || r.buf[0] != 'O' {
+		if r.pos >= len(r.buf) || r.buf[r.pos] != 'O' {
 			return
 		}
-		r.buf = r.buf[1:]
+		r.pos++
 	}
 }
 

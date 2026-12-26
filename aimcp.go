@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -125,9 +126,11 @@ func generateRandomMCPToken() string {
 }
 
 func (a *app) ensureAIMCPState() *aiMCPState {
-	if a.aiMCP == nil {
-		a.aiMCP = &aiMCPState{}
-	}
+	a.aiMCPOnce.Do(func() {
+		if a.aiMCP == nil {
+			a.aiMCP = &aiMCPState{}
+		}
+	})
 	return a.aiMCP
 }
 
@@ -572,17 +575,38 @@ func mcpLockIDsForTool(name string, args json.RawMessage, snap aiSessionSnapshot
 	}
 }
 
-func (a *app) refreshExternalMCPTools() {
-	servers := slices.Clone(a.settings.AIMCPServers)
-	parentCtx := a.vaultCtx
-	if parentCtx == nil {
-		parentCtx = context.Background()
+// mcpStdioFingerprint 计算外部 stdio MCP Server 配置的稳定指纹，用于本机显式信任校验。
+func mcpStdioFingerprint(cfg aimcp.ServerConfig) string {
+	sum := sha256.Sum256([]byte(cfg.ID + "\x00" + strings.TrimSpace(cfg.Command) + "\x00" + strings.Join(cfg.Args, "\x00")))
+	return hex.EncodeToString(sum[:])
+}
+
+// isExternalMCPServerAllowed 判断外部 MCP Server 在本机是否允许连接（仅主线程调用）。
+// stdio 命令必须已在本机 device.json 的 TrustedMCPStdio 中显式授权，防止同步来的配置静默执行本机命令。
+func (a *app) isExternalMCPServerAllowed(srv aimcp.ServerConfig) bool {
+	if !srv.Enabled {
+		return false
 	}
+	if strings.EqualFold(strings.TrimSpace(srv.Kind), "stdio") {
+		return slices.Contains(a.local.TrustedMCPStdio, mcpStdioFingerprint(srv))
+	}
+	u := strings.ToLower(strings.TrimSpace(srv.URL))
+	return strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://")
+}
+
+func (a *app) refreshExternalMCPTools() {
+	var servers []aimcp.ServerConfig
+	for _, srv := range a.settings.AIMCPServers {
+		if a.isExternalMCPServerAllowed(srv) {
+			servers = append(servers, srv)
+		}
+	}
+	parentCtx := a.vaultContext()
 	go func() {
 		var collected []aiMCPExternalTool
 		for _, srv := range servers {
-			if !srv.Enabled {
-				continue
+			if parentCtx.Err() != nil {
+				return
 			}
 			ctx, cancel := context.WithTimeout(parentCtx, 10*time.Second)
 			tools, err := aimcp.ListTools(ctx, srv)
@@ -598,6 +622,9 @@ func (a *app) refreshExternalMCPTools() {
 					FullName: full,
 				})
 			}
+		}
+		if parentCtx.Err() != nil {
+			return
 		}
 		st := a.ensureAIMCPState()
 		st.mu.Lock()

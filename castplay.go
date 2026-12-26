@@ -175,6 +175,7 @@ func (a *app) startCastPlayback(rec *cast.Recording, fallbackTitle string) error
 	}
 	cols, rows := rec.Header.Width, rec.Header.Height
 	if cols > 0 && rows > 0 {
+		cols, rows := clampCastDim(cols, rows)
 		term.Resize(cols, rows)
 	}
 	title := strings.TrimSpace(rec.Header.Title)
@@ -248,6 +249,20 @@ func (a *app) tickCastPlayback(gen int) {
 	})
 }
 
+func clampCastDim(cols, rows int) (int, int) {
+	if cols < 1 {
+		cols = 1
+	} else if cols > cast.MaxCols {
+		cols = cast.MaxCols
+	}
+	if rows < 1 {
+		rows = 1
+	} else if rows > cast.MaxRows {
+		rows = cast.MaxRows
+	}
+	return cols, rows
+}
+
 func (a *app) seekCast(sec float64) {
 	s := &a.castPlay
 	if s.rec == nil || s.term == nil {
@@ -263,7 +278,8 @@ func (a *app) seekCast(sec float64) {
 	s.term.Feed([]byte("\x1bc"))
 	s.term.ClearScrollback()
 	if s.rec.Header.Width > 0 && s.rec.Header.Height > 0 {
-		s.term.Resize(s.rec.Header.Width, s.rec.Header.Height)
+		c, r := clampCastDim(s.rec.Header.Width, s.rec.Header.Height)
+		s.term.Resize(c, r)
 	}
 	target := cast.EventIndexAt(s.rec, sec)
 	if target > 0 {
@@ -292,7 +308,8 @@ func feedCastBatch(term *terminal.Terminal, events []cast.Event) {
 		case "r":
 			flush()
 			if cols, rows, ok := cast.ParseResizeData(ev.Data); ok {
-				term.Resize(cols, rows)
+				c, r := clampCastDim(cols, rows)
+				term.Resize(c, r)
 			}
 		}
 	}

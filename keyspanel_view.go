@@ -291,6 +291,10 @@ func (a *app) keyAddPage() {
 		})
 		ui.Row().Style(s.Gap(8), s.Justify(s.End)).Children(func() {
 			design.Button(locales.Back()).Key("keyBack").Disabled(p.busy).OnClick(func() {
+				p.genSeq++
+				p.pem.Set("")
+				p.passphrase.Set("")
+				p.cert.Set("")
 				if p.fromHostForm {
 					p.reset()
 					return

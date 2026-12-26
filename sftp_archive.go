@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -24,8 +26,20 @@ func selectedRemoteNames(t *tab) []string {
 	return names
 }
 
+func randomPackSuffix() string {
+	var b [12]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return fmt.Sprintf("%d", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b[:])
+}
+
 func (a *app) packRemoteItems(t *tab, names []string, format sshconn.ArchiveFormat, downloadAfter bool) {
 	if t == nil || t.local || t.client == nil || t.dir == "" || len(names) == 0 {
+		return
+	}
+	if a.isPaneReadOnly(t.focus) {
+		a.notifyReadOnlyBlocked(t.focus)
 		return
 	}
 	if downloadAfter && t.files == nil {
@@ -42,7 +56,7 @@ func (a *app) packRemoteItems(t *tab, names []string, format sshconn.ArchiveForm
 	displayName := fmt.Sprintf("%s%s", base, ext)
 	archiveName := displayName
 	if downloadAfter {
-		archiveName = fmt.Sprintf(".serval-pack-%d%s", time.Now().UnixNano(), ext)
+		archiveName = fmt.Sprintf(".serval-pack-%s%s", randomPackSuffix(), ext)
 	}
 	dir := t.dir
 	archivePath := path.Join(dir, archiveName)
@@ -76,34 +90,39 @@ func (a *app) packRemoteItems(t *tab, names []string, format sshconn.ArchiveForm
 func (a *app) runRemotePack(t *tab, dir, archivePath, displayName, cmd, localDst string) {
 	client := t.client
 	files := t.files
+	vctx := a.vaultContext()
 	a.toast(ui.Toast{Title: locales.ArchivePacking(displayName)})
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		ctx, cancel := context.WithTimeout(vctx, 2*time.Minute)
 		res, err := client.ExecContext(ctx, cmd, 64<<10)
 		cancel()
-		if err != nil {
+		if err != nil || res.ExitCode != 0 {
 			if localDst != "" && files != nil {
 				_ = files.Remove(archivePath)
 			}
 			a.post(func() {
-				if !slices.Contains(a.tabs, t) {
+				if !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 					return
 				}
 				desc := strings.TrimSpace(res.Stderr)
 				if desc == "" {
-					desc = friendlySSHConnectReason(err)
+					if err != nil {
+						desc = friendlySSHConnectReason(err)
+					} else {
+						desc = fmt.Sprintf("远端命令退出码 %d", res.ExitCode)
+					}
 				}
 				a.toast(ui.Toast{Title: locales.ArchivePackFailed(), Description: desc, Type: "error"})
 			})
 			return
 		}
 		if localDst != "" && files != nil {
-			dlCtx, dlCancel := context.WithTimeout(context.Background(), 5*time.Minute)
+			dlCtx, dlCancel := context.WithTimeout(vctx, 5*time.Minute)
 			dlErr := files.Download(dlCtx, archivePath, localDst, nil)
 			dlCancel()
 			_ = files.Remove(archivePath)
 			a.post(func() {
-				if !slices.Contains(a.tabs, t) {
+				if !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 					return
 				}
 				if dlErr != nil {
@@ -115,7 +134,7 @@ func (a *app) runRemotePack(t *tab, dir, archivePath, displayName, cmd, localDst
 			return
 		}
 		a.post(func() {
-			if !slices.Contains(a.tabs, t) {
+			if !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			a.toast(ui.Toast{Title: locales.ArchivePackDone(displayName)})
@@ -130,27 +149,36 @@ func (a *app) extractRemoteArchive(t *tab, dir, name string) {
 	if t == nil || t.local || t.client == nil || dir == "" || name == "" {
 		return
 	}
+	if a.isPaneReadOnly(t.focus) {
+		a.notifyReadOnlyBlocked(t.focus)
+		return
+	}
 	cmd, err := sshconn.BuildExtractCommand(dir, name)
 	if err != nil {
 		a.toast(ui.Toast{Title: locales.ArchiveExtractFailed(), Description: err.Error(), Type: "error"})
 		return
 	}
 	client := t.client
+	vctx := a.vaultContext()
 	a.toast(ui.Toast{Title: locales.ArchiveExtracting(name)})
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		ctx, cancel := context.WithTimeout(vctx, 2*time.Minute)
 		res, err := client.ExecContext(ctx, cmd, 64<<10)
 		cancel()
 		a.post(func() {
-			if !slices.Contains(a.tabs, t) {
+			if !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 				return
 			}
-			if err != nil {
+			if err != nil || res.ExitCode != 0 {
 				desc := strings.TrimSpace(res.Stderr)
 				if strings.Contains(desc, "unsafe archive path") {
 					desc = locales.ArchiveUnsafePath()
 				} else if desc == "" {
-					desc = friendlySSHConnectReason(err)
+					if err != nil {
+						desc = friendlySSHConnectReason(err)
+					} else {
+						desc = fmt.Sprintf("远端命令退出码 %d", res.ExitCode)
+					}
 				}
 				a.toast(ui.Toast{Title: locales.ArchiveExtractFailed(), Description: desc, Type: "error"})
 				return

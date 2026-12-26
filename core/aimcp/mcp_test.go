@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -134,5 +135,29 @@ func TestMCPProtocolNegotiationAndStructuredContent(t *testing.T) {
 	var arr []any
 	if err := json.Unmarshal([]byte(strings.TrimSpace(text3)), &arr); err != nil || len(arr) != 2 {
 		t.Fatalf("文本内容应保持原始 JSON 数组，got %q err=%v", text3, err)
+	}
+}
+
+func TestMCPHTTPRejectsUnsafeURLAndRedirect(t *testing.T) {
+	if _, err := ListTools(context.Background(), ServerConfig{Kind: "http", URL: "file:///etc/passwd", Enabled: true}); err == nil {
+		t.Fatal("应拒绝非 http/https 协议")
+	}
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("不应跨主机跟随重定向（可能泄漏认证头）")
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer other.Close()
+	src := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL, http.StatusTemporaryRedirect)
+	}))
+	defer src.Close()
+	_, err := ListTools(context.Background(), ServerConfig{
+		Kind:    "http",
+		URL:     src.URL,
+		Headers: map[string]string{"Authorization": "Bearer top-secret"},
+		Enabled: true,
+	})
+	if err == nil {
+		t.Fatal("应拒绝跨主机重定向")
 	}
 }

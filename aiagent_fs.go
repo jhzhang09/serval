@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"serval/locales"
 	"time"
@@ -23,6 +24,7 @@ type agentDirEntry struct {
 
 type agentFS interface {
 	ResolvePath(p, liveDir string) string
+	CanonicalPath(p string) string
 	List(path string) ([]agentDirEntry, error)
 	Stat(path string) (size int64, mod time.Time, mode fs.FileMode, err error)
 	ReadHead(ctx context.Context, path string, limit int64) (data []byte, totalSize int64, truncated bool, err error)
@@ -37,6 +39,10 @@ func (localAgentFS) Label() string { return locales.AiFSLocal() }
 
 func (localAgentFS) ResolvePath(p, liveDir string) string {
 	return resolveLocalAgentPath(p, liveDir)
+}
+
+func (localAgentFS) CanonicalPath(p string) string {
+	return evalLocalPathWithAncestors(p)
 }
 
 func (localAgentFS) List(path string) ([]agentDirEntry, error) {
@@ -97,6 +103,20 @@ func (sftpAgentFS) Label() string { return locales.AiFSRemote() }
 
 func (s sftpAgentFS) ResolvePath(p, liveDir string) string {
 	return resolveRemoteAgentPath(p, liveDir, s.files)
+}
+
+func (s sftpAgentFS) CanonicalPath(p string) string {
+	if s.files != nil {
+		if real, err := s.files.RealPath(p); err == nil && real != "" {
+			return real
+		}
+		if parent := path.Dir(p); parent != p {
+			if realParent, err := s.files.RealPath(parent); err == nil && realParent != "" {
+				return path.Join(realParent, path.Base(p))
+			}
+		}
+	}
+	return path.Clean(p)
 }
 
 func (s sftpAgentFS) List(path string) ([]agentDirEntry, error) {
@@ -160,6 +180,9 @@ func readLocalFileHead(f *os.File, limit int64) (data []byte, totalSize int64, t
 	if err != nil {
 		return nil, 0, false, err
 	}
+	if !info.Mode().IsRegular() {
+		return nil, 0, false, errors.New(locales.AiFSNotRegular())
+	}
 	totalSize = info.Size()
 	if totalSize == 0 {
 		return nil, 0, false, nil
@@ -181,6 +204,9 @@ func readLocalFileTail(f *os.File, limit int64) (data []byte, totalSize int64, t
 	info, err := f.Stat()
 	if err != nil {
 		return nil, 0, false, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, 0, false, errors.New(locales.AiFSNotRegular())
 	}
 	totalSize = info.Size()
 	if totalSize <= 0 {

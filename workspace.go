@@ -452,7 +452,9 @@ func (a *app) launchWorkspace(w hosts.Workspace, replace bool) {
 
 	base := 0
 	if replace {
-		a.closeAllTabs()
+		if !a.closeAllTabs() {
+			return
+		}
 	} else {
 		base = a.stampExistingRestoreSlots()
 	}

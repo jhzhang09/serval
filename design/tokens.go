@@ -252,7 +252,7 @@ func buildTheme(dark bool, colors Colors) ui.Theme {
 		t.AccentPressed = s.Hex("#95A7FA")
 		t.AccentText = s.Hex("#101727")
 		t.Selection = s.Hex("#2E3A7A")
-		t.Warning = s.Hex("#F5B544")
+		t.Warning = s.Hex("#63CEF0")
 		t.Scrollbar = s.RGBA(255, 255, 255, 0.2)
 	} else {
 		t = ui.LightTheme()
@@ -268,7 +268,7 @@ func buildTheme(dark bool, colors Colors) ui.Theme {
 		t.AccentPressed = s.Hex("#223378")
 		t.AccentText = s.Hex("#FFFFFF")
 		t.Selection = s.Hex("#CADCFF")
-		t.Warning = s.Hex("#B7791F")
+		t.Warning = s.Hex("#0B627E")
 		t.Scrollbar = s.RGBA(16, 20, 40, 0.22)
 	}
 	t.Danger = colors.Danger
