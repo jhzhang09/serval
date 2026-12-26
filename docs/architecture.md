@@ -20,11 +20,17 @@ flowchart TB
         totp["totp<br/>RFC 6238 验证码"]
         syncer["syncer<br/>WebDAV / S3 同步"]
         ai["ai<br/>OpenAI / Anthropic SSE · 并行 Agent · 压缩 · 脱敏 · Diff · 安全分析"]
+        aimcp["aimcp<br/>内置 MCP Server 与客户端"]
+        cast["cast<br/>asciinema v2 录制与解析"]
+        engine["engine<br/>监控 · 会话日志 · 信任 · Tailscale · 容器 · 历史"]
+        serial["serial<br/>跨平台串口通信"]
+        telnet["telnet<br/>Telnet 协议与 RFC 1143 协商"]
+        zmodem["zmodem<br/>ZMODEM 协议（rz/sz）"]
     end
     mygo["MyGo：窗口、原生 UI、终端插件、玻璃插件、系统安全存储"]
     view --> state
     view --> design
-    state --> sshconn & vault & keys & hosts & totp & syncer & ai
+    state --> sshconn & vault & keys & hosts & totp & syncer & ai & aimcp & cast & engine & serial & telnet & zmodem & sshagent
     view --> mygo
     state --> mygo
 ```
@@ -67,7 +73,7 @@ flowchart TB
 
 - `keys.Key`：名称、类型、PEM/PKCS#8 私钥、公钥、指纹、可选口令。`Parse` 导入时就校验口令（支持 OpenSSH 格式与标准 PKCS#8 `ML-DSA`）；`Generate` 支持 `Ed25519`、`ML-DSA-44 + Ed25519`（复合抗量子 OpenSSH）、`ML-DSA-87`（FIPS 204 Level 5 PKCS#8）与 `RSA 4096`；并提供 `SupportsPassphrase`、`IsPostQuantum` 与 `FormatLabel`。
 - `hosts.Host`：主机记录（包括密码、多标签、登录脚本、SFTP 书签、连接时默认只读 `readOnlyOnConnect` 与可选的 `identityId` 引用）。`ResolveRoute` 把 `ProxyJump` 展开成跳板机链路，处理名称引用、`[user@]host[:port]` 写法、环路和级数上限。
-- `hosts.Identity`（`core/hosts/identity.go`）：可复用身份记录（名称、用户名、私钥 ID、密码、TOTP 密钥、备注），提供 `HasSecrets` 与 `ApplyIdentity`，便于多台主机共享凭据并统一写回。
+- `hosts.Identity`（`core/hosts/identity.go`）：可复用身份记录（名称、用户名、私钥 ID、密码、TOTP 密钥），提供 `HasSecrets` 与 `ApplyIdentity`，便于多台主机共享凭据并统一写回。
 - `hosts.Forward`：端口转发规则。监听地址空着时只使用 127.0.0.1。
 
 ### core/syncer
@@ -77,6 +83,11 @@ flowchart TB
 ### core/cast
 
 纯 Go 实现 asciinema v2（`.cast`）录制与解析（不依赖 UI）：`Recorder` 以 `0600` 权限线程安全写入头部与 `[elapsedSec, "o"|"r", data]` JSONL 事件流，`Close` 幂等；`LoadFile` 默认限制 20 MB（`ErrRecordingTooLarge`），并提供二分查找定位 `EventIndexAt` 与尺寸解析 `ParseResizeData`。
+
+### core/telnet 与 core/zmodem
+
+- `core/telnet`：纯 Go 标准库实现 Telnet 客户端（RFC 854/857/858/1073/1091）与简化 RFC 1143 选项状态机（防无限回弹，拆分读写锁）。
+- `core/zmodem`：纯 Go 自研 ZMODEM 协议栈（`rz`/`sz`），支持 CRC32、重试与单文件上限以及跨平台 `SafeName` 文件名清洗。
 
 ### 应用层（package main）
 
@@ -101,12 +112,12 @@ flowchart TB
 | `forwardpanel.go` | 端口转发面板：规则的增删改、手动启停、一键在浏览器打开活跃 `-L` 本地转发 URL；绑定主机的规则随连接自动开启 |
 | `notify.go` | 后台长命令完成/AI 审批/BEL/OSC 9·777 原生桌面通知、标签未读徽章、OSC 133 提示符上下跳转与上一条命令输出提取复制 |
 | `tray.go` | 系统托盘/菜单栏快速连接（锁库严格隐藏主机/会话/转发）、活跃 `-L` 转发打开浏览器子菜单、全局唤起热键（失败回滚恢复旧热键）与关窗常驻 |
-| `readonly.go` | 生产终端只读锁（`Cmd/Ctrl+Shift+L`、单主机/全局默认锁定），同步联动 `zmodemConn.readOnly` 并拦截按键、粘贴、片段、AI 填入、`cdTerminal` 与广播 |
+| `readonly.go` | 生产终端只读锁（`⌘L` / `Ctrl+Shift+L`、单主机/全局默认锁定），同步联动 `zmodemConn.readOnly` 并拦截按键、粘贴、片段、AI 填入、`cdTerminal` 与广播 |
 | `monitor_detail.go` | 服务器监控下钻弹窗（Top 进程与二次确认终止、监听端口一键避让冲突本地转发与打开浏览器、Systemd 服务与 `journalctl` 日志；关闭零轮询） |
 | `tailscale.go` | Tailscale 节点自动发现弹窗（调用本机 `tailscale status --json`，筛选、自定义用户名、快捷连接与预填保存主机） |
 | `containers.go` | 远程宿主机 Docker/Podman 容器列表、日志查看与共享 `*sshconn.Client` 的新标签/分屏交互进入 |
 | `castrec.go`、`castplay.go` | 远程终端 `.cast` v2 会话录制生命周期控制（顶栏红点停止按钮与多路径收尾）以及基于 `playbackConn` + `terminal.Feed` 的内置回放器 |
-| `cmdhistory.go` | 跨主机脱敏命令历史（`Cmd/Ctrl+Shift+R`）：行缓冲与三重防密码回显守卫、`Unlocked` 专属防抖加密落盘与同步、范围搜索、仅插入不执行、一键存为片段与二次确认清空 |
+| `cmdhistory.go` | 跨主机脱敏命令历史（`⌘R` / `Ctrl+Shift+R`）：行缓冲与三重防密码回显守卫、`Unlocked` 专属防抖加密落盘与同步、范围搜索、仅插入不执行、一键存为片段与二次确认清空 |
 | `keyspanel.go`、`keyspanel_view.go` | 密钥与 OpenSSH 证书（`-cert.pub`）状态、生成/导入/校验、主密码核验与安全导出逻辑（`keyspanel.go`），以及桌面列表、添加、详情与多主机批量部署视图（`keyspanel_view.go`） |
 | `settings.go` | 设置结构（随同步 `settings` 含空自定义分组与 `prodReadOnlyOnConnect`，与本机 `deviceSettings` 含侧栏宽度、收起状态、`biometricUnlock`、通知/托盘/热键/命令历史开关）、设置面板主体弹窗与最近使用主机记录 |
 | `settings_backup.go` | 加密保险库备份导出（`0600`）与恢复/跨库合并（`Adopt` / `Merge`） |
@@ -207,7 +218,7 @@ view()
         ├── tabBar                 侧栏收起/展开按钮、可横向滚动标签、+ 新建本机终端、连接中胶囊、AI 运行/待批状态点
         └── workspace              ui.For(a.tabsSig) + .Hidden 保持标签挂载；paneView 扁平挂载叶子与拆分分隔线 + 自适应文件抽屉 / AI Agent 抽屉（窄窗互斥），无标签时挂载 emptyState
 浮层（按 ui.Show 条件挂载顺序，后面的盖在上面）：
-hostKeyDialog → authDialog → challengeDialog → sshAgentApprovalDialog → hostDialog → groupDialog → proxiesDialog → identitiesDialog → forwardsDialog → keysDialog → snippetsDialog → workspacesDialog → batchExecDialog → settingsDialog → restoreDialog → syncMergeDialog → syncOverwriteDialog → syncConflictDialog → setupDialog → deleteDialog → uploadConfirmDialog → downloadConfirmDialog → remoteCopyConfirmDialog → folderConflictDialog → lockConfirmDialog → fileOpDialog → fileDeleteDialog → editorDialog → aiDialogs（aiConfirmDanger / aiRollbackDialog / aiFullOutputDialog / aiDiffDialog / aiAuditDialog） → toasts → paletteDialog → broadcastDialog
+hostKeyDialog → authDialog → challengeDialog → sshAgentApprovalDialog → hostDialog → groupDialog → proxiesDialog → identitiesDialog → forwardsDialog → keysDialog → snippetsDialog → workspacesDialog → batchExecDialog → settingsDialog → restoreDialog → syncMergeDialog → syncOverwriteDialog → syncConflictDialog → setupDialog → deleteDialog → uploadConfirmDialog → downloadConfirmDialog → remoteCopyConfirmDialog → folderConflictDialog → lockConfirmDialog → fileOpDialog → fileDeleteDialog → fileDiffDialog → filePropsDialog → monitorDetailDialog → tailscaleDialog → containersDialog → castPlayDialog → cmdHistoryDialog → editorDialog → paletteDialog → broadcastDialog → updateDialog → aiDialogs（aiConfirmDanger / aiRollbackDialog / aiFullOutputDialog / aiDiffDialog / aiAuditDialog） → toasts
 ```
 
 - 浮层的可见状态由 `app` 上的 `*ui.Signal[bool]`（如 `a.form.open`、`a.keyPanel.open`、`a.auth.open`、`a.setup.open`）及 `aiDialogs()` 控制按需挂载与卸载（关闭即运行 `OnCleanup`，不再逐帧重跑构建函数）；同时所有全局模态及 AI 弹窗均纳入 `hasModalOpenState` 屏蔽 `⌘K` / `⌘W` 等终端外快捷键，并通过 `ui.Watch` 在 Escape 关窗时清理暂存审批上下文。
@@ -260,5 +271,10 @@ hostKeyDialog → authDialog → challengeDialog → sshAgentApprovalDialog → 
 | `golang.org/x/net/proxy` | SOCKS5 | BSD-3 |
 | `github.com/pkg/sftp` | SFTP 客户端，以及测试服务器的 SFTP 子系统 | BSD-2 |
 | `github.com/creack/pty` | 只给开发服务器用（真实 shell） | MIT |
+| `mvdan.cc/sh/v3` | AI 命令静态 AST 安全分析（Fail-Closed） | BSD-3 |
+| `github.com/yuin/goldmark` | 纯 Go 核心层 Markdown 解析 | MIT |
+| `github.com/hexops/gotextdiff` | Unified Diff 生成（AI 编辑与审批） | BSD-3 |
+| `go.bug.st/serial` | 跨平台串口通信与端口枚举 | BSD-3 |
+| `golang.org/x/sys` | 平台底层系统调用（SSH Agent 同 UID 校验、Windows Job Object / 命名管道） | BSD-3 |
 
 MyGo v1.0.0-beta.16 支持 macOS、Windows、Linux、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），其终端插件（`plugins/terminal` / `libghostty-vt`）已加入 iOS / Android 的 `Options.Conn` 远程流与触控滚动/长按选词复制支持；但预编译移动端 `libghostty-vt` 产物（`egoist/mygo#4349`）仍待官方补齐。

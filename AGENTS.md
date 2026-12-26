@@ -4,7 +4,7 @@
 
 ## 项目一句话
 
-Serval 是用 Go 和 [MyGo](https://github.com/egoist/mygo) 原生 UI（GPU 绘制，没有 WebView）写的 SSH 客户端，目标是功能对齐 [Netcatty](https://github.com/binaricat/Netcatty)，但更轻、更好看、更易用，数据加密并可以在 Windows、macOS、Linux（以后还有 iOS、安卓）之间同步。协议 MIT。当前是早期开发版本（0.1.0）。
+Serval 是用 Go 和 [MyGo](https://github.com/egoist/mygo) 原生 UI（GPU 绘制，没有 WebView）写的 SSH 客户端，目标是功能对齐 [Netcatty](https://github.com/binaricat/Netcatty)，但更轻、更好看、更易用，数据加密并可以在 Windows、macOS、Linux（以后还有 iOS、安卓）之间同步。协议 MIT。当前版本为 `0.15.0`。
 
 ## 必读文档
 
@@ -48,9 +48,17 @@ python3 tools/e2e/serval_e2e.py /tmp/serval-e2e smoke   # 终端 2：冒烟流�
 | `core/sshconn` | SSH 连接、跳板机、代理、主机密钥校验、终端、SFTP。不依赖 UI |
 | `core/vault` | 加密保险库、混合逻辑时钟、按记录合并（同步核心）。不依赖 UI |
 | `core/keys` | 私钥解析、生成、指纹。不依赖 UI |
-| `core/hosts` | 主机结构、跳板机链路解析。不依赖 UI |
+| `core/hosts` | 主机、身份、工作区结构与跳板机链路解析。不依赖 UI |
 | `core/totp` | RFC 6238 验证码。不依赖 UI |
 | `core/zmodem` | ZMODEM 协议（rz/sz），自己按协议文档实现，不能参考 lrzsz（GPL）。不依赖 UI |
+| `core/ai` | OpenAI/Anthropic SSE 客户端、Agent 循环、AST 安全分析、脱敏与 Diff。不依赖 UI |
+| `core/aimcp` | 内置 MCP HTTP Server 与外部 MCP 客户端。不依赖 UI |
+| `core/cast` | asciinema v2（`.cast`）会话录制与解析。不依赖 UI |
+| `core/engine` | 监控、会话日志、信任存储、Tailscale、容器管理与命令历史引擎。不依赖 UI |
+| `core/serial` | 跨平台串口通信与端口枚举。不依赖 UI |
+| `core/sshagent` | 内置 SSH Agent（Unix socket / Windows Named Pipe）。不依赖 UI |
+| `core/syncer` | WebDAV 与 S3 兼容存储（SigV4）同步。不依赖 UI |
+| `core/telnet` | 纯 Go Telnet 客户端与协议协商。不依赖 UI |
 | `design/` | 设计规范：配色、字体、图标、动效、主机斑纹 |
 | `*.go`（根目录） | 应用层（package main）：状态、视图、面板，见架构文档 |
 | `internal/devsshd`、`cmd/devsshd` | 测试用 SSH 服务器，只监听回环地址 |
