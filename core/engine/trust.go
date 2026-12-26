@@ -68,7 +68,8 @@ var vaultTrustMu sync.Mutex
 
 // VaultTrust 用保险库实现 sshconn.TrustedKeys，可在连接 goroutine 中并发安全地调用。
 type VaultTrust struct {
-	Vault *vault.Vault
+	Vault     *vault.Vault
+	OnChanged func()
 }
 
 func (t VaultTrust) load(host string) (KnownHost, bool, error) {
@@ -119,5 +120,11 @@ func (t VaultTrust) Trust(host string, key ssh.PublicKey) error {
 	if err != nil {
 		return err
 	}
-	return t.Vault.Apply([]vault.Change{ch})
+	if err := t.Vault.Apply([]vault.Change{ch}); err != nil {
+		return err
+	}
+	if t.OnChanged != nil {
+		t.OnChanged()
+	}
+	return nil
 }

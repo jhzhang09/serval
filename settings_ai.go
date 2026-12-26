@@ -1051,10 +1051,10 @@ func (a *app) aiSettingsSection() {
 
 								iconButton("pencil", func() string { return locales.AiSetEditProfile(cardItem.Get().Name) }, func() {
 									a.toggleEditAIProfile(id)
-								})
+								}).Key("aiProfileEdit:" + id)
 								iconButton("trash-2", func() string { return locales.AiSetDeleteProfile(cardItem.Get().Name) }, func() {
 									a.deleteAIProfileInSettings(id)
-								})
+								}).Key("aiProfileDel:" + id)
 
 								sw := syncedSignal(isActive.Get)
 								initName := ui.Untrack(func() string { return cardItem.Get().Name })
@@ -1647,19 +1647,18 @@ func (a *app) aiMCPFields() {
 		return locales.AiSetMCPExternalCount(len(a.settingsSig.Get().AIMCPServers))
 	}).Style(style.FontSize(design.TextSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted))
 
-	ui.For(mcpRows, func(r mcpServerRow) string { return fmt.Sprintf("%d:%s:%s", r.idx, r.id, r.name) }, func(r mcpServerRow) {
+	ui.For(mcpRows, func(r mcpServerRow) string { return r.id + ":" + r.name }, func(r mcpServerRow) {
 		row := r
 		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 			ui.Text(row.name+" ("+row.url+")").Style(style.FontSize(design.TextSmall), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 			iconButton("trash-2", locales.AiSetMCPDelete(row.name), func() {
-				if row.idx >= len(a.settings.AIMCPServers) {
-					return
-				}
 				next := a.settings
-				next.AIMCPServers = slices.Delete(slices.Clone(a.settings.AIMCPServers), row.idx, row.idx+1)
+				next.AIMCPServers = slices.DeleteFunc(slices.Clone(a.settings.AIMCPServers), func(sv aimcp.ServerConfig) bool {
+					return (row.id != "" && sv.ID == row.id) || (row.id == "" && sv.Name == row.name && sv.URL == row.url)
+				})
 				_ = a.saveSettings(next)
 				a.refreshExternalMCPTools()
-			})
+			}).Key("aiMCPDel:" + row.id)
 		})
 	})
 

@@ -233,16 +233,16 @@ type app struct {
 	cmdHistoryDirty bool
 	cmdHistoryTimer *time.Timer
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
-	tunnels          map[string]*liveTunnel
-	pendingForwards  map[string]*pendingForward
-	forwardErr       map[string]string
-	forwardRev       *ui.Signal[int]
-	dragReadyRev     *ui.Signal[int]
-	settingsPanel    settingsPanel
-	aiFetchSeq       uint64
-	aiFetchTimer     *time.Timer
-	ai               aiPanel
-	aiInline         aiInlineState
+	tunnels           map[string]*liveTunnel
+	pendingForwards   map[string]*pendingForward
+	forwardErr        map[string]string
+	forwardRev        *ui.Signal[int]
+	dragReadyRev      *ui.Signal[int]
+	settingsPanel     settingsPanel
+	aiFetchSeq        uint64
+	aiFetchTimer      *time.Timer
+	ai                aiPanel
+	aiInline          aiInlineState
 	aiJobsOnce        sync.Once
 	aiJobs            *aiJobRegistry
 	aiAuditOnce       sync.Once
@@ -251,10 +251,10 @@ type app struct {
 	aiMCP             *aiMCPState
 	closingClients    map[*sshconn.Client]int
 	lastReadOnlyToast time.Time
-	sshAgent         *sshAgentState
-	sshAgentRev      *ui.Signal[int]
-	sshAgentAsks     []*sshAgentAsk
-	sshAgentAsksHead *ui.Signal[*sshAgentAsk]
+	sshAgent          *sshAgentState
+	sshAgentRev       *ui.Signal[int]
+	sshAgentAsks      []*sshAgentAsk
+	sshAgentAsksHead  *ui.Signal[*sshAgentAsk]
 	// sshAgentEndpoint / sshAgentUpstream 供测试覆写默认套接字与上游 agent 地址。
 	sshAgentEndpoint string
 	sshAgentUpstream string
@@ -1323,6 +1323,9 @@ func (a *app) lockVault() {
 	a.emitPendingFolders()
 	a.localSelected.Clear()
 	a.localAnchor = ""
+	a.localGen = 0
+	a.localLoadingDir = ""
+	a.localFailedDir = ""
 	a.localDir = ""
 	a.localEntries = nil
 	a.localErr = ""
@@ -2027,6 +2030,13 @@ func (a *app) ensureFiles(t *tab) {
 			t.filesBusy = false
 			waiting := t.filesWaiting
 			t.filesWaiting = nil
+			if !a.vaultOpen() || !slices.Contains(a.tabs, t) || t.client != client {
+				t.emitFilesState()
+				if files != nil {
+					go files.Close()
+				}
+				return
+			}
 			if err != nil {
 				reason := transferReason(err)
 				t.filesError = locales.AppTransferChannelFailed(reason)
@@ -2034,11 +2044,6 @@ func (a *app) ensureFiles(t *tab) {
 				if len(waiting) > 0 {
 					a.toast(ui.Toast{Title: locales.AppUploadFailed(), Description: t.filesError, Type: "error"})
 				}
-				return
-			}
-			if !slices.Contains(a.tabs, t) || t.client != client {
-				t.emitFilesState()
-				go files.Close()
 				return
 			}
 			t.files = files
@@ -2081,7 +2086,7 @@ func (a *app) openDir(t *tab, dir string) {
 	go func() {
 		entries, err := files.List(dir)
 		a.post(func() {
-			if gen != t.listGen {
+			if gen != t.listGen || !a.vaultOpen() || !slices.Contains(a.tabs, t) || t.files != files {
 				return
 			}
 			t.loadingDir = ""

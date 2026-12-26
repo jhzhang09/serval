@@ -209,6 +209,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 			(a.workspacePanel.deleting != nil && a.workspacePanel.deleting.Get() != nil) ||
 			(a.workspacePanel.replacing != nil && a.workspacePanel.replacing.Get() != nil) ||
 			(a.monitorDetail.killAsk != nil && a.monitorDetail.killAsk.Get() != nil) ||
+			(a.containers.ask != nil && a.containers.ask.Get() != nil) ||
 			(a.deleting != nil && a.deleting.Get() != nil) ||
 			(a.fileDelete != nil && a.fileDelete.Get() != nil) ||
 			(a.promptsHead != nil && a.promptsHead.Get() != nil) ||
@@ -228,6 +229,7 @@ func (a *app) hasModalOpenState(track bool) bool {
 		(a.workspacePanel.deleting != nil && a.workspacePanel.deleting.Peek() != nil) ||
 		(a.workspacePanel.replacing != nil && a.workspacePanel.replacing.Peek() != nil) ||
 		(a.monitorDetail.killAsk != nil && a.monitorDetail.killAsk.Peek() != nil) ||
+		(a.containers.ask != nil && a.containers.ask.Peek() != nil) ||
 		(a.deleting != nil && a.deleting.Peek() != nil) ||
 		(a.fileDelete != nil && a.fileDelete.Peek() != nil) ||
 		(a.promptsHead != nil && a.promptsHead.Peek() != nil) ||
@@ -486,6 +488,6 @@ func noticeBanner(key, dismissKey, dismissLabel string, message *ui.Signal[strin
 // chip 是一枚小标签。
 func chip[V ui.StringValue](text V, fg, bg style.Color) ui.Element {
 	return ui.Row().Style(style.Height(20), style.Padding(0, 8), style.Radius(design.RadiusChip), style.Align(style.Center), style.NoShrink(true), style.Background(bg)).Children(func() {
-		ui.Text(text).Style(style.TextColor(fg), style.FontWeight(600), style.FontSize(design.TextSmall-0.5), style.NoWrap(true))
+		ui.Text(text).Style(style.TextColor(fg), style.FontWeight(600), style.FontSize(design.TextSmall-0.5), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(140))
 	})
 }

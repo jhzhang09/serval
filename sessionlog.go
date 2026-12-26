@@ -92,10 +92,15 @@ func (a *app) pickSessionLogDir(enable bool) {
 		return
 	}
 	a.sessionLogPicking = true
+	choose := a.chooseLogDir
+	vctx := a.vaultContext()
 	go func() {
-		dir, err := a.chooseLogDir()
+		dir, err := choose()
 		a.post(func() {
 			a.sessionLogPicking = false
+			if vctx.Err() != nil || !a.vaultOpen() || !a.settingsPanel.open.Peek() {
+				return
+			}
 			if err != nil || strings.TrimSpace(dir) == "" {
 				a.settingsPanel.sessionLog.Set(a.local.SessionLog)
 				if err != nil {

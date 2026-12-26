@@ -29661,3 +29661,99 @@ func AiMCPCopyClientCfgDone(client string) string {
 func (msgs Messages) AiMCPCopyClientCfgDone(client string) string {
 	return Catalog.Format(msgs.locale, "aiMCPCopyClientCfgDone", map[string]any{"client": client})
 }
+
+// SetBackupAIChatReadErr says "无法读取 AI 会话分片，请检查保险库文件"
+// in the language the app shows.
+func SetBackupAIChatReadErr() string {
+	return Catalog.Say("setBackupAIChatReadErr", nil)
+}
+
+// SetBackupAIChatReadErr says "无法读取 AI 会话分片，请检查保险库文件"
+// in the language of msgs.
+func (msgs Messages) SetBackupAIChatReadErr() string {
+	return Catalog.Format(msgs.locale, "setBackupAIChatReadErr", nil)
+}
+
+// SetBackupAIChatWriteErr says "无法写入 AI 会话分片，请检查保险库文件"
+// in the language the app shows.
+func SetBackupAIChatWriteErr() string {
+	return Catalog.Say("setBackupAIChatWriteErr", nil)
+}
+
+// SetBackupAIChatWriteErr says "无法写入 AI 会话分片，请检查保险库文件"
+// in the language of msgs.
+func (msgs Messages) SetBackupAIChatWriteErr() string {
+	return Catalog.Format(msgs.locale, "setBackupAIChatWriteErr", nil)
+}
+
+// SyncErrClearPasswordFailed says "无法清除原同步凭据，请检查系统安全存储后重试"
+// in the language the app shows.
+func SyncErrClearPasswordFailed() string {
+	return Catalog.Say("syncErrClearPasswordFailed", nil)
+}
+
+// SyncErrClearPasswordFailed says "无法清除原同步凭据，请检查系统安全存储后重试"
+// in the language of msgs.
+func (msgs Messages) SyncErrClearPasswordFailed() string {
+	return Catalog.Format(msgs.locale, "syncErrClearPasswordFailed", nil)
+}
+
+// ViewMonitorAIDiagQueryTitle says "排查高负载根因"
+// in the language the app shows.
+func ViewMonitorAIDiagQueryTitle() string {
+	return Catalog.Say("viewMonitorAIDiagQueryTitle", nil)
+}
+
+// ViewMonitorAIDiagQueryTitle says "排查高负载根因"
+// in the language of msgs.
+func (msgs Messages) ViewMonitorAIDiagQueryTitle() string {
+	return Catalog.Format(msgs.locale, "viewMonitorAIDiagQueryTitle", nil)
+}
+
+// AiInlinePromotedCmd says "（行内已生成参考命令：`{cmd}`）"
+// in the language the app shows.
+func AiInlinePromotedCmd(cmd string) string {
+	return Catalog.Say("aiInlinePromotedCmd", map[string]any{"cmd": cmd})
+}
+
+// AiInlinePromotedCmd says "（行内已生成参考命令：`{cmd}`）"
+// in the language of msgs.
+func (msgs Messages) AiInlinePromotedCmd(cmd string) string {
+	return Catalog.Format(msgs.locale, "aiInlinePromotedCmd", map[string]any{"cmd": cmd})
+}
+
+// UpdateUnsafeExternalURL says "已拦截不安全的外部链接（仅支持 https://）"
+// in the language the app shows.
+func UpdateUnsafeExternalURL() string {
+	return Catalog.Say("updateUnsafeExternalURL", nil)
+}
+
+// UpdateUnsafeExternalURL says "已拦截不安全的外部链接（仅支持 https://）"
+// in the language of msgs.
+func (msgs Messages) UpdateUnsafeExternalURL() string {
+	return Catalog.Format(msgs.locale, "updateUnsafeExternalURL", nil)
+}
+
+// ArchiveRemoteExitCode says "远端命令退出码 {code, number}"
+// in the language the app shows.
+func ArchiveRemoteExitCode(code int) string {
+	return Catalog.Say("archiveRemoteExitCode", map[string]any{"code": code})
+}
+
+// ArchiveRemoteExitCode says "远端命令退出码 {code, number}"
+// in the language of msgs.
+func (msgs Messages) ArchiveRemoteExitCode(code int) string {
+	return Catalog.Format(msgs.locale, "archiveRemoteExitCode", map[string]any{"code": code})
+}
+
+// ArchiveInvalidCommand says "归档参数或路径无效，已拒绝执行"
+// in the language the app shows.
+func ArchiveInvalidCommand() string {
+	return Catalog.Say("archiveInvalidCommand", nil)
+}
+
+// ArchiveInvalidCommand says "归档参数或路径无效，已拒绝执行"
+// in the language of msgs.
+func (msgs Messages) ArchiveInvalidCommand() string {
+	return Catalog.Format(msgs.locale, "archiveInvalidCommand", nil)
+}

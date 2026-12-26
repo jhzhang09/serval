@@ -26,6 +26,7 @@ type dragCopy struct {
 	modUnix   int64
 	local     string
 	preparing bool
+	cancel    context.CancelFunc
 	// offered 表示已经有一次拖动把 local 交给了系统。测试用来确认拖动源接上了。
 	offered bool
 }
@@ -414,33 +415,39 @@ func (a *app) prepareDragOut(t *tab, entry sshconn.Entry) {
 		a.toast(ui.Toast{Title: locales.DragPrepareFailed(entry.Name), Description: locales.DragCreateTempFailed(), Type: "error"})
 		return
 	}
+	ctx, cancel := context.WithCancel(a.vaultContext())
 	local := filepath.Join(destDir, entry.Name)
-	copy := &dragCopy{size: entry.Size, modUnix: entry.ModTime.UnixNano(), preparing: true}
+	copy := &dragCopy{size: entry.Size, modUnix: entry.ModTime.UnixNano(), preparing: true, cancel: cancel}
 	a.dragCopies[key] = copy
 	a.toast(ui.Toast{Title: locales.DragDownloading(entry.Name), Description: locales.DragRetryAfterDownload()})
 
 	files := t.files
 	remote, name, isDir := entry.Path, entry.Name, entry.IsDir
 	go func() {
+		defer cancel()
 		var skipped int
 		var err error
 		if isDir {
-			skipped, err = files.DownloadTree(context.Background(), remote, local, nil)
+			skipped, err = files.DownloadTree(ctx, remote, local, nil)
 		} else {
-			err = files.Download(context.Background(), remote, local, nil)
+			err = files.Download(ctx, remote, local, nil)
 		}
-		a.post(func() {
+		if ctx.Err() != nil {
+			_ = os.RemoveAll(destDir)
+		}
+		posted := a.post(func() {
 			cur := a.dragCopies[key]
 			if cur != copy {
 				os.RemoveAll(destDir)
 				return
 			}
 			copy.preparing = false
-			if !slices.Contains(a.tabs, t) || err != nil {
+			copy.cancel = nil
+			if !a.vaultOpen() || !slices.Contains(a.tabs, t) || ctx.Err() != nil || err != nil {
 				os.RemoveAll(destDir)
 				delete(a.dragCopies, key)
 				a.emitDragReady()
-				if err != nil && slices.Contains(a.tabs, t) {
+				if err != nil && ctx.Err() == nil && a.vaultOpen() && slices.Contains(a.tabs, t) {
 					a.toast(ui.Toast{Title: locales.DragFailedNamed(name), Description: transferReason(err), Type: "error"})
 				}
 				return
@@ -453,6 +460,9 @@ func (a *app) prepareDragOut(t *tab, entry sshconn.Entry) {
 			}
 			a.toast(ui.Toast{Title: locales.DragReady(name), Description: desc})
 		})
+		if !posted {
+			_ = os.RemoveAll(destDir)
+		}
 	}()
 }
 
@@ -494,6 +504,9 @@ func (a *app) clearTabDragOut(tabID int) {
 	removed := false
 	for k, c := range a.dragCopies {
 		if k.tab == tabID {
+			if c != nil && c.cancel != nil {
+				c.cancel()
+			}
 			if c != nil && c.local != "" {
 				_ = os.RemoveAll(filepath.Dir(c.local))
 			}
@@ -515,6 +528,11 @@ func (a *app) clearDragOut() {
 			d.cancel()
 		}
 		delete(a.activeFileDrags, id)
+	}
+	for _, c := range a.dragCopies {
+		if c != nil && c.cancel != nil {
+			c.cancel()
+		}
 	}
 	had := a.dragRoot != "" || len(a.dragCopies) > 0
 	if a.dragRoot != "" {

@@ -101,12 +101,13 @@ func (a *app) refreshContainers() {
 	s.client = client
 	t.containerSeq++
 	t.containerNext = a.now().Add(time.Minute)
+	vctx := a.vaultContext()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(vctx, 10*time.Second)
 		res, err := client.ExecContext(ctx, engine.ContainerProbeCommand, 128<<10)
 		cancel()
 		a.post(func() {
-			if gen != s.gen || t.client != client || !s.open.Peek() || !slices.Contains(a.tabs, t) {
+			if gen != s.gen || vctx.Err() != nil || !a.vaultOpen() || t.client != client || !s.open.Peek() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			s.loading.Set(false)
@@ -159,12 +160,13 @@ func (a *app) openContainerLogs(info engine.ContainerInfo) {
 	s.loading.Set(true)
 	s.err.Set("")
 	client := t.client
+	vctx := a.vaultContext()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(vctx, 10*time.Second)
 		res, err := client.ExecContext(ctx, cmd, 128<<10)
 		cancel()
 		a.post(func() {
-			if gen != s.gen || t.client != client || !s.open.Peek() || !slices.Contains(a.tabs, t) {
+			if gen != s.gen || vctx.Err() != nil || !a.vaultOpen() || t.client != client || !s.open.Peek() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			s.loading.Set(false)
@@ -208,17 +210,20 @@ func (a *app) spawnContainerTab(parent *tab, containerName, cmd string) {
 	}
 	hostCopy.Name = fmt.Sprintf("%s / %s", hostPrefix, containerName)
 	shellTimeout := a.shellTimeout()
+	vctx := a.vaultContext()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), shellTimeout)
+		ctx, cancel := context.WithTimeout(vctx, shellTimeout)
 		sh, err := client.OpenCommandContext(ctx, cmd, 80, 24)
 		cancel()
 		if !a.post(func() {
-			if err != nil {
-				a.notice.Set(locales.ContainerOpenFailed() + "：" + friendlySSHConnectReason(err))
+			if vctx.Err() != nil || !a.vaultOpen() || !slices.ContainsFunc(a.tabs, func(other *tab) bool { return other.client == client }) {
+				if sh != nil {
+					go sh.Close()
+				}
 				return
 			}
-			if !a.vaultOpen() || !slices.ContainsFunc(a.tabs, func(other *tab) bool { return other.client == client }) {
-				go sh.Close()
+			if err != nil {
+				a.notice.Set(locales.ContainerOpenFailed() + "：" + friendlySSHConnectReason(err))
 				return
 			}
 			a.nextID++
@@ -273,19 +278,22 @@ func (a *app) openContainerInSplit(parent *tab, info engine.ContainerInfo) {
 	shellTimeout := a.shellTimeout()
 	parent.splitting = true
 	parent.splittingSig.Set(true)
+	vctx := a.vaultContext()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), shellTimeout)
+		ctx, cancel := context.WithTimeout(vctx, shellTimeout)
 		sh, err := client.OpenCommandContext(ctx, cmd, 80, 24)
 		cancel()
 		if !a.post(func() {
 			parent.splitting = false
 			parent.splittingSig.Set(false)
-			if err != nil {
-				a.notice.Set(locales.ContainerOpenFailed() + "：" + friendlySSHConnectReason(err))
+			if vctx.Err() != nil || !a.vaultOpen() || !slices.Contains(a.tabs, parent) || parent.client != client || parent.reconnecting {
+				if sh != nil {
+					go sh.Close()
+				}
 				return
 			}
-			if !slices.Contains(a.tabs, parent) || parent.client != client || parent.reconnecting {
-				go sh.Close()
+			if err != nil {
+				a.notice.Set(locales.ContainerOpenFailed() + "：" + friendlySSHConnectReason(err))
 				return
 			}
 			dst := target
@@ -331,7 +339,6 @@ func (a *app) containersDialog() {
 	s := &a.containers
 	s.init()
 	winSize := c.Size()
-	a.containerConfirm()
 	a.sheet(s.open, 860, 20, s.reset, func() {
 		ui.Column().Style(style.Gap(12), style.Height(func() float32 {
 			if s.logName.Get() != "" {
@@ -441,4 +448,5 @@ func (a *app) containersDialog() {
 			})
 		})
 	})
+	a.containerConfirm()
 }

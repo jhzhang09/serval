@@ -513,7 +513,7 @@ func (a *app) configureSyncWithMeta(rawURL, user, password string, enabled bool,
 func (a *app) writeSyncPassword(password string) error {
 	if password == "" {
 		if err := a.device.Delete(syncSecretName); err != nil {
-			return errors.New("无法清除原同步凭据，请检查系统安全存储后重试")
+			return errors.New(locales.SyncErrClearPasswordFailed())
 		}
 		return nil
 	}
@@ -645,12 +645,15 @@ func (a *app) testSyncFromPanel() {
 		p.probeMsg.Set(locales.SyncWindowNotReady())
 		return
 	}
+	p.probeGen++
+	gen := p.probeGen
+	vctx := a.vaultContext()
 	p.probeBusy.Set(true)
 	p.probeOK.Set(false)
 	p.probeMsg.Set("")
 	p.err.Set("")
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(vctx, 15*time.Second)
 		defer cancel()
 		err := probeSyncRemote(ctx, fileURL, user, password)
 		msg := locales.SyncTestOK()
@@ -659,7 +662,7 @@ func (a *app) testSyncFromPanel() {
 			msg = syncUserMessage(err)
 		}
 		a.post(func() {
-			if !a.settingsPanel.open.Peek() {
+			if !a.settingsPanel.open.Peek() || a.settingsPanel.probeGen != gen || vctx.Err() != nil || !a.vaultOpen() {
 				return
 			}
 			a.settingsPanel.probeBusy.Set(false)
@@ -679,6 +682,8 @@ func (a *app) overwriteRemote() {
 		return
 	}
 	v := a.vault
+	syncAIChats := a.local.SyncAIChats && a.aiVault != nil && a.aiVault.State() == vault.Unlocked && a.aiVault.HasRecords()
+	aiV := a.aiVault
 	vctx, generation := a.beginSync()
 	fileURL, user, pass := a.local.SyncURL, a.local.SyncUser, a.syncPassword()
 	a.syncErr = ""
@@ -713,6 +718,22 @@ func (a *app) overwriteRemote() {
 		if err == nil || errors.Is(err, syncer.ErrNotFound) {
 			if err = ctx.Err(); err == nil {
 				_, err = remote.Upload(ctx, local, etag)
+			}
+		}
+		if err == nil && syncAIChats && aiV != nil {
+			if shardURL, serr := aiChatSyncURL(fileURL); serr == nil {
+				if shardRemote, rerr := newSyncRemote(shardURL, user, pass); rerr == nil {
+					if shardData, berr := aiV.Bytes(); berr == nil {
+						_, shardETag, derr := shardRemote.Download(ctx)
+						if derr == nil || errors.Is(derr, syncer.ErrNotFound) {
+							if ctx.Err() == nil {
+								_, err = shardRemote.Upload(ctx, shardData, shardETag)
+							}
+						} else {
+							err = derr
+						}
+					}
+				}
 			}
 		}
 		a.post(func() {

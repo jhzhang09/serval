@@ -138,6 +138,8 @@ type snippetPanel struct {
 	// confirming 为真时弹出多行确认。确认可以发生在面板已经关上之后，所以和 open 分开。
 	confirming  *ui.Signal[bool]
 	confirmBody string
+	confirmTab  *tab
+	confirmPane *pane
 }
 
 func (p *snippetPanel) init() {
@@ -175,6 +177,10 @@ func (p *snippetPanel) resetDialogFields() {
 
 func (p *snippetPanel) reset() {
 	p.resetDialogFields()
+	p.confirming.Set(false)
+	p.confirmBody = ""
+	p.confirmTab = nil
+	p.confirmPane = nil
 	p.open.Set(false)
 	p.deleting.Set(nil)
 	p.confirming.Set(false)
@@ -371,11 +377,36 @@ func (a *app) submitSnippetFill() {
 // confirmOrSend 在多行时先确认。默认按钮是取消，避免回车就把一整段打进终端。
 func (a *app) confirmOrSend(body string) {
 	if snippetIsMultiline(body) {
+		t := a.current()
 		a.snippetPanel.confirmBody = body
+		a.snippetPanel.confirmTab = t
+		if t != nil {
+			a.snippetPanel.confirmPane = t.focus
+		} else {
+			a.snippetPanel.confirmPane = nil
+		}
 		a.snippetPanel.confirming.Set(true)
 		return
 	}
 	a.sendToFocused(body)
+}
+
+func (a *app) sendToPane(t *tab, p *pane, body string) {
+	body = normalizeNewlines(body)
+	if t == nil || p == nil || !slices.Contains(a.tabs, t) || t.root == nil || !t.root.contains(p) || p.term == nil || p.ended {
+		a.toast(ui.Toast{Title: locales.SnippetNeedTerminal()})
+		return
+	}
+	if a.isPaneReadOnly(p) {
+		a.notifyReadOnlyBlocked(p)
+		return
+	}
+	if !strings.HasSuffix(body, "\n") {
+		body += "\n"
+	}
+	p.term.Send([]byte(body))
+	a.recordCommandHistory(body, t.host.ID, tabLabel(t), "snippet")
+	a.toast(ui.Toast{Title: locales.SnippetSentToTerminal()})
 }
 
 // sendToFocused 把正文写进当前窗格，末尾没有换行就补一个，让最后一行被执行。
@@ -669,6 +700,8 @@ func (a *app) snippetConfirmDialog() {
 			return
 		}
 		body := p.confirmBody
+		targetTab := p.confirmTab
+		targetPane := p.confirmPane
 		open := ui.NewSignal(true)
 		handled := false
 		dismiss := func() {
@@ -678,6 +711,8 @@ func (a *app) snippetConfirmDialog() {
 			handled = true
 			p.confirming.Set(false)
 			p.confirmBody = ""
+			p.confirmTab = nil
+			p.confirmPane = nil
 		}
 		ui.Watch(open.Get, func(cur, prev bool) {
 			if prev && !cur {
@@ -692,7 +727,7 @@ func (a *app) snippetConfirmDialog() {
 				Label: locales.SnippetSend(),
 				OnClick: func() {
 					dismiss()
-					a.sendToFocused(body)
+					a.sendToPane(targetTab, targetPane, body)
 				},
 			},
 			ui.AlertButton{

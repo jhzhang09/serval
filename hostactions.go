@@ -668,7 +668,15 @@ func (a *app) finishBatchDeploy(k keys.Key, gen uint64) {
 		if _, hasKey := a.keyByID(k.ID); hasKey {
 			var changes []vault.Change
 			for _, id := range okIDs {
-				if h, ok := a.hostByID(id); ok && (h.KeyID != k.ID || h.Auth != hosts.AuthKey) {
+				if h, ok := a.hostByID(id); ok && (h.KeyID != k.ID || h.Auth != hosts.AuthKey || h.IdentityID != "") {
+					if h.IdentityID != "" {
+						if h.User == "" {
+							if ident, hasIdent := a.identityByID(h.IdentityID); hasIdent {
+								h.User = ident.User
+							}
+						}
+						h.IdentityID = ""
+					}
 					h.KeyID = k.ID
 					h.Auth = hosts.AuthKey
 					changes = append(changes, hostChange(h))

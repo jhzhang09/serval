@@ -124,12 +124,13 @@ func (a *app) refreshMonitorDetail() {
 	default:
 		cmd = engine.ProcessProbeCommand
 	}
+	vctx := a.vaultContext()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(vctx, 10*time.Second)
 		res, err := client.ExecContext(ctx, cmd, 512<<10)
 		cancel()
 		a.post(func() {
-			if gen != m.gen || t.client != client || !m.open.Peek() || !slices.Contains(a.tabs, t) {
+			if gen != m.gen || vctx.Err() != nil || !a.vaultOpen() || t.client != client || !m.open.Peek() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			m.loading.Set(false)
@@ -182,12 +183,13 @@ func (a *app) killRemoteProcess(req killProcRequest) {
 	}
 	cmd := fmt.Sprintf("kill -%s -- %d", sig, req.pid)
 	client := t.client
+	vctx := a.vaultContext()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		ctx, cancel := context.WithTimeout(vctx, 8*time.Second)
 		res, err := client.ExecContext(ctx, cmd, 8<<10)
 		cancel()
 		a.post(func() {
-			if !slices.Contains(a.tabs, t) {
+			if vctx.Err() != nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) || t.client != client {
 				return
 			}
 			if err != nil || res.ExitCode != 0 {
@@ -225,12 +227,13 @@ func (a *app) openServiceJournal(unit string) {
 	m.loading.Set(true)
 	m.err.Set("")
 	client := t.client
+	vctx := a.vaultContext()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(vctx, 10*time.Second)
 		res, err := client.ExecContext(ctx, cmd, 128<<10)
 		cancel()
 		a.post(func() {
-			if gen != m.gen || t.client != client || !m.open.Peek() || !slices.Contains(a.tabs, t) {
+			if gen != m.gen || vctx.Err() != nil || !a.vaultOpen() || t.client != client || !m.open.Peek() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			m.loading.Set(false)

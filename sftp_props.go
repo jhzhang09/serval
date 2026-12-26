@@ -91,7 +91,7 @@ func (a *app) openLocalProps(localPath, name string) {
 				return
 			}
 			if err != nil {
-				st.err.Set(err.Error())
+				st.err.Set(transferReason(err))
 				return
 			}
 			st.rawMode = info.Mode()

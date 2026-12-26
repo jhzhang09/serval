@@ -291,7 +291,7 @@ func (a *app) sidebar() {
 											}
 											return style.Palette.TextMuted
 										}),
-										style.FontWeight(500), style.NoWrap(true),
+										style.FontWeight(500), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(120),
 									)
 								})
 						})
@@ -762,7 +762,7 @@ func (a *app) hostRow(h hosts.Host, highlight func() string) {
 							shown := min(len(h.Tags), 3)
 							for _, tg := range h.Tags[:shown] {
 								ui.Row().Style(style.Height(16), style.Padding(0, 5), style.Radius(design.RadiusChip), style.Background(design.ColorChip), style.Align(style.Center)).Children(func() {
-									ui.Text("#"+tg).Style(style.FontSize(design.TextSmall-2), style.TextColor(design.ColorTextFaint), style.NoWrap(true))
+									ui.Text("#"+tg).Style(style.FontSize(design.TextSmall-2), style.TextColor(design.ColorTextFaint), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(120))
 								})
 							}
 							if len(h.Tags) > 3 {
@@ -797,7 +797,7 @@ func (a *app) hostRow(h hosts.Host, highlight func() string) {
 
 		// “更多”按钮只在悬停、聚焦或选中时显示，打开和右键相同的菜单：
 		// 不知道可以右键的人也能找到编辑和删除。键盘用户在行上按菜单键或 Shift+F10。
-		ui.ButtonBase().Key("more:"+h.ID).Label(locales.MoreActions()).
+		ui.ButtonBase().Key("more:"+h.ID).Label(locales.MoreActions()).Tooltip(locales.MoreActions()).
 			Style(
 				style.Width(24), style.Height(24),
 				style.Align(style.Center), style.Justify(style.Center),

@@ -355,6 +355,7 @@ type settingsPanel struct {
 	syncDraft
 	syncOn           *ui.Signal[bool]
 	probeBusy        *ui.Signal[bool]
+	probeGen         int
 	probeOK          *ui.Signal[bool]
 	probeMsg         *ui.Signal[string]
 	askSyncMerge     *ui.Signal[bool]
@@ -646,6 +647,8 @@ func (p *settingsPanel) reset() {
 	p.backupPassword.Set("")
 	p.showBackupPw.Set(false)
 	p.backupBusy.Set(false)
+	p.probeGen++
+	p.probeBusy.Set(false)
 	p.backupErr.Set("")
 	if p.backupVault != nil {
 		p.backupVault.Lock()
@@ -1781,6 +1784,12 @@ func (a *app) syncSettingsSection() {
 func (a *app) knownHostsSection() {
 	filter := ui.NewSignal("")
 	ui.Field(locales.KnownHosts(), func() {
+		ui.Show(func() bool {
+			known, err := a.knownHostsList()
+			return err == nil && (filter.Get() != "" || len(known) > 5)
+		}, func() {
+			ui.SearchField(filter).Placeholder(locales.SetKnownFilterPlaceholder()).Key("knownFilter").Label(locales.SetKnownFilterLabel())
+		})
 		ui.Dynamic(func() {
 			known, err := a.knownHostsList()
 			if err != nil {
@@ -1792,9 +1801,6 @@ func (a *app) knownHostsSection() {
 					Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted))
 				return
 			}
-			ui.Show(func() bool { return filter.Get() != "" || len(known) > 5 }, func() {
-				ui.SearchField(filter).Placeholder(locales.SetKnownFilterPlaceholder()).Key("knownFilter").Label(locales.SetKnownFilterLabel())
-			})
 			matches := ui.NewMemoFunc(func() []knownHost {
 				q := strings.ToLower(strings.TrimSpace(filter.Get()))
 				if q == "" {

@@ -31,6 +31,7 @@ func (a *app) resetHostKey(h hosts.Host) {
 		return
 	}
 	a.emitKnownHosts()
+	a.noteVaultChanged()
 	a.notice.Set("")
 	a.toast(ui.Toast{Title: locales.KnownHostKeyReset(h.Name), Description: locales.KnownRecheckNextTime()})
 }
@@ -60,6 +61,7 @@ func (a *app) deleteKnownHost(host string) {
 		return
 	}
 	a.emitKnownHosts()
+	a.noteVaultChanged()
 	a.notice.Set("")
 	a.toast(ui.Toast{Title: locales.KnownHostKeyDeleted(host), Description: locales.KnownRecheckNextTime()})
 }

@@ -154,7 +154,8 @@ func (a *app) hostDialog() {
 	})
 	ui.Show(func() bool {
 		return !a.setup.open.Get() && !a.proxyPanel.open.Get() && !a.identityPanel.open.Get() && !a.keyPanel.open.Get() &&
-			!a.auth.open.Get() && a.promptsHead.Get() == nil && a.challengesHead.Get() == nil
+			!a.auth.open.Get() && a.promptsHead.Get() == nil && a.challengesHead.Get() == nil &&
+			(a.sshAgentAsksHead == nil || a.sshAgentAsksHead.Get() == nil)
 	}, func() {
 		showSheetBase(f.open, []style.Attr{style.Width(508), style.Padding(22)}, func() {
 			a.hostDialogBody(f)

@@ -268,7 +268,8 @@ func (a *app) transferQueueView(t *tab) {
 										Key(fmt.Sprintf("trPause:%d", item.id)).
 										Tooltip(locales.TransferPause())
 								}
-								iconButton("x", locales.ViewCancelTransfer(), func() { a.cancelTransfer(item) })
+								iconButton("x", locales.ViewCancelTransfer(), func() { a.cancelTransfer(item) }).
+									Key(fmt.Sprintf("trCancel:%d", item.id))
 							}, func() {
 								ui.Show(func() bool {
 									_ = t.transferRev.Get()
@@ -304,6 +305,7 @@ func (a *app) transferQueueView(t *tab) {
 									})
 								})
 								iconButton("x", locales.ViewDismissTransferNamed(item.fileName), func() { a.dismissTransfer(t, item.id) }).
+									Key(fmt.Sprintf("trDismiss:%d", item.id)).
 									Tooltip(locales.ViewDismissTransferTip())
 							})
 						})
@@ -566,7 +568,7 @@ func (a *app) fileRow(t *tab, entry sshconn.Entry, diffMemo *ui.Memo[dirDiffSumm
 					}
 				})
 			})
-			ui.ButtonBase().Key("remoteFileMore:"+entry.Path).Label(locales.ViewMoreRemoteActions(entry.Name)).
+			ui.ButtonBase().Key("remoteFileMore:"+entry.Path).Label(locales.ViewMoreRemoteActions(entry.Name)).Tooltip(locales.MoreActions()).
 				Style(
 					style.Width(22), style.Height(22),
 					style.Align(style.Center), style.Justify(style.Center),

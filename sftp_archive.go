@@ -65,7 +65,7 @@ func (a *app) packRemoteItems(t *tab, names []string, format sshconn.ArchiveForm
 	}
 	cmd, err := sshconn.BuildPackCommand(dir, names, archivePath, format)
 	if err != nil {
-		a.toast(ui.Toast{Title: locales.ArchivePackFailed(), Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.ArchivePackFailed(), Description: locales.ArchiveInvalidCommand(), Type: "error"})
 		return
 	}
 	if downloadAfter {
@@ -113,7 +113,7 @@ func (a *app) runRemotePack(t *tab, dir, archivePath, displayName, cmd, localDst
 					if err != nil {
 						desc = friendlySSHConnectReason(err)
 					} else {
-						desc = fmt.Sprintf("远端命令退出码 %d", res.ExitCode)
+						desc = locales.ArchiveRemoteExitCode(res.ExitCode)
 					}
 				}
 				a.toast(ui.Toast{Title: locales.ArchivePackFailed(), Description: desc, Type: "error"})
@@ -159,7 +159,7 @@ func (a *app) extractRemoteArchive(t *tab, dir, name string) {
 	}
 	cmd, err := sshconn.BuildExtractCommand(dir, name)
 	if err != nil {
-		a.toast(ui.Toast{Title: locales.ArchiveExtractFailed(), Description: err.Error(), Type: "error"})
+		a.toast(ui.Toast{Title: locales.ArchiveExtractFailed(), Description: locales.ArchiveInvalidCommand(), Type: "error"})
 		return
 	}
 	client := t.client
@@ -181,7 +181,7 @@ func (a *app) extractRemoteArchive(t *tab, dir, name string) {
 					if err != nil {
 						desc = friendlySSHConnectReason(err)
 					} else {
-						desc = fmt.Sprintf("远端命令退出码 %d", res.ExitCode)
+						desc = locales.ArchiveRemoteExitCode(res.ExitCode)
 					}
 				}
 				a.toast(ui.Toast{Title: locales.ArchiveExtractFailed(), Description: desc, Type: "error"})

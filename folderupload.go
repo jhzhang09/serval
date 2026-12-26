@@ -71,7 +71,7 @@ func (a *app) planFolderUploadOwned(t *tab, localRoot, remoteParent string, owne
 				t.scanningFolders--
 				t.emitFilesState()
 			}
-			if !slices.Contains(a.tabs, t) {
+			if !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			if err != nil {
@@ -262,7 +262,7 @@ func (a *app) runFolderUpload(plan *folderPlan, skipExisting bool) {
 		todo = append(todo, f)
 		total += f.size
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(a.vaultContext())
 	a.nextID++
 	tr := &fileTransfer{id: a.nextID, kind: transferUpload, remotePath: plan.remoteRoot, localPath: plan.localRoot,
 		fileName: plan.name, folder: true, owner: plan.owner, targetUser: plan.targetUser, cancel: cancel}
@@ -278,6 +278,9 @@ func (a *app) runFolderUpload(plan *folderPlan, skipExisting bool) {
 		a.post(func() {
 			defer cancel()
 			tr.done.Store(true)
+			if !a.vaultOpen() || !slices.Contains(a.tabs, t) {
+				return
+			}
 			done := tr.filesDone.Load()
 			switch {
 			case ctx.Err() != nil:

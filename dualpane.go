@@ -85,10 +85,11 @@ func (a *app) openLocal(dir string) {
 		a.localDir = dir
 		a.emitLocalFiles()
 	}
+	vctx := a.vaultContext()
 	go func() {
 		entries, err := listLocal(dir)
 		a.post(func() {
-			if gen != a.localGen {
+			if gen != a.localGen || !a.vaultOpen() || vctx.Err() != nil {
 				return
 			}
 			a.localLoadingDir = ""
@@ -957,7 +958,7 @@ func (a *app) localFileRow(t *tab, entry localEntry, diffMemo *ui.Memo[dirDiffSu
 					})
 				}
 			})
-			ui.ButtonBase().Key("localFileMore:"+entry.Path).Label(locales.DualMoreLocalActions(entry.Name)).
+			ui.ButtonBase().Key("localFileMore:"+entry.Path).Label(locales.DualMoreLocalActions(entry.Name)).Tooltip(locales.MoreActions()).
 				Style(
 					style.Width(22), style.Height(22),
 					style.Align(style.Center), style.Justify(style.Center),
@@ -1664,7 +1665,7 @@ func (a *app) peerFileRow(t, peer *tab, entry sshconn.Entry, diffMemo *ui.Memo[d
 					})
 				}
 			})
-			ui.ButtonBase().Key("peerFileMore:"+entry.Path).Label(locales.DualMorePeerActions(entry.Name)).
+			ui.ButtonBase().Key("peerFileMore:"+entry.Path).Label(locales.DualMorePeerActions(entry.Name)).Tooltip(locales.MoreActions()).
 				Style(
 					style.Width(22), style.Height(22),
 					style.Align(style.Center), style.Justify(style.Center),

@@ -216,7 +216,7 @@ func (a *app) runFolderDownload(t *tab, remoteRoot, localRoot, name string) {
 		a.post(func() {
 			defer cancel()
 			tr.done.Store(true)
-			if !a.vaultOpen() {
+			if !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 				return
 			}
 			done := tr.filesDone.Load()
@@ -535,7 +535,7 @@ func (a *app) runTransferWithResume(
 			defer pauseCancel()
 			tr.pauseCancel = nil
 			tr.speed.Store(0)
-			if !a.vaultOpen() {
+			if !a.vaultOpen() || !slices.Contains(a.tabs, t) {
 				tr.done.Store(true)
 				return
 			}
@@ -766,6 +766,7 @@ type fileOpState struct {
 	err   *ui.Signal[string]
 	// busy 表示操作正在后台执行，期间按钮禁用。
 	busy *ui.Signal[bool]
+	gen  int
 }
 
 func (s *fileOpState) init() {
@@ -779,6 +780,7 @@ func (s *fileOpState) init() {
 
 func (s *fileOpState) reset() {
 	s.init()
+	s.gen++
 	s.open.Set(false)
 	s.kind = fileOpNone
 	s.local = false
@@ -1004,12 +1006,18 @@ func (a *app) submitFileOp() {
 		modeText := fmt.Sprintf("%04o", perm)
 		if len(op.paths) > 0 {
 			targets := slices.Clone(op.paths)
+			op.gen++
+			gen := op.gen
+			vctx := a.vaultContext()
 			op.busy.Set(true)
 			op.err.Set("")
 			go func() {
 				okCount, failCount := 0, 0
 				var firstErr error
 				for _, p := range targets {
+					if vctx.Err() != nil {
+						return
+					}
 					if cerr := files.Chmod(p, fs.FileMode(perm)); cerr != nil {
 						failCount++
 						if firstErr == nil {
@@ -1021,10 +1029,10 @@ func (a *app) submitFileOp() {
 				}
 				a.post(func() {
 					op := &a.fileOp
-					op.busy.Set(false)
-					if !a.vaultOpen() {
+					if op.gen != gen || !a.vaultOpen() || vctx.Err() != nil {
 						return
 					}
+					op.busy.Set(false)
 					if failCount > 0 && okCount == 0 && firstErr != nil {
 						op.err.Set(transferReason(firstErr))
 						return
@@ -1047,16 +1055,19 @@ func (a *app) submitFileOp() {
 	default:
 		return
 	}
+	op.gen++
+	gen := op.gen
+	vctx := a.vaultContext()
 	op.busy.Set(true)
 	op.err.Set("")
 	go func() {
 		err := run()
 		a.post(func() {
 			op := &a.fileOp
-			op.busy.Set(false)
-			if !isLocal && !a.vaultOpen() {
+			if op.gen != gen || !a.vaultOpen() || vctx.Err() != nil {
 				return
 			}
+			op.busy.Set(false)
 			if err != nil {
 				op.err.Set(transferReason(err))
 				return

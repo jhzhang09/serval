@@ -369,7 +369,7 @@ func (a *app) identityRow(ident hosts.Identity) {
 					}).Style(s.FontSize(design.TextSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Ellipsis("…"))
 				})
 			}).OnClick(func() { a.editIdentity(ident) }).PopoverMenu(menu)
-		ui.ButtonBase().Key("identityMore:"+ident.ID).Label(locales.MoreActions()).
+		ui.ButtonBase().Key("identityMore:"+ident.ID).Label(locales.MoreActions()).Tooltip(locales.MoreActions()).
 			Style(s.Width(26), s.Height(26), s.Radius(6), s.NoShrink(true), design.Hover, s.Hover(s.Background(design.ColorHover))).
 			Children(func() {
 				ui.Icon(design.Icon("ellipsis")).Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))

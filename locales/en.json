@@ -2468,5 +2468,13 @@
   "aiMCPClientCodex": "Codex",
   "aiMCPClientJSON": "Cursor / JSON",
   "aiMCPCopyClientCfg": "Copy {client} config",
-  "aiMCPCopyClientCfgDone": "Copied {client} setup snippet"
+  "aiMCPCopyClientCfgDone": "Copied {client} setup snippet",
+  "setBackupAIChatReadErr": "Unable to read AI chat shard; please check the vault file",
+  "setBackupAIChatWriteErr": "Unable to write AI chat shard; please check the vault file",
+  "syncErrClearPasswordFailed": "Unable to clear previous sync credentials; please check system secure storage and retry",
+  "viewMonitorAIDiagQueryTitle": "Diagnose high load root cause",
+  "aiInlinePromotedCmd": "(Inline suggested command: `{cmd}`)",
+  "updateUnsafeExternalURL": "Blocked unsafe external link (only https:// is allowed)",
+  "archiveRemoteExitCode": "Remote command exited with code {code, number}",
+  "archiveInvalidCommand": "Invalid archive arguments or path; operation rejected"
 }

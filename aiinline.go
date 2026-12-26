@@ -100,7 +100,7 @@ func (a *app) promoteInlineAIToDrawer() {
 	a.openAI()
 	if q != "" {
 		if cmd != "" {
-			a.ai.query.Set(q + "\n\n（行内已生成参考命令：`" + cmd + "`）")
+			a.ai.query.Set(q + "\n\n" + locales.AiInlinePromotedCmd(cmd))
 		} else {
 			a.ai.query.Set(q)
 		}

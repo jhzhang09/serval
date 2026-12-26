@@ -44,6 +44,7 @@ type editorState struct {
 	open        *ui.Signal[bool]
 	loading     bool
 	loadingName string
+	gen         int
 	local       bool
 	tab         *tab
 	path, name  *ui.Signal[string]
@@ -178,17 +179,23 @@ func (a *app) openEditor(t *tab, remotePath, name string) {
 		a.toast(ui.Toast{Title: locales.EditorCannotEdit(), Description: err.Error(), Type: "error"})
 		return
 	}
+	ed.gen++
+	gen := ed.gen
+	vctx := a.vaultContext()
 	ed.loading = true
 	ed.loadingName = name
 	files := t.files
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(vctx, 15*time.Second)
 		defer cancel()
 		data, mod, err := files.ReadLimited(ctx, remotePath, maxEditorBytes)
 		a.post(func() {
+			if ed.gen != gen {
+				return
+			}
 			ed.loading = false
 			ed.loadingName = ""
-			if !slices.Contains(a.tabs, t) {
+			if !a.vaultOpen() || vctx.Err() != nil || !slices.Contains(a.tabs, t) {
 				return
 			}
 			if err != nil {
@@ -377,6 +384,9 @@ func (a *app) reloadEditor() {
 	if !isLocal {
 		files = ed.tab.files
 	}
+	ed.gen++
+	gen := ed.gen
+	vctx := a.vaultContext()
 	go func() {
 		var data []byte
 		var mod interface{ Unix() int64 }
@@ -384,12 +394,12 @@ func (a *app) reloadEditor() {
 		if isLocal {
 			data, mod, err = readLocalLimited(targetPath, maxEditorBytes)
 		} else {
-			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			ctx, cancel := context.WithTimeout(vctx, 15*time.Second)
 			defer cancel()
 			data, mod, err = files.ReadLimited(ctx, targetPath, maxEditorBytes)
 		}
 		a.post(func() {
-			if ed.path.Peek() != targetPath || ed.local != isLocal || ed.buf == nil {
+			if ed.gen != gen || !a.vaultOpen() || vctx.Err() != nil || ed.path.Peek() != targetPath || ed.local != isLocal || ed.buf == nil {
 				return
 			}
 			ed.busy.Set(false)
@@ -451,13 +461,16 @@ func (a *app) saveEditor(force bool) {
 	if !isLocal {
 		files = t.files
 	}
+	ed.gen++
+	gen := ed.gen
+	vctx := a.vaultContext()
 	go func() {
 		var err error
 		var stamp editorMod
 		if isLocal {
 			stamp, err = writeLocalFile(targetPath, data, expectSize, expectNano, force)
 		} else {
-			writeCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			writeCtx, cancel := context.WithTimeout(vctx, 30*time.Second)
 			defer cancel()
 			err = files.WriteFile(writeCtx, targetPath, data, expectSize, expectUnix, force)
 			if err == nil {
@@ -466,7 +479,7 @@ func (a *app) saveEditor(force bool) {
 			}
 		}
 		a.post(func() {
-			if ed.path.Peek() != targetPath || ed.local != isLocal || ed.buf == nil {
+			if ed.gen != gen || !a.vaultOpen() || vctx.Err() != nil || ed.path.Peek() != targetPath || ed.local != isLocal || ed.buf == nil {
 				return
 			}
 			ed.busy.Set(false)

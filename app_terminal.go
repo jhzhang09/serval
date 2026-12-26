@@ -848,25 +848,26 @@ func (a *app) split(t *tab, vertical bool) {
 	shellTimeout := a.shellTimeout()
 	t.splitting = true
 	t.splittingSig.Set(true)
+	vctx := a.vaultContext()
 	go func() {
 		var shell *sshconn.Shell
 		var err error
 		if !isLocal && client != nil {
-			shellCtx, cancelShell := context.WithTimeout(context.Background(), shellTimeout)
+			shellCtx, cancelShell := context.WithTimeout(vctx, shellTimeout)
 			shell, err = client.OpenShellContext(shellCtx, 80, 24)
 			cancelShell()
 		}
 		if !a.post(func() {
 			t.splitting = false
 			t.splittingSig.Set(false)
-			if err != nil {
-				a.notice.Set(locales.AppSplitPaneFailed(friendlySSHConnectReason(err)))
-				return
-			}
-			if !slices.Contains(a.tabs, t) || (!isLocal && (t.client != client || t.reconnecting)) {
+			if vctx.Err() != nil || !a.vaultOpen() || !slices.Contains(a.tabs, t) || (!isLocal && (t.client != client || t.reconnecting)) {
 				if shell != nil {
 					go shell.Close()
 				}
+				return
+			}
+			if err != nil {
+				a.notice.Set(locales.AppSplitPaneFailed(friendlySSHConnectReason(err)))
 				return
 			}
 			// 异步打开 shell 期间原目标窗格可能已被关闭，按发起目标 → 当前焦点 → 首叶子的顺序回退。

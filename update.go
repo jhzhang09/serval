@@ -97,6 +97,10 @@ func (m *updateModel) init() {
 }
 
 func (m *updateModel) resetSheet() {
+	m.checkGen++
+	if m.checking != nil {
+		m.checking.Set(false)
+	}
 	if m.sheetOpen != nil {
 		m.sheetOpen.Set(false)
 	}
@@ -342,16 +346,13 @@ func (a *app) checkForUpdates(manual bool) {
 		}
 
 		a.post(func() {
-			if a.update.checkGen != gen {
+			if a.update.checkGen != gen || parentCtx.Err() != nil || !a.vaultOpen() {
 				return
 			}
 			a.update.checking.Set(false)
 			a.update.lastChecked.Set(time.Now())
 
 			if err != nil {
-				if !manual && parentCtx.Err() != nil {
-					return
-				}
 				a.update.state.Set(updateError)
 				a.update.err.Set(err.Error())
 				if manual {
@@ -504,7 +505,7 @@ func (a *app) updateMarkdownOptions() *markdown.Options {
 					return false
 				}
 				if !isSafeExternalUpdateURL(linkURL) {
-					a.toast(ui.Toast{Title: "已拦截不安全的外部链接（仅支持 https://）", Type: "error"})
+					a.toast(ui.Toast{Title: locales.UpdateUnsafeExternalURL(), Type: "error"})
 					return true
 				}
 				if a.openURL == nil || a.openURL(linkURL) != nil {
@@ -697,7 +698,7 @@ func (a *app) updateDialog() {
 					}
 					openDownload := func() {
 						if !isSafeExternalUpdateURL(downloadURL) {
-							a.toast(ui.Toast{Title: "已拦截不安全的外部链接（仅支持 https://）", Type: "error"})
+							a.toast(ui.Toast{Title: locales.UpdateUnsafeExternalURL(), Type: "error"})
 							return
 						}
 						if a.openURL == nil || a.openURL(downloadURL) != nil {

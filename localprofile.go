@@ -401,10 +401,15 @@ func (a *app) pickLocalProfileDir() {
 		return
 	}
 	p.lpPickingDir = true
+	choose := a.chooseProfileDir
+	vctx := a.vaultContext()
 	go func() {
-		dir, err := a.chooseProfileDir()
+		dir, err := choose()
 		a.post(func() {
 			p.lpPickingDir = false
+			if vctx.Err() != nil || !a.vaultOpen() || !p.open.Peek() {
+				return
+			}
 			if err != nil {
 				p.lpErr.Set(locales.LocalProfilePickDirFailed())
 				return

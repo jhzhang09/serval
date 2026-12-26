@@ -133,7 +133,7 @@ func (a *app) keyRow(k keys.Key) {
 				})
 			}).OnClick(func() { a.showKey(k.ID) }).PopoverMenu(menu)
 		design.Button(locales.CopyPublicKey()).Key("keyCopy:" + k.ID).OnClick(func() { a.copyPublicKey(k) })
-		ui.ButtonBase().Key("keyMore:"+k.ID).Label(locales.MoreActions()).
+		ui.ButtonBase().Key("keyMore:"+k.ID).Label(locales.MoreActions()).Tooltip(locales.MoreActions()).
 			Style(s.Width(26), s.Height(26), s.Radius(6), s.NoShrink(true), design.Hover, s.Hover(s.Background(design.ColorHover))).
 			Children(func() {
 				ui.Icon(design.Icon("ellipsis")).Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
@@ -899,7 +899,7 @@ func (a *app) keyDeployPage() {
 								}),
 							).Children(func() {
 							ui.Text(label).Style(
-								s.FontSize(design.TextSmall), s.NoWrap(true),
+								s.FontSize(design.TextSmall), s.SingleLine(true), s.Ellipsis("…"), s.MaxWidth(140),
 								s.TextColor(func() s.Color {
 									if active() {
 										return s.Palette.Accent

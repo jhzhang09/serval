@@ -119,6 +119,7 @@ func (a *app) openCastPlaybackPicker() {
 	if a.chooseCastOpenFile == nil {
 		return
 	}
+	vctx := a.vaultContext()
 	go func() {
 		chosen, err := a.chooseCastOpenFile()
 		if err != nil || strings.TrimSpace(chosen) == "" {
@@ -126,6 +127,9 @@ func (a *app) openCastPlaybackPicker() {
 		}
 		rec, loadErr := cast.LoadFile(chosen, cast.DefaultMaxRecordingBytes)
 		a.post(func() {
+			if vctx.Err() != nil || !a.vaultOpen() {
+				return
+			}
 			a.openLoadedCast(chosen, rec, loadErr)
 		})
 	}()

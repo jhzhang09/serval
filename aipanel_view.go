@@ -155,7 +155,12 @@ func (a *app) aiDialogs() {
 		}},
 	)
 
-	a.sheet(p.fullOutputOpen, 680, 16, nil, func() {
+	closeFullOut := func() {
+		p.fullOutputOpen.Set(false)
+		p.fullOutputTitle.Set("")
+		p.fullOutputText.Set("")
+	}
+	a.sheet(p.fullOutputOpen, 680, 16, closeFullOut, func() {
 		ui.Column().Style(style.Gap(10)).Children(func() {
 			ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 				ui.Text(p.fullOutputTitle).Style(style.FontSize(design.TextHeading), style.FontWeight(600), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
@@ -163,9 +168,7 @@ func (a *app) aiDialogs() {
 					c.WriteClipboard(p.fullOutputText.Peek())
 					a.toast(ui.Toast{Title: locales.AiFullOutCopied()})
 				})
-				iconButton("x", locales.AiCloseFullOut(), func() {
-					p.fullOutputOpen.Set(false)
-				})
+				iconButton("x", locales.AiCloseFullOut(), closeFullOut).Key("aiFullOutClose")
 			})
 			ui.Box().Style(style.Height(func() float32 {
 				if h := size.Get().Height; h > 0 {
@@ -182,7 +185,12 @@ func (a *app) aiDialogs() {
 		})
 	})
 
-	a.sheet(p.diffModalOpen, 740, 16, nil, func() {
+	closeDiffModal := func() {
+		p.diffModalOpen.Set(false)
+		p.diffModalTitle.Set("")
+		p.diffModalText.Set("")
+	}
+	a.sheet(p.diffModalOpen, 740, 16, closeDiffModal, func() {
 		ui.Column().Style(style.Gap(10)).Children(func() {
 			ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
 				ui.Text(func() string {
@@ -192,9 +200,7 @@ func (a *app) aiDialogs() {
 					c.WriteClipboard(p.diffModalText.Peek())
 					a.toast(ui.Toast{Title: locales.AiDiffCopied()})
 				})
-				iconButton("x", locales.AiCloseDiff(), func() {
-					p.diffModalOpen.Set(false)
-				})
+				iconButton("x", locales.AiCloseDiff(), closeDiffModal).Key("aiDiffModalClose")
 			})
 			ui.Box().Style(style.Height(func() float32 {
 				if h := size.Get().Height; h > 0 {
@@ -721,17 +727,17 @@ func (a *app) aiHistoryView() {
 								}
 								pinBtn := iconButton("pin", pinTip+" "+item.ID, func() {
 									a.togglePinAIConversation(item.ID)
-								}).Tooltip(pinTip)
+								}).Key("aiConvPin:" + item.ID).Tooltip(pinTip)
 								if item.Pinned {
 									pinBtn.Style(style.Background(style.Palette.Accent.Alpha(0.14)))
 								}
 								iconButton("pencil", locales.AiRenameConvLabel(item.ID), func() {
 									p.renameConvDraft.Set(item.Title)
 									p.renamingConvID.Set(item.ID)
-								}).Tooltip(locales.AiRenameConvTip())
+								}).Key("aiConvRename:" + item.ID).Tooltip(locales.AiRenameConvTip())
 								iconButton("trash-2", locales.AiDeleteConvLabel(item.ID), func() {
 									a.deleteAIConversation(item.ID)
-								}).Tooltip(locales.AiDeleteConvTip())
+								}).Key("aiConvDel:" + item.ID).Tooltip(locales.AiDeleteConvTip())
 							})
 						}
 						if shown == 0 && hk.needle != "" {
@@ -1126,12 +1132,12 @@ func (a *app) renderAITurn(turnIdx int, turn *aiTurn) {
 				}, func() {
 					iconButton("columns-2", locales.AiForkChat(), func() {
 						a.forkAIConversationAt(forkIdx)
-					}).Tooltip(locales.AiForkChat())
+					}).Key(fmt.Sprintf("aiTurnFork:%d", forkIdx)).Tooltip(locales.AiForkChat())
 					iconButton("pencil", locales.AiEditResend(), func() {
 						a.ai.query.Set(editPrompt)
 						a.ai.attachedContexts = slices.Clone(editAtt)
 						a.ai.touchComposer()
-					}).Tooltip(locales.AiEditResendTip())
+					}).Key(fmt.Sprintf("aiTurnEdit:%d", forkIdx)).Tooltip(locales.AiEditResendTip())
 				})
 			}
 			ui.Column().Style(style.MaxWidth(340), style.Padding(8, 12), style.Gap(4), style.Radius(design.RadiusRow), style.Background(style.Palette.
@@ -2316,7 +2322,7 @@ func (a *app) aiComposer() {
 						idx := qIdx
 						ui.Row().Style(style.Padding(2, 6), style.Gap(4), style.Align(style.Center), style.Radius(design.RadiusChip), style.Background(design.ColorHover), style.BorderWidth(1), style.BorderColor(design.ColorHairline)).Children(func() {
 							ui.Text(locales.AiQueuedPrefix(qp)).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(220))
-							ui.ButtonBase().Key(fmt.Sprintf("aiDropQueue:%d", idx)).Label(locales.AiCancelQueue()).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+							ui.ButtonBase().Key(fmt.Sprintf("aiDropQueue:%d", idx)).Label(locales.AiCancelQueue()).Tooltip(locales.AiCancelQueue()).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 								ui.Icon(design.Icon("x")).Style(style.FontSize(10), style.TextColor(design.ColorTextFaint))
 							}).OnClick(func() {
 								if idx < len(p.queuedPrompts) {
@@ -2344,7 +2350,7 @@ func (a *app) aiComposer() {
 						ctxID := id
 						ui.Row().Style(style.Padding(2, 6), style.Gap(4), style.Align(style.Center), style.Radius(design.RadiusChip), style.Background(style.Palette.Accent.Alpha(0.12)), style.BorderWidth(1), style.BorderColor(style.Palette.Accent.Alpha(0.28))).Children(func() {
 							ui.Text(mentionLabel(ctxID)).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.Accent))
-							ui.ButtonBase().Key("aiDropCtx:"+ctxID).Label(locales.AiRemoveMention(mentionLabel(ctxID))).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+							ui.ButtonBase().Key("aiDropCtx:"+ctxID).Label(locales.AiRemoveMention(mentionLabel(ctxID))).Tooltip(locales.AiRemoveMention(mentionLabel(ctxID))).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 								ui.Icon(design.Icon("x")).Style(style.FontSize(10), style.TextColor(style.Palette.Accent))
 							}).OnClick(func() {
 								a.removeAIContext(ctxID)
@@ -2356,7 +2362,7 @@ func (a *app) aiComposer() {
 						im := img
 						ui.Row().Style(style.Padding(2, 6), style.Gap(4), style.Align(style.Center), style.Radius(design.RadiusChip), style.Background(design.ColorChip), style.BorderWidth(1), style.BorderColor(design.ColorCardBorder)).Children(func() {
 							ui.Text(locales.AiImageChipPrefix(im.Name)).Style(style.FontSize(design.TextSmall-0.5), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(140))
-							ui.ButtonBase().Key(fmt.Sprintf("aiDropImg:%d", idx)).Label(locales.AiRemoveImage(im.Name)).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+							ui.ButtonBase().Key(fmt.Sprintf("aiDropImg:%d", idx)).Label(locales.AiRemoveImage(im.Name)).Tooltip(locales.AiRemoveImage(im.Name)).Style(style.Width(14), style.Height(14), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 								ui.Icon(design.Icon("x")).Style(style.FontSize(10), style.TextColor(design.ColorTextFaint))
 							}).OnClick(func() {
 								if idx < len(p.attachedImages) {

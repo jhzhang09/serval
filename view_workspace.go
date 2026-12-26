@@ -1225,7 +1225,7 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 			if ub.user == "root" {
 				ui.Row().Key(fmt.Sprintf("paneUser:%d", p.id)).Style(style.Height(20), style.Padding(0, 7), style.Gap(4), style.Radius(design.RadiusChip), style.Align(style.Center), style.NoShrink(true), style.Background(design.ColorDangerSoft)).Children(func() {
 					ui.Box().Style(style.Width(5), style.Height(5), style.Radius(3), style.Background(design.ColorDanger))
-					ui.Text(ub.user).Style(style.TextColor(design.ColorDanger), style.FontWeight(700), style.FontSize(design.TextSmall-0.5), style.NoWrap(true))
+					ui.Text(ub.user).Style(style.TextColor(design.ColorDanger), style.FontWeight(700), style.FontSize(design.TextSmall-0.5), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(120))
 				})
 				return
 			}
@@ -1418,6 +1418,7 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 				return locales.MonitorToggleOpen()
 			}
 			iconButton("activity", monitorLabel, func() { a.toggleMonitor(t) }).
+				Key(fmt.Sprintf("paneMonitorToggle:%d", p.id)).
 				Disabled(p.endedSig).
 				Style(style.Background(func() style.Color {
 					if t.monitorOpen.Get() {
@@ -1654,10 +1655,13 @@ func (a *app) searchBar(t *tab, p *pane) {
 		})
 
 		iconButton("arrow-up", locales.ViewPrevious(), func() { p.term.SearchPrevious() }).
+			Key(fmt.Sprintf("searchPrev:%d", p.id)).
 			Disabled(func() bool { return p.searchStatus.Get().Total == 0 })
 		iconButton("arrow-down", locales.ViewNext(), func() { p.term.SearchNext() }).
+			Key(fmt.Sprintf("searchNext:%d", p.id)).
 			Disabled(func() bool { return p.searchStatus.Get().Total == 0 })
-		iconButton("x", locales.ViewCloseFind(), func() { a.closeSearch(p) })
+		iconButton("x", locales.ViewCloseFind(), func() { a.closeSearch(p) }).
+			Key(fmt.Sprintf("searchClose:%d", p.id))
 	})
 }
 
@@ -1717,7 +1721,7 @@ func (a *app) paneMonitorMetrics(t *tab, p *pane) {
 					a.startTabMonitor(t)
 				}).
 				Children(func() {
-					ui.Text(func() string { return stats().LastErr }).Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall-1), style.NoWrap(true))
+					ui.Text(func() string { return stats().LastErr }).Style(style.TextColor(design.ColorDanger), style.FontSize(design.TextSmall-1), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(220))
 					ui.Icon(design.Icon("refresh-cw")).Style(style.FontSize(11), style.TextColor(design.ColorDanger))
 				})
 		default:
@@ -1781,7 +1785,7 @@ func (a *app) paneMonitorMetrics(t *tab, p *pane) {
 						a.openAI()
 						a.attachAIContext("monitor")
 						a.attachAIContext("host")
-						a.startAgentRun("排查高负载根因", "当前服务器监控指标出现高负载告警，请结合监控指标与实时进程/磁盘占用排查根因并给出优化建议。", a.ai.attachedContexts, "")
+						a.startAgentRun(locales.ViewMonitorAIDiagQueryTitle(), "当前服务器监控指标出现高负载告警，请结合监控指标与实时进程/磁盘占用排查根因并给出优化建议。", a.ai.attachedContexts, "")
 						a.ai.attachedContexts = nil
 					}).
 					Children(func() {

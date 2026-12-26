@@ -513,7 +513,7 @@ func (a *app) startRemoteToRemote(queueTab, srcTab, dstTab *tab, srcPath, dstDir
 	go func() {
 		exists, err := dstFiles.Exists(dstClean)
 		a.post(func() {
-			if !slices.Contains(a.tabs, queueTab) || !slices.Contains(a.tabs, srcTab) || !slices.Contains(a.tabs, dstTab) {
+			if !a.vaultOpen() || !slices.Contains(a.tabs, queueTab) || !slices.Contains(a.tabs, srcTab) || !slices.Contains(a.tabs, dstTab) {
 				return
 			}
 			if err != nil {
@@ -547,8 +547,8 @@ func (a *app) runRemoteToRemoteTransfer(queueTab, srcTab, dstTab *tab, srcPath, 
 		a.notifyReadOnlyBlocked(readOnlyPaneInTab(dstTab))
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	pauseCtx, pauseCancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(a.vaultContext())
+	pauseCtx, pauseCancel := context.WithCancel(ctx)
 	var tr *fileTransfer
 	if existing != nil {
 		tr = existing
@@ -606,6 +606,10 @@ func (a *app) runRemoteToRemoteTransfer(queueTab, srcTab, dstTab *tab, srcPath, 
 			defer pauseCancel()
 			tr.pauseCancel = nil
 			tr.speed.Store(0)
+			if !a.vaultOpen() || !slices.Contains(a.tabs, queueTab) {
+				tr.done.Store(true)
+				return
+			}
 			switch {
 			case ctx.Err() != nil:
 				tr.checkpoint = nil
@@ -657,7 +661,7 @@ func (a *app) runRemoteToRemoteFolder(queueTab, srcTab, dstTab *tab, srcRoot, ds
 		a.notifyReadOnlyBlocked(readOnlyPaneInTab(dstTab))
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(a.vaultContext())
 	a.nextID++
 	tr := &fileTransfer{
 		id:          a.nextID,
@@ -694,6 +698,9 @@ func (a *app) runRemoteToRemoteFolder(queueTab, srcTab, dstTab *tab, srcRoot, ds
 		a.post(func() {
 			defer cancel()
 			tr.done.Store(true)
+			if !a.vaultOpen() || !slices.Contains(a.tabs, queueTab) {
+				return
+			}
 			done := tr.filesDone.Load()
 			switch {
 			case ctx.Err() != nil:

@@ -198,6 +198,7 @@ func (a *app) routeFields(f *hostForm) {
 				})
 
 				type previewNode struct {
+					key     string
 					idx     int
 					label   string
 					pending bool
@@ -211,20 +212,20 @@ func (a *app) routeFields(f *hostForm) {
 					if targetLabel == "" {
 						targetLabel = locales.RouteTargetHost()
 					}
-					nodes := []previewNode{{idx: 0, label: locales.ThisMachine()}}
+					nodes := []previewNode{{key: "self", idx: 0, label: locales.ThisMachine()}}
 					for _, j := range f.jumps.Get() {
 						trimmed := strings.TrimSpace(j)
 						if trimmed == "" || trimmed == pickHost() {
-							nodes = append(nodes, previewNode{idx: len(nodes), label: locales.RoutePendingSelect(), pending: true})
+							nodes = append(nodes, previewNode{key: "pending:" + fmt.Sprint(len(nodes)), idx: len(nodes), label: locales.RoutePendingSelect(), pending: true})
 						} else {
-							nodes = append(nodes, previewNode{idx: len(nodes), label: trimmed})
+							nodes = append(nodes, previewNode{key: "hop:" + trimmed + ":" + fmt.Sprint(len(nodes)), idx: len(nodes), label: trimmed})
 						}
 					}
-					nodes = append(nodes, previewNode{idx: len(nodes), label: targetLabel, last: true})
+					nodes = append(nodes, previewNode{key: "target:" + targetLabel, idx: len(nodes), label: targetLabel, last: true})
 					return nodes
 				}
 				ui.Row().Key("jumpChainPreview").Style(s.Gap(4), s.Wrap(true), s.Align(s.Center), s.Padding(4, 8), s.Radius(design.RadiusRow), s.Background(design.ColorChip)).Children(func() {
-					ui.For(chainNodes, func(n previewNode) int { return n.idx }, func(node previewNode) {
+					ui.For(chainNodes, func(n previewNode) string { return n.key }, func(node previewNode) {
 						if node.idx > 0 {
 							ui.Text("→").Style(s.FontSize(design.TextSmall-1), s.TextColor(design.ColorTextFaint))
 						}

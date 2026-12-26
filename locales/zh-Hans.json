@@ -2468,5 +2468,13 @@
   "aiMCPClientCodex": "Codex",
   "aiMCPClientJSON": "Cursor / JSON",
   "aiMCPCopyClientCfg": "复制 {client} 配置",
-  "aiMCPCopyClientCfgDone": "已复制 {client} 接入配置"
+  "aiMCPCopyClientCfgDone": "已复制 {client} 接入配置",
+  "setBackupAIChatReadErr": "无法读取 AI 会话分片，请检查保险库文件",
+  "setBackupAIChatWriteErr": "无法写入 AI 会话分片，请检查保险库文件",
+  "syncErrClearPasswordFailed": "无法清除原同步凭据，请检查系统安全存储后重试",
+  "viewMonitorAIDiagQueryTitle": "排查高负载根因",
+  "aiInlinePromotedCmd": "（行内已生成参考命令：`{cmd}`）",
+  "updateUnsafeExternalURL": "已拦截不安全的外部链接（仅支持 https://）",
+  "archiveRemoteExitCode": "远端命令退出码 {code, number}",
+  "archiveInvalidCommand": "归档参数或路径无效，已拒绝执行"
 }

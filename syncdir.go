@@ -162,9 +162,13 @@ func (a *app) chooseSyncDir() {
 		return
 	}
 	choose := a.chooseFolder
+	vctx := a.vaultContext()
 	go func() {
 		dir, err := choose()
 		a.post(func() {
+			if vctx.Err() != nil || !a.vaultOpen() || !a.settingsPanel.open.Peek() {
+				return
+			}
 			if err != nil {
 				a.settingsPanel.err.Set(locales.SyncDirOpenFailed())
 				return
@@ -505,6 +509,10 @@ func writePrivateFileChecked(path string, data []byte, check func() error) error
 		return err
 	}
 	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
 		tmp.Close()
 		return err
 	}
