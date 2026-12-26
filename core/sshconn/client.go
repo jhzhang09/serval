@@ -623,9 +623,29 @@ func (c *Client) ExecContextStream(ctx context.Context, cmd string, maxBytes int
 	if maxBytes <= 0 {
 		maxBytes = 64 << 10
 	}
-	sess, err := c.conn.NewSession()
-	if err != nil {
-		return ExecResult{}, err
+	type sessRes struct {
+		sess *ssh.Session
+		err  error
+	}
+	sessCh := make(chan sessRes, 1)
+	go func() {
+		s, e := c.conn.NewSession()
+		sessCh <- sessRes{sess: s, err: e}
+	}()
+	var sess *ssh.Session
+	select {
+	case sr := <-sessCh:
+		if sr.err != nil {
+			return ExecResult{}, sr.err
+		}
+		sess = sr.sess
+	case <-ctx.Done():
+		go func() {
+			if sr := <-sessCh; sr.sess != nil {
+				_ = sr.sess.Close()
+			}
+		}()
+		return ExecResult{ExitCode: -1}, ctx.Err()
 	}
 	defer sess.Close()
 
@@ -646,8 +666,18 @@ func (c *Client) ExecContextStream(ctx context.Context, cmd string, maxBytes int
 	sess.Stdout = stdout
 	sess.Stderr = stderr
 
-	if err := sess.Start(cmd); err != nil {
-		return ExecResult{}, err
+	startCh := make(chan error, 1)
+	go func() {
+		startCh <- sess.Start(cmd)
+	}()
+	select {
+	case err := <-startCh:
+		if err != nil {
+			return ExecResult{}, err
+		}
+	case <-ctx.Done():
+		_ = sess.Close()
+		return ExecResult{ExitCode: -1}, ctx.Err()
 	}
 
 	done := make(chan error, 1)
@@ -655,12 +685,24 @@ func (c *Client) ExecContextStream(ctx context.Context, cmd string, maxBytes int
 		done <- sess.Wait()
 	}()
 
+	stopSession := func() {
+		sigDone := make(chan struct{})
+		go func() {
+			_ = sess.Signal(ssh.SIGTERM)
+			close(sigDone)
+		}()
+		select {
+		case <-sigDone:
+		case <-time.After(50 * time.Millisecond):
+		}
+		_ = sess.Close()
+	}
+
 	var waitErr error
 	select {
 	case waitErr = <-done:
 	case <-earlyStopCh:
-		go func() { _ = sess.Signal(ssh.SIGTERM) }()
-		_ = sess.Close()
+		stopSession()
 		select {
 		case <-done:
 		case <-time.After(200 * time.Millisecond):
@@ -672,9 +714,7 @@ func (c *Client) ExecContextStream(ctx context.Context, cmd string, maxBytes int
 			Truncated: true,
 		}, nil
 	case <-ctx.Done():
-		// 先关闭会话通道再异步发送 SIGTERM，避免 TCP 黑洞时 wantReply 阻塞取消流程。
-		go func() { _ = sess.Signal(ssh.SIGTERM) }()
-		_ = sess.Close()
+		stopSession()
 		select {
 		case <-done:
 		case <-time.After(300 * time.Millisecond):

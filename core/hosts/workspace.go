@@ -2,6 +2,7 @@ package hosts
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -122,6 +123,31 @@ func (w Workspace) HostIDs() []string {
 	return ids
 }
 
+const (
+	maxWorkspacePaneDepth = 8
+	maxWorkspacePanes     = 32
+)
+
+func validateWorkspacePane(p *WorkspacePane, depth int, total *int) error {
+	if p == nil {
+		return nil
+	}
+	if depth > maxWorkspacePaneDepth {
+		return fmt.Errorf("工作区分屏层级过深（超过 %d 层）", maxWorkspacePaneDepth)
+	}
+	if p.First == nil && p.Second == nil {
+		*total++
+		if *total > maxWorkspacePanes {
+			return fmt.Errorf("工作区窗格数量过多（超过 %d 个）", maxWorkspacePanes)
+		}
+		return nil
+	}
+	if err := validateWorkspacePane(p.First, depth+1, total); err != nil {
+		return err
+	}
+	return validateWorkspacePane(p.Second, depth+1, total)
+}
+
 // Validate 校验工作区名称、标签数量和每个标签的目标完整性。
 func (w Workspace) Validate() error {
 	if strings.TrimSpace(w.Name) == "" {
@@ -130,9 +156,20 @@ func (w Workspace) Validate() error {
 	if len(w.Tabs) == 0 {
 		return ErrWorkspaceTabsEmpty
 	}
+	totalPanes := 0
 	for _, t := range w.Tabs {
 		if !t.Local && strings.TrimSpace(t.HostID) == "" {
 			return ErrWorkspaceInvalidTab
+		}
+		if t.Root == nil {
+			totalPanes++
+			if totalPanes > maxWorkspacePanes {
+				return fmt.Errorf("工作区窗格数量过多（超过 %d 个）", maxWorkspacePanes)
+			}
+			continue
+		}
+		if err := validateWorkspacePane(t.Root, 0, &totalPanes); err != nil {
+			return err
 		}
 	}
 	return nil

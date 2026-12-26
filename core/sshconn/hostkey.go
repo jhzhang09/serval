@@ -61,17 +61,21 @@ type HostKeyPolicy struct {
 // storeMu 保护同一进程内对 TrustStore 的并发追加。
 var storeMu sync.Mutex
 
-func (p *HostKeyPolicy) files() []string {
+func (p *HostKeyPolicy) files() ([]string, error) {
 	var files []string
 	for _, f := range append(slices.Clone(p.ReadOnlyFiles), p.TrustStore) {
 		if f == "" {
 			continue
 		}
-		if _, err := os.Stat(f); err == nil {
-			files = append(files, f)
+		if _, err := os.Stat(f); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			return nil, fmt.Errorf("无法读取 known_hosts 文件 %s: %w", f, err)
 		}
+		files = append(files, f)
 	}
-	return files
+	return files, nil
 }
 
 // callback 返回握手用的校验函数和应优先协商的主机密钥算法。
@@ -80,7 +84,11 @@ func (p *HostKeyPolicy) callback(addr string, onWaiting func(bool)) (ssh.HostKey
 	check := func(string, net.Addr, ssh.PublicKey) error {
 		return &knownhosts.KeyError{}
 	}
-	if files := p.files(); len(files) > 0 {
+	files, err := p.files()
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(files) > 0 {
 		cb, err := knownhosts.New(files...)
 		if err != nil {
 			return nil, nil, fmt.Errorf("读取 known_hosts 失败: %w", err)
@@ -149,12 +157,36 @@ func knownAlgorithms(check ssh.HostKeyCallback, addr string) []string {
 		return nil
 	}
 	var algorithms []string
+	seen := map[string]bool{}
+	add := func(alg string) {
+		if alg != "" && !seen[alg] {
+			seen[alg] = true
+			algorithms = append(algorithms, alg)
+		}
+	}
 	for _, known := range keyErr.Want {
 		switch t := known.Key.Type(); t {
 		case ssh.KeyAlgoRSA:
-			algorithms = append(algorithms, ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256, ssh.KeyAlgoRSA)
+			add(ssh.KeyAlgoRSASHA512)
+			add(ssh.KeyAlgoRSASHA256)
+			add(ssh.KeyAlgoRSA)
+			add(ssh.CertAlgoRSASHA512v01)
+			add(ssh.CertAlgoRSASHA256v01)
+			add(ssh.CertAlgoRSAv01)
+		case ssh.KeyAlgoED25519:
+			add(ssh.KeyAlgoED25519)
+			add(ssh.CertAlgoED25519v01)
+		case ssh.KeyAlgoECDSA256:
+			add(ssh.KeyAlgoECDSA256)
+			add(ssh.CertAlgoECDSA256v01)
+		case ssh.KeyAlgoECDSA384:
+			add(ssh.KeyAlgoECDSA384)
+			add(ssh.CertAlgoECDSA384v01)
+		case ssh.KeyAlgoECDSA521:
+			add(ssh.KeyAlgoECDSA521)
+			add(ssh.CertAlgoECDSA521v01)
 		default:
-			algorithms = append(algorithms, t)
+			add(t)
 		}
 	}
 	return algorithms

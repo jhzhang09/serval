@@ -260,10 +260,13 @@ func (s *Server) SetKeys(list []keys.Key) LoadStats {
 		var baseSigner ssh.Signer
 		var err error
 		if k.Passphrase != "" {
-			baseSigner, err = ssh.ParsePrivateKeyWithPassphrase(pemBytes, []byte(k.Passphrase))
+			passBytes := []byte(k.Passphrase)
+			baseSigner, err = ssh.ParsePrivateKeyWithPassphrase(pemBytes, passBytes)
+			clear(passBytes)
 		} else {
 			baseSigner, err = ssh.ParsePrivateKey(pemBytes)
 		}
+		clear(pemBytes)
 		if err != nil {
 			stats.SkippedInvalid++
 			continue

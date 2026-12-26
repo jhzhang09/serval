@@ -183,3 +183,28 @@ func TestDefaultEndpointShortensLongPath(t *testing.T) {
 		t.Fatalf("短目录应保留配置目录下 agent.sock，实际 %s", got)
 	}
 }
+
+func TestUnixSocketAndPrivateDirPermissions(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), strings.Repeat("d", 110))
+	ep := DefaultEndpoint(dir)
+	srv, err := Start(Config{Endpoint: ep})
+	if err != nil {
+		t.Fatalf("Start failed: %v", err)
+	}
+	defer srv.Close()
+
+	pinfo, err := os.Stat(filepath.Dir(ep))
+	if err != nil {
+		t.Fatalf("stat private dir failed: %v", err)
+	}
+	if mode := pinfo.Mode().Perm(); mode != 0o700 {
+		t.Fatalf("private temp dir perm = %o, want 700", mode)
+	}
+	sinfo, err := os.Stat(ep)
+	if err != nil {
+		t.Fatalf("stat socket failed: %v", err)
+	}
+	if mode := sinfo.Mode().Perm(); mode != 0o600 {
+		t.Fatalf("socket perm = %o, want 600", mode)
+	}
+}

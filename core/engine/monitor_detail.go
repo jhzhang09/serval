@@ -191,6 +191,9 @@ func splitListenAddrPort(s string) (addr string, port int, ok bool) {
 		return "", 0, false
 	}
 	addr = strings.Trim(s[:colon], "[]")
+	if zone := strings.IndexByte(addr, '%'); zone >= 0 {
+		addr = addr[:zone]
+	}
 	if addr == "" || addr == "*" || addr == "0.0.0.0" || addr == "::" {
 		addr = "127.0.0.1"
 	}

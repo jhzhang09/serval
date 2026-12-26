@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -107,6 +108,11 @@ func dialFirst(ctx context.Context, addr string, p *Proxy, timeout time.Duration
 
 // dialHTTPConnect 通过 HTTP CONNECT 建立隧道。
 func dialHTTPConnect(ctx context.Context, d *net.Dialer, p *Proxy, addr string) (net.Conn, error) {
+	for _, r := range addr {
+		if r < 0x20 || r == 0x7f || r == ' ' || r == '\t' {
+			return nil, errors.New("代理目标地址包含非法字符")
+		}
+	}
 	conn, err := d.DialContext(ctx, "tcp", p.Addr)
 	if err != nil {
 		return nil, err
@@ -124,13 +130,15 @@ func dialHTTPConnect(ctx context.Context, d *net.Dialer, p *Proxy, addr string) 
 		conn.Close()
 		return nil, err
 	}
-	br := bufio.NewReader(conn)
+	lr := &limitableReader{r: conn, remaining: 64 << 10, limited: true}
+	br := bufio.NewReader(lr)
 	resp, err := http.ReadResponse(br, &http.Request{Method: http.MethodConnect})
 	if err != nil {
 		conn.Close()
 		return nil, err
 	}
 	resp.Body.Close()
+	lr.limited = false
 	if resp.StatusCode != http.StatusOK {
 		conn.Close()
 		if resp.StatusCode == http.StatusProxyAuthRequired {
@@ -145,6 +153,27 @@ func dialHTTPConnect(ctx context.Context, d *net.Dialer, p *Proxy, addr string) 
 		return nil, ctx.Err()
 	}
 	return &bufferedConn{Conn: conn, r: br}, nil
+}
+
+type limitableReader struct {
+	r         io.Reader
+	remaining int64
+	limited   bool
+}
+
+func (l *limitableReader) Read(p []byte) (int, error) {
+	if !l.limited {
+		return l.r.Read(p)
+	}
+	if l.remaining <= 0 {
+		return 0, errors.New("代理响应头过大")
+	}
+	if int64(len(p)) > l.remaining {
+		p = p[:l.remaining]
+	}
+	n, err := l.r.Read(p)
+	l.remaining -= int64(n)
+	return n, err
 }
 
 type bufferedConn struct {

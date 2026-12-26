@@ -2,7 +2,9 @@ package syncer
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/md5"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -10,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -502,5 +505,86 @@ func TestS3SecurityHardening(t *testing.T) {
 	}
 	if gotIfMatch != "" || gotIfNoneMatch != "*" {
 		t.Fatalf("If-Match=%q If-None-Match=%q, want \"\" and \"*\"", gotIfMatch, gotIfNoneMatch)
+	}
+}
+
+func TestS3SigV4HMACVerification(t *testing.T) {
+	const (
+		ak     = "AKIAEXAMPLE"
+		sk     = "secret-example-key"
+		region = "us-east-1"
+		bucket = "my-bucket"
+		key    = "serval/vault.json"
+	)
+	var verifyErr error
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		auth := r.Header.Get("Authorization")
+		parts := strings.Split(strings.TrimPrefix(auth, "AWS4-HMAC-SHA256 "), ", ")
+		kv := map[string]string{}
+		for _, p := range parts {
+			k, v, ok := strings.Cut(p, "=")
+			if ok {
+				kv[k] = v
+			}
+		}
+		signedNames := strings.Split(kv["SignedHeaders"], ";")
+		sort.Strings(signedNames)
+		var ch strings.Builder
+		for _, name := range signedNames {
+			val := r.Header.Get(name)
+			if name == "host" {
+				val = r.Host
+			}
+			ch.WriteString(name + ":" + strings.TrimSpace(val) + "\n")
+		}
+		payloadSum := sha256.Sum256(body)
+		canon := strings.Join([]string{
+			r.Method,
+			r.URL.EscapedPath(),
+			r.URL.RawQuery,
+			ch.String(),
+			kv["SignedHeaders"],
+			hex.EncodeToString(payloadSum[:]),
+		}, "\n")
+		amzDate := r.Header.Get("X-Amz-Date")
+		dateStamp := amzDate[:8]
+		scope := dateStamp + "/" + region + "/s3/aws4_request"
+		cs := sha256.Sum256([]byte(canon))
+		sts := "AWS4-HMAC-SHA256\n" + amzDate + "\n" + scope + "\n" + hex.EncodeToString(cs[:])
+		macFn := func(k, d []byte) []byte {
+			h := hmac.New(sha256.New, k)
+			h.Write(d)
+			return h.Sum(nil)
+		}
+		kDate := macFn([]byte("AWS4"+sk), []byte(dateStamp))
+		kReg := macFn(kDate, []byte(region))
+		kSvc := macFn(kReg, []byte("s3"))
+		kSign := macFn(kSvc, []byte("aws4_request"))
+		wantSig := hex.EncodeToString(macFn(kSign, []byte(sts)))
+		if kv["Signature"] != wantSig {
+			verifyErr = fmt.Errorf("SigV4 signature mismatch: got %s want %s", kv["Signature"], wantSig)
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		w.Header().Set("ETag", `"ok"`)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	c := &S3Client{
+		Endpoint:        srv.URL,
+		Region:          region,
+		Bucket:          bucket,
+		Key:             key,
+		PathStyle:       true,
+		AccessKeyId:     ak,
+		SecretAccessKey: sk,
+	}
+	if _, err := c.Upload(context.Background(), []byte(`{"ok":true}`), ""); err != nil {
+		t.Fatalf("Upload failed: %v (verifyErr=%v)", err, verifyErr)
+	}
+	if verifyErr != nil {
+		t.Fatal(verifyErr)
 	}
 }

@@ -11,7 +11,7 @@ import (
 )
 
 // MonitorProbeCommand 是向远端发送的单次综合监控探针命令。
-const MonitorProbeCommand = `cat /proc/stat /proc/meminfo /proc/loadavg /proc/net/dev 2>/dev/null; df -k / 2>/dev/null`
+const MonitorProbeCommand = `cat /proc/stat /proc/meminfo /proc/loadavg /proc/net/dev 2>/dev/null; df -Pk / 2>/dev/null`
 
 // ServerStats 记录远程服务器的轻量监控指标。
 type ServerStats struct {
@@ -138,8 +138,8 @@ func ParseMonitorOutput(raw string, prev MonitorSample, now time.Time) (ServerSt
 				cached = kbVal * 1024
 			}
 
-		// df -k / 根目录磁盘信息（置于 /proc/net/dev 冒号匹配前，避免 NFS 根挂载被吞）
-		case (strings.HasPrefix(line, "/") || strings.HasSuffix(line, " /") || strings.Contains(line, "root")) && len(fields) >= 6:
+		// df -Pk / 根目录磁盘信息（要求挂载点为 "/" 且倒数第二列为 "%" 比例，同时兼容 NFS 且不误伤含 "root" 的网卡名）
+		case len(fields) >= 6 && fields[len(fields)-1] == "/" && strings.HasSuffix(fields[len(fields)-2], "%"):
 			totalBlocks, _ := strconv.ParseUint(fields[1], 10, 64)
 			usedBlocks, _ := strconv.ParseUint(fields[2], 10, 64)
 			if totalBlocks > 0 {

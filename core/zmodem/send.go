@@ -226,6 +226,9 @@ func (ss *sendSession) sendFile(f File, filesLeft int, bytesLeft int64) error {
 			}
 			return nil
 		case zcrc:
+			if retries++; retries > maxRetries {
+				return ErrTimeout
+			}
 			// 对端想比较已有文件的 CRC（断点续传用），回复整个文件的 CRC32。
 			crc, err := fileCRC(src)
 			if err != nil {

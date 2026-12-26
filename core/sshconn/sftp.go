@@ -207,6 +207,7 @@ type progressWriter struct {
 	ctx         context.Context
 	w           io.Writer
 	total       int64
+	hasLimit    bool
 	transferred int64
 	progress    func(transferred, total int64)
 	mu          sync.Mutex
@@ -228,6 +229,9 @@ func (p *progressWriter) Write(b []byte) (int, error) {
 	}
 	if err := p.ctx.Err(); err != nil {
 		return 0, err
+	}
+	if p.hasLimit && p.total >= 0 && p.transferred+int64(len(b)) > p.total {
+		return 0, errors.New("远程文件大小超过预期，已中止下载")
 	}
 	n, err := p.w.Write(b)
 	p.mu.Lock()
@@ -264,7 +268,7 @@ func copyWithProgress(
 	var abandon func()
 	// 包装非 sftp.File 一侧（或无 ReaderFrom/WriterTo 侧），保留 sftp 侧的 ReadFrom/WriteTo 并发流水线。
 	if _, isSFTP := src.(*sftp.File); isSFTP {
-		pw := &progressWriter{ctx: ctx, w: dst, total: total, progress: progress}
+		pw := &progressWriter{ctx: ctx, w: dst, total: total, hasLimit: total >= 0, progress: progress}
 		dst = pw
 		abandon = pw.abandon
 	} else {
@@ -930,10 +934,18 @@ func (f *Files) readTree(ctx context.Context, remoteRoot string) (dirs []string,
 	if !info.IsDir() {
 		return nil, nil, nil, fmt.Errorf("%s 不是文件夹", remoteRoot)
 	}
-	var walk func(rel string) error
-	walk = func(rel string) error {
+	const (
+		maxTreeDepth   = 64
+		maxTreeEntries = 50000
+	)
+	totalEntries := 0
+	var walk func(rel string, depth int) error
+	walk = func(rel string, depth int) error {
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		if depth > maxTreeDepth {
+			return fmt.Errorf("目录层级过深（超过 %d 层）", maxTreeDepth)
 		}
 		full := remoteRoot
 		if rel != "" {
@@ -944,6 +956,10 @@ func (f *Files) readTree(ctx context.Context, remoteRoot string) (dirs []string,
 			return fmt.Errorf("读取目录 %s 失败: %w", full, err)
 		}
 		for _, info := range infos {
+			totalEntries++
+			if totalEntries > maxTreeEntries {
+				return fmt.Errorf("目录条目过多（超过 %d 项）", maxTreeEntries)
+			}
 			name := info.Name()
 			if err := checkRemoteName(name); err != nil {
 				return err
@@ -958,7 +974,7 @@ func (f *Files) readTree(ctx context.Context, remoteRoot string) (dirs []string,
 				skipped = append(skipped, child)
 			case mode.IsDir():
 				dirs = append(dirs, child)
-				if err := walk(child); err != nil {
+				if err := walk(child, depth+1); err != nil {
 					return err
 				}
 			case mode.IsRegular():
@@ -969,7 +985,7 @@ func (f *Files) readTree(ctx context.Context, remoteRoot string) (dirs []string,
 		}
 		return nil
 	}
-	if err = walk(""); err != nil {
+	if err = walk("", 0); err != nil {
 		return nil, nil, nil, err
 	}
 	return dirs, files, skipped, nil

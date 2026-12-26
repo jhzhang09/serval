@@ -70,10 +70,13 @@ func Parse(name string, pemText []byte, passphrase string) (Key, error) {
 		return Key{}, ErrNotPrivateKey
 	}
 	data := []byte(text + "\n")
+	defer clear(data)
 	var signer ssh.Signer
 	var err error
 	if passphrase != "" {
-		signer, err = ssh.ParsePrivateKeyWithPassphrase(data, []byte(passphrase))
+		pass := []byte(passphrase)
+		defer clear(pass)
+		signer, err = ssh.ParsePrivateKeyWithPassphrase(data, pass)
 	} else {
 		signer, err = ssh.ParsePrivateKey(data)
 	}
@@ -160,6 +163,7 @@ func Generate(kind, name, comment, passphrase string) (Key, error) {
 		if err != nil {
 			return Key{}, err
 		}
+		defer clear(der)
 		private = p
 		block = &pem.Block{Type: "PRIVATE KEY", Bytes: der}
 	case RSA4096:
@@ -174,19 +178,24 @@ func Generate(kind, name, comment, passphrase string) (Key, error) {
 	if block == nil {
 		var err error
 		if passphrase != "" {
-			block, err = ssh.MarshalPrivateKeyWithPassphrase(private, comment, []byte(passphrase))
+			pass := []byte(passphrase)
+			defer clear(pass)
+			block, err = ssh.MarshalPrivateKeyWithPassphrase(private, comment, pass)
 		} else {
 			block, err = ssh.MarshalPrivateKey(private, comment)
 		}
 		if err != nil {
 			return Key{}, err
 		}
+		defer clear(block.Bytes)
 	}
 	signer, err := ssh.NewSignerFromKey(private)
 	if err != nil {
 		return Key{}, err
 	}
-	k := describe(Key{Name: strings.TrimSpace(name), PrivateKey: string(pem.EncodeToMemory(block)), Passphrase: passphrase}, signer.PublicKey())
+	pemBytes := pem.EncodeToMemory(block)
+	defer clear(pemBytes)
+	k := describe(Key{Name: strings.TrimSpace(name), PrivateKey: string(pemBytes), Passphrase: passphrase}, signer.PublicKey())
 	if comment != "" {
 		k.PublicKey += " " + comment
 	}

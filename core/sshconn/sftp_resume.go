@@ -113,6 +113,9 @@ func (w *resumableWriter) Write(b []byte) (int, error) {
 	if err := checkTransferCtx(w.ctx, w.pauseCtx); err != nil {
 		return 0, err
 	}
+	if w.total >= 0 && w.baseOffset+w.transferred+int64(len(b)) > w.total {
+		return 0, errors.New("远程文件大小超过预期，已中止下载")
+	}
 	n, err := w.w.Write(b)
 	w.mu.Lock()
 	if w.abandoned {
@@ -221,14 +224,16 @@ func (f *Files) DownloadResumable(
 	if resume != nil && resume.PartPath != "" && isSafeLocalPartPath(resume.PartPath) &&
 		filepath.Dir(resume.PartPath) == filepath.Dir(localPath) &&
 		resume.SourceSize == srcSize && resume.SourceMtime == srcMtime && resume.Offset >= 0 && resume.Offset <= srcSize {
-		if info, serr := os.Stat(resume.PartPath); serr == nil && info.Mode().IsRegular() && info.Size() >= resume.Offset {
+		if info, serr := os.Lstat(resume.PartPath); serr == nil && info.Mode().IsRegular() && info.Size() >= resume.Offset {
 			if ftmp, oerr := os.OpenFile(resume.PartPath, os.O_RDWR, 0o644); oerr == nil {
-				if terr := ftmp.Truncate(resume.Offset); terr == nil {
-					if _, seekDst := ftmp.Seek(resume.Offset, io.SeekStart); seekDst == nil {
-						if _, seekSrc := src.Seek(resume.Offset, io.SeekStart); seekSrc == nil {
-							tmp = ftmp
-							partPath = resume.PartPath
-							startOff = resume.Offset
+				if finfo, ferr := ftmp.Stat(); ferr == nil && finfo.Mode().IsRegular() && os.SameFile(info, finfo) {
+					if terr := ftmp.Truncate(resume.Offset); terr == nil {
+						if _, seekDst := ftmp.Seek(resume.Offset, io.SeekStart); seekDst == nil {
+							if _, seekSrc := src.Seek(resume.Offset, io.SeekStart); seekSrc == nil {
+								tmp = ftmp
+								partPath = resume.PartPath
+								startOff = resume.Offset
+							}
 						}
 					}
 				}

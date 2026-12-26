@@ -156,3 +156,41 @@ func FuzzVaultMerge(f *testing.F) {
 		}
 	})
 }
+
+func FuzzProtectedVaultMerge(f *testing.F) {
+	seed, err := Open(filepath.Join(f.TempDir(), "seed.json"), "dev-seed")
+	if err != nil {
+		f.Fatal(err)
+	}
+	if err := seed.Protect("fuzz-pass"); err != nil {
+		f.Fatal(err)
+	}
+	if err := seed.Put("host", "h1", []byte(`{"name":"stay"}`)); err != nil {
+		f.Fatal(err)
+	}
+	raw, err := seed.Bytes()
+	if err != nil {
+		f.Fatal(err)
+	}
+	f.Add(raw)
+	f.Add([]byte(fmt.Sprintf(`{"format":1,"vaultId":%q,"protected":false,"records":[]}`, seed.ID())))
+	f.Add([]byte(fmt.Sprintf(`{"format":1,"vaultId":%q,"protected":true,"prunedBefore":99999999999999,"records":[]}`, seed.ID())))
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		v, err := Open(filepath.Join(t.TempDir(), "v.json"), "dev-fuzz")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := v.Adopt(raw); err != nil {
+			t.Fatal(err)
+		}
+		if err := v.Unlock("fuzz-pass"); err != nil {
+			t.Fatal(err)
+		}
+		_, _ = v.Merge(data)
+		recs, err := v.List("host")
+		if err != nil || len(recs) == 0 {
+			t.Fatalf("protected record lost after FuzzProtectedVaultMerge: err=%v len=%d", err, len(recs))
+		}
+	})
+}

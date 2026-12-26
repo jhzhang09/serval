@@ -33,26 +33,31 @@ type SessionStripper struct {
 
 func (s *SessionLog) Write(p []byte) error {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.f == nil || s.failed || len(p) == 0 {
+		s.mu.Unlock()
 		return nil
 	}
 	text := s.strip.Apply(p)
 	if text == "" {
+		s.mu.Unlock()
 		return nil
 	}
 	if _, err := s.bw.WriteString(text); err != nil {
 		s.failed = true
-		if s.OnError != nil {
-			s.OnError(err)
+		onErr := s.OnError
+		s.mu.Unlock()
+		if onErr != nil {
+			onErr(err)
 		}
 		return err
 	}
 	if strings.Contains(text, "\n") {
 		if err := s.bw.Flush(); err != nil {
 			s.failed = true
-			if s.OnError != nil {
-				s.OnError(err)
+			onErr := s.OnError
+			s.mu.Unlock()
+			if onErr != nil {
+				onErr(err)
 			}
 			return err
 		}
@@ -61,6 +66,7 @@ func (s *SessionLog) Write(p []byte) error {
 			s.lastSync = time.Now()
 		}
 	}
+	s.mu.Unlock()
 	return nil
 }
 
@@ -196,7 +202,12 @@ func (s *SessionStripper) hold(rest []byte) {
 	s.pending = append([]byte(nil), rest...)
 }
 
+const maxStripperLineRunes = 16384
+
 func (s *SessionStripper) put(r rune) {
+	if s.col >= maxStripperLineRunes {
+		s.commit()
+	}
 	if s.col < len(s.line) {
 		s.line[s.col] = r
 	} else {

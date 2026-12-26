@@ -95,6 +95,7 @@ func Code(p Params, now time.Time) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	defer clear(raw)
 	return codeRaw(raw, p.normalized(), now)
 }
 
@@ -120,6 +121,12 @@ func (p Params) normalized() Params {
 }
 
 func codeRaw(secret []byte, p Params, now time.Time) (string, error) {
+	if p.Period < 1 || p.Period > 300 {
+		return "", fmt.Errorf("验证码周期无效")
+	}
+	if p.Digits < 1 || p.Digits > 9 {
+		return "", fmt.Errorf("验证码位数无效")
+	}
 	h := hashFor(p.Algorithm)
 	if h == nil {
 		return "", fmt.Errorf("不支持的验证码算法")
@@ -157,6 +164,7 @@ func normalizeSecret(secret string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	defer clear(raw)
 	enc := base32.StdEncoding.WithPadding(base32.NoPadding)
 	return enc.EncodeToString(raw), nil
 }

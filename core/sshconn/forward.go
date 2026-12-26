@@ -1,6 +1,7 @@
 package sshconn
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -27,6 +28,9 @@ var (
 // Close 可能要等网络往返，不要在界面主线程上直接调用。
 type Tunnel struct {
 	addr string
+
+	ctx    context.Context
+	cancel context.CancelFunc
 
 	ln     net.Listener
 	mu     sync.Mutex
@@ -74,6 +78,9 @@ func (t *Tunnel) Close() error {
 	}
 	var err error
 	t.once.Do(func() {
+		if t.cancel != nil {
+			t.cancel()
+		}
 		t.mu.Lock()
 		t.closed = true
 		ln := t.ln
@@ -122,6 +129,41 @@ func (t *Tunnel) isClosed() bool {
 
 func (t *Tunnel) note(msg string) { t.errText.Store(&msg) }
 
+const forwardDialTimeout = 15 * time.Second
+
+func newTunnel(addr string, ln net.Listener) *Tunnel {
+	ctx, cancel := context.WithCancel(context.Background())
+	return &Tunnel{addr: addr, ctx: ctx, cancel: cancel, ln: ln}
+}
+
+func dialSSHWithTimeout(ctx context.Context, client *ssh.Client, network, addr string, timeout time.Duration) (net.Conn, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	dctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	type dialRes struct {
+		conn net.Conn
+		err  error
+	}
+	ch := make(chan dialRes, 1)
+	go func() {
+		c, e := client.Dial(network, addr)
+		ch <- dialRes{conn: c, err: e}
+	}()
+	select {
+	case r := <-ch:
+		return r.conn, r.err
+	case <-dctx.Done():
+		go func() {
+			if r := <-ch; r.conn != nil {
+				_ = r.conn.Close()
+			}
+		}()
+		return nil, dctx.Err()
+	}
+}
+
 // ListenLocal 在本机监听，把连进来的连接经 SSH 接到目标（OpenSSH -L）。
 // bind 为空时监听 127.0.0.1。port 为 0 时由系统分配端口。
 func (c *Client) ListenLocal(bind string, port int, targetHost string, targetPort int) (*Tunnel, error) {
@@ -140,9 +182,9 @@ func (c *Client) ListenLocal(bind string, port int, targetHost string, targetPor
 	if err != nil {
 		return nil, err
 	}
-	t := &Tunnel{addr: ln.Addr().String(), ln: ln}
+	t := newTunnel(ln.Addr().String(), ln)
 	go t.accept(ln, func(conn net.Conn) {
-		remote, err := c.conn.Dial("tcp", target)
+		remote, err := dialSSHWithTimeout(t.ctx, c.conn, "tcp", target, forwardDialTimeout)
 		if err != nil {
 			conn.Close()
 			t.note("有一次转发没能连上目标")
@@ -174,9 +216,10 @@ func (c *Client) ListenRemote(bind string, port int, targetHost string, targetPo
 		}
 		return nil, fmt.Errorf("sshconn: 远程监听失败: %w", err)
 	}
-	t := &Tunnel{addr: ln.Addr().String(), ln: ln}
+	t := newTunnel(ln.Addr().String(), ln)
 	go t.accept(ln, func(conn net.Conn) {
-		remote, err := net.Dial("tcp", target)
+		d := net.Dialer{Timeout: forwardDialTimeout}
+		remote, err := d.DialContext(t.ctx, "tcp", target)
 		if err != nil {
 			conn.Close()
 			t.note("有一次转发没能连上本机目标")
@@ -200,7 +243,7 @@ func (c *Client) ListenDynamic(bind string, port int) (*Tunnel, error) {
 	if err != nil {
 		return nil, err
 	}
-	t := &Tunnel{addr: ln.Addr().String(), ln: ln}
+	t := newTunnel(ln.Addr().String(), ln)
 	go t.accept(ln, func(conn net.Conn) { t.serveSOCKS(conn, c.conn) })
 	return t, nil
 }
@@ -329,7 +372,7 @@ func (t *Tunnel) serveSOCKS(conn net.Conn, client *ssh.Client) {
 	if err != nil {
 		return
 	}
-	remote, err := client.Dial("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	remote, err := dialSSHWithTimeout(t.ctx, client, "tcp", net.JoinHostPort(host, strconv.Itoa(port)), forwardDialTimeout)
 	if err != nil {
 		socks5Reply(conn, 5)
 		t.note("有一次转发没能连上目标")

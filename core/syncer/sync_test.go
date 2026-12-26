@@ -2,6 +2,7 @@ package syncer
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
 	"io"
@@ -582,5 +583,43 @@ func TestWebDAVRedirectBlockedAndETagTOCTOU(t *testing.T) {
 	}
 	if string(data) != `{"v":2}` || etag != `"v2"` {
 		t.Fatalf("期望得到一致的 v2 快照，got data=%q etag=%q", data, etag)
+	}
+
+	// 3. 端到端 HTTP 302 跨主机重定向必须被拦截。
+	evil := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("不应该跟随跨主机重定向到 evil 服务器")
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer evil.Close()
+	redir := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, evil.URL+"/steal", http.StatusFound)
+	}))
+	defer redir.Close()
+	rc := &Client{URL: redir.URL + "/vault.json", User: "u", Password: "p"}
+	if _, _, err := rc.Download(context.Background()); err == nil || !errors.Is(err, errRedirectBlocked) {
+		t.Fatalf("端到端跨主机重定向应返回 errRedirectBlocked，got %v", err)
+	}
+
+	// 4. gzip 上传/下载回环与解压体积炸弹拦截。
+	plain := []byte(`{"format":1,"vaultId":"gz","records":[]}`)
+	gz, err := compressGzip(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := readLimited(bytes.NewReader(gz))
+	if err != nil || !bytes.Equal(got, plain) {
+		t.Fatalf("gzip 解压回环失败: got=%q err=%v", got, err)
+	}
+	var bomb bytes.Buffer
+	zw := gzip.NewWriter(&bomb)
+	chunk := make([]byte, 1<<20)
+	for range 33 {
+		if _, err := zw.Write(chunk); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = zw.Close()
+	if _, err := readLimited(bytes.NewReader(bomb.Bytes())); err == nil || !errors.Is(err, errPermanent) {
+		t.Fatalf("超限 gzip 炸弹应返回 errPermanent，got %v", err)
 	}
 }

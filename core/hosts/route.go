@@ -18,6 +18,11 @@ func ParseJumpSpec(spec string) (user, host string, port int, err error) {
 	if spec == "" {
 		return "", "", 0, errors.New("跳板机地址为空")
 	}
+	for _, r := range spec {
+		if r < 0x20 || r == 0x7f || r == ' ' || r == '\t' {
+			return "", "", 0, fmt.Errorf("跳板机地址 %q 包含非法字符", spec)
+		}
+	}
 	if at := strings.LastIndex(spec, "@"); at >= 0 {
 		user, spec = spec[:at], spec[at+1:]
 		if user == "" {
@@ -51,6 +56,9 @@ func ParseJumpSpec(spec string) (user, host string, port int, err error) {
 			return "", "", 0, fmt.Errorf("跳板机端口 %q 不是数字", p)
 		}
 	default:
+		if strings.Contains(spec, ":") && net.ParseIP(spec) == nil {
+			return "", "", 0, fmt.Errorf("跳板机地址 %q 格式不对", spec)
+		}
 		host = spec // 主机名，或不带端口的 IPv6 地址
 	}
 	if host == "" {
@@ -100,10 +108,13 @@ func RenameJump(list, oldName, newName string) (string, bool) {
 // 直接写地址且没写用户名时，用 defaultUser（通常是本机用户名，与 OpenSSH 一致）。
 func ResolveRoute(target Host, all []Host, defaultUser string) ([]Host, error) {
 	byName := map[string]Host{}
+	dupNames := map[string]bool{}
 	for _, h := range all {
-		if _, dup := byName[h.Name]; !dup {
-			byName[h.Name] = h
+		if _, dup := byName[h.Name]; dup {
+			dupNames[h.Name] = true
+			continue
 		}
+		byName[h.Name] = h
 	}
 	var route []Host
 	// visiting 记录正在展开的主机，用来发现 a 经 b、b 又经 a 这样的循环。
@@ -111,7 +122,13 @@ func ResolveRoute(target Host, all []Host, defaultUser string) ([]Host, error) {
 	var expand func(list string) error
 	expand = func(list string) error {
 		for _, token := range SplitJumps(list) {
+			if dupNames[token] {
+				return fmt.Errorf("跳板机名称 %q 存在重名主机，请改用唯一名称或直接填写地址", token)
+			}
 			hop, known := byName[token]
+			if known && hop.EffectiveProtocol() != ProtocolSSH {
+				return fmt.Errorf("跳板机 %q 不是 SSH 主机，不能用于跳板连接", hop.Name)
+			}
 			if !known {
 				user, address, port, err := ParseJumpSpec(token)
 				if err != nil {

@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // errPeerCancelled 表示对端发来了取消序列。这时对端已经退出，不必再给它发取消。
@@ -32,6 +34,9 @@ type Sink interface {
 	Abort()
 }
 
+// defaultMaxReceiveFileSize 是单文件接收的默认上限（4 GiB）。
+const defaultMaxReceiveFileSize int64 = 4 << 30
+
 // Receiver 接收对端（远程 sz）发来的文件。
 type Receiver struct {
 	// Accept 在每个文件开始前调用，返回 nil 表示跳过这个文件，返回错误会中止整个传输。
@@ -39,6 +44,8 @@ type Receiver struct {
 	Accept func(FileInfo) (Sink, error)
 	// Progress 报告当前文件已收到的字节数，可以为 nil。
 	Progress func(FileInfo, int64)
+	// MaxFileSize 限制单个接收文件的最大字节数（<= 0 时使用 defaultMaxReceiveFileSize）。
+	MaxFileSize int64
 }
 
 // receiverInit 是接收方的 ZRINIT：全双工、可以边收边写、支持 CRC32，缓冲区大小 0 表示不限（流式）。
@@ -70,6 +77,18 @@ func (rc *Receiver) Run(ctx context.Context, s Stream, prefix []byte) (leftover 
 		return nil, err
 	}
 	initAt := time.Now()
+	consecutiveErrs := 0
+	bumpErr := func() error {
+		consecutiveErrs++
+		if consecutiveErrs > maxRetries {
+			return ErrTimeout
+		}
+		return nil
+	}
+	maxSize := rc.MaxFileSize
+	if maxSize <= 0 {
+		maxSize = defaultMaxReceiveFileSize
+	}
 	for {
 		h, use32, err := r.readHeader()
 		if err != nil {
@@ -85,22 +104,33 @@ func (rc *Receiver) Run(ctx context.Context, s Stream, prefix []byte) (leftover 
 		case zsinit:
 			// 发送方的初始化（带一个“注意字符串”），本实现不需要，读掉后确认。
 			if _, _, perr := r.readSubpacket(use32); perr == errBadCRC {
+				if e := bumpErr(); e != nil {
+					return nil, e
+				}
 				err = sendHex(header{kind: znak})
 			} else if perr != nil {
 				return nil, perr
 			} else {
+				consecutiveErrs = 0
 				err = sendHex(header{kind: zack})
 			}
 		case zfile:
 			data, _, perr := r.readSubpacket(use32)
 			if perr == errBadCRC {
+				if e := bumpErr(); e != nil {
+					return nil, e
+				}
 				err = sendHex(header{kind: znak})
 				break
 			}
 			if perr != nil {
 				return nil, perr
 			}
+			consecutiveErrs = 0
 			info := parseFileInfo(data)
+			if info.Size > maxSize {
+				return nil, errors.New("文件大小超过接收上限")
+			}
 			if cur != nil && cur.info.Name == info.Name {
 				// 同一个文件的 ZFILE 重复到达（对端没收到我们的 ZRPOS）：告诉它从哪里继续。
 				err = sendHex(posHeader(zrpos, cur.offset))
@@ -125,10 +155,21 @@ func (rc *Receiver) Run(ctx context.Context, s Stream, prefix []byte) (leftover 
 				continue // 没有文件的数据：忽略，对端超时后会重发 ZFILE
 			}
 			if h.pos() != cur.offset {
+				if e := bumpErr(); e != nil {
+					return nil, e
+				}
 				err = sendHex(posHeader(zrpos, cur.offset))
 				break
 			}
-			err = rc.receiveData(r, cur, use32, sendHex)
+			var badCRC bool
+			badCRC, err = rc.receiveData(r, cur, use32, maxSize, sendHex)
+			if badCRC {
+				if e := bumpErr(); e != nil {
+					return nil, e
+				}
+			} else if err == nil {
+				consecutiveErrs = 0
+			}
 		case zeof:
 			if cur == nil || h.pos() != cur.offset {
 				continue // 协议规定：位置对不上的 ZEOF 忽略
@@ -168,19 +209,22 @@ type incoming struct {
 }
 
 // receiveData 接收一个 ZDATA 帧里的数据包，直到帧结束或者出错。
-func (rc *Receiver) receiveData(r *reader, cur *incoming, use32 bool, sendHex func(header) error) error {
+func (rc *Receiver) receiveData(r *reader, cur *incoming, use32 bool, maxSize int64, sendHex func(header) error) (bool, error) {
 	for {
 		data, end, err := r.readSubpacket(use32)
 		if err == errBadCRC {
 			// 数据坏了：请发送方从最后一个正确的位置重发，之后的数据会被当作噪声跳过。
-			return sendHex(posHeader(zrpos, cur.offset))
+			return true, sendHex(posHeader(zrpos, cur.offset))
 		}
 		if err != nil {
-			return err
+			return false, err
 		}
 		if len(data) > 0 {
+			if cur.offset+int64(len(data)) > maxSize || (cur.info.Size >= 0 && cur.offset+int64(len(data)) > cur.info.Size) {
+				return false, errors.New("接收数据超过文件大小上限")
+			}
 			if _, err := cur.sink.Write(data); err != nil {
-				return err
+				return false, err
 			}
 			cur.offset += int64(len(data))
 			if rc.Progress != nil {
@@ -191,12 +235,12 @@ func (rc *Receiver) receiveData(r *reader, cur *incoming, use32 bool, sendHex fu
 		case zcrcg:
 		case zcrcq:
 			if err := sendHex(posHeader(zack, cur.offset)); err != nil {
-				return err
+				return false, err
 			}
 		case zcrcw:
-			return sendHex(posHeader(zack, cur.offset))
+			return false, sendHex(posHeader(zack, cur.offset))
 		case zcrce:
-			return nil
+			return false, nil
 		}
 	}
 }
@@ -247,19 +291,47 @@ func parseFileInfo(data []byte) FileInfo {
 }
 
 // SafeName 把对端给的文件名变成可以安全放进所选文件夹的名字：只保留最后一段（防止
-// "../../.ssh/authorized_keys" 这类名字写到别处），去掉控制字符。处理后为空的用“未命名文件”。
+// "../../.ssh/authorized_keys" 这类名字写到别处），去掉控制字符/BiDi 字符、尾随点空格、
+// 中和 Windows 保留设备名并限制 UTF-8 字节长度 <= 255。处理后为空的用“未命名文件”。
 func SafeName(name string) string {
 	name = strings.ReplaceAll(name, `\`, "/")
 	name = path.Base(name)
 	name = strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f {
+		if r < 0x20 || r == 0x7f || unicode.Is(unicode.Cf, r) {
+			return -1
+		}
+		switch r {
+		case 0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068, 0x2069:
 			return -1
 		}
 		return r
 	}, name)
-	name = strings.TrimSpace(name)
+	name = strings.TrimRight(strings.TrimSpace(name), ". ")
 	if name == "" || name == "." || name == ".." || name == "/" {
 		return "未命名文件"
+	}
+	base, _, _ := strings.Cut(name, ".")
+	switch strings.ToUpper(base) {
+	case "CON", "PRN", "AUX", "NUL",
+		"COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+		"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9":
+		name = "_" + name
+	}
+	if len(name) > 255 {
+		ext := path.Ext(name)
+		if len(ext) > 32 {
+			ext = ""
+		}
+		maxStem := 255 - len(ext)
+		stem := name[:len(name)-len(ext)]
+		for len(stem) > maxStem {
+			_, sz := utf8.DecodeLastRuneInString(stem)
+			stem = stem[:len(stem)-sz]
+		}
+		name = strings.TrimRight(stem, ". ") + ext
+		if name == "" {
+			return "未命名文件"
+		}
 	}
 	return name
 }

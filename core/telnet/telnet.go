@@ -68,6 +68,13 @@ const (
 	optNAWS  = 31 // 窗口大小协商, RFC 1073
 )
 
+type optState uint8
+
+const (
+	optNo optState = iota
+	optYes
+)
+
 // Conn 包装底层 TCP 连接并处理 Telnet 协议协商，对上层提供干净的标准 net.Conn。
 type Conn struct {
 	raw net.Conn
@@ -75,9 +82,12 @@ type Conn struct {
 	pr *io.PipeReader
 	pw *io.PipeWriter
 
-	mu         sync.Mutex
-	nawsAgreed bool
-	cols, rows int
+	wmu         sync.Mutex // 只保护 c.raw.Write，避免持 mu 做阻塞写
+	mu          sync.Mutex // 只保护协商状态与 cols/rows
+	localState  [256]optState
+	remoteState [256]optState
+	nawsAgreed  bool
+	cols, rows  int
 
 	closeOnce sync.Once
 	closed    chan struct{}
@@ -155,15 +165,15 @@ func (c *Conn) sendNAWS(cols, rows int) error {
 	appendEsc(byte(rows & 0xff))
 	buf[n], buf[n+1] = cmdIAC, cmdSE
 	n += 2
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.wmu.Lock()
+	defer c.wmu.Unlock()
 	_, err := c.raw.Write(buf[:n])
 	return err
 }
 
 func (c *Conn) send(bytes []byte) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.wmu.Lock()
+	defer c.wmu.Unlock()
 	_, err := c.raw.Write(bytes)
 	return err
 }
@@ -264,41 +274,104 @@ func (c *Conn) readLoop() {
 		}
 
 		if err != nil {
+			var ne net.Error
+			if errors.As(err, &ne) && ne.Timeout() {
+				continue
+			}
 			c.pw.CloseWithError(err)
 			break
 		}
 	}
 }
 
+// handleOption 按 RFC 1143 简化状态机处理 WILL/WONT/DO/DONT：
+// 对已处于目标状态的选项不再回发，彻底杜绝恶意对端触发无限协商回弹。
 func (c *Conn) handleOption(cmd, opt byte) {
 	switch cmd {
 	case cmdDO:
-		switch opt {
-		case optTTYPE:
-			_ = c.send([]byte{cmdIAC, cmdWILL, optTTYPE})
-		case optNAWS:
-			c.mu.Lock()
-			c.nawsAgreed = true
-			cols, rows := c.cols, c.rows
-			c.mu.Unlock()
-			_ = c.send([]byte{cmdIAC, cmdWILL, optNAWS})
+		want := opt == optTTYPE || opt == optNAWS || opt == optSGA
+		c.mu.Lock()
+		cur := c.localState[opt]
+		var reply []byte
+		var sendNAWSNow bool
+		var cols, rows int
+		if want {
+			if cur != optYes {
+				c.localState[opt] = optYes
+				reply = []byte{cmdIAC, cmdWILL, opt}
+				if opt == optNAWS {
+					c.nawsAgreed = true
+					sendNAWSNow = true
+					cols, rows = c.cols, c.rows
+				}
+			}
+		} else {
+			if cur == optYes {
+				c.localState[opt] = optNo
+				reply = []byte{cmdIAC, cmdWONT, opt}
+			} else {
+				// 仅在首次收到未拒绝的 DO 时回发一次 WONT，随后保持静默防回弹
+				if cur == optNo {
+					reply = []byte{cmdIAC, cmdWONT, opt}
+					c.localState[opt] = 2 // rejected
+				}
+			}
+		}
+		c.mu.Unlock()
+		if len(reply) > 0 {
+			_ = c.send(reply)
+		}
+		if sendNAWSNow {
 			_ = c.sendNAWS(cols, rows)
-		case optSGA:
-			_ = c.send([]byte{cmdIAC, cmdWILL, optSGA})
-		default:
-			_ = c.send([]byte{cmdIAC, cmdWONT, opt})
 		}
 	case cmdDONT:
-		_ = c.send([]byte{cmdIAC, cmdWONT, opt})
+		c.mu.Lock()
+		var reply []byte
+		if c.localState[opt] == optYes {
+			c.localState[opt] = optNo
+			if opt == optNAWS {
+				c.nawsAgreed = false
+			}
+			reply = []byte{cmdIAC, cmdWONT, opt}
+		}
+		c.mu.Unlock()
+		if len(reply) > 0 {
+			_ = c.send(reply)
+		}
 	case cmdWILL:
-		switch opt {
-		case optEcho, optSGA:
-			_ = c.send([]byte{cmdIAC, cmdDO, opt})
-		default:
-			_ = c.send([]byte{cmdIAC, cmdDONT, opt})
+		want := opt == optEcho || opt == optSGA
+		c.mu.Lock()
+		cur := c.remoteState[opt]
+		var reply []byte
+		if want {
+			if cur != optYes {
+				c.remoteState[opt] = optYes
+				reply = []byte{cmdIAC, cmdDO, opt}
+			}
+		} else {
+			if cur == optYes {
+				c.remoteState[opt] = optNo
+				reply = []byte{cmdIAC, cmdDONT, opt}
+			} else if cur == optNo {
+				reply = []byte{cmdIAC, cmdDONT, opt}
+				c.remoteState[opt] = 2 // rejected
+			}
+		}
+		c.mu.Unlock()
+		if len(reply) > 0 {
+			_ = c.send(reply)
 		}
 	case cmdWONT:
-		_ = c.send([]byte{cmdIAC, cmdDONT, opt})
+		c.mu.Lock()
+		var reply []byte
+		if c.remoteState[opt] == optYes {
+			c.remoteState[opt] = optNo
+			reply = []byte{cmdIAC, cmdDONT, opt}
+		}
+		c.mu.Unlock()
+		if len(reply) > 0 {
+			_ = c.send(reply)
+		}
 	}
 }
 
@@ -329,8 +402,8 @@ func (c *Conn) Write(b []byte) (n int, err error) {
 			escaped.WriteByte(ch)
 		}
 	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.wmu.Lock()
+	defer c.wmu.Unlock()
 	nw, err := c.raw.Write(escaped.Bytes())
 	if err != nil {
 		return 0, err
