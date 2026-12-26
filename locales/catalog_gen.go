@@ -6934,13 +6934,13 @@ func (msgs Messages) SetBackupRestore() string {
 	return Catalog.Format(msgs.locale, "setBackupRestore", nil)
 }
 
-// SetBackupDesc says "导出完整的加密保险库副本（vault.json …"
+// SetBackupDesc says "加密备份包含已保存的 AI …"
 // in the language the app shows.
 func SetBackupDesc() string {
 	return Catalog.Say("setBackupDesc", nil)
 }
 
-// SetBackupDesc says "导出完整的加密保险库副本（vault.json …"
+// SetBackupDesc says "加密备份包含已保存的 AI …"
 // in the language of msgs.
 func (msgs Messages) SetBackupDesc() string {
 	return Catalog.Format(msgs.locale, "setBackupDesc", nil)
@@ -15226,25 +15226,25 @@ func (msgs Messages) SetSyncKindField() string {
 	return Catalog.Format(msgs.locale, "setSyncKindField", nil)
 }
 
-// SetS3SecretKeepHint says "留空则保持现有密钥"
+// SetS3SecretKeepHint says "地址和账号不变时可留空"
 // in the language the app shows.
 func SetS3SecretKeepHint() string {
 	return Catalog.Say("setS3SecretKeepHint", nil)
 }
 
-// SetS3SecretKeepHint says "留空则保持现有密钥"
+// SetS3SecretKeepHint says "地址和账号不变时可留空"
 // in the language of msgs.
 func (msgs Messages) SetS3SecretKeepHint() string {
 	return Catalog.Format(msgs.locale, "setS3SecretKeepHint", nil)
 }
 
-// SetWebdavPasswordPlaceholder says "应用密码（坚果云请使用“第三方应用密码”）"
+// SetWebdavPasswordPlaceholder says "应用密码（仅原地址与账号可留空沿用）"
 // in the language the app shows.
 func SetWebdavPasswordPlaceholder() string {
 	return Catalog.Say("setWebdavPasswordPlaceholder", nil)
 }
 
-// SetWebdavPasswordPlaceholder says "应用密码（坚果云请使用“第三方应用密码”）"
+// SetWebdavPasswordPlaceholder says "应用密码（仅原地址与账号可留空沿用）"
 // in the language of msgs.
 func (msgs Messages) SetWebdavPasswordPlaceholder() string {
 	return Catalog.Format(msgs.locale, "setWebdavPasswordPlaceholder", nil)

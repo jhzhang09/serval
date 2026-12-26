@@ -131,6 +131,8 @@ type app struct {
 	syncEvery           time.Duration
 	syncTimer           *time.Timer
 	syncLoopStop        context.CancelFunc
+	syncCancel          context.CancelFunc
+	syncGeneration      uint64
 	autoLockStop        context.CancelFunc
 	syncing             bool
 	syncAgain           bool
@@ -231,6 +233,7 @@ type app struct {
 	cmdHistoryTimer *time.Timer
 	// tunnels 是正在监听的转发，键是规则 ID。forwardErr 是最近一次启动失败的说明。
 	tunnels          map[string]*liveTunnel
+	pendingForwards  map[string]*pendingForward
 	forwardErr       map[string]string
 	forwardRev       *ui.Signal[int]
 	dragReadyRev     *ui.Signal[int]
@@ -1180,8 +1183,7 @@ func (a *app) lockVault() {
 		a.aiFetchTimer = nil
 	}
 	if a.update.installCancel != nil {
-		a.update.installCancel()
-		a.update.installCancel = nil
+		a.cancelInstallUpdate()
 	}
 	a.update.resetSheet()
 	a.filesOpen.Set(false)

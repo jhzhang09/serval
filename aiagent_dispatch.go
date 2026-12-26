@@ -118,6 +118,9 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		snap = ns
 	}
 	snap = a.refreshAISnapshot(ctx, snap)
+	if tc.Function.Name != "sessions_list" && !aiHostAllowed(snap.hostAIPolicy, turnState != nil && turnState.localModel) {
+		return "目标主机的 AI 策略不允许此操作。", true
+	}
 	if snap.liveMode > mode {
 		mode = snap.liveMode
 	}
@@ -1206,7 +1209,7 @@ func (a *app) executeAgentToolStream(ctx context.Context, convID string, seq uin
 		return a.execAgentForwardCreate(ctx, convID, seq, snap, mode, toolRec, tc.Function.Arguments)
 
 	case "sessions_list":
-		return a.execAgentSessionsList(ctx)
+		return a.execAgentSessionsList(ctx, turnState)
 
 	case "session_read":
 		var params struct {

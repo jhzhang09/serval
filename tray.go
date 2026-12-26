@@ -277,7 +277,7 @@ func (a *app) buildTrayMenu() []trayMenuItem {
 		var fwdItems []trayMenuItem
 		for _, f := range a.forwards {
 			fwd := f
-			live, running := a.tunnels[fwd.ID]
+			live := a.tunnels[fwd.ID]
 			badge := ""
 			if fwd.BindPort > 0 {
 				badge = ":" + itoa(fwd.BindPort)
@@ -286,7 +286,7 @@ func (a *app) buildTrayMenu() []trayMenuItem {
 				ID:      "fwd:" + fwd.ID,
 				Label:   fwd.Name,
 				Badge:   badge,
-				Checked: running,
+				Checked: a.forwardStarted(fwd.ID),
 				OnClick: func() {
 					a.toggleForward(fwd)
 				},

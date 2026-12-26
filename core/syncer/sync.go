@@ -44,10 +44,19 @@ func Sync(ctx context.Context, v Vault, remote Remote) error {
 }
 
 func syncOnce(ctx context.Context, v Vault, remote Remote) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	body, etag, err := remote.Download(ctx)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if errors.Is(err, ErrNotFound) {
 		local, err := v.Bytes()
 		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
 			return err
 		}
 		_, err = remote.Upload(ctx, local, "")
@@ -68,6 +77,9 @@ func syncOnce(ctx context.Context, v Vault, remote Remote) error {
 	}
 	if bytes.Equal(local, body) {
 		return nil
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	_, err = remote.Upload(ctx, local, etag)
 	return err

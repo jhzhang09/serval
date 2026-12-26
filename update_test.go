@@ -628,3 +628,40 @@ func TestUpdateMarkdownOptionsOnLink(t *testing.T) {
 		t.Fatalf("外部链接应调用 openURL(%q)，实际=%v", target, opened)
 	}
 }
+
+func TestUpdateLateCancel(t *testing.T) {
+	h := newHarness(t)
+	u := &h.a.update
+	u.init()
+	callbacks := make(chan func(), 2)
+	h.a.setPost(func(fn func()) { callbacks <- fn })
+	release := make(chan struct{})
+	second := make(chan struct{})
+	u.pending.Set(&fakePendingUpdate{install: func(ctx context.Context, _ func(int64, int64)) error {
+		<-release
+		return ctx.Err()
+	}})
+	h.a.startInstallUpdate()
+	h.a.cancelInstallUpdate()
+	u.pending.Set(&fakePendingUpdate{install: func(ctx context.Context, _ func(int64, int64)) error {
+		<-second
+		return context.Canceled
+	}})
+	h.a.startInstallUpdate()
+	runCallback := func() {
+		t.Helper()
+		select {
+		case cb := <-callbacks:
+			cb()
+		case <-time.After(3 * time.Second):
+			t.Fatal("未收到下载回调")
+		}
+	}
+	close(release)
+	runCallback()
+	if !u.installing.Peek() || u.installCancel == nil {
+		t.Error("首次取消回调清除了第二次下载状态或取消句柄")
+	}
+	close(second)
+	runCallback()
+}

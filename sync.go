@@ -454,48 +454,87 @@ func (a *app) configureSyncWithMeta(rawURL, user, password string, enabled bool,
 	} else if enabled {
 		return errors.New(locales.SyncErrNeedURL())
 	}
-	if password != "" {
-		if !a.deviceAvailable() {
-			return errors.New(locales.SyncErrNoDeviceStore())
+	user = strings.TrimSpace(user)
+	targetChanged := fileURL != a.local.SyncURL || user != a.local.SyncUser
+	// 留空只允许同一目标、同一账号沿用密码。清除配置同时删除安全存储与缓存。
+	replaceSecret := password != "" || targetChanged || fileURL == ""
+	if password != "" && !a.deviceAvailable() {
+		return errors.New(locales.SyncErrNoDeviceStore())
+	}
+	oldPassword := ""
+	if replaceSecret && a.deviceAvailable() {
+		if !a.local.SyncSecretPendingDelete {
+			oldPassword = a.syncPassword()
 		}
-		if err := a.device.Set(syncSecretName, []byte(password)); err != nil {
-			if errors.Is(err, errors.ErrUnsupported) {
-				a.deviceSupported = false
-				return errors.New(locales.SyncErrNoDeviceStore())
-			}
-			return errors.New(locales.SyncErrStorePasswordFailed())
+		if err := a.writeSyncPassword(password); err != nil {
+			return err
 		}
-		a.syncPassCached = true
-		a.syncPassValue = password
-		a.syncPassDev = a.device
 	}
 	next := a.local
 	next.SyncURL = fileURL
-	next.SyncUser = strings.TrimSpace(user)
+	next.SyncUser = user
+	if replaceSecret {
+		next.SyncSecretPendingDelete = !a.deviceAvailable()
+	}
 	next.SyncOn = enabled
 	next.SyncSubDir = strings.TrimSpace(subDir)
 	next.SyncKind = syncKindCanonical(kind)
 	next.SyncVendor = syncVendorCanonical(kind, vendor)
+	if fileURL == "" {
+		next.SyncSubDir = ""
+		next.SyncKind = ""
+		next.SyncVendor = ""
+	}
 	if err := a.saveLocal(next); err != nil {
+		if replaceSecret && a.deviceAvailable() {
+			return errors.Join(err, a.writeSyncPassword(oldPassword))
+		}
 		return err
+	}
+	if replaceSecret {
+		a.syncPassCached = password != ""
+		a.syncPassValue = password
+		a.syncPassDev = a.device
+	}
+	a.stopSyncLoop()
+	if targetChanged {
+		a.lastSync = time.Time{}
+		a.syncErr = ""
+		a.syncDifferentVault = false
+		a.syncOverwriteAsk = false
 	}
 	if enabled && a.vaultOpen() && a.hasPost() {
 		a.onVaultReady()
-	} else if !enabled {
-		a.stopSyncLoop()
 	}
 	a.emitSync()
 	return nil
 }
 
-// configureSync 保存本机的同步设置。password 为空时保留安全存储里已有的密码。
+func (a *app) writeSyncPassword(password string) error {
+	if password == "" {
+		if err := a.device.Delete(syncSecretName); err != nil {
+			return errors.New("无法清除原同步凭据，请检查系统安全存储后重试")
+		}
+		return nil
+	}
+	if err := a.device.Set(syncSecretName, []byte(password)); err != nil {
+		if errors.Is(err, errors.ErrUnsupported) {
+			a.deviceSupported = false
+			return errors.New(locales.SyncErrNoDeviceStore())
+		}
+		return errors.New(locales.SyncErrStorePasswordFailed())
+	}
+	return nil
+}
+
+// configureSync 保存本机的同步设置。仅同一目标和账号在密码留空时保留原密码。
 // 地址会规范成 vault.json 的 URL。开启并且保险库未锁定、窗口已就绪时立刻同步一次。
 func (a *app) configureSync(rawURL, user, password string, enabled bool) error {
 	return a.configureSyncWithMeta(rawURL, user, password, enabled,
 		a.settingsPanel.syncKind.Peek(), a.settingsPanel.syncVendor.Peek(), a.settingsPanel.syncSubDir.Peek())
 }
 
-// saveSyncSettings 把设置页里的草稿写入本机。密码留空时不覆盖系统安全存储里已有的密码。
+// saveSyncSettings 把设置页里的草稿写入本机。切换目标或账号时清除旧密码。
 // 已有数据的设备第一次开启同步时，先说明会按记录合并，不会整份覆盖。
 func (a *app) saveSyncSettings() {
 	p := &a.settingsPanel
@@ -576,7 +615,7 @@ func (a *app) commitSyncDraft() {
 	p.showS3Secret.Set(false)
 }
 
-// testSyncFromPanel 用当前草稿试一次连接，不保存、不上传。密码留空时用已保存的密码。
+// testSyncFromPanel 用当前草稿试一次连接，不保存、不上传。仅同一目标和账号可复用已保存的密码。
 func (a *app) testSyncFromPanel() {
 	p := &a.settingsPanel
 	if p.probeBusy.Peek() {
@@ -598,7 +637,7 @@ func (a *app) testSyncFromPanel() {
 		p.err.Set("")
 		return
 	}
-	if password == "" {
+	if password == "" && fileURL == a.local.SyncURL && strings.TrimSpace(user) == a.local.SyncUser {
 		password = a.syncPassword()
 	}
 	if !a.hasPost() {
@@ -640,9 +679,8 @@ func (a *app) overwriteRemote() {
 		return
 	}
 	v := a.vault
-	vctx := a.vaultContext()
+	vctx, generation := a.beginSync()
 	fileURL, user, pass := a.local.SyncURL, a.local.SyncUser, a.syncPassword()
-	a.syncing = true
 	a.syncErr = ""
 	a.syncDifferentVault = false
 	a.emitSync()
@@ -652,7 +690,9 @@ func (a *app) overwriteRemote() {
 		remote, err := newSyncRemote(fileURL, user, pass)
 		if err != nil {
 			a.post(func() {
-				a.syncing = false
+				if !a.finishSync(generation) {
+					return
+				}
 				a.syncErr = syncUserMessage(err)
 				a.emitSync()
 			})
@@ -661,16 +701,24 @@ func (a *app) overwriteRemote() {
 		local, err := v.Bytes()
 		if err != nil {
 			a.post(func() {
-				a.syncing = false
+				if !a.finishSync(generation) {
+					return
+				}
 				a.syncErr = err.Error()
 				a.emitSync()
 			})
 			return
 		}
-		_, etag, _ := remote.Download(ctx)
-		_, err = remote.Upload(ctx, local, etag)
+		_, etag, err := remote.Download(ctx)
+		if err == nil || errors.Is(err, syncer.ErrNotFound) {
+			if err = ctx.Err(); err == nil {
+				_, err = remote.Upload(ctx, local, etag)
+			}
+		}
 		a.post(func() {
-			a.syncing = false
+			if !a.finishSync(generation) {
+				return
+			}
 			if !a.vaultOpen() || a.vault != v {
 				a.emitSync()
 				return
@@ -871,6 +919,9 @@ func (a *app) syncPassword() string {
 	if a.device == nil {
 		return ""
 	}
+	if a.local.SyncSecretPendingDelete {
+		return ""
+	}
 	if a.syncPassCached && a.syncPassDev == a.device {
 		return a.syncPassValue
 	}
@@ -948,6 +999,9 @@ func syncAIChatShard(ctx context.Context, aiV *vault.Vault, aiRemote syncer.Remo
 		if len(strings.TrimSpace(string(body))) == 0 {
 			return nil
 		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		_, err = aiV.Merge(body)
 		return err
 	}
@@ -970,8 +1024,13 @@ func (a *app) noteVaultChanged() {
 	if a.syncTimer != nil {
 		a.syncTimer.Stop()
 	}
+	generation := a.syncGeneration
 	a.syncTimer = time.AfterFunc(delay, func() {
-		a.post(func() { a.syncNow(false) })
+		a.post(func() {
+			if generation == a.syncGeneration {
+				a.syncNow(false)
+			}
+		})
 	})
 }
 
@@ -1001,13 +1060,39 @@ func (a *app) startSyncLoop() {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				a.post(func() { a.syncNow(false) })
+				a.post(func() {
+					if ctx.Err() == nil {
+						a.syncNow(false)
+					}
+				})
 			}
 		}
 	}()
 }
 
+// 每次切换配置或锁库都使旧任务失效，已排入主线程的结果也不能覆盖新状态。
+func (a *app) beginSync() (context.Context, uint64) {
+	ctx, cancel := context.WithCancel(a.vaultContext())
+	a.syncCancel = cancel
+	a.syncing = true
+	return ctx, a.syncGeneration
+}
+
+func (a *app) finishSync(generation uint64) bool {
+	if generation != a.syncGeneration {
+		return false
+	}
+	if a.syncCancel != nil {
+		a.syncCancel()
+		a.syncCancel = nil
+	}
+	a.syncing = false
+	return true
+}
+
 func (a *app) stopSyncLoop() {
+	a.finishSync(a.syncGeneration)
+	a.syncGeneration++
 	if a.syncTimer != nil {
 		a.syncTimer.Stop()
 		a.syncTimer = nil
@@ -1044,14 +1129,14 @@ func (a *app) syncNow(manual bool) {
 		}
 		return
 	}
-	a.syncing = true
+	vctx, generation := a.beginSync()
 	a.emitSync()
 	fileURL, user, pass := a.local.SyncURL, a.local.SyncUser, a.syncPassword()
 	syncAI := a.local.SyncAIChats
 	v := a.vault
 	aiV := a.aiVault
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+		ctx, cancel := context.WithTimeout(vctx, 45*time.Second)
 		defer cancel()
 		remote, err := newSyncRemote(fileURL, user, pass)
 		mainSynced := false
@@ -1062,7 +1147,7 @@ func (a *app) syncNow(manual bool) {
 			}
 		}
 		var aiErr error
-		if mainSynced && syncAI && aiV != nil && aiV.State() == vault.Unlocked {
+		if ctx.Err() == nil && mainSynced && syncAI && aiV != nil && aiV.State() == vault.Unlocked {
 			if aiURL, urlErr := aiChatSyncURL(fileURL); urlErr != nil {
 				aiErr = urlErr
 			} else if aiRemote, rErr := newSyncRemote(aiURL, user, pass); rErr != nil {
@@ -1072,7 +1157,9 @@ func (a *app) syncNow(manual bool) {
 			}
 		}
 		a.post(func() {
-			a.syncing = false
+			if !a.finishSync(generation) {
+				return
+			}
 			if !a.vaultOpen() || a.vault != v {
 				a.emitSync()
 				return

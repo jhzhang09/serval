@@ -497,3 +497,33 @@ func TestWebDAVRetryOn502AndStreamError(t *testing.T) {
 		t.Fatalf("Download 得到非预期数据: %s, etag: %s", string(data), etag)
 	}
 }
+
+type canceledDownload struct {
+	Remote
+	cancel context.CancelFunc
+	body   []byte
+}
+
+func (r canceledDownload) Download(context.Context) ([]byte, string, error) {
+	r.cancel()
+	return r.body, "etag", nil
+}
+
+func TestCanceledDownloadDoesNotMerge(t *testing.T) {
+	a, b := twoDevices(t)
+	if err := b.Put("host", "late", []byte(`{}`)); err != nil {
+		t.Fatal(err)
+	}
+	body, err := b.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	if err := Sync(ctx, a, canceledDownload{cancel: cancel, body: body}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("取消结果异常: %v", err)
+	}
+	if _, ok, err := a.Get("late"); err != nil || ok {
+		t.Fatal("取消后仍合并了旧目标数据")
+	}
+}

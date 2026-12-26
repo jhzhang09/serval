@@ -309,7 +309,9 @@ func (a *app) mcpHostsListJSON(ctx context.Context, args json.RawMessage) (strin
 	if err := a.runMainSync(ctx, func() {
 		items = make([]mcpHostListItem, 0, len(a.hosts))
 		for _, h := range a.hosts {
-			items = append(items, projectMCPHost(h))
+			if aiHostAllowed(h.AIPolicy, false) {
+				items = append(items, projectMCPHost(h))
+			}
 		}
 	}); err != nil {
 		return "读取主机目录失败：" + err.Error(), true
@@ -397,9 +399,9 @@ func (a *app) mcpSessionsOpen(ctx context.Context, args json.RawMessage) (string
 	if !found {
 		return fmt.Sprintf("%s: 未找到 host_id=%q 的保存主机", mcpErrHostNotFound, p.HostID), true
 	}
-	if host.AIPolicy == hosts.AIPolicyDisabled {
-		a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "blocked", Summary: "host AIPolicy=disabled", Outcome: "error", HostID: host.ID})
-		return fmt.Sprintf("%s: 主机 %s 已配置「禁止 AI 访问」策略，拒绝打开会话", mcpErrPolicyDisabled, host.Name), true
+	if !aiHostAllowed(host.AIPolicy, false) {
+		a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: host.Name, Tool: "sessions_open", ApprovedBy: "blocked", Summary: "host AIPolicy=" + host.AIPolicy, Outcome: "error", HostID: host.ID})
+		return fmt.Sprintf("%s: 主机策略禁止外部 MCP 打开会话", mcpErrPolicyDisabled), true
 	}
 
 	// 数量上限：只统计仍存在且由 MCP 打开的标签。

@@ -92,7 +92,17 @@ func (a *app) exportVaultBackup() {
 	if savePath == "" {
 		return
 	}
-	data, err := a.vault.Bytes()
+	a.syncAIVaultState()
+	if a.aiVault == nil || a.aiVault.ID() != a.vault.ID()+":aichat" || a.aiVault.State() != vault.Unlocked {
+		p.err.Set(locales.SetBackupExportErr("无法读取 AI 会话分片，请检查保险库文件"))
+		return
+	}
+	chats, err := a.aiVault.List(kindAIChat)
+	if err != nil {
+		p.err.Set(locales.SetBackupExportErr(err.Error()))
+		return
+	}
+	data, err := a.vault.BackupWithRecords(chats)
 	if err != nil {
 		p.err.Set(locales.SetBackupExportErr(err.Error()))
 		return
@@ -394,14 +404,17 @@ func (a *app) applyBackupRecords(bv *vault.Vault) {
 
 	if len(aiChatChanges) > 0 {
 		a.syncAIVaultState()
-		if a.aiVault != nil && a.aiVault.State() == vault.Unlocked {
-			if err := a.aiVault.Apply(aiChatChanges); err != nil {
-				a.settingsPanel.backupErr.Set(err.Error())
-				a.settingsPanel.err.Set(err.Error())
-				return
-			}
-			a.noteAIVaultChanged()
+		if a.aiVault == nil || a.aiVault.State() != vault.Unlocked {
+			a.settingsPanel.backupErr.Set("无法写入 AI 会话分片，请检查保险库文件")
+			a.settingsPanel.err.Set(a.settingsPanel.backupErr.Peek())
+			return
 		}
+		if err := a.aiVault.Apply(aiChatChanges); err != nil {
+			a.settingsPanel.backupErr.Set(err.Error())
+			a.settingsPanel.err.Set(err.Error())
+			return
+		}
+		a.noteAIVaultChanged()
 	}
 	if len(changes) > 0 {
 		if err := a.apply(changes...); err != nil {

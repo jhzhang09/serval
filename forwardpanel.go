@@ -236,8 +236,12 @@ func (a *app) deleteForward(f hosts.Forward) {
 	}
 }
 
+func (a *app) forwardStarted(id string) bool {
+	return a.tunnels[id] != nil || a.pendingForwards[id] != nil
+}
+
 func (a *app) toggleForward(f hosts.Forward) {
-	if _, ok := a.tunnels[f.ID]; ok {
+	if a.forwardStarted(f.ID) {
 		a.stopForward(f.ID)
 		return
 	}
@@ -311,6 +315,12 @@ func (a *app) syncHostForwards(hostID string) {
 	}
 }
 
+// 以每次启动独有的指针区分同一条规则的不同请求。
+type pendingForward struct {
+	rule  hosts.Forward
+	tabID int
+}
+
 func (a *app) startOn(f hosts.Forward, t *tab) {
 	if t == nil || t.client == nil {
 		return
@@ -320,12 +330,32 @@ func (a *app) startOn(f hosts.Forward, t *tab) {
 	}
 	// ListenRemote 走 SSH 远端请求往返，放到后台线程避免阻塞 UI 主线程。
 	if f.Kind == hosts.ForwardRemote {
+		if a.pendingForwards == nil {
+			a.pendingForwards = make(map[string]*pendingForward)
+		}
+		if a.pendingForwards[f.ID] != nil {
+			return
+		}
+		pending := &pendingForward{rule: f, tabID: t.id}
+		a.pendingForwards[f.ID] = pending
+		delete(a.forwardErr, f.ID)
+		a.emitForward()
 		client := t.client
 		vctx := a.vaultContext()
 		go func() {
 			tun, err := client.ListenRemote(f.ListenHost(), f.BindPort, f.TargetHost, f.TargetPort)
 			if !a.post(func() {
-				if !a.vaultOpen() || vctx.Err() != nil || !slices.Contains(a.tabs, t) || t.client != client {
+				active := a.pendingForwards[f.ID] == pending
+				if active {
+					delete(a.pendingForwards, f.ID)
+				}
+				current, exists := a.forwardByID(f.ID)
+				validRule := active && exists && current == f && a.tunnels[f.ID] == nil
+				validSession := a.vaultOpen() && vctx.Err() == nil && slices.Contains(a.tabs, t) && t.client == client
+				if !validRule || !validSession {
+					if active {
+						a.emitForward()
+					}
 					if tun != nil {
 						go tun.Close()
 					}
@@ -391,6 +421,13 @@ func (a *app) stopForward(id string) {
 func (a *app) takeTunnels(id string, tabID int) []*liveTunnel {
 	var lives []*liveTunnel
 	changed := false
+	for key, p := range a.pendingForwards {
+		if id != "" && key != id || id == "" && tabID != 0 && p.tabID != tabID {
+			continue
+		}
+		delete(a.pendingForwards, key)
+		changed = true
+	}
 	for key, live := range a.tunnels {
 		if id != "" && key != id {
 			continue
@@ -492,6 +529,11 @@ func (a *app) stopAllTunnels() {
 }
 
 func (a *app) dropStaleTunnels() {
+	for id, p := range a.pendingForwards {
+		if current, ok := a.forwardByID(id); !ok || current != p.rule {
+			delete(a.pendingForwards, id)
+		}
+	}
 	for id := range a.tunnels {
 		if _, ok := a.forwardByID(id); !ok {
 			a.stopForward(id)
@@ -578,8 +620,7 @@ func (a *app) forwardFailure(f hosts.Forward) string {
 func (a *app) forwardRow(f hosts.Forward) {
 	runningFn := func() bool {
 		_ = a.forwardRev.Get()
-		_, running := a.tunnels[f.ID]
-		return running
+		return a.forwardStarted(f.ID)
 	}
 	actionTextFn := func() string {
 		if runningFn() {

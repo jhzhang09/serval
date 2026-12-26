@@ -188,55 +188,74 @@ func (a *app) exportSyncDir() {
 	if dir == "" || !a.vaultOpen() {
 		return
 	}
-	defer a.exportAISyncDir(dir)
-	body, err := a.vault.Bytes()
-	if err != nil {
+	if !a.mergeAndExportFile(filepath.Join(dir, "vault.json"), a.vault) {
 		return
 	}
-	path := filepath.Join(dir, "vault.json")
-	existing, err := os.ReadFile(path)
-	if err == nil {
-		if bytes.Equal(existing, body) {
-			return
-		}
-		if id := fileVaultID(existing); id != "" && id != a.vault.ID() {
-			a.syncErr = locales.SyncDirDiffVaultNoOverwrite()
-			a.emitSync()
-			return
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		a.syncErr = locales.SyncDirReadVaultFailed()
-		a.emitSync()
-		return
-	}
-	if err := writePrivateFile(path, body); err != nil {
-		a.syncErr = locales.SyncDirWriteVaultFailed()
-		a.emitSync()
-	}
+	a.exportAISyncDir(dir)
 }
 
 func (a *app) exportAISyncDir(dir string) {
 	if !a.local.SyncAIChats || a.aiVault == nil || a.aiVault.State() != vault.Unlocked || !a.aiVault.HasRecords() {
 		return
 	}
-	body, err := a.aiVault.Bytes()
-	if err != nil {
-		return
-	}
-	aiPath := filepath.Join(dir, "aichat.vault.json")
-	existing, err := os.ReadFile(aiPath)
-	if err == nil {
-		if bytes.Equal(existing, body) {
-			return
-		}
-		if id := fileVaultID(existing); id != "" && id != a.aiVault.ID() {
-			return
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return
-	}
-	_ = writePrivateFile(aiPath, body)
+	a.mergeAndExportFile(filepath.Join(dir, "aichat.vault.json"), a.aiVault)
 }
+
+// 主动保存也必须合并轮询间隔内到达的修改。临时文件写好后再次核对磁盘版本。
+func (a *app) mergeAndExportFile(path string, v *vault.Vault) bool {
+	fail := func(msg string) bool { a.syncErr = msg; a.emitSync(); return false }
+	for range 3 {
+		existing, err := os.ReadFile(path)
+		missing := errors.Is(err, os.ErrNotExist)
+		if err != nil && !missing {
+			return fail(locales.SyncDirReadVaultFailed())
+		}
+		if !missing {
+			if len(existing) > 32<<20 {
+				return fail(locales.SyncDirFileTooLarge())
+			}
+			if id := fileVaultID(existing); id != "" && id != v.ID() {
+				return fail(locales.SyncDirDiffVaultNoOverwrite())
+			}
+			changed, err := v.Merge(existing)
+			if err != nil {
+				return fail(locales.SyncDirMergeFailed())
+			}
+			if changed {
+				a.reload()
+				a.lastSync = time.Now()
+				a.emitSync()
+			}
+		}
+		body, err := v.Bytes()
+		if err != nil {
+			return fail(locales.SyncDirReadVaultFailed())
+		}
+		if bytes.Equal(body, existing) {
+			return true
+		}
+		err = writePrivateFileChecked(path, body, func() error {
+			now, err := os.ReadFile(path)
+			if missing && errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
+			if errors.Is(err, os.ErrNotExist) || err == nil && (missing || !bytes.Equal(existing, now)) {
+				return errSyncFileChanged
+			}
+			return err
+		})
+		if errors.Is(err, errSyncFileChanged) {
+			continue
+		}
+		if err != nil {
+			return fail(locales.SyncDirWriteVaultFailed())
+		}
+		return true
+	}
+	return fail(locales.SyncDirMergeFailed())
+}
+
+var errSyncFileChanged = errors.New("同步文件已变化")
 
 func (a *app) consumeSyncDir(snap syncDirSnap) {
 	if snap.err != nil {
@@ -466,6 +485,10 @@ func fileVaultID(raw []byte) string {
 }
 
 func writePrivateFile(path string, data []byte) error {
+	return writePrivateFileChecked(path, data, nil)
+}
+
+func writePrivateFileChecked(path string, data []byte, check func() error) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".vault-*")
 	if err != nil {
 		return err
@@ -487,6 +510,11 @@ func writePrivateFile(path string, data []byte) error {
 	}
 	if err := tmp.Close(); err != nil {
 		return err
+	}
+	if check != nil {
+		if err := check(); err != nil {
+			return err
+		}
 	}
 	if err := os.Rename(tmpName, path); err != nil {
 		return err

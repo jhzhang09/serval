@@ -181,6 +181,9 @@ All hosts, private keys, passwords, passphrases, TOTP secrets, proxies, port-for
 - **Zero-compromise host verification.** Serval consults `~/.ssh/known_hosts` read-only and stores trusted host keys encrypted in the vault so verified fingerprints roam across devices. Changed host keys are unconditionally rejected.
 - **Opt-in OS keychain unlock.** By default, "Remember on this device" stores only the local vault key (never your data) inside macOS Keychain, Windows Credential Manager, or Linux Secret Service, and gracefully falls back to master-password prompts on headless Linux setups.
 - **Conflict-free multi-device merge.** Every record carries a Hybrid Logical Clock (HLC) version with 90-day tombstones so concurrent edits on different devices or app versions merge safely without dropping newer fields. Sync supports **WebDAV**, **S3-compatible object storage** (AWS S3, Cloudflare R2, MinIO, Alibaba OSS, Tencent COS via pure-Go AWS SigV4), and **local sync folders** (iCloud Drive, OneDrive, Syncthing).
+- **Backups and sync.** Encrypted backups include saved AI conversations even when chat sync is off. Folder sync merges pending changes before replacing either file. Stored credentials are reused only for the same destination and account. Disabling sync cancels pending transfers.
+- **Host AI policies.** Session lists, cross-session reads and batch actions respect each target's policy. External MCP clients cannot access hosts restricted to local models.
+- **Transfer integrity.** SFTP checks the transferred byte count before replacing a destination, including after resume. Deleted forwarding rules discard late startup results. Retrying an update ignores callbacks from the canceled download.
 - Serval intentionally does not read `~/.ssh/config` or import credentials from external clients.
 
 ## Verification Results (Apple M2 Max, MyGo v0.10.0)

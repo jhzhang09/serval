@@ -294,6 +294,7 @@ func localOSName() string {
 }
 
 type aiTurnExecState struct {
+	localModel     bool // 固定本轮请求的实际端点，外部 MCP 无法证明模型运行在本地。
 	mu             sync.Mutex
 	sftp           *sshconn.Files
 	sftpClient     *sshconn.Client

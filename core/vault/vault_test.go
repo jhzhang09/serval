@@ -356,3 +356,44 @@ func TestOpenWithIDAndProtectWithKeyShardMerge(t *testing.T) {
 		t.Fatalf("unexpected record after reopen: ok=%v data=%q", ok2, rec2.Data)
 	}
 }
+
+func TestBackupWithRecordsKeepsLiveVault(t *testing.T) {
+	v, _ := newVault(t)
+	rec := Record{ID: "chat1", Kind: "aichat", Data: []byte(`{"title":"history-sample"}`)}
+	if _, err := v.BackupWithRecords([]Record{rec}); !errors.Is(err, ErrLocked) {
+		t.Fatal("未保护的保险库不能导出会话")
+	}
+	if err := v.Protect(password); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.Put(rec.Kind, rec.ID, rec.Data); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.Delete(rec.ID); err != nil {
+		t.Fatal(err)
+	}
+	before, err := v.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := v.BackupWithRecords([]Record{rec})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "history-sample") {
+		t.Fatal("备份含明文")
+	}
+	after, err := v.Bytes()
+	if err != nil || string(before) != string(after) {
+		t.Fatal("导出改变主库")
+	}
+	if _, err := v.BackupWithRecords([]Record{{ID: rec.ID, Kind: "host"}}); err == nil {
+		t.Fatal("未拒绝跨类型覆盖")
+	}
+	if changed, err := v.Merge(raw); err != nil || !changed {
+		t.Fatalf("无法合并包含旧迁移墓碑的备份: %v", err)
+	}
+	if r, ok, err := v.Get(rec.ID); err != nil || !ok || string(r.Data) != string(rec.Data) {
+		t.Fatal("会话未恢复")
+	}
+}

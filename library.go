@@ -167,6 +167,14 @@ func (a *app) reload() {
 	a.hostsError.Set(hostsErr)
 	a.customGroups = slices.Clone(a.settings.CustomGroups)
 	a.vaultUnlocked.Store(a.vaultOpen())
+	// 同步合并也会修改主机策略，已打开的会话不能继续沿用旧权限。
+	for _, t := range a.tabs {
+		if h, ok := a.hostByID(t.host.ID); ok && h.AIPolicy != t.host.AIPolicy {
+			host := t.host
+			host.AIPolicy = h.AIPolicy
+			t.setHost(host)
+		}
+	}
 	a.emitVaultData()
 	a.dropStaleTunnels()
 	a.refreshTerminals()
@@ -282,6 +290,16 @@ func (a *app) loadLocal() {
 			a.hostsError.Set(err.Error())
 		}
 		return
+	}
+	if d.SyncSecretPendingDelete && a.deviceAvailable() {
+		if err := a.writeSyncPassword(""); err != nil {
+			a.syncErr = err.Error()
+		} else {
+			d.SyncSecretPendingDelete = false
+			if err := saveDeviceSettings(a.devicePath, d); err != nil {
+				a.syncErr = err.Error()
+			}
+		}
 	}
 	a.local = d
 	a.emitLocalData()

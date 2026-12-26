@@ -385,3 +385,38 @@ func (v *Vault) Bytes() ([]byte, error) {
 	}
 	return json.MarshalIndent(v.f, "", "  ")
 }
+
+// BackupWithRecords 将独立分片的活动记录封装进兼容旧版的加密副本，不改动主库或其时钟。
+func (v *Vault) BackupWithRecords(extra []Record) ([]byte, error) {
+	v.mu.RLock()
+	defer v.mu.RUnlock()
+	if v.state() != Unlocked {
+		return nil, ErrLocked
+	}
+	out := v.f
+	out.Records = slices.Clone(v.f.Records)
+	positions := make(map[string]int, len(out.Records))
+	for i, r := range out.Records {
+		positions[r.ID] = i
+	}
+	clock := v.clock
+	for _, r := range extra {
+		if r.ID == "" || r.Kind == "" || r.Deleted {
+			return nil, errors.New("备份记录无效")
+		}
+		i, found := positions[r.ID]
+		if found && out.Records[i].Kind != r.Kind {
+			return nil, errors.New("备份记录类型冲突")
+		}
+		// 分片迁移后，主库可能保留同一 ID 的墓碑。只在导出副本中生成更新的版本。
+		clock.observe(r.Rev)
+		fr := fileRecord{ID: r.ID, Kind: r.Kind, Rev: clock.tick(time.Now().UnixMilli()).format(v.device), Data: seal(v.key, r.Data, recordAAD(r.ID, r.Kind))}
+		if found {
+			out.Records[i] = fr
+		} else {
+			positions[r.ID] = len(out.Records)
+			out.Records = append(out.Records, fr)
+		}
+	}
+	return json.MarshalIndent(out, "", "  ")
+}

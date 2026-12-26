@@ -71,6 +71,7 @@ type updateModel struct {
 	total         *ui.Signal[int64]
 	installErr    *ui.Signal[string]
 	installCancel context.CancelFunc
+	installSeq    uint64
 	mdOpts        *markdown.Options
 }
 
@@ -379,10 +380,13 @@ func (a *app) startInstallUpdate() {
 	a.update.installErr.Set("")
 	a.update.downloaded.Set(0)
 	a.update.total.Set(0)
+	a.update.installSeq++
+	seq := a.update.installSeq
 	a.update.installCancel = cancel
 
 	var lastTick time.Time
 	go func() {
+		defer cancel()
 		err := up.Install(ctx, func(downloaded, total int64) {
 			if !a.hasPost() {
 				return
@@ -393,7 +397,7 @@ func (a *app) startInstallUpdate() {
 			}
 			lastTick = now
 			a.post(func() {
-				if !a.update.installing.Peek() {
+				if seq != a.update.installSeq || !a.update.installing.Peek() {
 					return
 				}
 				a.update.downloaded.Set(downloaded)
@@ -401,6 +405,9 @@ func (a *app) startInstallUpdate() {
 			})
 		})
 		a.post(func() {
+			if seq != a.update.installSeq {
+				return
+			}
 			a.update.installing.Set(false)
 			a.update.installCancel = nil
 			if errors.Is(err, context.Canceled) {
@@ -421,6 +428,7 @@ func (a *app) startInstallUpdate() {
 // cancelInstallUpdate 取消正在进行的更新包下载。
 func (a *app) cancelInstallUpdate() {
 	if a.update.installCancel != nil {
+		a.update.installSeq++
 		a.update.installCancel()
 		a.update.installCancel = nil
 	}

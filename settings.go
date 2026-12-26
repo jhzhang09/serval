@@ -230,6 +230,8 @@ type deviceSettings struct {
 	SyncURL string `json:"syncURL,omitempty"`
 	// SyncUser 是 WebDAV 账号或 S3 的 AccessKeyId。密码在系统安全存储的 sync-password。
 	SyncUser string `json:"syncUser,omitempty"`
+	// 切换目标时若系统安全存储不可用，恢复访问后必须先清理旧凭据。
+	SyncSecretPendingDelete bool `json:"syncSecretPendingDelete,omitempty"`
 	// SyncSubDir 是远程根目录（如 serval、cc-switch-sync 等，默认为 serval）。
 	SyncSubDir string `json:"syncSubDir,omitempty"`
 	// SyncVendor 是预设服务商名称（如 "坚果云"、"AWS S3"、"Cloudflare R2" 等）。
@@ -1631,6 +1633,11 @@ func (a *app) syncSettingsSection() {
 				return l.SyncOn || l.SyncURL != ""
 			}, func() {
 				design.Button(locales.SetSyncClear()).Key("syncClear").OnClick(func() {
+					if err := a.configureSync("", "", "", false); err != nil {
+						p.err.Set(err.Error())
+						return
+					}
+					p.err.Set("")
 					p.syncOn.Set(false)
 					p.syncURL.Set("")
 					p.syncUser.Set("")
@@ -1645,7 +1652,6 @@ func (a *app) syncSettingsSection() {
 					p.showSyncPassword.Set(false)
 					p.showS3Secret.Set(false)
 					clearProbe()
-					_ = a.configureSync("", "", "", false)
 					a.toast(ui.Toast{Title: locales.SetSyncCleared()})
 				})
 			})
@@ -1724,7 +1730,14 @@ func (a *app) syncSettingsSection() {
 			on := syncAI.Peek()
 			next := a.local
 			next.SyncAIChats = on
-			_ = a.saveLocal(next)
+			if err := a.saveLocal(next); err != nil {
+				p.err.Set(err.Error())
+				return
+			}
+			a.stopSyncLoop()
+			if a.vaultOpen() && a.syncConfigured() {
+				a.startSyncLoop()
+			}
 			if on && a.vaultOpen() {
 				a.exportSyncDir()
 				if a.syncConfigured() {

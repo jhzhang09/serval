@@ -34,9 +34,8 @@ func isLoopbackAIBaseURL(raw string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-func (a *app) activeAIIsLocalModel() bool {
-	prof := a.activeAIConfig()
-	return isLoopbackAIBaseURL(prof.BaseURL)
+func aiHostAllowed(policy string, localModel bool) bool {
+	return policy != hosts.AIPolicyDisabled && (policy != hosts.AIPolicyLocalOnly || localModel)
 }
 
 func detectInteractivePrompt(s string) bool {
@@ -361,7 +360,7 @@ func (a *app) execAgentForwardCreate(ctx context.Context, convID string, seq uin
 	return fmt.Sprintf("已创建并启动端口转发 %s (id=%s)", summaryCmd, fwdID), false
 }
 
-func (a *app) execAgentSessionsList(ctx context.Context) (string, bool) {
+func (a *app) execAgentSessionsList(ctx context.Context, turnState *aiTurnExecState) (string, bool) {
 	type sessItem struct {
 		TabID     int    `json:"tab_id"`
 		HostName  string `json:"host_name"`
@@ -375,7 +374,7 @@ func (a *app) execAgentSessionsList(ctx context.Context) (string, bool) {
 	var items []sessItem
 	if err := a.runMainSync(ctx, func() {
 		for i, t := range a.tabs {
-			if t == nil {
+			if t == nil || !aiHostAllowed(t.host.AIPolicy, turnState != nil && turnState.localModel) {
 				continue
 			}
 			s := snapshotFromTab(t)
@@ -417,7 +416,7 @@ func (a *app) execAgentSessionRead(ctx context.Context, turnState *aiTurnExecSta
 		found = true
 		hostName = tabLabel(t)
 		policy = t.host.AIPolicy
-		if policy != hosts.AIPolicyDisabled {
+		if aiHostAllowed(policy, turnState != nil && turnState.localModel) {
 			text = captureTermTail(t.focus.term.Text(), lines)
 		}
 	}); err != nil {
@@ -426,8 +425,8 @@ func (a *app) execAgentSessionRead(ctx context.Context, turnState *aiTurnExecSta
 	if !found {
 		return fmt.Sprintf("未找到 tab_id=%d 的活动终端。", tabID), true
 	}
-	if policy == hosts.AIPolicyDisabled {
-		return fmt.Sprintf("主机 %s 已配置「禁止 AI 访问」策略，拒绝读取。", hostName), true
+	if !aiHostAllowed(policy, turnState != nil && turnState.localModel) {
+		return "目标主机的 AI 策略不允许读取该会话。", true
 	}
 	clean, _ := ai.StripANSIAndBidi(text)
 	if turnState != nil {
@@ -477,7 +476,7 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 	var targets []targetNode
 	var skipped []string
 	if err := a.runMainSync(ctx, func() {
-		localModel := a.activeAIIsLocalModel()
+		localModel := turnState != nil && turnState.localModel
 		seen := map[int]bool{}
 		for _, id := range params.TabIDs {
 			if seen[id] {
@@ -491,12 +490,8 @@ func (a *app) execAgentMultiHostExec(ctx context.Context, convID string, seq uin
 			}
 			s := snapshotFromTab(t)
 			s.servalConfigDir = snap.servalConfigDir
-			if s.hostAIPolicy == hosts.AIPolicyDisabled {
-				skipped = append(skipped, fmt.Sprintf("%s: 已配置禁止 AI 访问", s.hostName))
-				continue
-			}
-			if s.hostAIPolicy == hosts.AIPolicyLocalOnly && !localModel {
-				skipped = append(skipped, fmt.Sprintf("%s: 已配置仅本地模型策略（当前为云端模型）", s.hostName))
+			if !aiHostAllowed(s.hostAIPolicy, localModel) {
+				skipped = append(skipped, fmt.Sprintf("tab %d: 主机策略禁止访问", id))
 				continue
 			}
 			if s.hostAIPolicy == hosts.AIPolicyReadOnly && risk.Level != ai.RiskReadOnly {

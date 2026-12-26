@@ -476,9 +476,9 @@ func (a *app) handleBuiltinMCPToolCall(ctx context.Context, name string, args js
 		a.recordAIAudit(aiAuditEntry{Source: "mcp", Tool: name, Mode: mode.label(), ApprovedBy: "blocked", Summary: fmt.Sprintf("tab_id=%d", tabID), Outcome: "error"})
 		return fmt.Sprintf("%s: 未找到 tab_id=%d 的终端标签（先用 sessions_list 查看）", mcpErrTabNotFound, tabID), true
 	}
-	if snap.hostAIPolicy == hosts.AIPolicyDisabled && name != "sessions_list" {
-		a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: snap.hostName, Mode: mode.label(), Tool: name, ApprovedBy: "blocked", Summary: "host AIPolicy=disabled", Outcome: "error", TabID: snap.tabID, HostID: hostID})
-		return fmt.Sprintf("%s: 当前主机策略禁止 AI 访问（disabled）", mcpErrPolicyDisabled), true
+	if !aiHostAllowed(snap.hostAIPolicy, false) && name != "sessions_list" {
+		a.recordAIAudit(aiAuditEntry{Source: "mcp", Host: snap.hostName, Mode: mode.label(), Tool: name, ApprovedBy: "blocked", Summary: "host AIPolicy=" + snap.hostAIPolicy, Outcome: "error", TabID: snap.tabID, HostID: hostID})
+		return fmt.Sprintf("%s: 当前主机策略禁止外部 MCP 访问", mcpErrPolicyDisabled), true
 	}
 
 	// 外部 MCP 调用的非只读操作强制走 Confirm 审批门（绝不静默自动执行）

@@ -181,7 +181,10 @@ func copyWithProgress(ctx context.Context, dst io.Writer, src io.Reader, cancelC
 	} else {
 		src = &progressReader{ctx: ctx, r: src, total: total, progress: progress}
 	}
-	_, err := io.Copy(dst, src)
+	n, err := io.Copy(dst, src)
+	if err == nil && total >= 0 && n != total {
+		return errTransferSize
+	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
 	}

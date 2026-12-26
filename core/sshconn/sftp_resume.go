@@ -14,6 +14,8 @@ import (
 	"github.com/pkg/sftp"
 )
 
+var errTransferSize = errors.New("传输字节数与源文件大小不一致，请检查源文件后重新传输")
+
 // ErrPaused 表示传输被用户主动暂停，已落盘的临时文件与断点位置会被保留以便续传。
 var ErrPaused = errors.New("传输已暂停")
 
@@ -172,7 +174,7 @@ func (f *Files) DownloadResumable(
 
 	if resume != nil && resume.PartPath != "" && isSafeLocalPartPath(resume.PartPath) &&
 		filepath.Dir(resume.PartPath) == filepath.Dir(localPath) &&
-		resume.SourceSize == srcSize && resume.SourceMtime == srcMtime && resume.Offset >= 0 {
+		resume.SourceSize == srcSize && resume.SourceMtime == srcMtime && resume.Offset >= 0 && resume.Offset <= srcSize {
 		if info, serr := os.Stat(resume.PartPath); serr == nil && info.Mode().IsRegular() && info.Size() >= resume.Offset {
 			if ftmp, oerr := os.OpenFile(resume.PartPath, os.O_RDWR, 0o644); oerr == nil {
 				if terr := ftmp.Truncate(resume.Offset); terr == nil {
@@ -228,7 +230,7 @@ func (f *Files) DownloadResumable(
 		total:      srcSize,
 		progress:   progress,
 	}
-	_, copyErr := io.Copy(rw, src)
+	n, copyErr := io.Copy(rw, src)
 	if closeErr := tmp.Close(); copyErr == nil && closeErr != nil {
 		copyErr = fmt.Errorf("写入本地文件失败: %w", closeErr)
 	}
@@ -251,6 +253,10 @@ func (f *Files) DownloadResumable(
 		return TransferCheckpoint{}, fmt.Errorf("传输远程文件到本地文件失败: %w", copyErr)
 	}
 
+	if startOff+n != srcSize {
+		CleanupPartLocal(partPath)
+		return TransferCheckpoint{}, errTransferSize
+	}
 	if guardLocal {
 		if _, statErr := os.Lstat(localPath); statErr == nil {
 			CleanupPartLocal(partPath)
@@ -320,7 +326,7 @@ func (f *Files) uploadResumableFrom(
 
 	if resume != nil && resume.PartPath != "" && isSafeRemotePartPath(resume.PartPath) &&
 		path.Dir(resume.PartPath) == path.Dir(remotePath) &&
-		resume.SourceSize == srcSize && resume.SourceMtime == srcMtime && resume.Offset >= 0 {
+		resume.SourceSize == srcSize && resume.SourceMtime == srcMtime && resume.Offset >= 0 && resume.Offset <= srcSize {
 		if info, serr := f.client.Lstat(resume.PartPath); serr == nil && info.Mode().IsRegular() && info.Size() >= resume.Offset {
 			if fdst, oerr := f.client.OpenFile(resume.PartPath, os.O_RDWR); oerr == nil {
 				if terr := fdst.Truncate(resume.Offset); terr == nil {
@@ -387,7 +393,7 @@ func (f *Files) uploadResumableFrom(
 		remaining:  srcSize - startOff,
 		progress:   progress,
 	}
-	_, copyErr := io.Copy(dst, rr)
+	n, copyErr := io.Copy(dst, rr)
 
 	if ctx.Err() != nil {
 		_ = dst.Close()
@@ -417,6 +423,10 @@ func (f *Files) uploadResumableFrom(
 		}
 		f.CleanupPart(partPath)
 		return nil, TransferCheckpoint{}, fmt.Errorf("写入远程文件失败: %w", err)
+	}
+	if startOff+n != srcSize {
+		f.CleanupPart(partPath)
+		return nil, TransferCheckpoint{}, errTransferSize
 	}
 	if owner != nil {
 		chownErr = f.client.Chown(partPath, owner.UID, owner.GID)

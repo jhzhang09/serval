@@ -534,3 +534,36 @@ func TestMCPSettingsFixedPortApply(t *testing.T) {
 		t.Fatalf("客户端配置应指向固定端口，got=%s", cfg)
 	}
 }
+
+func TestAISessionTargetPolicy(t *testing.T) {
+	h := newHarness(t)
+	tab := h.connectDev()
+	for _, policy := range []string{hosts.AIPolicyLocalOnly, hosts.AIPolicyDisabled} {
+		host := tab.host
+		host.AIPolicy = policy
+		if err := h.a.apply(hostChange(host)); err != nil {
+			t.Fatal(err)
+		}
+		if tab.host.AIPolicy != policy {
+			t.Fatal("主机策略未生效")
+		}
+		_, denied := runMCPHandlerAsync(t, h, func() (string, bool) { return h.a.execAgentSessionRead(t.Context(), &aiTurnExecState{}, tab.id, 10) })
+		if !denied {
+			t.Errorf("跨会话读取未遵守 %s", policy)
+		}
+		out, _ := runMCPHandlerAsync(t, h, func() (string, bool) { return h.a.execAgentSessionsList(t.Context(), nil) })
+		if strings.Contains(out, "tab_id") {
+			t.Errorf("列表暴露 %s 主机", policy)
+		}
+		_, blocked := runMCPHandlerAsync(t, h, func() (string, bool) {
+			return h.a.execAgentSessionRead(t.Context(), &aiTurnExecState{localModel: true}, tab.id, 10)
+		})
+		catalog, failed := runMCPHandlerAsync(t, h, func() (string, bool) { return h.a.mcpHostsListJSON(t.Context(), nil) })
+		if failed || strings.Contains(catalog, "host_id") {
+			t.Errorf("MCP 目录未过滤 %s 主机", policy)
+		}
+		if blocked != (policy == hosts.AIPolicyDisabled) {
+			t.Errorf("本地模型策略异常 %s", policy)
+		}
+	}
+}

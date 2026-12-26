@@ -276,3 +276,33 @@ func TestLocalForwardBrowserURLAndOpen(t *testing.T) {
 		t.Fatalf("openForwardInBrowser opened %q, want %q", opened, gotURL)
 	}
 }
+
+func TestRemoteForwardDeleteDuringStart(t *testing.T) {
+	h := newHarness(t)
+	tab := h.connectDev()
+	f := hosts.Forward{ID: "pending", Name: "pending", Kind: hosts.ForwardRemote, BindPort: freeLoopbackPort(t), TargetHost: "127.0.0.1", TargetPort: 12345}
+	if err := h.a.apply(forwardChange(f)); err != nil {
+		t.Fatal(err)
+	}
+	h.a.startOn(f, tab)
+	if !h.a.forwardStarted(f.ID) {
+		t.Fatal("启动中应允许停止")
+	}
+	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(f.BindPort))
+	// 暂不执行主线程回调，确保服务端已经监听但尚未登记。
+	deadline := time.Now().Add(3 * time.Second)
+	for dialFails(addr) {
+		if time.Now().After(deadline) {
+			t.Fatal("远程监听未启动")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	h.a.deleteForward(f)
+	if h.a.forwardStarted(f.ID) {
+		t.Fatal("删除后仍显示已启动")
+	}
+	h.pump("释放过期监听", func() bool { return h.a.tunnels[f.ID] != nil || dialFails(addr) })
+	if h.a.tunnels[f.ID] != nil {
+		t.Fatal("已删除的规则重新启动")
+	}
+}

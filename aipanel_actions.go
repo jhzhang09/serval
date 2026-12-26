@@ -268,6 +268,7 @@ func (a *app) startAgentRunAtWithMode(displayQuery, promptText string, attached 
 		lastProgressPost := time.Time{}
 		toolByID := map[string]*aiToolRecord{}
 		turnState := &aiTurnExecState{
+			localModel:     isLoopbackAIBaseURL(cfg.BaseURL),
 			outputStore:    turnStore,
 			sessionAllowed: allowedProgs,
 			redact:         redact,
