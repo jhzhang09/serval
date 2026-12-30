@@ -266,7 +266,7 @@ hostKeyDialog → authDialog → challengeDialog → sshAgentApprovalDialog → 
 
 | 依赖 | 用途 | 协议 |
 |---|---|---|
-| `github.com/egoist/mygo` v1.0.0-beta.16 | 保留式响应式原生 UI（`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`）、CSS Grid（`Columns`/`RepeatAutoFit`）、`ZStack`、声明式 `style`（含 `Size`/`Insets`/`BreakAll`）、原生菜单（`ItemStyle`/`SeparatorStyle`）、`StartFileDrag` / `transfer.FilePromise`、`ui/editor` + `ui/syntax`、`ui/markdown`、窗口、终端插件（libghostty-vt）、玻璃插件、系统安全存储（含 `SecretPresenceUser`）、自动化插件 | MIT |
+| `github.com/egoist/mygo` v1.0.0-beta.19 | 保留式响应式原生 UI（`Signal`/`Memo`/`Watch`/`Show`/`For`/`DynamicOn`/`List`）、CSS Grid（`Columns`/`RepeatAutoFit`）、`ZStack`、声明式 `style`（含 `Size`/`Insets`/`BreakAll`）、原生菜单与 `MenuHighlight`、任务栏/Dock `SetProgressBar`、`WatchFiles` 事件监听、`Power`/`Network` 生命周期钩子、`StartFileDrag` / `transfer.FilePromise`、`Updater.JudgeStart`/`RolledBack`/`CompareUpdateVersions`、`ui/editor` + `ui/syntax`、`ui/markdown`（含 `CodeBlockView.Open`）、窗口、终端插件（libghostty-vt，含 `WaitClosed`/`OnDirChange`/`MinimumContrast`/`OnZoom`）、玻璃插件、系统安全存储（含 `SecretPresenceUser`）、自动化插件 | MIT |
 | `golang.org/x/crypto` v0.62.0 | SSH（含 `mlkem768x25519-sha256`、`ssh-mldsa44-ed25519`、`ssh-mldsa-87`）、Argon2id、XChaCha20-Poly1305、knownhosts、agent | BSD-3 |
 | `golang.org/x/net/proxy` | SOCKS5 | BSD-3 |
 | `github.com/pkg/sftp` | SFTP 客户端，以及测试服务器的 SFTP 子系统 | BSD-2 |
@@ -277,4 +277,4 @@ hostKeyDialog → authDialog → challengeDialog → sshAgentApprovalDialog → 
 | `go.bug.st/serial` | 跨平台串口通信与端口枚举 | BSD-3 |
 | `golang.org/x/sys` | 平台底层系统调用（SSH Agent 同 UID 校验、Windows Job Object / 命名管道） | BSD-3 |
 
-MyGo v1.0.0-beta.16 支持 macOS、Windows、Linux、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），其终端插件（`plugins/terminal` / `libghostty-vt`）已加入 iOS / Android 的 `Options.Conn` 远程流与触控滚动/长按选词复制支持；但预编译移动端 `libghostty-vt` 产物（`egoist/mygo#4349`）仍待官方补齐。
+MyGo v1.0.0-beta.19 支持 macOS、Windows、Linux、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），其终端插件（`plugins/terminal` / `libghostty-vt`）已加入 iOS / Android 的 `Options.Conn` 远程流与触控滚动/长按选词复制支持；但预编译移动端 `libghostty-vt` 产物（`egoist/mygo#4349`）仍待官方补齐。应用层已启用启动前 `Updater.JudgeStart()` 失败自动回滚与 `RolledBack()` 提示、退出 `terminal.WaitClosed` 子进程等待、`MenuHighlight` 独立菜单高亮、`WatchFiles` 同步目录事件监听、`Power`/`Network`（锁屏/休眠锁库、唤醒/联网快速恢复、`KeepAwake` 防休眠）、窗口 `SetProgressBar` 进度汇总、终端 `OnDirChange`/`MinimumContrast`/`OnZoom` 与查找栏 `Cmd+G`/`F3` 无障碍增强、AI 流式未闭合代码块按钮禁用（`CodeBlockView.Open()`）以及命令历史与命令面板 `ui.List` 虚拟化。

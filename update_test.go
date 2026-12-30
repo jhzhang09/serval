@@ -34,6 +34,8 @@ func TestVersionComparison(t *testing.T) {
 		{"0.1.0", "0.1.0-beta.1", true},
 		{"0.1.0-beta.1", "0.1.0", false},
 		{"0.1.0-beta.2", "0.1.0-beta.1", true},
+		{"0.1.0-beta.10", "0.1.0-beta.2", true},
+		{"V0.2.0", "0.1.0", true},
 		{"0.2.0-alpha", "0.1.0", true},
 		{"0.0.9-rc.1", "0.1.0", false},
 	}
@@ -451,17 +453,19 @@ func TestUpdateSkipVersionAndOpenURLFallback(t *testing.T) {
 }
 
 type fakeAppUpdater struct {
-	enabled  bool
-	pending  pendingAppUpdate
-	err      error
-	relaunch int
+	enabled    bool
+	pending    pendingAppUpdate
+	err        error
+	relaunch   int
+	rolledBack string
 }
 
 func (f *fakeAppUpdater) Enabled() bool { return f.enabled }
 func (f *fakeAppUpdater) Check(context.Context) (pendingAppUpdate, error) {
 	return f.pending, f.err
 }
-func (f *fakeAppUpdater) Relaunch() { f.relaunch++ }
+func (f *fakeAppUpdater) Relaunch()          { f.relaunch++ }
+func (f *fakeAppUpdater) RolledBack() string { return f.rolledBack }
 
 type fakePendingUpdate struct {
 	version string
@@ -688,5 +692,23 @@ func TestUpdateURLValidationRejectsUnsafeSchemes(t *testing.T) {
 	}
 	if !strings.HasPrefix(info.URL, "https://github.com/jhzhang09/serval/releases/tag/") {
 		t.Fatalf("非法 HTMLURL 应回退至安全 GitHub 链接，got %q", info.URL)
+	}
+}
+
+func TestUpdaterRolledBackShowsToast(t *testing.T) {
+	h := newHarness(t)
+	h.tt.Frame()
+	h.a.updater = &fakeAppUpdater{rolledBack: "v0.16.0"}
+	h.a.local.DisableAutoCheckUpdate = true
+	t.Cleanup(h.a.stopAutoLock)
+	t.Cleanup(h.a.stopSyncLoop)
+	startAppLifecycle(h.a, func(fn func()) {
+		h.mu.Lock()
+		h.queue = append(h.queue, fn)
+		h.mu.Unlock()
+	}, func() time.Duration { return 0 }, appBootstrapOptions{})
+	h.tt.Frame()
+	if !h.tt.HasText("已自动回滚失败的更新 (v0.16.0)") {
+		t.Fatalf("启动检测到更新回滚时应弹出提示，texts=%q", h.tt.Texts())
 	}
 }
