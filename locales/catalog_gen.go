@@ -29757,3 +29757,171 @@ func ArchiveInvalidCommand() string {
 func (msgs Messages) ArchiveInvalidCommand() string {
 	return Catalog.Format(msgs.locale, "archiveInvalidCommand", nil)
 }
+
+// UpdateRolledBackTitle says "已自动回滚失败的更新 (v{ver})"
+// in the language the app shows.
+func UpdateRolledBackTitle(ver string) string {
+	return Catalog.Say("updateRolledBackTitle", map[string]any{"ver": ver})
+}
+
+// UpdateRolledBackTitle says "已自动回滚失败的更新 (v{ver})"
+// in the language of msgs.
+func (msgs Messages) UpdateRolledBackTitle(ver string) string {
+	return Catalog.Format(msgs.locale, "updateRolledBackTitle", map[string]any{"ver": ver})
+}
+
+// UpdateRolledBackDesc says "新版本启动异常，Serval 已自动恢复到上一个稳定版本。"
+// in the language the app shows.
+func UpdateRolledBackDesc() string {
+	return Catalog.Say("updateRolledBackDesc", nil)
+}
+
+// UpdateRolledBackDesc says "新版本启动异常，Serval 已自动恢复到上一个稳定版本。"
+// in the language of msgs.
+func (msgs Messages) UpdateRolledBackDesc() string {
+	return Catalog.Format(msgs.locale, "updateRolledBackDesc", nil)
+}
+
+// SetLockOnSleepField says "锁屏或休眠时"
+// in the language the app shows.
+func SetLockOnSleepField() string {
+	return Catalog.Say("setLockOnSleepField", nil)
+}
+
+// SetLockOnSleepField says "锁屏或休眠时"
+// in the language of msgs.
+func (msgs Messages) SetLockOnSleepField() string {
+	return Catalog.Format(msgs.locale, "setLockOnSleepField", nil)
+}
+
+// SetLockOnSleepToggle says "系统锁屏或进入休眠时立即锁定保险库"
+// in the language the app shows.
+func SetLockOnSleepToggle() string {
+	return Catalog.Say("setLockOnSleepToggle", nil)
+}
+
+// SetLockOnSleepToggle says "系统锁屏或进入休眠时立即锁定保险库"
+// in the language of msgs.
+func (msgs Messages) SetLockOnSleepToggle() string {
+	return Catalog.Format(msgs.locale, "setLockOnSleepToggle", nil)
+}
+
+// SetLockOnSleepDesc says "离开电脑锁屏或合盖休眠时自动关闭会话并锁定保险库（仅本机生效）"
+// in the language the app shows.
+func SetLockOnSleepDesc() string {
+	return Catalog.Say("setLockOnSleepDesc", nil)
+}
+
+// SetLockOnSleepDesc says "离开电脑锁屏或合盖休眠时自动关闭会话并锁定保险库（仅本机生效）"
+// in the language of msgs.
+func (msgs Messages) SetLockOnSleepDesc() string {
+	return Catalog.Format(msgs.locale, "setLockOnSleepDesc", nil)
+}
+
+// SetMinContrastField says "最低文字对比度"
+// in the language the app shows.
+func SetMinContrastField() string {
+	return Catalog.Say("setMinContrastField", nil)
+}
+
+// SetMinContrastField says "最低文字对比度"
+// in the language of msgs.
+func (msgs Messages) SetMinContrastField() string {
+	return Catalog.Format(msgs.locale, "setMinContrastField", nil)
+}
+
+// SetMinContrastDesc says "自动提升低对比度 ANSI 文字的可读性（WCAG 比值），即时应用于已打开终端"
+// in the language the app shows.
+func SetMinContrastDesc() string {
+	return Catalog.Say("setMinContrastDesc", nil)
+}
+
+// SetMinContrastDesc says "自动提升低对比度 ANSI 文字的可读性（WCAG 比值），即时应用于已打开终端"
+// in the language of msgs.
+func (msgs Messages) SetMinContrastDesc() string {
+	return Catalog.Format(msgs.locale, "setMinContrastDesc", nil)
+}
+
+// SetMinContrastOff says "不调整"
+// in the language the app shows.
+func SetMinContrastOff() string {
+	return Catalog.Say("setMinContrastOff", nil)
+}
+
+// SetMinContrastOff says "不调整"
+// in the language of msgs.
+func (msgs Messages) SetMinContrastOff() string {
+	return Catalog.Format(msgs.locale, "setMinContrastOff", nil)
+}
+
+// SetMinContrastMild says "温和 3:1"
+// in the language the app shows.
+func SetMinContrastMild() string {
+	return Catalog.Say("setMinContrastMild", nil)
+}
+
+// SetMinContrastMild says "温和 3:1"
+// in the language of msgs.
+func (msgs Messages) SetMinContrastMild() string {
+	return Catalog.Format(msgs.locale, "setMinContrastMild", nil)
+}
+
+// SetMinContrastStandard says "标准 4.5:1"
+// in the language the app shows.
+func SetMinContrastStandard() string {
+	return Catalog.Say("setMinContrastStandard", nil)
+}
+
+// SetMinContrastStandard says "标准 4.5:1"
+// in the language of msgs.
+func (msgs Messages) SetMinContrastStandard() string {
+	return Catalog.Format(msgs.locale, "setMinContrastStandard", nil)
+}
+
+// SetMinContrastHigh says "高 7:1"
+// in the language the app shows.
+func SetMinContrastHigh() string {
+	return Catalog.Say("setMinContrastHigh", nil)
+}
+
+// SetMinContrastHigh says "高 7:1"
+// in the language of msgs.
+func (msgs Messages) SetMinContrastHigh() string {
+	return Catalog.Format(msgs.locale, "setMinContrastHigh", nil)
+}
+
+// TerminalZoomToast says "终端字号 {size} pt"
+// in the language the app shows.
+func TerminalZoomToast(size string) string {
+	return Catalog.Say("terminalZoomToast", map[string]any{"size": size})
+}
+
+// TerminalZoomToast says "终端字号 {size} pt"
+// in the language of msgs.
+func (msgs Messages) TerminalZoomToast(size string) string {
+	return Catalog.Format(msgs.locale, "terminalZoomToast", map[string]any{"size": size})
+}
+
+// TerminalZoomResetToast says "已恢复默认终端字号 ({size} pt)"
+// in the language the app shows.
+func TerminalZoomResetToast(size string) string {
+	return Catalog.Say("terminalZoomResetToast", map[string]any{"size": size})
+}
+
+// TerminalZoomResetToast says "已恢复默认终端字号 ({size} pt)"
+// in the language of msgs.
+func (msgs Messages) TerminalZoomResetToast(size string) string {
+	return Catalog.Format(msgs.locale, "terminalZoomResetToast", map[string]any{"size": size})
+}
+
+// KeepAwakeReason says "Serval 正在进行文件传输或批量任务"
+// in the language the app shows.
+func KeepAwakeReason() string {
+	return Catalog.Say("keepAwakeReason", nil)
+}
+
+// KeepAwakeReason says "Serval 正在进行文件传输或批量任务"
+// in the language of msgs.
+func (msgs Messages) KeepAwakeReason() string {
+	return Catalog.Format(msgs.locale, "keepAwakeReason", nil)
+}

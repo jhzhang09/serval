@@ -2476,5 +2476,19 @@
   "aiInlinePromotedCmd": "(Inline suggested command: `{cmd}`)",
   "updateUnsafeExternalURL": "Blocked unsafe external link (only https:// is allowed)",
   "archiveRemoteExitCode": "Remote command exited with code {code, number}",
-  "archiveInvalidCommand": "Invalid archive arguments or path; operation rejected"
+  "archiveInvalidCommand": "Invalid archive arguments or path; operation rejected",
+  "updateRolledBackTitle": "Rolled back failed update (v{ver})",
+  "updateRolledBackDesc": "The updated build failed to start, so Serval restored the previous working version.",
+  "setLockOnSleepField": "Screen lock & sleep",
+  "setLockOnSleepToggle": "Lock vault immediately on screen lock or system sleep",
+  "setLockOnSleepDesc": "Automatically close active sessions and lock the vault on screen lock or sleep (this device only)",
+  "setMinContrastField": "Minimum contrast",
+  "setMinContrastDesc": "Automatically boost low-contrast ANSI text readability (WCAG ratio); applies live to open terminals",
+  "setMinContrastOff": "Off",
+  "setMinContrastMild": "Mild 3:1",
+  "setMinContrastStandard": "AA 4.5:1",
+  "setMinContrastHigh": "AAA 7:1",
+  "terminalZoomToast": "Terminal font {size} pt",
+  "terminalZoomResetToast": "Terminal font reset ({size} pt)",
+  "keepAwakeReason": "Serval file transfer or batch task in progress"
 }

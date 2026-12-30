@@ -254,6 +254,8 @@ func buildTheme(dark bool, colors Colors) ui.Theme {
 		t.Selection = s.Hex("#2E3A7A")
 		t.Warning = s.Hex("#63CEF0")
 		t.Scrollbar = s.RGBA(255, 255, 255, 0.2)
+		t.MenuHighlight = s.Hex("#253152")
+		t.MenuHighlightText = s.Hex("#F3F6FC")
 	} else {
 		t = ui.LightTheme()
 		t.Background = s.Hex("#F8FAFD")
@@ -270,6 +272,8 @@ func buildTheme(dark bool, colors Colors) ui.Theme {
 		t.Selection = s.Hex("#CADCFF")
 		t.Warning = s.Hex("#0B627E")
 		t.Scrollbar = s.RGBA(16, 20, 40, 0.22)
+		t.MenuHighlight = s.Hex("#E7EDFB")
+		t.MenuHighlightText = s.Hex("#182552")
 	}
 	t.Danger = colors.Danger
 	t.Success = colors.Live

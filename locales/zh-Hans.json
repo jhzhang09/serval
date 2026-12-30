@@ -2476,5 +2476,19 @@
   "aiInlinePromotedCmd": "（行内已生成参考命令：`{cmd}`）",
   "updateUnsafeExternalURL": "已拦截不安全的外部链接（仅支持 https://）",
   "archiveRemoteExitCode": "远端命令退出码 {code, number}",
-  "archiveInvalidCommand": "归档参数或路径无效，已拒绝执行"
+  "archiveInvalidCommand": "归档参数或路径无效，已拒绝执行",
+  "updateRolledBackTitle": "已自动回滚失败的更新 (v{ver})",
+  "updateRolledBackDesc": "新版本启动异常，Serval 已自动恢复到上一个稳定版本。",
+  "setLockOnSleepField": "锁屏或休眠时",
+  "setLockOnSleepToggle": "系统锁屏或进入休眠时立即锁定保险库",
+  "setLockOnSleepDesc": "离开电脑锁屏或合盖休眠时自动关闭会话并锁定保险库（仅本机生效）",
+  "setMinContrastField": "最低文字对比度",
+  "setMinContrastDesc": "自动提升低对比度 ANSI 文字的可读性（WCAG 比值），即时应用于已打开终端",
+  "setMinContrastOff": "不调整",
+  "setMinContrastMild": "温和 3:1",
+  "setMinContrastStandard": "标准 4.5:1",
+  "setMinContrastHigh": "高 7:1",
+  "terminalZoomToast": "终端字号 {size} pt",
+  "terminalZoomResetToast": "已恢复默认终端字号 ({size} pt)",
+  "keepAwakeReason": "Serval 正在进行文件传输或批量任务"
 }

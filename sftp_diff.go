@@ -27,7 +27,20 @@ type fileDiffState struct {
 	loading     *ui.Signal[bool]
 	hunkRev     *ui.Signal[int]
 	gen         int
+	resetting   bool
 	diff        *editor.DiffState
+}
+
+func newFileDiffState() *editor.DiffState {
+	return &editor.DiffState{
+		Old:             editor.NewBuffer(""),
+		New:             editor.NewBuffer(""),
+		Layout:          editor.DiffSplit,
+		ContextLines:    3,
+		ExpandUnchanged: false,
+		Theme:           editorTheme(),
+		Font:            editor.Font{Family: design.FontTerminal, Size: design.TextSmall},
+	}
 }
 
 func (d *fileDiffState) init() {
@@ -45,19 +58,16 @@ func (d *fileDiffState) init() {
 	d.err = ui.NewSignal("")
 	d.loading = ui.NewSignal(false)
 	d.hunkRev = ui.NewSignal(0)
-	d.diff = &editor.DiffState{
-		Old:             editor.NewBuffer(""),
-		New:             editor.NewBuffer(""),
-		Layout:          editor.DiffSplit,
-		ContextLines:    3,
-		ExpandUnchanged: false,
-		Theme:           editorTheme(),
-		Font:            editor.Font{Family: design.FontTerminal, Size: design.TextSmall},
-	}
+	d.diff = newFileDiffState()
 }
 
 func (d *fileDiffState) reset() {
 	d.init()
+	if d.resetting {
+		return
+	}
+	d.resetting = true
+	defer func() { d.resetting = false }()
 	d.gen++
 	d.open.Set(false)
 	d.title.Set("")
@@ -67,11 +77,9 @@ func (d *fileDiffState) reset() {
 	d.err.Set("")
 	d.loading.Set(false)
 	d.expandedAll.Set(false)
-	if d.diff != nil {
-		d.diff.Old.Reset("")
-		d.diff.New.Reset("")
-		d.diff.Refresh()
-	}
+	// 替换为新的空 DiffState 而非原地清空旧实例，避免 DialogBase 退场残影层
+	// 继续绘制旧 blocks 时访问已清空的 hunks 导致越界 panic。
+	d.diff = newFileDiffState()
 }
 
 func (d *fileDiffState) updateStats() {
