@@ -90,6 +90,15 @@ func TestKnownHostFilterAndScrollGutter(t *testing.T) {
 	h.click("安全")
 	h.tt.Advance(300 * time.Millisecond)
 	h.tt.Frame()
+	var initView ui.Rect
+	for _, n := range h.tt.AccessAll() {
+		if n.Role == ui.RoleScroll && n.Bounds.W > initView.W {
+			initView = n.Bounds
+		}
+	}
+	h.tt.MoveTo(initView.Center())
+	h.tt.Scroll(initView.Center(), 0, 180)
+	h.tt.Frame()
 	h.click("筛选已知主机")
 	h.tt.Type("NODE-07")
 	h.tt.Frame()

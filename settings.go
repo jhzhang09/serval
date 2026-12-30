@@ -50,6 +50,17 @@ func rightClickModeLabels() []string {
 	return []string{locales.SetRightClickMenu(), locales.SetRightClickPaste(), locales.SetRightClickCopyOrPaste()}
 }
 
+var minContrastChoices = []float32{0, 3.0, 4.5, 7.0}
+
+func minContrastLabels() []string {
+	return []string{
+		locales.SetMinContrastOff(),
+		locales.SetMinContrastMild(),
+		locales.SetMinContrastStandard(),
+		locales.SetMinContrastHigh(),
+	}
+}
+
 // 回滚缓冲区按容量设置：终端插件的 Scrollback 单位是字节，一行占多少字节取决于内容，
 // 按“行数”标注会误导。0 表示插件默认的 10 MB。
 var scrollbackMB = []int{5, 10, 50, 100}
@@ -94,11 +105,12 @@ type settings struct {
 	TerminalLineHeight float32 `json:"terminalLineHeight,omitempty"`
 	TerminalCursor     string  `json:"terminalCursor,omitempty"`
 	// TerminalScrollbackMB 是回滚缓冲区容量（MB），0 表示终端插件默认的 10 MB。
-	TerminalScrollbackMB int    `json:"terminalScrollbackMB,omitempty"`
-	TerminalThemeLight   string `json:"terminalThemeLight,omitempty"`
-	TerminalThemeDark    string `json:"terminalThemeDark,omitempty"`
-	TerminalCopyOnSelect bool   `json:"terminalCopyOnSelect,omitempty"`
-	TerminalRightClick   string `json:"terminalRightClick,omitempty"`
+	TerminalScrollbackMB int     `json:"terminalScrollbackMB,omitempty"`
+	TerminalThemeLight   string  `json:"terminalThemeLight,omitempty"`
+	TerminalThemeDark    string  `json:"terminalThemeDark,omitempty"`
+	TerminalMinContrast  float32 `json:"terminalMinContrast,omitempty"`
+	TerminalCopyOnSelect bool    `json:"terminalCopyOnSelect,omitempty"`
+	TerminalRightClick   string  `json:"terminalRightClick,omitempty"`
 	// ProdReadOnlyOnConnect 为真时，所有标记为生产环境的主机在连接后默认开启终端只读锁定。
 	ProdReadOnlyOnConnect bool `json:"prodReadOnlyOnConnect,omitempty"`
 
@@ -164,6 +176,8 @@ type deviceSettings struct {
 	RecentHosts []string `json:"recentHosts,omitempty"`
 	// AutoLockMinutes 是闲置指定分钟后自动锁定的时间，0 表示不自动锁定。
 	AutoLockMinutes int `json:"autoLockMinutes,omitempty"`
+	// LockOnSleep 为真时，系统锁屏或进入休眠时立即关闭会话并锁定保险库（仅本机生效）。
+	LockOnSleep bool `json:"lockOnSleep,omitempty"`
 	// DisableRestoreSession 为真时不在启动时恢复上次会话。
 	DisableRestoreSession bool `json:"disableRestoreSession,omitempty"`
 	// SessionLog 为真时把远程终端输出写到 SessionLogDir。默认关闭。路径只属于这台机器。
@@ -826,11 +840,28 @@ func (a *app) setAppearance(mode string) {
 }
 
 func (a *app) setTerminalFontSize(size float32) {
+	hadOffset := a.terminalZoomOffset != 0
+	a.terminalZoomOffset = 0
+	changed := false
 	a.updateSettings(false, func(s *settings) bool {
 		if s.TerminalFontSize == size {
 			return false
 		}
 		s.TerminalFontSize = size
+		changed = true
+		return true
+	})
+	if hadOffset && !changed {
+		a.refreshTerminals()
+	}
+}
+
+func (a *app) setTerminalMinContrast(ratio float32) {
+	a.updateSettings(false, func(s *settings) bool {
+		if s.TerminalMinContrast == ratio {
+			return false
+		}
+		s.TerminalMinContrast = ratio
 		return true
 	})
 }
@@ -1400,6 +1431,18 @@ func (a *app) settingsTerminalSection() {
 						a.setTerminalThemeLight(popularLightThemes[lightThemeIdx.Peek()])
 					})
 			}).Description(func() string { return themeNote(a.settingsSig.Get().TerminalThemeLight) })
+
+			minContrastIdx := syncedSignal(func() int {
+				return indexOr(minContrastChoices, a.settingsSig.Get().TerminalMinContrast, 0)
+			})
+			ui.Field(locales.SetMinContrastField(), func() {
+				configChoice(minContrastIdx, minContrastLabels()...).
+					Key("settingsMinContrast").
+					OnChange(func() {
+						p.err.Set("")
+						a.setTerminalMinContrast(minContrastChoices[minContrastIdx.Peek()])
+					})
+			}).Description(locales.SetMinContrastDesc())
 		})
 	})
 	a.settingsLocalProfilesSection()
@@ -1460,6 +1503,19 @@ func (a *app) settingsSecuritySection() {
 					}
 				})
 		}).Description(locales.SetAutoLockHint())
+
+		lockOnSleep := syncedSignal(func() bool { return a.localSig.Get().LockOnSleep })
+		ui.Field(locales.SetLockOnSleepField(), func() {
+			ui.Checkbox(lockOnSleep, locales.SetLockOnSleepToggle()).
+				Key("settingsLockOnSleep").
+				OnChange(func() {
+					next := a.local
+					next.LockOnSleep = lockOnSleep.Peek()
+					if err := a.saveLocal(next); err != nil {
+						p.err.Set(err.Error())
+					}
+				})
+		}).Description(locales.SetLockOnSleepDesc())
 
 		ui.DynamicOn(func() bool {
 			_ = a.vaultLocked.Get()

@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"runtime"
-	"strconv"
 	"strings"
 	"time"
 
@@ -111,6 +110,7 @@ type appUpdater interface {
 	Enabled() bool
 	Check(ctx context.Context) (pendingAppUpdate, error)
 	Relaunch()
+	RolledBack() string
 }
 
 // pendingAppUpdate 表示一个可通过应用内下载、校验并替换安装的新版本。
@@ -133,7 +133,8 @@ func (mygoAppUpdater) Check(ctx context.Context) (pendingAppUpdate, error) {
 	return mygoPendingUpdate{up: up}, nil
 }
 
-func (mygoAppUpdater) Relaunch() { mygo.App.Relaunch() }
+func (mygoAppUpdater) Relaunch()          { mygo.App.Relaunch() }
+func (mygoAppUpdater) RolledBack() string { return mygo.Updater.RolledBack() }
 
 type mygoPendingUpdate struct{ up *mygo.Update }
 
@@ -144,61 +145,18 @@ func (p mygoPendingUpdate) Install(ctx context.Context, progress func(downloaded
 	return p.up.Install(ctx, progress)
 }
 
-// splitVersion 将版本字符串拆分为核心版本与 pre-release 标识。
-// 例如 "0.2.0-beta.1" -> ("0.2.0", "beta.1")。
-func splitVersion(v string) (string, string) {
-	if idx := strings.IndexByte(v, '-'); idx >= 0 {
-		return v[:idx], v[idx+1:]
-	}
-	return v, ""
-}
-
 // compareVersion 比较两个语义化版本号 v1 与 v2。
 // 若 v1 > v2 返回 1；若 v1 < v2 返回 -1；若相等返回 0。
-// 自动剥离前缀 "v" 或 "V" 以及首尾空格。
+// 复用 mygo.CompareUpdateVersions 并兼容大写前缀 "V" 及首尾空格。
 func compareVersion(v1, v2 string) int {
-	v1 = strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(v1, "v"), "V"))
-	v2 = strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(v2, "v"), "V"))
-
-	core1, pre1 := splitVersion(v1)
-	core2, pre2 := splitVersion(v2)
-
-	parts1 := strings.Split(core1, ".")
-	parts2 := strings.Split(core2, ".")
-	maxLen := max(len(parts1), len(parts2))
-
-	for i := 0; i < maxLen; i++ {
-		num1, num2 := 0, 0
-		if i < len(parts1) && parts1[i] != "" {
-			num1, _ = strconv.Atoi(parts1[i])
+	norm := func(v string) string {
+		v = strings.TrimSpace(v)
+		if strings.HasPrefix(v, "V") {
+			v = "v" + v[1:]
 		}
-		if i < len(parts2) && parts2[i] != "" {
-			num2, _ = strconv.Atoi(parts2[i])
-		}
-		if num1 > num2 {
-			return 1
-		}
-		if num1 < num2 {
-			return -1
-		}
+		return v
 	}
-
-	// 核心版本完全相同，比较 pre-release：正式版优先级高于预发布版（如 0.2.0 > 0.2.0-beta）
-	if pre1 == "" && pre2 != "" {
-		return 1
-	}
-	if pre1 != "" && pre2 == "" {
-		return -1
-	}
-	if pre1 != "" && pre2 != "" {
-		if pre1 > pre2 {
-			return 1
-		}
-		if pre1 < pre2 {
-			return -1
-		}
-	}
-	return 0
+	return mygo.CompareUpdateVersions(norm(v1), norm(v2))
 }
 
 // isNewerVersion 判断 remote 是否比 local 版本更高。
@@ -413,6 +371,7 @@ func (a *app) startInstallUpdate() {
 	a.update.installSeq++
 	seq := a.update.installSeq
 	a.update.installCancel = cancel
+	a.syncActivityIndicators()
 
 	var lastTick time.Time
 	go func() {
@@ -432,6 +391,7 @@ func (a *app) startInstallUpdate() {
 				}
 				a.update.downloaded.Set(downloaded)
 				a.update.total.Set(total)
+				a.syncActivityIndicators()
 			})
 		})
 		a.post(func() {
@@ -441,15 +401,18 @@ func (a *app) startInstallUpdate() {
 			a.update.installing.Set(false)
 			a.update.installCancel = nil
 			if errors.Is(err, context.Canceled) {
+				a.syncActivityIndicators()
 				return
 			}
 			if err != nil {
 				a.update.installErr.Set(friendlyUpdateInstallError(err))
+				a.syncActivityIndicators()
 				return
 			}
 			a.update.installed.Set(true)
 			a.update.pending.Set(nil)
 			a.update.installErr.Set("")
+			a.syncActivityIndicators()
 			a.toast(ui.Toast{Title: locales.UpdateInstalledRestart()})
 		})
 	}()
@@ -465,6 +428,7 @@ func (a *app) cancelInstallUpdate() {
 	if a.update.installing != nil {
 		a.update.installing.Set(false)
 	}
+	a.syncActivityIndicators()
 }
 
 // relaunchForUpdate 在应用内更新安装完成后重启应用进入新版本。

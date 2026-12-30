@@ -45,7 +45,7 @@ func (a *app) addTab(h hosts.Host, client *sshconn.Client, shell *sshconn.Shell)
 	t.containerNext = time.Time{}
 	t.containerBadge.Set("")
 	a.discoverContainers(ctx, t)
-	go a.watchLatency(ctx, t, t.client, a.pingInterval)
+	go a.watchLatency(ctx, t, t.client, a.pingInterval, t.pingNudge)
 	if a.openFilesOnHostID != "" && a.openFilesOnHostID == h.ID {
 		a.openFilesOnHostID = ""
 		t.lastDrawer = "files"
@@ -119,12 +119,60 @@ func (a *app) closeSearch(p *pane) {
 	p.term.EndSearch()
 }
 
+func (a *app) terminalBaseFontSize() float32 {
+	if a.settings.TerminalFontSize > 0 {
+		return a.settings.TerminalFontSize
+	}
+	return 13
+}
+
 func (a *app) terminalFont() terminal.Font {
+	size := min(max(a.terminalBaseFontSize()+a.terminalZoomOffset, 9), 28)
 	return design.TerminalFontWith(
 		a.settings.TerminalFontFamily,
-		a.settings.TerminalFontSize,
+		size,
 		a.settings.TerminalLineHeight,
 	)
+}
+
+func (a *app) terminalMinimumContrast() float32 {
+	if a.settings.TerminalMinContrast >= 1 {
+		return min(a.settings.TerminalMinContrast, 21)
+	}
+	return 0
+}
+
+// zoomTerminals 同步缩放所有已打开终端字号（不改动保险库里保存的基础字号）。
+func (a *app) zoomTerminals(z terminal.Zoom) {
+	base := a.terminalBaseFontSize()
+	if z.Reset {
+		if a.terminalZoomOffset == 0 {
+			return
+		}
+		a.terminalZoomOffset = 0
+		a.refreshTerminals()
+		a.toast(ui.Toast{
+			ID:      "terminal-zoom",
+			Title:   locales.TerminalZoomResetToast(fmt.Sprintf("%g", base)),
+			Timeout: 1200 * time.Millisecond,
+		})
+		return
+	}
+	if z.Steps == 0 {
+		return
+	}
+	cur := base + a.terminalZoomOffset
+	next := min(max(cur+float32(z.Steps), 9), 28)
+	if next == cur {
+		return
+	}
+	a.terminalZoomOffset = next - base
+	a.refreshTerminals()
+	a.toast(ui.Toast{
+		ID:      "terminal-zoom",
+		Title:   locales.TerminalZoomToast(fmt.Sprintf("%g", next)),
+		Timeout: 1200 * time.Millisecond,
+	})
 }
 
 func (a *app) terminalCursor() terminal.CursorStyle {
@@ -196,7 +244,7 @@ func (a *app) addTabWithLayoutOptions(h hosts.Host, client *sshconn.Client, shel
 	t.containerNext = time.Time{}
 	t.containerBadge.Set("")
 	a.discoverContainers(ctx, t)
-	go a.watchLatency(ctx, t, t.client, a.pingInterval)
+	go a.watchLatency(ctx, t, t.client, a.pingInterval, t.pingNudge)
 	if a.openFilesOnHostID != "" && a.openFilesOnHostID == h.ID {
 		a.openFilesOnHostID = ""
 		t.lastDrawer = "files"
@@ -394,6 +442,7 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		CopyOnSelect:     a.terminalCopyOnSelect(),
 		CopyVisibleOnly:  true, // 复制时省略 SGR 8 隐藏文本，避免把隐藏字符带入剪贴板
 		RightClick:       a.terminalRightClick(),
+		MinimumContrast:  a.terminalMinimumContrast(),
 		Padding:          terminal.Padding{X: 10, Y: 8},
 		ShellIntegration: true, // 支持 OSC 133 提示符标记：本地 zsh 自动注入，远端发送标记时在改宽前先清旧提示符避免重影
 		NoExitMessage:    true, // Serval 已在顶栏和断开横幅显示会话结束并支持回车重连
@@ -404,6 +453,18 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 				}
 				a.syncPanePrompt(t, p)
 			})
+		},
+		OnDirChange: func(string) {
+			a.post(func() {
+				if p.term != term || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
+					return
+				}
+				a.syncPanePrompt(t, p)
+			})
+		},
+		OnZoom: func(z terminal.Zoom) bool {
+			a.zoomTerminals(z)
+			return true
 		},
 		OnShellStatus: func(st terminal.ShellStatus) {
 			a.post(func() {
@@ -562,13 +623,6 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 						a.followCwd(t)
 					}
 				})
-			} else if bytes.Contains(b, []byte("\x1b]7;")) {
-				a.post(func() {
-					if p.term != term || p.zconn != z || !slices.Contains(a.tabs, t) || !a.vaultOpen() {
-						return
-					}
-					a.syncPanePrompt(t, p)
-				})
 			}
 			if log == nil {
 				return
@@ -701,11 +755,12 @@ func (a *app) terminalThemeFor(h hosts.Host, windowDark bool) *terminal.Theme {
 	return a.terminalTheme(windowDark)
 }
 
-// refreshTerminals 让所有运行中的终端应用最新的字体、配色、选中复制与右键行为设置。
+// refreshTerminals 让所有运行中的终端应用最新的字体、配色、最低对比度、选中复制与右键行为设置。
 func (a *app) refreshTerminals() {
 	font := a.terminalFont()
 	copyOnSelect := a.terminalCopyOnSelect()
 	rightClick := a.terminalRightClick()
+	minContrast := a.terminalMinimumContrast()
 	for _, t := range a.tabs {
 		light := a.terminalThemeFor(t.host, false)
 		dark := a.terminalThemeFor(t.host, true)
@@ -717,6 +772,7 @@ func (a *app) refreshTerminals() {
 			p.term.SetFont(font)
 			p.term.SetCopyOnSelect(copyOnSelect)
 			p.term.SetRightClick(rightClick)
+			p.term.SetMinimumContrast(minContrast)
 		})
 	}
 }
@@ -726,8 +782,8 @@ func (a *app) refreshTerminals() {
 // 每次通知界面都会重建并重绘整个窗口，所以只在显示出来的内容真正变化时才通知：
 // 实测 2 个会话每 5 秒各通知一次，空闲 CPU 从 0.15% 涨到 1.15%，而延迟显示其实一直没变。
 //
-// client 由调用方在主线程上传入：t.client 会在重连时被主线程替换，后台不能读它。
-func (a *app) watchLatency(ctx context.Context, t *tab, client *sshconn.Client, pingInterval time.Duration) {
+// client 与 nudge 均由调用方在主线程上传入：t.client 会在重连时被主线程替换，后台不能读 t。
+func (a *app) watchLatency(ctx context.Context, t *tab, client *sshconn.Client, pingInterval time.Duration, nudge <-chan struct{}) {
 	interval := 5 * time.Second
 	if pingInterval > 0 {
 		interval = pingInterval
@@ -771,6 +827,7 @@ func (a *app) watchLatency(ctx context.Context, t *tab, client *sshconn.Client, 
 		select {
 		case <-ctx.Done():
 			return
+		case <-nudge:
 		case <-ticker.C:
 		}
 	}
@@ -1105,6 +1162,7 @@ func (a *app) cancelReconnect(t *tab) {
 		t.reconnectCancel()
 		t.reconnectCancel = nil
 	}
+	t.reconnectCtx = nil
 	t.reconnecting = false
 	t.reconnectAttempt = 0
 	t.emitReconnect()
@@ -1129,6 +1187,7 @@ func (a *app) startAutoReconnect(t *tab) {
 	t.reconnectAttempt = 1
 	t.emitReconnect()
 	ctx, cancel := context.WithCancel(a.vaultContext())
+	t.reconnectCtx = ctx
 	t.reconnectCancel = cancel
 	a.retryReconnect(ctx, t, 1)
 }
@@ -1275,6 +1334,7 @@ func (a *app) finishReconnect(t *tab, client *sshconn.Client, shells map[*pane]*
 		t.reconnectCancel()
 		t.reconnectCancel = nil
 	}
+	t.reconnectCtx = nil
 	a.closeInspectionPanels(t)
 	oldClient := t.client
 	t.client = client
@@ -1310,7 +1370,7 @@ func (a *app) finishReconnect(t *tab, client *sshconn.Client, shells map[*pane]*
 	t.containerNext = time.Time{}
 	t.containerBadge.Set("")
 	a.discoverContainers(ctx, t)
-	go a.watchLatency(ctx, t, t.client, a.pingInterval)
+	go a.watchLatency(ctx, t, t.client, a.pingInterval, t.pingNudge)
 	if t.monitorOpen.Peek() {
 		a.stopTabMonitor(t)
 		a.startTabMonitor(t)

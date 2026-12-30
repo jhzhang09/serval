@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 	"io"
 	"maps"
+	"math"
 	"net"
 	"net/http"
 	"path"
@@ -290,6 +291,16 @@ type app struct {
 	// idleTime 返回用户多久没有使用键盘和鼠标（系统级，正式运行时是 mygo.Power.IdleTime）。
 	// 自动锁定按它判断：不能用“界面最后一次重绘”的时间，终端输出、动画、定时器都会触发重绘。
 	idleTime func() time.Duration
+	// watchSyncDir 启动同步文件夹事件监听；返回 nil 或出错时回退到定时轮询。
+	// 正式运行时在 WhenReady 中接线到 mygo.WatchFiles，测试里可注入假实现或留空。
+	watchSyncDir func(ctx context.Context, dir string, onChange func()) error
+	// keepAwake 与 setProgressBar 在正式运行时分别接线到 mygo.Power.KeepAwake 和 win.SetProgressBar。
+	keepAwake        func(reason string, display bool) (release func())
+	keepAwakeRelease func()
+	setProgressBar   func(mygo.ProgressBar)
+	lastProgressBar  mygo.ProgressBar
+	// terminalZoomOffset 记录当前会话内临时缩放相对设置的字号偏移（pt），显式修改设置或重置时归零。
+	terminalZoomOffset float32
 	// 系统文件选择框，返回选中的路径（取消时为空）。正式运行时由 installSystemDialogs 设置，测试里替换掉。
 	// chooseKeyFile 选私钥（默认打开 ~/.ssh）；chooseUploadFile 选要上传的文件；chooseSavePath 选下载保存的位置。
 	chooseKeyFile    func() (string, error)
@@ -521,8 +532,11 @@ type tab struct {
 
 	reconnecting     bool
 	reconnectAttempt int
+	reconnectCtx     context.Context
 	reconnectCancel  context.CancelFunc
 	reconnectTimer   *time.Timer
+	pingNudge        chan struct{}
+	onTransfers      func()
 
 	files          *sshconn.Files
 	filesBusy      bool
@@ -588,7 +602,13 @@ type tab struct {
 }
 
 func (t *tab) initSignals() {
-	if t == nil || t.hostSig != nil {
+	if t == nil {
+		return
+	}
+	if t.pingNudge == nil {
+		t.pingNudge = make(chan struct{}, 1)
+	}
+	if t.hostSig != nil {
 		return
 	}
 	t.filesOpen = ui.NewSignal(false)
@@ -663,6 +683,9 @@ func (t *tab) emitTransfers() {
 	t.initSignals()
 	t.transfersSig.Set(slices.Clone(t.transfers))
 	t.transferRev.Update(func(n int) int { return n + 1 })
+	if t.onTransfers != nil {
+		t.onTransfers()
+	}
 }
 
 func (t *tab) emitStats() {
@@ -1008,6 +1031,11 @@ func (a *app) emitTabs() {
 }
 
 func (a *app) setTabs(tabs []*tab, active int) {
+	for _, t := range tabs {
+		if t != nil && t.onTransfers == nil {
+			t.onTransfers = a.syncActivityIndicators
+		}
+	}
 	a.tabs = tabs
 	if len(a.tabs) == 0 {
 		a.active = 0
@@ -1016,6 +1044,7 @@ func (a *app) setTabs(tabs []*tab, active int) {
 	}
 	a.emitTabs()
 	a.refreshTrayMenu()
+	a.syncActivityIndicators()
 }
 
 func (a *app) setActiveTab(idx int) {
@@ -1170,6 +1199,175 @@ func (a *app) checkAutoLock() {
 	}
 }
 
+// handleSystemLockOrSuspend 在系统锁屏或进入休眠时，若开启了本机偏好则立即锁定已解锁的保险库。
+func (a *app) handleSystemLockOrSuspend() {
+	if !a.local.LockOnSleep || a.vault == nil || a.vault.State() != vault.Unlocked {
+		return
+	}
+	a.lockVault()
+}
+
+// handleNetworkOrResume 在系统唤醒或网络恢复在线时，立即触发等待退避中的自动重连与保活探测，并按需重试同步。
+func (a *app) handleNetworkOrResume() {
+	if !a.vaultOpen() {
+		return
+	}
+	for _, t := range a.tabs {
+		if t.local || t.containerExec != "" {
+			continue
+		}
+		if t.reconnecting {
+			if t.reconnectTimer != nil && t.reconnectTimer.Stop() {
+				t.reconnectTimer = nil
+				if t.reconnectCtx != nil && t.reconnectCtx.Err() == nil {
+					a.retryReconnect(t.reconnectCtx, t, 1)
+				}
+			}
+			continue
+		}
+		if t.client != nil && t.pingNudge != nil {
+			select {
+			case t.pingNudge <- struct{}{}:
+			default:
+			}
+		}
+	}
+	if a.syncConfigured() && !a.syncing && a.syncErr != "" {
+		a.syncNow(false)
+	}
+}
+
+func (a *app) releaseKeepAwake() {
+	if a.keepAwakeRelease != nil {
+		rel := a.keepAwakeRelease
+		a.keepAwakeRelease = nil
+		rel()
+	}
+}
+
+func (a *app) clearProgressBar() {
+	if a.setProgressBar != nil && (a.lastProgressBar.State != mygo.ProgressNone || a.lastProgressBar.Value != 0) {
+		a.lastProgressBar = mygo.ProgressBar{}
+		a.setProgressBar(mygo.ProgressBar{})
+	}
+}
+
+func (a *app) computeActivityProgress() (busy bool, pb mygo.ProgressBar) {
+	var (
+		activeCount int
+		doneBytes   int64
+		totalBytes  int64
+		doneFiles   int64
+		totalFiles  int64
+		pausedCount int
+		pausedDone  int64
+		pausedTotal int64
+	)
+	for _, t := range a.tabs {
+		if t == nil {
+			continue
+		}
+		for _, tr := range t.transfers {
+			if tr == nil {
+				continue
+			}
+			if tr.paused.Load() {
+				pausedCount++
+				if tot := tr.total.Load(); tot > 0 {
+					pausedDone += min(max(tr.transferred.Load(), 0), tot)
+					pausedTotal += tot
+				}
+				continue
+			}
+			if tr.done.Load() {
+				continue
+			}
+			activeCount++
+			if tot := tr.total.Load(); tot > 0 {
+				doneBytes += min(max(tr.transferred.Load(), 0), tot)
+				totalBytes += tot
+			} else if ft := tr.filesTotal.Load(); ft > 0 {
+				doneFiles += min(max(tr.filesDone.Load(), 0), ft)
+				totalFiles += ft
+			}
+		}
+	}
+	updateBusy := a.update.installing != nil && a.update.installing.Peek()
+	batchBusy := a.batchExec.running != nil && a.batchExec.running.Peek()
+	busy = activeCount > 0 || updateBusy || batchBusy
+
+	switch {
+	case activeCount > 0:
+		switch {
+		case totalBytes > 0:
+			pb = mygo.ProgressBar{State: mygo.ProgressNormal, Value: float64(doneBytes) / float64(totalBytes)}
+		case totalFiles > 0:
+			pb = mygo.ProgressBar{State: mygo.ProgressNormal, Value: float64(doneFiles) / float64(totalFiles)}
+		default:
+			pb = mygo.ProgressBar{State: mygo.ProgressIndeterminate}
+		}
+	case updateBusy:
+		var dl, tot int64
+		if a.update.downloaded != nil {
+			dl = a.update.downloaded.Peek()
+		}
+		if a.update.total != nil {
+			tot = a.update.total.Peek()
+		}
+		if tot > 0 {
+			pb = mygo.ProgressBar{State: mygo.ProgressNormal, Value: min(max(float64(dl)/float64(tot), 0), 1)}
+		} else {
+			pb = mygo.ProgressBar{State: mygo.ProgressIndeterminate}
+		}
+	case batchBusy:
+		var items []batchExecItem
+		if a.batchExec.items != nil {
+			items = a.batchExec.items.Peek()
+		}
+		finished := 0
+		for _, it := range items {
+			if it.State != batchExecQueued && it.State != batchExecRunning {
+				finished++
+			}
+		}
+		if len(items) > 0 && finished > 0 {
+			pb = mygo.ProgressBar{State: mygo.ProgressNormal, Value: float64(finished) / float64(len(items))}
+		} else {
+			pb = mygo.ProgressBar{State: mygo.ProgressIndeterminate}
+		}
+	case pausedCount > 0:
+		val := 0.0
+		if pausedTotal > 0 {
+			val = float64(pausedDone) / float64(pausedTotal)
+		}
+		pb = mygo.ProgressBar{State: mygo.ProgressPaused, Value: val}
+	default:
+		pb = mygo.ProgressBar{}
+	}
+	return busy, pb
+}
+
+func (a *app) syncActivityIndicators() {
+	busy, pb := a.computeActivityProgress()
+	if busy {
+		if a.keepAwakeRelease == nil && a.keepAwake != nil {
+			a.keepAwakeRelease = a.keepAwake(locales.KeepAwakeReason(), false)
+		}
+	} else if a.keepAwakeRelease != nil {
+		a.releaseKeepAwake()
+	}
+	if a.setProgressBar != nil {
+		prev := a.lastProgressBar
+		if pb.State != prev.State ||
+			math.Abs(pb.Value-prev.Value) >= 0.005 ||
+			(pb.Value == 0) != (prev.Value == 0) ||
+			(pb.Value == 1) != (prev.Value == 1) {
+			a.lastProgressBar = pb
+			a.setProgressBar(pb)
+		}
+	}
+}
+
 func (a *app) askLockVault() {
 	if a.vault == nil || a.vault.State() != vault.Unlocked {
 		return
@@ -1262,6 +1460,8 @@ func (a *app) lockVault() {
 	}
 	a.cancelBatchExec()
 	a.batchExec.reset()
+	a.releaseKeepAwake()
+	a.clearProgressBar()
 	a.forwardErr = map[string]string{}
 	a.emitForward()
 	a.refreshTrayMenu()
@@ -1798,6 +1998,12 @@ func (t *tab) closeWithClient(closeClient bool) {
 
 // closeAll 在窗口关闭或锁库时取消进行中的连接并断开所有会话。
 func (a *app) closeAll() {
+	a.closeAllNotify()
+}
+
+// closeAllNotify 与 closeAll 相同，但返回在全部终端对象 Close 返回后关闭的通道，
+// 供退出收尾阶段先等待终端完成注销，再调用 terminal.WaitClosed 等待子进程退出。
+func (a *app) closeAllNotify() <-chan struct{} {
 	if a.probeCancel != nil {
 		a.probeCancel()
 		a.probeCancel = nil
@@ -1830,7 +2036,7 @@ func (a *app) closeAll() {
 	for _, cancel := range a.connecting {
 		cancel()
 	}
-	var wg sync.WaitGroup
+	var wg, termWG sync.WaitGroup
 	if len(orphans) > 0 {
 		wg.Add(1)
 		go func() {
@@ -1849,6 +2055,18 @@ func (a *app) closeAll() {
 			seenClients[snap.client] = true
 			uniqueClients = append(uniqueClients, snap.client)
 		}
+		terms := snap.terms
+		snap.terms = nil
+		for _, tm := range terms {
+			if tm == nil {
+				continue
+			}
+			termWG.Add(1)
+			go func(tm *terminal.Terminal) {
+				defer termWG.Done()
+				tm.Close()
+			}(tm)
+		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -1857,16 +2075,24 @@ func (a *app) closeAll() {
 			snap.closeResources(false)
 		}()
 	}
+	termsClosed := make(chan struct{})
+	go func() {
+		termWG.Wait()
+		close(termsClosed)
+	}()
 	a.setTabs(nil, 0)
 	a.clearBroadcast()
+	a.syncActivityIndicators()
 	if len(uniqueClients) > 0 {
 		go func() {
 			wg.Wait()
+			<-termsClosed
 			for _, cl := range uniqueClients {
 				_ = cl.Close()
 			}
 		}()
 	}
+	return termsClosed
 }
 
 func (a *app) floatingQueueHideDelay() time.Duration {

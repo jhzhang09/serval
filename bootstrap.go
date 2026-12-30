@@ -3,12 +3,15 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"serval/core/vault"
 	"serval/locales"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/ui"
 )
 
 // appBootstrapOptions 定义跨端（桌面 / 移动端）共享的应用初始化参数，
@@ -58,6 +61,17 @@ func startAppLifecycle(a *app, post func(func()), idleTime func() time.Duration,
 	// 后台任务的结果都通过 post 回到主线程，再修改界面状态。
 	a.setPost(post)
 	a.idleTime = idleTime
+	if a.updater != nil {
+		if ver := strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(a.updater.RolledBack()), "v"), "V"); ver != "" {
+			a.toast(ui.Toast{
+				ID:          "update-rollback",
+				Title:       locales.UpdateRolledBackTitle(ver),
+				Description: locales.UpdateRolledBackDesc(),
+				Type:        "error",
+				Timeout:     10 * time.Second,
+			})
+		}
+	}
 	a.startAutoLock()
 	a.onVaultReady()
 	if a.vault.State() != vault.Locked {
@@ -83,9 +97,16 @@ func shutdownApp(a *app) {
 	a.castPlay.reset()
 	a.stopSSHAgent()
 	a.teardownDesktopIntegration()
+	a.releaseKeepAwake()
+	a.clearProgressBar()
 	a.resetVaultContext()
 	a.setPost(nil)
-	a.closeAll()
+	termsClosed := a.closeAllNotify()
+	select {
+	case <-termsClosed:
+	case <-time.After(1500 * time.Millisecond):
+	}
+	terminal.WaitClosed(2500 * time.Millisecond)
 }
 
 // mygoDeviceStore 适配 mygo.Secrets 到 deviceStore / presenceDeviceStore 接口。

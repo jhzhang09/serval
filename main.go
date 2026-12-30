@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"sync/atomic"
 
 	"serval/design"
 
@@ -35,7 +36,39 @@ func vibrancyFor(reduceTransparency bool) mygo.Vibrancy {
 	return mygo.VibrancySidebar
 }
 
+// installPlatformHooks 接入同步目录监听、防休眠、任务栏/Dock 进度条、锁屏/休眠自动锁定以及网络恢复探测。
+func installPlatformHooks(a *app, win *mygo.Window) func() {
+	a.watchSyncDir = mygoWatchSyncDir
+	a.keepAwake = mygo.Power.KeepAwake
+	if win != nil {
+		a.setProgressBar = win.SetProgressBar
+	}
+	var netOnline atomic.Bool
+	netOnline.Store(mygo.Network.Status().Online)
+	offLock := mygo.Power.OnLockScreen(func() { a.post(a.handleSystemLockOrSuspend) })
+	offSuspend := mygo.Power.OnSuspend(func() { a.post(a.handleSystemLockOrSuspend) })
+	offResume := mygo.Power.OnResume(func() { a.post(a.handleNetworkOrResume) })
+	offNet := mygo.Network.OnChanged(func(st mygo.NetworkStatus) {
+		prev := netOnline.Swap(st.Online)
+		if !prev && st.Online {
+			a.post(a.handleNetworkOrResume)
+		}
+	})
+	return func() {
+		offLock()
+		offSuspend()
+		offResume()
+		offNet()
+		a.releaseKeepAwake()
+		a.clearProgressBar()
+		a.watchSyncDir = nil
+		a.keepAwake = nil
+		a.setProgressBar = nil
+	}
+}
+
 func main() {
+	mygo.Updater.JudgeStart()
 	design.RegisterFonts()
 
 	var knownHosts []string
@@ -79,9 +112,11 @@ func main() {
 		stop := mygo.Theme.OnUpdated(func() {
 			win.SetVibrancy(vibrancyFor(mygo.Theme.Preferences().ReduceTransparency))
 		})
+		stopPlatform := installPlatformHooks(a, win)
 		startAppLifecycle(a, win.Update, mygo.Power.IdleTime, opts)
 		stopDesktop := installDesktopIntegration(a, win)
 		win.OnClosed(func() {
+			stopPlatform()
 			stopDesktop()
 			stop()
 			shutdownApp(a)

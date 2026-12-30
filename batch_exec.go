@@ -135,16 +135,19 @@ func (a *app) cancelBatchExec() {
 	if p.running != nil {
 		p.running.Set(false)
 	}
+	a.syncActivityIndicators()
 }
 
 func (a *app) closeBatchExec() {
 	a.cancelBatchExec()
 	a.batchExec.reset()
+	a.syncActivityIndicators()
 }
 
 func (a *app) prepareBatchExecOpen() {
 	a.cancelBatchExec()
 	a.batchExec.reset()
+	a.syncActivityIndicators()
 	ordered := a.sortedSnippets()
 	if len(ordered) > 0 {
 		a.selectBatchExecSnippet(ordered[0].ID)
@@ -448,8 +451,10 @@ func (a *app) executeBatchSnippet(targets []hosts.Host, snippetName, cmd string,
 		p.running.Set(false)
 		p.cancel = nil
 		cancel()
+		a.syncActivityIndicators()
 		return
 	}
+	a.syncActivityIndicators()
 
 	go func() {
 		sem := make(chan struct{}, 4)
@@ -578,6 +583,7 @@ func (a *app) executeBatchSnippet(targets []hosts.Host, snippetName, cmd string,
 			}
 			a.batchExec.running.Set(false)
 			a.batchExec.cancel = nil
+			a.syncActivityIndicators()
 		})
 	}()
 }
@@ -592,6 +598,7 @@ func (a *app) updateBatchExecItem(hostID string, fn func(*batchExecItem), autoEx
 		}
 	}
 	p.items.Set(next)
+	a.syncActivityIndicators()
 	if autoExpand {
 		p.expanded.Add(hostID)
 	}

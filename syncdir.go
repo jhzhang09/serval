@@ -15,11 +15,52 @@ import (
 
 	"serval/core/vault"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"serval/locales"
 )
 
-const defaultSyncDirEvery = 5 * time.Second
+const (
+	defaultSyncDirEvery         = 5 * time.Second
+	defaultSyncDirWatchFallback = 30 * time.Second
+)
+
+// mygoWatchSyncDir 使用 MyGo 原生文件监听关注同步目录里的保险库与冲突副本文件变更。
+// 内部包含防抖和不可监听文件系统时的 PollInterval 自动回退。
+func mygoWatchSyncDir(ctx context.Context, dir string, onChange func()) error {
+	w, err := mygo.WatchFiles(ctx, dir, mygo.FileWatchOptions{
+		Recursive: false,
+		Ignore: func(rel string, isDir bool) bool {
+			if rel == "." {
+				return false
+			}
+			if isDir {
+				return true
+			}
+			lower := strings.ToLower(rel)
+			return !strings.Contains(lower, "vault") && !strings.Contains(lower, "conflict")
+		},
+		Debounce:     250 * time.Millisecond,
+		MaxDelay:     time.Second,
+		PollInterval: defaultSyncDirEvery,
+	})
+	if err != nil {
+		return err
+	}
+	go func() {
+		defer w.Close()
+		for {
+			events, err := w.Next(ctx)
+			if err != nil {
+				return
+			}
+			if len(events) > 0 && onChange != nil {
+				onChange()
+			}
+		}
+	}()
+	return nil
+}
 
 // syncConflict 是同步软件留下的冲突副本。body 在后台读好，合并发生在主线程。
 type syncConflict struct {
@@ -74,27 +115,44 @@ func (a *app) startSyncDir() {
 	dir := a.local.SyncDir
 	ctx, cancel := context.WithCancel(context.Background())
 	a.syncDirStop = cancel
+	trigger := make(chan struct{}, 1)
+	pollEvery := every
+	if watcher := a.watchSyncDir; watcher != nil {
+		if err := watcher(ctx, dir, func() {
+			select {
+			case trigger <- struct{}{}:
+			default:
+			}
+		}); err == nil && a.syncDirEvery <= 0 {
+			pollEvery = defaultSyncDirWatchFallback
+		}
+	}
 	go func() {
-		ticker := time.NewTicker(every)
+		ticker := time.NewTicker(pollEvery)
 		defer ticker.Stop()
 		lastFP := syncDirFingerprint(dir)
+		check := func() {
+			fp := syncDirFingerprint(dir)
+			if fp == lastFP {
+				return
+			}
+			lastFP = fp
+			snap := readSyncDir(dir)
+			a.post(func() {
+				if a.local.SyncDir != dir || !a.vaultOpen() {
+					return
+				}
+				a.consumeSyncDir(snap)
+			})
+		}
 		for {
 			select {
 			case <-ctx.Done():
 				return
+			case <-trigger:
+				check()
 			case <-ticker.C:
-				fp := syncDirFingerprint(dir)
-				if fp == lastFP {
-					continue
-				}
-				lastFP = fp
-				snap := readSyncDir(dir)
-				a.post(func() {
-					if a.local.SyncDir != dir || !a.vaultOpen() {
-						return
-					}
-					a.consumeSyncDir(snap)
-				})
+				check()
 			}
 		}
 	}()
