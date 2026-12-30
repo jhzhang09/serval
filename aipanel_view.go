@@ -1756,7 +1756,7 @@ func (a *app) aiMarkdownOptions() *markdown.Options {
 						}, func() {
 							ui.Text(locales.AiMultilineHint()).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"))
 						})
-						design.Button(copyLabel).Key(fmt.Sprintf("aiCopyBtn:%p", b)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+						design.Button(copyLabel).Key(fmt.Sprintf("aiCopyBtn:%p", b)).Disabled(b.Open).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 							code := strings.TrimRight(b.Code(), "\r\n")
 							if curCtx != nil {
 								curCtx.WriteClipboard(code)
@@ -1766,7 +1766,7 @@ func (a *app) aiMarkdownOptions() *markdown.Options {
 						ui.Show(func() bool {
 							return isShell && strings.TrimSpace(b.Code()) != ""
 						}, func() {
-							design.Button(locales.AiSaveAsSnippet()).Key(fmt.Sprintf("aiSaveSnippet:%p", b)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+							design.Button(locales.AiSaveAsSnippet()).Key(fmt.Sprintf("aiSaveSnippet:%p", b)).Disabled(b.Open).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 								code := strings.TrimSpace(b.Code())
 								a.openSnippets()
 								a.startAddSnippet()
@@ -1776,7 +1776,7 @@ func (a *app) aiMarkdownOptions() *markdown.Options {
 						ui.Show(func() bool {
 							return isShell && !isMultiline() && strings.TrimSpace(b.Code()) != ""
 						}, func() {
-							design.PrimaryButton(locales.AiInsertTerminal()).Key(fmt.Sprintf("aiInsertBtn:%p", b)).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
+							design.PrimaryButton(locales.AiInsertTerminal()).Key(fmt.Sprintf("aiInsertBtn:%p", b)).Disabled(b.Open).Style(style.Height(22), style.Padding(0, 8), style.NoShrink(true)).OnClick(func() {
 								a.insertCommandToTerminal(strings.TrimRight(b.Code(), "\r\n"))
 							})
 						})

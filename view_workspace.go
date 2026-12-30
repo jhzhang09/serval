@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"runtime"
 	"serval/core/hosts"
 	"serval/design"
 	"serval/locales"
@@ -1609,22 +1610,42 @@ func (a *app) paneHeader(t *tab, p *pane, card ui.Element) {
 
 // searchBar 是终端窗格顶部的查找工具条。
 func (a *app) searchBar(t *tab, p *pane) {
-	ui.Row().Style(
+	ui.Row().Role(ui.RoleToolbar).Label(locales.ViewFindField()).Style(
 		style.Height(34), style.NoShrink(true), style.Padding(0, 10), style.Gap(6), style.Align(style.Center),
 		style.BorderColor(design.ColorHairline), style.Background(design.ColorHover), style.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
+		stepNext := func() {
+			if p.term != nil {
+				p.term.SearchNext()
+			}
+		}
+		stepPrev := func() {
+			if p.term != nil {
+				p.term.SearchPrevious()
+			}
+		}
+		nextKey, nextMods := ui.KeyF3, ui.Modifiers(0)
+		if runtime.GOOS == "darwin" {
+			nextKey, nextMods = ui.KeyG, ui.Cmd
+		}
+		ui.Shortcut(nextMods, nextKey, stepNext)
+		ui.Shortcut(nextMods|ui.Shift, nextKey, stepPrev)
+
 		ui.Icon(design.Icon("search")).Style(style.FontSize(14), style.TextColor(style.Palette.TextMuted))
 		input := ui.TextInput(p.searchQuery).
 			Placeholder(locales.ViewFindPlaceholder()).
-			OnSubmit(func() { p.term.SearchNext() })
+			OnSubmit(stepNext)
 		p.searchInput = input
 		input.Label(locales.ViewFindField()).
 			Style(style.Grow(1), style.FontSize(design.TextSmall), style.BorderWidth(0), style.BorderColor(style.Transparent), style.Background(style.Transparent)).
 			Key(fmt.Sprintf("searchInput:%d", p.id)).
 			AutoFocus().
 			OnShortcut(0, ui.KeyEscape, func() { a.closeSearch(p) }).
-			OnShortcut(0, ui.KeyEnter, func() { p.term.SearchNext() }).
-			OnShortcut(ui.Shift, ui.KeyEnter, func() { p.term.SearchPrevious() })
+			OnShortcut(0, ui.KeyEnter, stepNext).
+			OnShortcut(ui.Shift, ui.KeyEnter, stepPrev)
+		if q := p.searchQuery.Peek(); q != "" {
+			input.SetTextSelection(0, len([]rune(q)))
+		}
 
 		// 查询变化时重新搜索；清空查询时结束搜索，旧的高亮随之消失。
 		ui.Watch(p.searchQuery.Get, func(q, _ string) {
@@ -1651,13 +1672,14 @@ func (a *app) searchBar(t *tab, p *pane) {
 				}
 				return fmt.Sprintf("%d/%d", st.Selected, st.Total)
 			}).Key(fmt.Sprintf("searchStatus:%d", p.id)).
+				Role(ui.RoleStatus).
 				Style(style.FontSize(design.TextSmall), style.TextColor(design.ColorTextFaint), style.FontFeatures("tnum"), style.NoShrink(true))
 		})
 
-		iconButton("arrow-up", locales.ViewPrevious(), func() { p.term.SearchPrevious() }).
+		iconButton("arrow-up", locales.ViewPrevious(), stepPrev).
 			Key(fmt.Sprintf("searchPrev:%d", p.id)).
 			Disabled(func() bool { return p.searchStatus.Get().Total == 0 })
-		iconButton("arrow-down", locales.ViewNext(), func() { p.term.SearchNext() }).
+		iconButton("arrow-down", locales.ViewNext(), stepNext).
 			Key(fmt.Sprintf("searchNext:%d", p.id)).
 			Disabled(func() bool { return p.searchStatus.Get().Total == 0 })
 		iconButton("x", locales.ViewCloseFind(), func() { a.closeSearch(p) }).
