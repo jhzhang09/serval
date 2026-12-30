@@ -655,39 +655,59 @@ func (a *app) paletteDialog() {
 				scopes.Choice(i).Tooltip(locales.UiLabelWithShortcut(paletteScopes()[i], shortcutText(strconv.Itoa(i+1))))
 				input.OnShortcut(chromeShortcut(), key, func() { scope.Set(i) })
 			}
-			panelScroll().Key("paletteScroll").TrackScroll(a.pal.scroll).Style(style.MinHeight(68), style.MaxHeight(func() float32 {
-				if h := size.Get().Height; h > 0 {
-					return max(min(h-210, 340), 120)
+			ui.Show(func() bool { return len(itemsMemo.Get()) == 0 }, func() {
+				ui.Text(func() string {
+					if scope.Get() == paletteSessions && len(a.tabsSig.Get()) == 0 {
+						return locales.PaletteNoOpenSessions()
+					}
+					if scope.Get() == paletteSnippets && len(a.snippetsSig.Get()) == 0 {
+						return locales.PaletteNoSnippets()
+					}
+					if a.pal.query.Get() == "" {
+						return locales.PaletteNoItemsInScope(paletteScopes()[scope.Get()])
+					}
+					return locales.PaletteNotFound(a.pal.query.Get())
+				}).Style(style.TextColor(style.Palette.TextMuted), style.Padding(10, 8), style.MaxLines(2), style.Ellipsis("…"))
+			})
+			list := ui.List(entriesMemo, func(e paletteDisplayEntry) string { return e.entryKey }, func(e paletteDisplayEntry, _ ui.ListRow) {
+				if e.isHeader {
+					ui.Text(e.title).Style(
+						style.FontSize(design.TextSmall-1), style.FontWeight(600),
+						style.TextColor(design.ColorTextFaint), style.Padding(6, 10, 2, 10),
+					)
+					return
 				}
-				return 340
-			})).Children(func() {
-				ui.Column().Style(style.Gap(1)).Children(func() {
-					ui.Show(func() bool { return len(itemsMemo.Get()) == 0 }, func() {
-						ui.Text(func() string {
-							if scope.Get() == paletteSessions && len(a.tabsSig.Get()) == 0 {
-								return locales.PaletteNoOpenSessions()
-							}
-							if scope.Get() == paletteSnippets && len(a.snippetsSig.Get()) == 0 {
-								return locales.PaletteNoSnippets()
-							}
-							if a.pal.query.Get() == "" {
-								return locales.PaletteNoItemsInScope(paletteScopes()[scope.Get()])
-							}
-							return locales.PaletteNotFound(a.pal.query.Get())
-						}).Style(style.TextColor(style.Palette.TextMuted), style.Padding(10, 8), style.MaxLines(2), style.Ellipsis("…"))
-					})
-					ui.For(entriesMemo, func(e paletteDisplayEntry) string { return e.entryKey }, func(e paletteDisplayEntry) {
-						if e.isHeader {
-							ui.Text(e.title).Style(
-								style.FontSize(design.TextSmall-1), style.FontWeight(600),
-								style.TextColor(design.ColorTextFaint), style.Padding(6, 10, 2, 10),
-							)
-							return
+				selectedFn := func() bool { return selected().key == e.entryKey }
+				a.paletteRow(e, selectedFn, func() { runByKey(e.entryKey) })
+			}).EstimatedRowHeight(40)
+			list.Key("paletteScroll").
+				TrackScroll(a.pal.scroll).
+				Hidden(func() bool { return len(entriesMemo.Get()) == 0 }).
+				Style(
+					style.PaddingRight(design.ScrollGutter), style.MarginRight(-design.ScrollGutter),
+					style.MinHeight(68), style.MaxHeight(func() float32 {
+						if h := size.Get().Height; h > 0 {
+							return max(min(h-210, 340), 120)
 						}
-						selectedFn := func() bool { return selected().key == e.entryKey }
-						a.paletteRow(e, selectedFn, func() { runByKey(e.entryKey) })
-					})
-				})
+						return 340
+					}),
+				)
+			ui.Watch(a.pal.selected.Get, func(idx, _ int) {
+				if !a.pal.scrollSelected {
+					return
+				}
+				a.pal.scrollSelected = false
+				items := itemsMemo.Peek()
+				if len(items) == 0 {
+					return
+				}
+				wantKey := items[clampPaletteIndex(idx, len(items))].key
+				for i, e := range entriesMemo.Peek() {
+					if !e.isHeader && e.entryKey == wantKey {
+						list.ScrollTo(i, 0)
+						return
+					}
+				}
 			})
 			ui.Divider()
 			ui.Row().Style(style.Height(26), style.Gap(10), style.Align(style.Center)).Children(func() {
@@ -733,7 +753,7 @@ func (a *app) paletteDialog() {
 }
 
 func (a *app) paletteRow(e paletteDisplayEntry, selectedFn func() bool, run func()) {
-	row := ui.ButtonBase().Key(e.entryKey).Label(e.title).AccessSelected(selectedFn).
+	ui.ButtonBase().Key(e.entryKey).Label(e.title).AccessSelected(selectedFn).
 		Style(
 			style.Height(40), style.Padding(0, 10), style.Gap(10),
 			style.Justify(style.Start), style.Align(style.Center), style.Radius(design.RadiusRow),
@@ -761,11 +781,4 @@ func (a *app) paletteRow(e paletteDisplayEntry, selectedFn func() bool, run func
 			}
 		}).
 		OnClick(run)
-
-	ui.Watch(selectedFn, func(cur, _ bool) {
-		if cur && a.pal.scrollSelected {
-			row.ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true})
-			a.pal.scrollSelected = false
-		}
-	})
 }

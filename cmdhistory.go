@@ -413,52 +413,62 @@ func (a *app) cmdHistoryDialog() {
 				OnShortcut(0, ui.KeyUp, func() { moveSel(-1) }).
 				OnShortcut(0, ui.KeyDown, func() { moveSel(1) })
 			s.searchRef = input
-			ui.ScrollView().Key("cmdHistoryScroll").Style(style.Grow(1), style.MinHeight(140)).Children(func() {
-				ui.Show(func() bool { return len(filteredMemo.Get()) == 0 }, func() {
-					ui.Text(locales.CmdHistoryEmpty()).Key("cmdHistoryEmpty").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.Padding(12, 4))
-				})
-				ui.Column().Style(style.Gap(4)).Children(func() {
-					ui.For(filteredMemo, func(e engine.CommandHistoryEntry) string { return e.ID }, func(entry engine.CommandHistoryEntry) {
-						isSel := func() bool {
-							list := filteredMemo.Get()
-							idx := s.selected.Get()
-							return idx >= 0 && idx < len(list) && list[idx].ID == entry.ID
-						}
-						ui.Row().Key("cmdHist:"+entry.ID).
-							Style(
-								style.Padding(7, 8), style.Gap(6), style.Align(style.Center), style.Radius(design.RadiusRow), design.Hover, hoverBgAttr,
-								style.When(isSel, accentSoftAttr),
-							).
-							Children(func() {
-								ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
-									ui.Text(entry.Command).Tooltip(entry.Command).Style(style.Font(design.FontTerminal), style.FontSize(design.TextSmall-0.5), style.SingleLine(true), style.Ellipsis("…"))
-									ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-										if entry.HostName != "" {
-											chip(entry.HostName, style.Palette.TextMuted, design.ColorChip)
-										}
-										if entry.Count > 1 {
-											chip(fmt.Sprintf("×%d", entry.Count), style.Palette.Accent, design.ColorAccentSoft)
-										}
-									})
-								})
-								design.Button(locales.CmdHistoryInsertBtn()).Key("cmdHistInsert:"+entry.ID).Style(style.Height(22), style.Padding(0, 7), style.NoShrink(true)).OnClick(func() {
-									a.insertCmdHistoryEntry(entry)
-								})
-								iconButton("copy", locales.AiCopyShort(), func() {
-									c.WriteClipboard(entry.Command)
-									a.toast(ui.Toast{Title: locales.AppCopied()})
-								}).Key("cmdHistCopy:" + entry.ID)
-								iconButton("code", locales.CmdHistorySaveSnippet(), func() {
-									cmd := entry.Command
-									s.reset()
-									a.openSnippetAddWithBody(cmd)
-								}).Key("cmdHistSnippet:" + entry.ID)
-								iconButton("trash-2", locales.Delete(), func() {
-									a.deleteCmdHistoryEntry(entry.ID)
-								}).Key("cmdHistDel:" + entry.ID)
+			ui.Show(func() bool { return len(filteredMemo.Get()) == 0 }, func() {
+				ui.Text(locales.CmdHistoryEmpty()).Key("cmdHistoryEmpty").Style(style.FontSize(design.TextSmall), style.TextColor(style.Palette.TextMuted), style.Padding(12, 4))
+			})
+			list := ui.List(filteredMemo, func(e engine.CommandHistoryEntry) string { return e.ID }, func(entry engine.CommandHistoryEntry, _ ui.ListRow) {
+				isSel := func() bool {
+					items := filteredMemo.Get()
+					idx := s.selected.Get()
+					return idx >= 0 && idx < len(items) && items[idx].ID == entry.ID
+				}
+				ui.Row().Key("cmdHist:"+entry.ID).
+					Style(
+						style.Padding(7, 8), style.Margin(0, 0, 4, 0), style.Gap(6), style.Align(style.Center), style.Radius(design.RadiusRow), design.Hover, hoverBgAttr,
+						style.When(isSel, accentSoftAttr),
+					).
+					Children(func() {
+						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
+							ui.Text(entry.Command).Tooltip(entry.Command).Style(style.Font(design.FontTerminal), style.FontSize(design.TextSmall-0.5), style.SingleLine(true), style.Ellipsis("…"))
+							ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+								if entry.HostName != "" {
+									chip(entry.HostName, style.Palette.TextMuted, design.ColorChip)
+								}
+								if entry.Count > 1 {
+									chip(fmt.Sprintf("×%d", entry.Count), style.Palette.Accent, design.ColorAccentSoft)
+								}
 							})
+						})
+						design.Button(locales.CmdHistoryInsertBtn()).Key("cmdHistInsert:"+entry.ID).Style(style.Height(22), style.Padding(0, 7), style.NoShrink(true)).OnClick(func() {
+							a.insertCmdHistoryEntry(entry)
+						})
+						iconButton("copy", locales.AiCopyShort(), func() {
+							c.WriteClipboard(entry.Command)
+							a.toast(ui.Toast{Title: locales.AppCopied()})
+						}).Key("cmdHistCopy:" + entry.ID)
+						iconButton("code", locales.CmdHistorySaveSnippet(), func() {
+							cmd := entry.Command
+							s.reset()
+							a.openSnippetAddWithBody(cmd)
+						}).Key("cmdHistSnippet:" + entry.ID)
+						iconButton("trash-2", locales.Delete(), func() {
+							a.deleteCmdHistoryEntry(entry.ID)
+						}).Key("cmdHistDel:" + entry.ID)
 					})
-				})
+			}).EstimatedRowHeight(56)
+			list.Key("cmdHistoryScroll").
+				Hidden(func() bool { return len(filteredMemo.Get()) == 0 }).
+				Style(
+					style.Grow(1), style.MinHeight(140),
+					style.PaddingRight(design.ScrollGutter), style.MarginRight(-design.ScrollGutter),
+				)
+			ui.Watch(s.selected.Get, func(idx, _ int) {
+				if idx >= 0 && idx < len(filteredMemo.Peek()) {
+					list.ScrollTo(idx, 0)
+				}
+			})
+			ui.Watch(s.query.Get, func(_, _ string) {
+				list.ScrollTo(0, style.Start)
 			})
 			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Text(locales.CmdHistoryHint()).Style(style.FontSize(design.TextSmall-1), style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…"))
