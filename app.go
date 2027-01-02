@@ -294,11 +294,18 @@ type app struct {
 	// watchSyncDir 启动同步文件夹事件监听；返回 nil 或出错时回退到定时轮询。
 	// 正式运行时在 WhenReady 中接线到 mygo.WatchFiles，测试里可注入假实现或留空。
 	watchSyncDir func(ctx context.Context, dir string, onChange func()) error
-	// keepAwake 与 setProgressBar 在正式运行时分别接线到 mygo.Power.KeepAwake 和 win.SetProgressBar。
-	keepAwake        func(reason string, display bool) (release func())
-	keepAwakeRelease func()
-	setProgressBar   func(mygo.ProgressBar)
-	lastProgressBar  mygo.ProgressBar
+	// keepAwake、keepRunning 与 setProgressBar 在正式运行时分别接线到 mygo.Power 与 win.SetProgressBar。
+	keepAwake          func(reason string, display bool) (release func())
+	keepAwakeRelease   func()
+	keepRunning        func(reason string) (release func())
+	keepRunningRelease func()
+	setProgressBar     func(mygo.ProgressBar)
+	lastProgressBar    mygo.ProgressBar
+	// mobileMode 标识移动端界面模式；mobile 保存移动端底部栏与额外按键栏状态（按需初始化）。
+	mobileMode      bool
+	mobile          mobileState
+	hapticLight     func()
+	hapticSelection func()
 	// terminalZoomOffset 记录当前会话内临时缩放相对设置的字号偏移（pt），显式修改设置或重置时归零。
 	terminalZoomOffset float32
 	// 系统文件选择框，返回选中的路径（取消时为空）。正式运行时由 installSystemDialogs 设置，测试里替换掉。
@@ -1031,6 +1038,7 @@ func (a *app) emitTabs() {
 }
 
 func (a *app) setTabs(tabs []*tab, active int) {
+	prevLen := len(a.tabs)
 	for _, t := range tabs {
 		if t != nil && t.onTransfers == nil {
 			t.onTransfers = a.syncActivityIndicators
@@ -1041,6 +1049,9 @@ func (a *app) setTabs(tabs []*tab, active int) {
 		a.active = 0
 	} else {
 		a.active = min(max(active, 0), len(a.tabs)-1)
+	}
+	if a.mobileMode && len(a.tabs) > prevLen && a.mobile.tab != nil {
+		a.mobile.tab.Set(mobileTabTerminal)
 	}
 	a.emitTabs()
 	a.refreshTrayMenu()
@@ -1117,6 +1128,10 @@ func (a *app) emitSync() {
 	a.syncOverwriteAskSig.Set(a.syncOverwriteAsk)
 	a.askConflictsSig.Set(a.askConflicts)
 	a.syncRev.Update(func(n int) int { return n + 1 })
+	if a.mobile.syncing != nil {
+		a.mobile.syncing.Set(a.syncing)
+	}
+	a.syncActivityIndicators()
 }
 
 func (a *app) emitForward() {
@@ -1245,6 +1260,14 @@ func (a *app) releaseKeepAwake() {
 	}
 }
 
+func (a *app) releaseKeepRunning() {
+	if a.keepRunningRelease != nil {
+		rel := a.keepRunningRelease
+		a.keepRunningRelease = nil
+		rel()
+	}
+}
+
 func (a *app) clearProgressBar() {
 	if a.setProgressBar != nil && (a.lastProgressBar.State != mygo.ProgressNone || a.lastProgressBar.Value != 0) {
 		a.lastProgressBar = mygo.ProgressBar{}
@@ -1356,6 +1379,13 @@ func (a *app) syncActivityIndicators() {
 	} else if a.keepAwakeRelease != nil {
 		a.releaseKeepAwake()
 	}
+	if busy || len(a.tabs) > 0 || a.syncing {
+		if a.keepRunningRelease == nil && a.keepRunning != nil {
+			a.keepRunningRelease = a.keepRunning(locales.MobileKeepRunningReason())
+		}
+	} else if a.keepRunningRelease != nil {
+		a.releaseKeepRunning()
+	}
 	if a.setProgressBar != nil {
 		prev := a.lastProgressBar
 		if pb.State != prev.State ||
@@ -1461,7 +1491,9 @@ func (a *app) lockVault() {
 	a.cancelBatchExec()
 	a.batchExec.reset()
 	a.releaseKeepAwake()
+	a.releaseKeepRunning()
 	a.clearProgressBar()
+	a.mobile.resetOnLock()
 	a.forwardErr = map[string]string{}
 	a.emitForward()
 	a.refreshTrayMenu()
@@ -1674,6 +1706,9 @@ func (a *app) activateTab(t *tab) {
 		a.clearUnreadForTab(t)
 		if a.active != idx {
 			a.setActiveTab(idx)
+		}
+		if a.mobileMode && a.mobile.tab != nil {
+			a.mobile.tab.Set(mobileTabTerminal)
 		}
 		if t.focus != nil {
 			t.focus.termEl.Focus()

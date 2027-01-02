@@ -721,14 +721,13 @@ func (a *app) openSettings() {
 	a.openSettingsAt(settingsTabGeneral, false)
 }
 
-// 先确定目标页再挂载面板，避免从命令面板直达其他页时键盘焦点还留在“通用”。
-func (a *app) openSettingsAt(tab settingsTab, revealKnown bool) {
+// populateSyncSettingsPanel 根据当前本机配置初始化同步表单信号，供桌面设置页与移动端同步弹窗共用。
+func (a *app) populateSyncSettingsPanel() {
 	p := &a.settingsPanel
-	p.reset()
-	p.rememberDevice.Set(a.isRememberedOnDevice())
-	p.biometricUnlock.Set(a.local.BiometricUnlock)
-	p.restoreSession.Set(!a.local.DisableRestoreSession)
-	p.sessionLog.Set(a.local.SessionLog)
+	p.init()
+	p.err.Set("")
+	p.probeMsg.Set("")
+	p.probeOK.Set(false)
 	p.syncURL.Set(a.local.SyncURL)
 	p.syncUser.Set(a.local.SyncUser)
 	p.syncOn.Set(a.local.SyncOn)
@@ -780,6 +779,17 @@ func (a *app) openSettingsAt(tab settingsTab, revealKnown bool) {
 		p.syncVendor.Set(webdavVendorDisplay(vendor))
 		p.lastS3Vendor = s3VendorAWSCanonical
 	}
+}
+
+// 先确定目标页再挂载面板，避免从命令面板直达其他页时键盘焦点还留在“通用”。
+func (a *app) openSettingsAt(tab settingsTab, revealKnown bool) {
+	p := &a.settingsPanel
+	p.reset()
+	p.rememberDevice.Set(a.isRememberedOnDevice())
+	p.biometricUnlock.Set(a.local.BiometricUnlock)
+	p.restoreSession.Set(!a.local.DisableRestoreSession)
+	p.sessionLog.Set(a.local.SessionLog)
+	a.populateSyncSettingsPanel()
 
 	profiles, activeID := dedupAIProfiles(a.settings.AIProfiles, a.settings.ActiveAIProfile)
 	if len(profiles) > 0 {

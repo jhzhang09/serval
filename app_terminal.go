@@ -557,6 +557,9 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 			a.notifyReadOnlyBlocked(p)
 			return true
 		}
+		if mods == 0 && a.consumeMobileModifiersForKey(p, key) {
+			return true
+		}
 		// 远程字符流会经 Conn 的 onInput 镜像，只有本地终端需要在这里捕获键盘按键。
 		if conn != nil || a.broadcastSource.Load() != int64(p.id) {
 			return false
@@ -572,6 +575,9 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		}
 		if a.isPaneReadOnly(p) {
 			a.notifyReadOnlyBlocked(p)
+			return true
+		}
+		if a.consumeMobileModifiersForText(p, text) {
 			return true
 		}
 		// 远程字符流会经 Conn 的 onInput 镜像，只有本地终端需要在这里转发输入法提交或纯文本按键。
