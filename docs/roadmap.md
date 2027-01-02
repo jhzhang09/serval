@@ -417,20 +417,28 @@
 
 ## M 移动端
 
-### M1 移动端可行性验证与启动前置条件（M，等待 MyGo 移动端就绪）
+### M1 移动端双端基础框架与可行性验证（M，代码已落地 `feat/M1-mobile-ios-android`，待真机验证）
 
-- **当前决策（2026-12-23）**：优先走 **MyGo 一体化原生移动端**（`ui/mobile` + `plugins/terminal` + `Options.Conn`），单仓按 build tags 复用 `core/`（12 个子包已验证 `GOOS=android/ios CGO_ENABLED=0` 全部可编译）、`design/`、`locales/` 与共享状态逻辑；暂不抢跑重度移动端 UI 开发，等待 MyGo 补齐关键底座后再启动（若真机 PoC 体验不达标，再回退至 `core/` 外包外观层 + `gomobile`/C-ABI + 原生 SwiftUI/Compose 路线）。
-- **开工前置条件（全部满足后启动 M1 PoC）**：
-  1. ~~MyGo 正式发布包含 **Android / iOS 预编译 `libghostty-vt`** 的版本~~（**已满足**：MyGo `v1.0.0-beta.20` 已关闭 `egoist/mygo#4349`，`plugins/terminal/mygo-plugin.json` 现已内置 `android-arm64`、`android-amd64`、`ios-arm64`、`ios-simulator-arm64` 预编译产物）；
-  2. MyGo 达到 `v1.0.0` 正式版或移动端终端的触摸滚动、长按选字复制与软键盘 IME 输入已明确稳定（`v1.0.0-beta.16` 已补齐触控滚动与长按选词复制 `#4351`/`#4379`，并修复多项移动端 IME/硬件键盘问题）；
-  3. 明确首期发布节奏（优先 Android 免费 APK 验证，还是同步采购 Apple Developer 账号以推进 iOS TestFlight / App Store）。
-- **PoC 验证范围（启动后 1 周内）**：
-  - 拆分启动与路径接线（移动端改用 `mygo.App.Path(mygo.PathUserData)`，不依赖 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`），验证解锁桌面端导出的 `vault.json` 与 WebDAV/S3 同步；
-  - 实测 Argon2id（`t=3, m=64 MiB, p=4`）在中低端手机上的派生耗时与内存峰值，并将数据记录进 docs（必要时评估移动端 KDF 参数策略，保持与桌面端兼容）；
-  - 真机验证 `sshconn.Dial` 接入 `terminal.Options{Conn: shell}` 的渲染、触摸滚动、选字复制、生物识别（`SecretPresenceUser`）解锁，以及顶部自定义快捷键盘栏（`Esc`/`Tab`/`Ctrl`/方向键走 `term.Send`）点击时**不收起系统软键盘**。
-- **验收**：Android / iOS 真机（或模拟器）PoC 能通过 WebDAV/S3 拉取并解锁桌面端保险库、稳定进行 SSH 交互，并输出真机 Argon2id 耗时与终端交互实测结论；基于结论决定正式立项 Android MVP（先做解锁/同步/主机列表/SSH 终端/Android 前台服务保活，再迭代单栏 SFTP、端口转发与精简 AI Agent）。
-- **已完成前置解耦（`refactor/mobile-ready-app-split`）**：已在桌面端完成跨端引导与生命周期抽离（`bootstrap.go`：`appBootstrapOptions`、`bootstrapApp`、`startAppLifecycle`、`shutdownApp`），并将 `view.go`、`aiagent.go`、`keyspanel.go`、`hostform.go`、`sync.go` 拆分为职责清晰的状态/逻辑文件与桌面视图文件（`view_*`、`aiagent_schema`/`_dispatch`、`*_view.go`），为后续 M1 接入移动端 UI 减少耦合。
-- **依赖**：S1（已完成）；MyGo 移动端 `libghostty-vt` 预编译包与终端触控/IME 稳定。
+- **当前决策（2026-12-23 / 2027-01-02 更新）**：走 **MyGo 一体化原生移动端**（`ui/mobile` + `plugins/terminal` + `Options.Conn`），**Android 与 iOS 双端同步推进**；单仓按 build tags 复用 `core/`（全部 14 个子包已验证 `GOOS=android GOARCH=arm64 CGO_ENABLED=0 go vet ./core/...` 通过）、`design/`、`locales/` 与共享状态逻辑（若真机 PoC 体验不达标，再评估回退至 `core/` + `gomobile`/C-ABI + 原生 SwiftUI/Compose 路线）。
+- **前置条件状态**：
+  1. ~~MyGo 正式发布包含 **Android / iOS 预编译 `libghostty-vt`** 的版本~~（**已满足**：MyGo `v1.0.0-beta.20` 已内置 `android-arm64`、`android-amd64`、`ios-arm64`、`ios-simulator-arm64` 预编译产物）；
+  2. MyGo `v1.0.0-beta.16+` 已提供移动端触控滚动、长按选词复制、`KeepFocus()` 不收起软键盘、`Power.KeepRunning`（iOS 后台任务 / Android 前台保活服务）与双端自适应 `ui/mobile`（Cupertino / Material）；
+  3. 首期已定为 **Android + iOS 双端同步开发**。
+- **已完成代码与桌面无头测试（`feat/M1-mobile-ios-android`）**：
+  - `mygo.json`：配置 iOS（`minimumSystemVersion: "16.0"`、横竖屏、`NSFaceIDUsageDescription`）与 Android（`minSdk: 26`、`USE_BIOMETRIC`、冷调深蓝启动屏 `#0B1020`）；
+  - 入口拆分：`main.go`（`//go:build !android && !ios`）与 `main_mobile.go`（`//go:build android || ios`），移动端在 `WhenReady` 后通过 `mygo.App.Path(mygo.PathUserData)` 定位沙盒数据目录，不依赖桌面 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`，接入 `Power.KeepAwake` / `Power.KeepRunning` / `Power.OnLockScreen` / `OnSuspend` / `OnResume` / `Network.OnChanged` / `Haptics`；
+  - 移动端 UI 与终端（`mobile_view.go`、`mobile_terminal.go`，无平台 build tag 以便桌面竞态回归）：
+    - 窄屏锁定页（主密码、记住密钥、生物识别解锁）、`mobile.BottomBar` 三标签架构（主机 / 终端 / 设置，带活动会话徽章）；
+    - 主机页：实时搜索、下拉触发云端同步（`PullToRefresh`）、空保险库 WebDAV/S3 恢复引导、分组 `mobile.Section`、非嵌套主机行与 `mobile.ActionSheet` 主机操作表；
+    - 终端页：保持运行中 `terminal.View` 切换不销毁重挂、顶栏会话切换抽屉（`mobile.Sheet`）与延迟展示、只读保护切换、断线重连横幅、底部 `.KeepFocus()` 扩展键工具条（粘滞 `Ctrl`/`Alt`、`Esc`/`Tab`/方向键/`^C`/符号键/翻页键与右侧固定粘贴键），并通过 `Options.OnKey` / `Options.OnText` 消费粘性修饰键；
+    - 设置页：WebDAV/S3 同步配置抽屉与云端恢复入口、睡眠/锁屏自动锁定、生物识别解锁开关、外观/字号步进/最小对比度/生产只读默认保护与安全锁库；
+  - 自动化测试（`mobile_test.go`）：在 `390×844` 视口下以 `mobile.Cupertino`（iOS）与 `mobile.Material`（Android）双外观跑通锁定解锁、搜索过滤、真实 `devsshd` SSH 握手、粘性 `Ctrl`/`Alt`、粘贴、只读拦截、`KeepRunning` 生命周期、空库引导与设置持久化（`-race` 通过且 MyGo 响应式诊断计数全为 0）。
+- **待真机/本机环境验证（需在安装 Xcode / Android NDK 的本机运行）**：
+  - [ ] 运行 `go tool mygo doctor` 与 `go tool mygo dev -platform ios` / `go tool mygo dev -platform android`，验证双端真机/模拟器编译、启动与解锁桌面端导出的 `vault.json` + WebDAV/S3 同步；
+  - [ ] 实测 Argon2id（`t=3, m=64 MiB, p=4`）在中低端手机上的派生耗时与内存峰值，记录进文档并决定是否需要移动端 KDF 参数策略；
+  - [ ] 真机实测终端触摸滚动、长按选字复制、中文/英文软键盘 IME 输入、生物识别（Face ID / Touch ID / Android BiometricPrompt）以及点击扩展键工具条时软键盘保持不收起，并补齐真机截图。
+- **已完成前置解耦（`refactor/mobile-ready-app-split`）**：已在桌面端完成跨端引导与生命周期抽离（`bootstrap.go`：`appBootstrapOptions`、`bootstrapApp`、`startAppLifecycle`、`shutdownApp`），并将 `view.go`、`aiagent.go`、`keyspanel.go`、`hostform.go`、`sync.go` 拆分为状态/逻辑文件与桌面视图文件。
+- **依赖**：S1（已完成）；MyGo `v1.0.0-beta.20` 移动端底座（已就绪）。
 
 ---
 

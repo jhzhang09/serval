@@ -93,8 +93,9 @@ flowchart TB
 
 | 文件 | 职责 |
 |---|---|
-| `main.go` | 桌面入口：字体注册、读取桌面 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`、调用 `bootstrapApp`、挂载系统对话框/桌面集成/更新器与窗口，并在 `WhenReady`/`OnClosed` 触发 `startAppLifecycle`/`shutdownApp` |
-| `bootstrap.go` | 跨端可复用的引导与生命周期：`appBootstrapOptions`、`bootstrapApp`（打开保险库、加载本机设置、自动解锁）、`startAppLifecycle`（挂 `post`/`idleTime`、自动锁定、同步与生物识别）、`shutdownApp`（刷新 AI 会话与命令历史、停止录制/回放/托盘/热键）与 `mygoDeviceStore` |
+| `main.go` | 桌面入口（`//go:build !android && !ios`）：字体注册、读取桌面 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`、调用 `bootstrapApp`、挂载系统对话框/桌面集成/更新器与窗口，并在 `WhenReady`/`OnClosed` 触发 `startAppLifecycle`/`shutdownApp` |
+| `main_mobile.go` | Android / iOS 移动端入口（`//go:build android || ios`）：在 `WhenReady` 后使用沙盒目录 `mygo.App.Path(mygo.PathUserData)` 调用 `bootstrapApp`，挂载移动端 `Power.KeepAwake` / `Power.KeepRunning` / `Network` / `Haptics` 与 `mobileView` 根视图 |
+| `bootstrap.go` | 跨端可复用的引导与生命周期：`appBootstrapOptions`、`bootstrapApp`（打开保险库、加载本机设置、自动解锁）、`startAppLifecycle`（挂 `post`/`idleTime`、自动锁定、同步与生物识别）、`shutdownApp`（刷新 AI 会话与命令历史、停止录制/回放/托盘/热键并释放 `KeepAwake`/`KeepRunning`）与 `mygoDeviceStore` |
 | `app.go` | `app`、`tab`、`pane` 核心状态结构、保险库会话生命周期树（`vaultCtx`/`vaultCancel`）、通用 signal emit、标签关闭与共享 `*sshconn.Client` 引用安全（`closeWithClient`、`seenClients`）、侧栏与抽屉调度、主机过滤与分组计算 |
 | `app_connect.go` | 连接与认证流程编排（`open`、`connect`、`connectWithLayout`、`hopConfig`、`fillSaved`、`rememberCredentials`、`connectFailed`、`askSecret`、`submitSecret`、`confirmHostKey`、`askChallenge`、`autoTOTP`、Telnet/串口建连） |
 | `app_terminal.go` | 终端实例创建、窗格树（拆分/替换/关闭/焦点步进）、保活探测、断线自动重连（含容器标签重连与布局排除）、会话布局保存与恢复、终端元信息/提示符/OSC 133/录制/命令输入行缓冲同步 |
@@ -129,6 +130,7 @@ flowchart TB
 | `update.go` | `mygo.Updater` 签名增量自更新（下载进度、取消重试、重启切换）与 GitHub Releases 最新版本检查、语义化版本比对、关于与更新设置区 |
 | `sessionlog.go` | 远程终端输出的纯文本会话日志；开关和目录在本机 `device.json`，默认关闭 |
 | `view.go`、`view_sidebar.go`、`view_workspace.go`、`view_files.go` | 根视图/快捷键/共用控件（`view.go`）、可拖拽侧栏与主机行（`view_sidebar.go`）、标签栏/窗格树/监控栏（`view_workspace.go`）以及文件抽屉与传输队列（`view_files.go`） |
+| `mobile_view.go`、`mobile_terminal.go` | Android / iOS 移动端 UI（无构建标签以便桌面竞态回归）：窄屏锁定页、`mobile.BottomBar` 三标签布局、主机列表/下拉同步/空库恢复引导/操作表与设置页（`mobile_view.go`）；移动端终端页、会话切换抽屉、断线重连横幅、只读切换与 `.KeepFocus()` 粘性修饰键扩展工具条（`mobile_terminal.go`） |
 | `files.go`、`files_batch.go`、`folderupload.go`、`dragout.go`、`dualpane.go`、`sftp_compare.go`、`sftp_diff.go`、`sftp_archive.go`、`sftp_props.go`、`dialogs.go` | 传输队列（含暂停/继续、断点续传与清理、重试、移除与清理已完成）、多选批量操作与跨主机 Server-to-Server 流式直传（`files_batch.go`）、双栏目录差异比对与同步（`sftp_compare.go`）、`editor.DiffView` 文本对比弹窗（`sftp_diff.go`）、远端打包/解压（`sftp_archive.go`）、文件属性详情（`sftp_props.go`）、文件夹上传下载、拖出到桌面（`transfer.FilePromise` 流式直出）、双栏操作与系统文件/录制保存打开对话框接线 |
 | `editor.go` | 基于 `ui/editor` + `ui/syntax` 的本地/远端文本编辑：自动语法高亮与语言徽章、查找替换、撤销重做、冷调靛蓝配色、随窗口自适应尺寸、快捷键提示、读取上限、拒绝二进制、保存前核对大小和修改时间（`Snapshot`/`MarkSavedAt`） |
 | `sheets.go` | 玻璃浮层 `sheet`、带显隐切换的 `passwordInput` 控件、主机指纹确认、密码询问、设置主密码、锁定页面 |

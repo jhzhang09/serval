@@ -115,8 +115,8 @@
 
 - 格式和算法都是标准的（JSON、Argon2id、XChaCha20-Poly1305），五个平台都能实现；libsodium 在 Swift 和 Kotlin 上都有成熟绑定。
 - `core/vault`、`core/keys`、`core/hosts`、`core/sshconn` 是纯 Go、不依赖 MyGo、不用 cgo，可以直接复用在 iOS 和安卓客户端中（可通过 MyGo 移动端原生界面或 gomobile 集成）。
-- MyGo `v1.0.0-beta.20` 支持 macOS、Windows、Linux（GTK 4.6+）、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），`plugins/terminal` 已补齐 Android / iOS 预编译 `libghostty-vt` 产物并支持 `Options.Conn` 远程流与触控滚动/长按选词复制；由于桌面端与移动端屏幕形态不同，移动端界面仍需专门适配。
-- “在这台设备上记住”在各平台用各自的安全存储（iOS Keychain、Android Keystore 等），不参与同步。
+- MyGo `v1.0.0-beta.20` 支持 macOS、Windows、Linux（GTK 4.6+）、浏览器以及 iOS / Android 原生 UI（`ui/mobile`），`plugins/terminal` 已补齐 Android / iOS 预编译 `libghostty-vt` 产物并支持 `Options.Conn` 远程流与触控滚动/长按选词复制；移动端入口（`main_mobile.go`）统一将 `vault.json`、`device-id`、`device.json` 存放在应用沙盒 `mygo.App.Path(mygo.PathUserData)`（iOS Application Support / Android `filesDir`），不依赖桌面 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`。
+- “在这台设备上记住”在各平台用各自的安全存储（iOS Keychain、Android Keystore 等），不参与同步；`mygo.json` 已声明 iOS `NSFaceIDUsageDescription` 与 Android `USE_BIOMETRIC` 权限以支持生物识别解锁（`SecretPresenceUser`）。
 
 ## 何时设置主密码、怎么解锁
 
