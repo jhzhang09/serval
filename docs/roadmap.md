@@ -425,7 +425,7 @@
   2. MyGo `v1.0.0-beta.16+` 已提供移动端触控滚动、长按选词复制、`KeepFocus()` 不收起软键盘、`Power.KeepRunning`（iOS 后台任务 / Android 前台保活服务）与双端自适应 `ui/mobile`（Cupertino / Material）；
   3. 首期已定为 **Android + iOS 双端同步开发**。
 - **已完成代码与桌面无头测试（`feat/M1-mobile-ios-android`）**：
-  - `mygo.json`：配置 iOS（`minimumSystemVersion: "16.0"`、横竖屏、`NSFaceIDUsageDescription`）与 Android（`minSdk: 26`、`USE_BIOMETRIC`、冷调深蓝启动屏 `#0B1020`）；
+  - `mygo.json`：配置 iOS（`minimumSystemVersion: "17.0"`、`distribution: "unsigned"`、横竖屏、`NSFaceIDUsageDescription`）与 Android（`minSdk: 26`、`USE_BIOMETRIC`、冷调深蓝启动屏 `#0B1020`）；
   - 入口拆分：`main.go`（`//go:build !android && !ios`）与 `main_mobile.go`（`//go:build android || ios`），移动端在 `WhenReady` 后通过 `mygo.App.Path(mygo.PathUserData)` 定位沙盒数据目录，不依赖桌面 `os.UserConfigDir()` 与 `~/.ssh/known_hosts`，接入 `Power.KeepAwake` / `Power.KeepRunning` / `Power.OnLockScreen` / `OnSuspend` / `OnResume` / `Network.OnChanged` / `Haptics`；
   - 移动端 UI 与终端（`mobile_view.go`、`mobile_terminal.go`，无平台 build tag 以便桌面竞态回归）：
     - 窄屏锁定页（主密码、记住密钥、生物识别解锁）、`mobile.BottomBar` 三标签架构（主机 / 终端 / 设置，带活动会话徽章）；

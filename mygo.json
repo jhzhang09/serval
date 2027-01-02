@@ -11,7 +11,7 @@
     "installerInclude": "resources/installer.nsh"
   },
   "ios": {
-    "minimumSystemVersion": "16.0",
+    "minimumSystemVersion": "17.0",
     "distribution": "unsigned",
     "orientations": ["portrait", "landscape"],
     "infoPlist": {

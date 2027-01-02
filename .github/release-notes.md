@@ -6,7 +6,7 @@
 | Windows 10 / 11 | Installer · 安装版<br>`serval-setup-<version>-<arch>.exe`<br><br>Portable · 免安装版<br>`serval-<version>-windows-<arch>-portable.zip` |
 | Linux | Debian / Ubuntu<br>`serval_<version>_<arch>.deb`<br><br>Other distributions · 其他发行版<br>`serval-<version>-linux-<arch>.tar.gz` |
 | Android 8.0+ (Preview · 预览版) | `serval-<version>.apk` |
-| iOS 16+ (Unsigned Preview · 未签名预览版) | `serval-<version>.ipa` |
+| iOS 17+ (Unsigned Preview · 未签名预览版) | `serval-<version>.ipa` |
 
 Homebrew (macOS): `brew install --cask jhzhang09/tap/serval`
 
