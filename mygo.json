@@ -12,6 +12,7 @@
   },
   "ios": {
     "minimumSystemVersion": "16.0",
+    "distribution": "unsigned",
     "orientations": ["portrait", "landscape"],
     "infoPlist": {
       "NSFaceIDUsageDescription": "使用面容 ID 解锁 Serval 加密保险库"

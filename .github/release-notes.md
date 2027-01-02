@@ -1,10 +1,12 @@
 ## Downloads · 下载
 
-| Platform · 平台 | Desktop App · 桌面应用 |
+| Platform · 平台 | Download · 下载 |
 |---|---|
 | macOS 13+ (Apple Silicon & Intel) | `serval-<version>.dmg` |
 | Windows 10 / 11 | Installer · 安装版<br>`serval-setup-<version>-<arch>.exe`<br><br>Portable · 免安装版<br>`serval-<version>-windows-<arch>-portable.zip` |
 | Linux | Debian / Ubuntu<br>`serval_<version>_<arch>.deb`<br><br>Other distributions · 其他发行版<br>`serval-<version>-linux-<arch>.tar.gz` |
+| Android 8.0+ (Preview · 预览版) | `serval-<version>.apk` |
+| iOS 16+ (Unsigned Preview · 未签名预览版) | `serval-<version>.ipa` |
 
 Homebrew (macOS): `brew install --cask jhzhang09/tap/serval`
 
@@ -16,3 +18,6 @@ Verify downloads with `SHA256SUMS.txt`, or with the build provenance attestation
 >
 > **Windows:** the binaries are not code-signed, so SmartScreen may warn; choose **More info → Run anyway**. For the portable zip, extract all files before running `Serval.exe` so `ghostty-vt.dll` stays in the same folder.
 > **Windows：** 程序未做代码签名，SmartScreen 可能提示风险，请选择**更多信息 → 仍要运行**。免安装版请先完整解压全部文件后再运行 `Serval.exe`，保持 `ghostty-vt.dll` 与其位于同一目录。
+>
+> **Android & iOS (Preview):** the Android `.apk` is currently debug-signed and the iOS `.ipa` is unsigned (`ios.distribution = "unsigned"`), intended for sideloading via tools such as AltStore, SideStore, Sideloadly, or TrollStore.
+> **Android / iOS（预览版）：** 当前 Android `.apk` 使用调试签名，iOS `.ipa` 为未签名构建（需使用 AltStore、SideStore、Sideloadly 或 TrollStore 等工具重签侧载安装）。
