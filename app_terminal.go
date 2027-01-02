@@ -566,6 +566,20 @@ func (a *app) createTerminal(t *tab, p *pane, conn shellConn, shell *sshconn.She
 		}
 		return false
 	}
+	opts.OnText = func(text string) bool {
+		if text == "" {
+			return false
+		}
+		if a.isPaneReadOnly(p) {
+			a.notifyReadOnlyBlocked(p)
+			return true
+		}
+		// 远程字符流会经 Conn 的 onInput 镜像，只有本地终端需要在这里转发输入法提交或纯文本按键。
+		if conn == nil && a.broadcastSource.Load() == int64(p.id) {
+			a.mirrorBroadcast(p.id, []byte(text))
+		}
+		return false
+	}
 	opts.OnPaste = func(d transfer.Data) bool {
 		if a.isPaneReadOnly(p) {
 			a.notifyReadOnlyBlocked(p)

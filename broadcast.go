@@ -18,8 +18,8 @@ import (
 // 其他窗格是用 Terminal.Send 收的，它们的 Write 不会再转发，否则 A 和 B 会互相复制直到栈满。
 //
 // 终端自己的应答（光标位置、设备属性、焦点、配色）也写进同一条 Conn，必须滤掉，不能当成用户输入。
-// 本地终端没有 Conn，只能在 OnKey 里转发认得出的按键，并且返回 false，让本机 shell 照常收到。
-// 输入法直接提交的文字不经过 OnKey，本地窗格做输入源时不会广播；远程窗格会转发实际写入的字节。
+// 本地终端没有 Conn，在 OnKey 里转发认得出的按键、在 OnText 里转发输入法提交和纯文本按键，
+// 两者均返回 false，让本机 shell 照常收到；远程窗格会转发实际写入 Conn 的字节。
 
 // broadcastAsk 是等待用户确认的生产环境窗格。
 type broadcastAsk struct {
