@@ -421,7 +421,7 @@
 
 - **当前决策（2026-12-23）**：优先走 **MyGo 一体化原生移动端**（`ui/mobile` + `plugins/terminal` + `Options.Conn`），单仓按 build tags 复用 `core/`（12 个子包已验证 `GOOS=android/ios CGO_ENABLED=0` 全部可编译）、`design/`、`locales/` 与共享状态逻辑；暂不抢跑重度移动端 UI 开发，等待 MyGo 补齐关键底座后再启动（若真机 PoC 体验不达标，再回退至 `core/` 外包外观层 + `gomobile`/C-ABI + 原生 SwiftUI/Compose 路线）。
 - **开工前置条件（全部满足后启动 M1 PoC）**：
-  1. MyGo 正式发布包含 **Android / iOS 预编译 `libghostty-vt`** 的版本（`plugins/terminal/mygo-plugin.json` 含 `android-arm64`、`ios-arm64`、`ios-simulator-arm64`，`mygo build -platform android/ios` 开箱可用，无需本地 Zig 维护自编译产物；截至 `v1.0.0-beta.16`，上游 `egoist/mygo#4349` 仍未合入/补传）；
+  1. ~~MyGo 正式发布包含 **Android / iOS 预编译 `libghostty-vt`** 的版本~~（**已满足**：MyGo `v1.0.0-beta.20` 已关闭 `egoist/mygo#4349`，`plugins/terminal/mygo-plugin.json` 现已内置 `android-arm64`、`android-amd64`、`ios-arm64`、`ios-simulator-arm64` 预编译产物）；
   2. MyGo 达到 `v1.0.0` 正式版或移动端终端的触摸滚动、长按选字复制与软键盘 IME 输入已明确稳定（`v1.0.0-beta.16` 已补齐触控滚动与长按选词复制 `#4351`/`#4379`，并修复多项移动端 IME/硬件键盘问题）；
   3. 明确首期发布节奏（优先 Android 免费 APK 验证，还是同步采购 Apple Developer 账号以推进 iOS TestFlight / App Store）。
 - **PoC 验证范围（启动后 1 周内）**：
