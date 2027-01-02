@@ -4,7 +4,7 @@
 
 ## 项目一句话
 
-Serval 是用 Go 和 [MyGo](https://github.com/egoist/mygo) 原生 UI（GPU 绘制，没有 WebView）写的 SSH 客户端，目标是功能对齐 [Netcatty](https://github.com/binaricat/Netcatty)，但更轻、更好看、更易用，数据加密并可以在 Windows、macOS、Linux（以后还有 iOS、安卓）之间同步。协议 MIT。当前版本为 `0.15.0`。
+Serval 是用 Go 和 [MyGo](https://github.com/egoist/mygo) 原生 UI（GPU 绘制，没有 WebView）写的 SSH 客户端，目标是功能对齐 [Netcatty](https://github.com/binaricat/Netcatty)，但更轻、更好看、更易用，数据加密并可以在 Windows、macOS、Linux（以后还有 iOS、安卓）之间同步。协议 MIT。当前版本为 `0.16.0`。
 
 ## 必读文档
 

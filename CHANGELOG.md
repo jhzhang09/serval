@@ -2,6 +2,22 @@
 
 All notable changes to Serval will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.16.0] - 2027-01-02
+
+### Added · 新增
+
+- **MyGo 1.0 beta.20 全面升级与原生系统能力集成 / MyGo `v1.0.0-beta.20` Upgrade & Native System Integrations**：
+  - **更新自动回滚与优雅退出 / Automatic Update Rollback & Clean Shutdown**：启动阶段接入 `mygo.Updater.JudgeStart()` 与 `RolledBack()` 异常回滚提示，版本比较复用 `mygo.CompareUpdateVersions`；退出收尾并行关闭终端并调用 `terminal.WaitClosed` 等待本地子进程退出，清理防休眠与任务栏进度条。
+  - **系统电源、网络与任务栏进度联动 / System Power, Network & Taskbar Progress Hooks**：安全设置新增仅本机生效的“锁屏或休眠时立即锁定保险库”（`lockOnSleep`）；系统唤醒或网络从离线恢复在线时立即取消退避定时器触发自动重连、唤醒保活探测与失败同步重试；文件传输、应用内更新下载与批量执行期间自动持有 `KeepAwake` 防休眠并汇总显示任务栏 / Dock `SetProgressBar` 进度。
+  - **同步文件夹事件监听与虚拟化列表 / Event-Driven Sync Watching & Virtualized Lists**：同步文件夹改用 `mygo.WatchFiles` 监听变更并保留轮询回退；命令历史与命令面板迁移至 `ui.List` 虚拟化渲染，大幅降低大列表开销；设计令牌新增独立 `MenuHighlight` / `MenuHighlightText`（WCAG AA ≥ 4.5:1）。
+  - **终端与 AI 交互增强 / Terminal & AI UX Enhancements**：终端新增最低文字对比度（`terminalMinContrast`，即时应用）、临时字号缩放（`OnZoom`，不覆盖保存字号）、跨分片 OSC 7 目录跟踪（`OnDirChange`）、查找栏 `Cmd+G` / `F3` 快捷跳转与无障碍角色；接入 `terminal.Options.OnText` 补齐本地终端只读锁对输入法/纯文本的拦截，并支持本地终端作为广播源镜像输入法提交文字；AI 流式未闭合代码块（`CodeBlockView.Open`）自动禁用复制/存为片段/插入终端按钮。
+  - **跨平台构建与底座提升 / Cross-Platform Builds & Foundation**：获得 `libghostty-vt` 输出崩溃修复与 Android/iOS 预编译产物（`egoist/mygo#4349` 已解决）、Linux GTK 4.6+（Ubuntu 22.04 / Debian 12）与 Wayland 托盘激活支持、Windows 托盘安装程序自动退出与首字 IME 修复，并在 macOS / Linux / Windows 发布构建全面启用 `-tags=mygo_nowebview` 缩减包体。
+- **默认系统托盘、服务器监控表格与容器管理完善 / Default System Tray, Server Monitor Table & Container Management**：系统托盘与关窗常驻后台默认开启（兼容旧配置迁移）；完善服务器监控明细表格与 Docker / Podman 远程容器管理体验。
+
+### Fixed · 修复
+
+- **安全边界、核心并发与跨平台稳定性全面修复 / Security Boundaries, Concurrency & Cross-Platform Hardening**：完成 P0/P1 安全与并发竞态治理（AI/MCP 安全边界、只读锁、`zmodemConn`、同步、SSH Agent、更新器外链校验、凭证安全）；修复 `fileDiffState.reset()` 在 `DialogBase` 退场残影层绘制旧 `blocks` 时的越界 panic；修复托盘配置迁移、关窗恢复、全局热键注册、`dragout` 取消时机、TOTP 周期上限以及 Windows 下录制文件权限与 SSH Agent 端点测试问题。
+
 ## [0.15.0] - 2026-12-25
 
 ### Added · 新增
