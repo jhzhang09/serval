@@ -10,6 +10,18 @@
   "windows": {
     "installerInclude": "resources/installer.nsh"
   },
+  "ios": {
+    "minimumSystemVersion": "16.0",
+    "orientations": ["portrait", "landscape"],
+    "infoPlist": {
+      "NSFaceIDUsageDescription": "使用面容 ID 解锁 Serval 加密保险库"
+    }
+  },
+  "android": {
+    "minSdk": 26,
+    "permissions": ["USE_BIOMETRIC"],
+    "splash": "#0B1020"
+  },
   "i18n": {
     "dir": "locales",
     "source": "zh-Hans"

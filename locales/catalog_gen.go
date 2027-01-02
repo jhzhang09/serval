@@ -29925,3 +29925,519 @@ func KeepAwakeReason() string {
 func (msgs Messages) KeepAwakeReason() string {
 	return Catalog.Format(msgs.locale, "keepAwakeReason", nil)
 }
+
+// MobileTabHosts says "主机"
+// in the language the app shows.
+func MobileTabHosts() string {
+	return Catalog.Say("mobileTabHosts", nil)
+}
+
+// MobileTabHosts says "主机"
+// in the language of msgs.
+func (msgs Messages) MobileTabHosts() string {
+	return Catalog.Format(msgs.locale, "mobileTabHosts", nil)
+}
+
+// MobileTabTerminal says "终端"
+// in the language the app shows.
+func MobileTabTerminal() string {
+	return Catalog.Say("mobileTabTerminal", nil)
+}
+
+// MobileTabTerminal says "终端"
+// in the language of msgs.
+func (msgs Messages) MobileTabTerminal() string {
+	return Catalog.Format(msgs.locale, "mobileTabTerminal", nil)
+}
+
+// MobileTabSettings says "设置"
+// in the language the app shows.
+func MobileTabSettings() string {
+	return Catalog.Say("mobileTabSettings", nil)
+}
+
+// MobileTabSettings says "设置"
+// in the language of msgs.
+func (msgs Messages) MobileTabSettings() string {
+	return Catalog.Format(msgs.locale, "mobileTabSettings", nil)
+}
+
+// MobileEmptyHostsTitle says "还没有主机"
+// in the language the app shows.
+func MobileEmptyHostsTitle() string {
+	return Catalog.Say("mobileEmptyHostsTitle", nil)
+}
+
+// MobileEmptyHostsTitle says "还没有主机"
+// in the language of msgs.
+func (msgs Messages) MobileEmptyHostsTitle() string {
+	return Catalog.Format(msgs.locale, "mobileEmptyHostsTitle", nil)
+}
+
+// MobileEmptyHostsDesc says "可从 WebDAV / S3 云端恢复现有加密保险库，或直接添加一台服务器。"
+// in the language the app shows.
+func MobileEmptyHostsDesc() string {
+	return Catalog.Say("mobileEmptyHostsDesc", nil)
+}
+
+// MobileEmptyHostsDesc says "可从 WebDAV / S3 云端恢复现有加密保险库，或直接添加一台服务器。"
+// in the language of msgs.
+func (msgs Messages) MobileEmptyHostsDesc() string {
+	return Catalog.Format(msgs.locale, "mobileEmptyHostsDesc", nil)
+}
+
+// MobileRestoreFromCloud says "从云端恢复保险库"
+// in the language the app shows.
+func MobileRestoreFromCloud() string {
+	return Catalog.Say("mobileRestoreFromCloud", nil)
+}
+
+// MobileRestoreFromCloud says "从云端恢复保险库"
+// in the language of msgs.
+func (msgs Messages) MobileRestoreFromCloud() string {
+	return Catalog.Format(msgs.locale, "mobileRestoreFromCloud", nil)
+}
+
+// MobileNoActiveSession says "暂无活动会话"
+// in the language the app shows.
+func MobileNoActiveSession() string {
+	return Catalog.Say("mobileNoActiveSession", nil)
+}
+
+// MobileNoActiveSession says "暂无活动会话"
+// in the language of msgs.
+func (msgs Messages) MobileNoActiveSession() string {
+	return Catalog.Format(msgs.locale, "mobileNoActiveSession", nil)
+}
+
+// MobileNoActiveSessionDesc says "前往主机列表点选一台服务器即可建立 SSH 连接。"
+// in the language the app shows.
+func MobileNoActiveSessionDesc() string {
+	return Catalog.Say("mobileNoActiveSessionDesc", nil)
+}
+
+// MobileNoActiveSessionDesc says "前往主机列表点选一台服务器即可建立 SSH 连接。"
+// in the language of msgs.
+func (msgs Messages) MobileNoActiveSessionDesc() string {
+	return Catalog.Format(msgs.locale, "mobileNoActiveSessionDesc", nil)
+}
+
+// MobilePickHost says "选择主机"
+// in the language the app shows.
+func MobilePickHost() string {
+	return Catalog.Say("mobilePickHost", nil)
+}
+
+// MobilePickHost says "选择主机"
+// in the language of msgs.
+func (msgs Messages) MobilePickHost() string {
+	return Catalog.Format(msgs.locale, "mobilePickHost", nil)
+}
+
+// MobileBackToHosts says "返回主机列表"
+// in the language the app shows.
+func MobileBackToHosts() string {
+	return Catalog.Say("mobileBackToHosts", nil)
+}
+
+// MobileBackToHosts says "返回主机列表"
+// in the language of msgs.
+func (msgs Messages) MobileBackToHosts() string {
+	return Catalog.Format(msgs.locale, "mobileBackToHosts", nil)
+}
+
+// MobileSessionsTitle says "活动会话"
+// in the language the app shows.
+func MobileSessionsTitle() string {
+	return Catalog.Say("mobileSessionsTitle", nil)
+}
+
+// MobileSessionsTitle says "活动会话"
+// in the language of msgs.
+func (msgs Messages) MobileSessionsTitle() string {
+	return Catalog.Format(msgs.locale, "mobileSessionsTitle", nil)
+}
+
+// MobileSwitchSession says "切换会话"
+// in the language the app shows.
+func MobileSwitchSession() string {
+	return Catalog.Say("mobileSwitchSession", nil)
+}
+
+// MobileSwitchSession says "切换会话"
+// in the language of msgs.
+func (msgs Messages) MobileSwitchSession() string {
+	return Catalog.Format(msgs.locale, "mobileSwitchSession", nil)
+}
+
+// MobileCloseSession says "断开当前会话"
+// in the language the app shows.
+func MobileCloseSession() string {
+	return Catalog.Say("mobileCloseSession", nil)
+}
+
+// MobileCloseSession says "断开当前会话"
+// in the language of msgs.
+func (msgs Messages) MobileCloseSession() string {
+	return Catalog.Format(msgs.locale, "mobileCloseSession", nil)
+}
+
+// MobileCloseThisSession says "断开"
+// in the language the app shows.
+func MobileCloseThisSession() string {
+	return Catalog.Say("mobileCloseThisSession", nil)
+}
+
+// MobileCloseThisSession says "断开"
+// in the language of msgs.
+func (msgs Messages) MobileCloseThisSession() string {
+	return Catalog.Format(msgs.locale, "mobileCloseThisSession", nil)
+}
+
+// MobilePaste says "粘贴"
+// in the language the app shows.
+func MobilePaste() string {
+	return Catalog.Say("mobilePaste", nil)
+}
+
+// MobilePaste says "粘贴"
+// in the language of msgs.
+func (msgs Messages) MobilePaste() string {
+	return Catalog.Format(msgs.locale, "mobilePaste", nil)
+}
+
+// MobileKeepRunningReason says "Serval 正在保持 SSH 会话或传输连接"
+// in the language the app shows.
+func MobileKeepRunningReason() string {
+	return Catalog.Say("mobileKeepRunningReason", nil)
+}
+
+// MobileKeepRunningReason says "Serval 正在保持 SSH 会话或传输连接"
+// in the language of msgs.
+func (msgs Messages) MobileKeepRunningReason() string {
+	return Catalog.Format(msgs.locale, "mobileKeepRunningReason", nil)
+}
+
+// MobileHostActions says "主机操作"
+// in the language the app shows.
+func MobileHostActions() string {
+	return Catalog.Say("mobileHostActions", nil)
+}
+
+// MobileHostActions says "主机操作"
+// in the language of msgs.
+func (msgs Messages) MobileHostActions() string {
+	return Catalog.Format(msgs.locale, "mobileHostActions", nil)
+}
+
+// MobileSyncSection says "云端同步"
+// in the language the app shows.
+func MobileSyncSection() string {
+	return Catalog.Say("mobileSyncSection", nil)
+}
+
+// MobileSyncSection says "云端同步"
+// in the language of msgs.
+func (msgs Messages) MobileSyncSection() string {
+	return Catalog.Format(msgs.locale, "mobileSyncSection", nil)
+}
+
+// MobileSyncConfigured says "已配置同步"
+// in the language the app shows.
+func MobileSyncConfigured() string {
+	return Catalog.Say("mobileSyncConfigured", nil)
+}
+
+// MobileSyncConfigured says "已配置同步"
+// in the language of msgs.
+func (msgs Messages) MobileSyncConfigured() string {
+	return Catalog.Format(msgs.locale, "mobileSyncConfigured", nil)
+}
+
+// MobileSyncNotConfigured says "尚未配置 WebDAV / S3 同步"
+// in the language the app shows.
+func MobileSyncNotConfigured() string {
+	return Catalog.Say("mobileSyncNotConfigured", nil)
+}
+
+// MobileSyncNotConfigured says "尚未配置 WebDAV / S3 同步"
+// in the language of msgs.
+func (msgs Messages) MobileSyncNotConfigured() string {
+	return Catalog.Format(msgs.locale, "mobileSyncNotConfigured", nil)
+}
+
+// MobileSyncConfigureBtn says "配置 WebDAV / S3 同步"
+// in the language the app shows.
+func MobileSyncConfigureBtn() string {
+	return Catalog.Say("mobileSyncConfigureBtn", nil)
+}
+
+// MobileSyncConfigureBtn says "配置 WebDAV / S3 同步"
+// in the language of msgs.
+func (msgs Messages) MobileSyncConfigureBtn() string {
+	return Catalog.Format(msgs.locale, "mobileSyncConfigureBtn", nil)
+}
+
+// MobileSyncSheetTitle says "云端同步配置"
+// in the language the app shows.
+func MobileSyncSheetTitle() string {
+	return Catalog.Say("mobileSyncSheetTitle", nil)
+}
+
+// MobileSyncSheetTitle says "云端同步配置"
+// in the language of msgs.
+func (msgs Messages) MobileSyncSheetTitle() string {
+	return Catalog.Format(msgs.locale, "mobileSyncSheetTitle", nil)
+}
+
+// MobileSecuritySection says "安全与锁定"
+// in the language the app shows.
+func MobileSecuritySection() string {
+	return Catalog.Say("mobileSecuritySection", nil)
+}
+
+// MobileSecuritySection says "安全与锁定"
+// in the language of msgs.
+func (msgs Messages) MobileSecuritySection() string {
+	return Catalog.Format(msgs.locale, "mobileSecuritySection", nil)
+}
+
+// MobileTerminalSection says "外观与终端"
+// in the language the app shows.
+func MobileTerminalSection() string {
+	return Catalog.Say("mobileTerminalSection", nil)
+}
+
+// MobileTerminalSection says "外观与终端"
+// in the language of msgs.
+func (msgs Messages) MobileTerminalSection() string {
+	return Catalog.Format(msgs.locale, "mobileTerminalSection", nil)
+}
+
+// MobileAboutSection says "关于 Serval"
+// in the language the app shows.
+func MobileAboutSection() string {
+	return Catalog.Say("mobileAboutSection", nil)
+}
+
+// MobileAboutSection says "关于 Serval"
+// in the language of msgs.
+func (msgs Messages) MobileAboutSection() string {
+	return Catalog.Format(msgs.locale, "mobileAboutSection", nil)
+}
+
+// MobileFontSizeStep says "{size} pt"
+// in the language the app shows.
+func MobileFontSizeStep(size string) string {
+	return Catalog.Say("mobileFontSizeStep", map[string]any{"size": size})
+}
+
+// MobileFontSizeStep says "{size} pt"
+// in the language of msgs.
+func (msgs Messages) MobileFontSizeStep(size string) string {
+	return Catalog.Format(msgs.locale, "mobileFontSizeStep", map[string]any{"size": size})
+}
+
+// MobileDecreaseFont says "减小终端字号"
+// in the language the app shows.
+func MobileDecreaseFont() string {
+	return Catalog.Say("mobileDecreaseFont", nil)
+}
+
+// MobileDecreaseFont says "减小终端字号"
+// in the language of msgs.
+func (msgs Messages) MobileDecreaseFont() string {
+	return Catalog.Format(msgs.locale, "mobileDecreaseFont", nil)
+}
+
+// MobileIncreaseFont says "增大终端字号"
+// in the language the app shows.
+func MobileIncreaseFont() string {
+	return Catalog.Say("mobileIncreaseFont", nil)
+}
+
+// MobileIncreaseFont says "增大终端字号"
+// in the language of msgs.
+func (msgs Messages) MobileIncreaseFont() string {
+	return Catalog.Format(msgs.locale, "mobileIncreaseFont", nil)
+}
+
+// MobileResetHostKey says "重置主机密钥"
+// in the language the app shows.
+func MobileResetHostKey() string {
+	return Catalog.Say("mobileResetHostKey", nil)
+}
+
+// MobileResetHostKey says "重置主机密钥"
+// in the language of msgs.
+func (msgs Messages) MobileResetHostKey() string {
+	return Catalog.Format(msgs.locale, "mobileResetHostKey", nil)
+}
+
+// MobileConnectingBadge says "连接中…"
+// in the language the app shows.
+func MobileConnectingBadge() string {
+	return Catalog.Say("mobileConnectingBadge", nil)
+}
+
+// MobileConnectingBadge says "连接中…"
+// in the language of msgs.
+func (msgs Messages) MobileConnectingBadge() string {
+	return Catalog.Format(msgs.locale, "mobileConnectingBadge", nil)
+}
+
+// MobileLiveBadge says "在线"
+// in the language the app shows.
+func MobileLiveBadge() string {
+	return Catalog.Say("mobileLiveBadge", nil)
+}
+
+// MobileLiveBadge says "在线"
+// in the language of msgs.
+func (msgs Messages) MobileLiveBadge() string {
+	return Catalog.Format(msgs.locale, "mobileLiveBadge", nil)
+}
+
+// MobileReconnectingBadge says "重连中…"
+// in the language the app shows.
+func MobileReconnectingBadge() string {
+	return Catalog.Say("mobileReconnectingBadge", nil)
+}
+
+// MobileReconnectingBadge says "重连中…"
+// in the language of msgs.
+func (msgs Messages) MobileReconnectingBadge() string {
+	return Catalog.Format(msgs.locale, "mobileReconnectingBadge", nil)
+}
+
+// MobileDisconnectedBadge says "已断开"
+// in the language the app shows.
+func MobileDisconnectedBadge() string {
+	return Catalog.Say("mobileDisconnectedBadge", nil)
+}
+
+// MobileDisconnectedBadge says "已断开"
+// in the language of msgs.
+func (msgs Messages) MobileDisconnectedBadge() string {
+	return Catalog.Format(msgs.locale, "mobileDisconnectedBadge", nil)
+}
+
+// MobileReconnectNow says "立即重连"
+// in the language the app shows.
+func MobileReconnectNow() string {
+	return Catalog.Say("mobileReconnectNow", nil)
+}
+
+// MobileReconnectNow says "立即重连"
+// in the language of msgs.
+func (msgs Messages) MobileReconnectNow() string {
+	return Catalog.Format(msgs.locale, "mobileReconnectNow", nil)
+}
+
+// MobileProdBadge says "生产"
+// in the language the app shows.
+func MobileProdBadge() string {
+	return Catalog.Say("mobileProdBadge", nil)
+}
+
+// MobileProdBadge says "生产"
+// in the language of msgs.
+func (msgs Messages) MobileProdBadge() string {
+	return Catalog.Format(msgs.locale, "mobileProdBadge", nil)
+}
+
+// MobileReadOnlyOn says "已开启只读保护"
+// in the language the app shows.
+func MobileReadOnlyOn() string {
+	return Catalog.Say("mobileReadOnlyOn", nil)
+}
+
+// MobileReadOnlyOn says "已开启只读保护"
+// in the language of msgs.
+func (msgs Messages) MobileReadOnlyOn() string {
+	return Catalog.Format(msgs.locale, "mobileReadOnlyOn", nil)
+}
+
+// MobileReadOnlyOff says "切换只读保护"
+// in the language the app shows.
+func MobileReadOnlyOff() string {
+	return Catalog.Say("mobileReadOnlyOff", nil)
+}
+
+// MobileReadOnlyOff says "切换只读保护"
+// in the language of msgs.
+func (msgs Messages) MobileReadOnlyOff() string {
+	return Catalog.Format(msgs.locale, "mobileReadOnlyOff", nil)
+}
+
+// MobileCtrlLatchLabel says "粘滞 Ctrl 键"
+// in the language the app shows.
+func MobileCtrlLatchLabel() string {
+	return Catalog.Say("mobileCtrlLatchLabel", nil)
+}
+
+// MobileCtrlLatchLabel says "粘滞 Ctrl 键"
+// in the language of msgs.
+func (msgs Messages) MobileCtrlLatchLabel() string {
+	return Catalog.Format(msgs.locale, "mobileCtrlLatchLabel", nil)
+}
+
+// MobileAltLatchLabel says "粘滞 Alt 键"
+// in the language the app shows.
+func MobileAltLatchLabel() string {
+	return Catalog.Say("mobileAltLatchLabel", nil)
+}
+
+// MobileAltLatchLabel says "粘滞 Alt 键"
+// in the language of msgs.
+func (msgs Messages) MobileAltLatchLabel() string {
+	return Catalog.Format(msgs.locale, "mobileAltLatchLabel", nil)
+}
+
+// MobileKeyUp says "方向上"
+// in the language the app shows.
+func MobileKeyUp() string {
+	return Catalog.Say("mobileKeyUp", nil)
+}
+
+// MobileKeyUp says "方向上"
+// in the language of msgs.
+func (msgs Messages) MobileKeyUp() string {
+	return Catalog.Format(msgs.locale, "mobileKeyUp", nil)
+}
+
+// MobileKeyDown says "方向下"
+// in the language the app shows.
+func MobileKeyDown() string {
+	return Catalog.Say("mobileKeyDown", nil)
+}
+
+// MobileKeyDown says "方向下"
+// in the language of msgs.
+func (msgs Messages) MobileKeyDown() string {
+	return Catalog.Format(msgs.locale, "mobileKeyDown", nil)
+}
+
+// MobileKeyLeft says "方向左"
+// in the language the app shows.
+func MobileKeyLeft() string {
+	return Catalog.Say("mobileKeyLeft", nil)
+}
+
+// MobileKeyLeft says "方向左"
+// in the language of msgs.
+func (msgs Messages) MobileKeyLeft() string {
+	return Catalog.Format(msgs.locale, "mobileKeyLeft", nil)
+}
+
+// MobileKeyRight says "方向右"
+// in the language the app shows.
+func MobileKeyRight() string {
+	return Catalog.Say("mobileKeyRight", nil)
+}
+
+// MobileKeyRight says "方向右"
+// in the language of msgs.
+func (msgs Messages) MobileKeyRight() string {
+	return Catalog.Format(msgs.locale, "mobileKeyRight", nil)
+}

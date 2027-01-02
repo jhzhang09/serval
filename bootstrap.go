@@ -98,6 +98,7 @@ func shutdownApp(a *app) {
 	a.stopSSHAgent()
 	a.teardownDesktopIntegration()
 	a.releaseKeepAwake()
+	a.releaseKeepRunning()
 	a.clearProgressBar()
 	a.resetVaultContext()
 	a.setPost(nil)

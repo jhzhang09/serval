@@ -1,3 +1,5 @@
+//go:build !android && !ios
+
 // Serval 是一个轻量的原生 SSH 客户端。main 只负责组装窗口和应用状态。
 package main
 
